@@ -1,4 +1,12 @@
-# Estandartes da Aurora — alfa 0.2
+# Estandartes da Aurora — revisão 0.3 (pixel art 2D)
+
+Esta revisão mantém a direção de pixel art 2D solicitada pelo usuário. A alternativa 3D foi descartada e não é carregada nem publicada. O foco atual é a avaliação de arte, interface, movimento, colisões e câmera; a aprovação do usuário ainda está pendente.
+
+O arqueiro recebe o novo acabamento de arte para servir de referência visual, com folhas separadas de caminhada e disparo. As demais classes mantêm seus sprites LPC animados. As ilustrações da seleção foram uniformizadas; esta entrega não afirma que a revisão de arte das seis classes está aprovada.
+
+Colisões agora usam um círculo nos pés, teste de todo o percurso e deslizamento pelas superfícies. As regiões das casas, bancas, fonte, jardins e muralhas foram traçadas sobre o mapa. Posições antigas que caírem dentro de um obstáculo são recuperadas para terreno livre próximo. A câmera antecipa suavemente o movimento e amplia até 8% durante o combate, retornando após o fim da atividade. Cliques e minimapa consideram esse zoom.
+
+O cenário ganhou ondas e reflexos na água, sprays da fonte, vegetação ao vento, partículas das lanternas, fumaça da forja, borboletas e pássaros. A ferreira usa a animação de trabalho. O menu permite desligar o movimento dinâmico da câmera.
 
 Primeira versão jogável do universo descrito em [GDD.md](GDD.md). RPG solo no navegador com cidade e campos de caça. Esta entrega valida arte, navegação e o ciclo inicial de jogo; ainda não é o servidor MMO.
 
@@ -38,6 +46,8 @@ O mapa atual é uma imagem de cenário integrada à navegação, com áreas de c
 `npm install` instala apenas as ferramentas de desenvolvimento. `npm test` verifica progressão, bônus e validação de nomes. `npm run test:browser`, com o servidor local aberto, usa Playwright e o Edge instalado para percorrer criação, missão, navegação, combate, recompensa, equipamento, ascensão e persistência após recarregamento. O caminho do Edge pode ser sobrescrito com `EDGE_PATH`.
 
 Os testes de navegador usam entradas reais de mouse e teclado. O gancho `auroraDebug()` expõe somente uma cópia do estado para inspeção.
+
+`npm run test:review` verifica que o renderizador é 2D, os ícones são visíveis, a passagem do portão funciona e o mini zoom entra e retorna ao normal no combate real. `tests/physics-camera.test.cjs` cobre casas, fonte, contato diagonal, movimento rápido contra muralha, recuperação de posições, transição do zoom e equivalência entre coordenadas de tela e mundo.
 
 `npm run test:movement` verifica quatro orientações, parada sem deriva, diagonais normalizadas e os pixels realmente renderizados dos oito quadros de caminhada e das poses de ataque das seis classes. `npm test` também verifica o relógio e a seleção direcional das animações.
 

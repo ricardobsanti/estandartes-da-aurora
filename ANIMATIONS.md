@@ -1,4 +1,10 @@
-# Animações — alfa 0.2
+# Animações — revisão 0.3
+
+## Revisão de arte 2D
+
+O renderizador continua em canvas 2D. O arqueiro usa novas folhas de oito quadros por direção para caminhada e disparo, geradas a partir de guias de poses LPC e da ilustração do personagem criada para o projeto. `tools/prepare-review-art.py` remove resíduos da máscara, normaliza o ponto dos pés e converte as folhas para uma escala de pixels consistente. Os arquivos finais estão em `dist/assets/review/`; por utilizarem o guia de poses LPC, mantêm os créditos e a licença CC-BY-SA 3.0 da base. As demais cinco classes ainda usam as composições LPC da versão anterior. Esta é uma referência de arte em avaliação, não uma aprovação da direção visual completa.
+
+As duas imagens de origem estão no material de trabalho local `art/archer-walk-v03-source.png` e `art/archer-shoot-v03-source.png`. O protótipo de 3D foi rejeitado e arquivado fora dos arquivos publicados. O cenário continua a arte 2D original, com camadas de movimento e efeitos adicionados por `environment.js`.
 
 As poses estáticas da versão anterior foram substituídas por quadros desenhados. Não se usa a inclinação de uma ilustração como ciclo de caminhada.
 

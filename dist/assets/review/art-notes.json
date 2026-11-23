@@ -1,0 +1,5 @@
+{
+  "archer": "New pixel-art review: walking and shooting, 8 frames x 4 authored directions. Generated from an LPC pose guide and project character reference; matte cleaned, pivots normalized, resampled to pixel scale.",
+  "scope": "This archer is the art benchmark for review. Other playable classes retain their existing LPC sheets.",
+  "license": "The generated archer uses the LPC pose guide. Treat the derived walking/shooting sheets as CC-BY-SA-3.0; retain LPC authors and license in assets/lpc."
+}

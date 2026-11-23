@@ -1,13 +1,14 @@
 {
   "name": "estandartes-da-aurora",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Protótipo jogável de Estandartes da Aurora",
   "scripts": {
     "dev": "node tools/serve.cjs",
-    "test": "node --test tests/core.test.cjs tests/animation.test.cjs",
+    "test": "node --test tests/core.test.cjs tests/animation.test.cjs tests/physics-camera.test.cjs",
     "test:browser": "node tests/browser.cjs",
-    "check": "node --check dist/game.js && node --check dist/animation.js && node --check dist/core.js",
-    "test:movement": "node tests/movement.cjs"
+    "check": "node --check dist/game.js && node --check dist/animation.js && node --check dist/physics.js && node --check dist/camera.js && node --check dist/environment.js",
+    "test:movement": "node tests/movement.cjs",
+    "test:review": "node tests/review.cjs"
   },
   "keywords": [],
   "author": "",

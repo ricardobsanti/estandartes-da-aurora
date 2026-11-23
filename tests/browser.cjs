@@ -4,7 +4,7 @@ const {chromium}=require('@playwright/test'),assert=require('node:assert/strict'
  const page=await browser.newPage({viewport:{width:1440,height:900}}),errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  const state=()=>page.evaluate(()=>window.auroraDebug());
- async function worldClick(x,y){const s=await state();await page.mouse.click((x-s.camera.x+s.viewport.width/2)*1440/s.viewport.width,(y-s.camera.y+s.viewport.height/2)*900/s.viewport.height)}
+ async function worldClick(x,y){const pos=await page.evaluate(({x,y})=>window.auroraProject(x,y),{x,y});await page.mouse.click(pos.x,pos.y)}
  async function arrive(x,y,timeout=15000){await page.waitForFunction(({x,y})=>{const h=window.auroraDebug().hero;return Math.hypot(h.x-x,h.y-y)<42},{x,y},{timeout})}
  try{
  await page.goto('http://127.0.0.1:4173');
@@ -25,7 +25,7 @@ const {chromium}=require('@playwright/test'),assert=require('node:assert/strict'
  await page.click('#track');await arrive(635,785,18000);await page.keyboard.press('f');await page.click('#reward');
  assert.ok((await state()).hero.reward);assert.ok((await state()).hero.level>=3);
  await page.keyboard.press('b');await page.click('#equip');assert.ok((await state()).hero.equipped);await page.keyboard.press('Escape');
- await page.click('#track');await arrive(955,795,10000);await page.keyboard.press('f');await page.click('#evolve');assert.ok((await state()).hero.evolved);
+ await page.click('#track');await arrive(955,725,10000);await page.keyboard.press('f');await page.click('#evolve');assert.ok((await state()).hero.evolved);
  await page.screenshot({path:'art/play-final.png'});
  await page.keyboard.press('Escape');await page.click('#saveExit');await page.reload();await page.getByRole('button',{name:'Continuar',exact:true}).click();assert.ok((await state()).hero.evolved);assert.ok((await state()).hero.equipped);
  await page.keyboard.press('m');await page.waitForSelector('#largeMap');await page.keyboard.press('Escape');
