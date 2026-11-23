@@ -1,6 +1,6 @@
 {
   "name": "estandartes-da-aurora",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Protótipo jogável de Estandartes da Aurora",
   "scripts": {
     "dev": "node tools/serve.cjs",
@@ -10,7 +10,8 @@
     "test:movement": "node tests/movement.cjs",
     "test:review": "node tests/review.cjs",
     "test:scene": "node tests/santuario-browser.cjs",
-    "test:phone": "node tests/santuario-phone.cjs"
+    "test:phone": "node tests/santuario-phone.cjs",
+    "test:rendering": "node tests/santuario-rendering.cjs"
   },
   "keywords": [],
   "author": "",
