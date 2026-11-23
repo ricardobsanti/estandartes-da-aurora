@@ -1,8 +1,8 @@
-﻿# Estandartes da Aurora — Santuário das Brasas
+# Estandartes da Aurora — Santuário das Brasas
 
 A revisão 0.5 apresenta uma cena original de pixel art para avaliar visual, animações, câmera e controles em PC e celular, ambos em paisagem. Celular usa joystick e botões; PC usa teclado e mouse. Ainda é uma exploração solo, anterior à implementação do servidor MMO.
 
-Leia [a entrega e seus limites](docs/SANTUARIO-0.5.md). Os [prompts de arte](docs/SANTUARIO-PROMPTS.json) documentam os recursos originais. A direção de referência agora reúne GUIDUS ONE e Moonlighter.
+Leia [as mudan?as de menus, movimento e anima??o](docs/REVISAO-0.6.md) e [a etapa anterior](docs/SANTUARIO-0.5.md). Os [prompts de arte](docs/SANTUARIO-PROMPTS.json) documentam os recursos originais. A direção de referência agora reúne GUIDUS ONE e Moonlighter.
 
 ## Executar e verificar
 
@@ -15,7 +15,7 @@ Leia [a entrega e seus limites](docs/SANTUARIO-0.5.md). Os [prompts de arte](doc
 
 ## Controles
 
-WASD/setas movem. Mouse mira. Espaço ataca; 1 usa Clarão; 2 esquiva; 3 usa poção; E interage. No celular, mantenha um dedo no joystick e use os botões com o outro. O menu oferece ajuste de aproximação e redução dos movimentos da câmera.
+WASD/setas movem. Mouse mira. Espaço ataca; 1 usa Clarão; 2/Shift esquiva; 3 usa poção; E interage. B/I abre a mochila; C, o personagem; J, a jornada. No celular, mantenha um dedo no joystick e use os botões com o outro. O menu oferece ajuste de aproximação e redução dos movimentos da câmera.
 
 ## Arquivos
 
