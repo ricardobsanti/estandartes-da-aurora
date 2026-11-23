@@ -28,7 +28,7 @@
       // Normalize once into the game's pixel grid; never interpolate at runtime.
       const sizes = [[28,66],[30,38],[44,48],[46,30],[44,46],[42,38],[22,28],[32,22]];
       const s = document.createElement('canvas'); [s.width, s.height] = sizes[n];
-      const sg = s.getContext('2d'); sg.imageSmoothingEnabled = false;
+      const sg = s.getContext('2d'); sg.imageSmoothingEnabled = false; sg.filter = 'saturate(.4)';
       sg.drawImage(c, x0, y0, x1 - x0 + 1, y1 - y0 + 1, 0, 0, s.width, s.height);
       sprites[n] = s;
     }

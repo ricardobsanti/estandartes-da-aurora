@@ -19,7 +19,7 @@
     const sizes=[[64,64],[128,96],[64,64],[64,128],[64,64],[64,64],[64,64],[64,64]];
     for(let n=0;n<8;n++) {
       const c=document.createElement('canvas');[c.width,c.height]=sizes[n];
-      const g=c.getContext('2d');g.imageSmoothingEnabled=false;
+      const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.filter='saturate(.28) brightness(.88)';
       const sy=n<4?0:split,sh=n<4?split:image.height-split;
       g.drawImage(image,(n%4)*cw+2,sy+2,cw-4,sh-4,0,0,c.width,c.height);
       if(n===0) {
@@ -42,6 +42,7 @@
 
   function floor(g,room,rand) {
     if(tiles.length!==8)return false;
+    if(root.AuroraMasonry){root.AuroraMasonry.quietFloor(g,room,rand);return true;}
     g.save();g.imageSmoothingEnabled=false;
     g.beginPath();g.rect(INNER.x0,INNER.y0,INNER.x1-INNER.x0,INNER.y1-INNER.y0);g.clip();
     g.fillStyle='#273c43';g.fillRect(INNER.x0,INNER.y0,INNER.x1-INNER.x0,INNER.y1-INNER.y0);
@@ -98,13 +99,14 @@
   function prepare(room,seed) {
     if(!tiles.length)return;
     const rand=D.rng(seed+room.gx*479+room.gy*263+10277);
-    const themes={capela:[6,4,4,6,7],ossuario:[5,5,4,5,5],salao:[4,6,4,6,7],poco:[7,6,7,6,7],deposito:[6,5,6,4,7]};
+    const themes={capela:[null,null,4,null,7],ossuario:[5,null,null,5,null],salao:[null,6,null,null,7],poco:[7,null,null,null,7],deposito:[null,5,null,null,7]};
     const panels=themes[room.template]||themes.capela;
     const wall=document.createElement('canvas');wall.width=W;wall.height=64;
     const wg=wall.getContext('2d');wg.imageSmoothingEnabled=false;
     const spouts=[];
     [16,112,208,304,400].forEach((x,i)=>{
       if(i===2&&room.doors.n)return;
+      if(panels[i]===null)return;
       wg.drawImage(tiles[panels[i]],x,0);
       if(panels[i]===7)spouts.push({x:x+32,y:38,phase:rand()*4});
     });
@@ -124,7 +126,8 @@
     }
   }
 
-  function border(g,room,rand) {
+  function border(g,room,rand,sheet) {
+    if(root.AuroraMasonry){root.AuroraMasonry.paint(g,room,rand,sheet);return;}
     // Top-view coping stones acquire chips, mineral seams, roots and worn clamps.
     for(const side of ['w','e','s']) {
       const length=side==='s'?W:H-INNER.y0;

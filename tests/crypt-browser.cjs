@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
-const shots = process.env.SHOTS || 'art/crypt-10';
+const shots = process.env.SHOTS || 'art/crypt-11';
 
 (async () => {
   fs.mkdirSync(shots, { recursive: true });

@@ -1,8 +1,10 @@
 ﻿# Estandartes da Aurora
 
-RPG indie de fantasia em pixel art para navegador, com suporte a PC e celular em paisagem. Versão atual: **0.10.0**.
+RPG indie de fantasia em pixel art para navegador, com suporte a PC e celular em paisagem. Versão atual: **0.11.0**.
 
-A [revisão 0.10](docs/CRIPTA-0.10.md) acrescenta revestimentos detalhados de parede e chão, mosaicos, raízes, nichos, tapetes gastos, infiltrações, vegetação animada, insetos e pegadas molhadas. Arte própria baseada no estudo de Moonlighter.
+A [revisão 0.11](docs/CRIPTA-0.11.md) substitui a moldura reta das laterais e da parede inferior por alvenaria com faces, coroamento irregular e apoios de pedra. O piso e a paleta foram revistos para reduzir repetição e excesso de cores.
+
+A [revisão anterior 0.10](docs/CRIPTA-0.10.md) introduziu revestimentos, infiltrações, vegetação animada, insetos e pegadas molhadas. Seus mosaicos e tapetes dominantes foram retirados da composição na revisão 0.11.
 
 A cena atual é a masmorra **Bastião Submerso**, com salas, combate, defesa/aparo, corrida, loot e diário. A revisão 0.9 enriquece a cripta com arquitetura própria, lajes, luz ambiente, água e efeitos em pixel art. O servidor MMO e o progresso compartilhado ainda não estão implementados. O Santuário das Brasas permanece disponível como protótipo anterior.
 
