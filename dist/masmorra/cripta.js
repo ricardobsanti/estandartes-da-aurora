@@ -6,6 +6,8 @@
   'use strict';
   const D = root.AuroraDungeon;
   const { W, H, INNER, DOOR, DOOR_HALF } = D;
+  const Wind = root.AuroraWind;
+  const Decor = () => root.AuroraDecor;
 
   const img = { main: null, deco: null, torch: [], candleA: [], candleB: [] };
 
@@ -121,26 +123,74 @@
     shade(INNER.x0, INNER.y1 - 12, INNER.x1 - INNER.x0, 12, 0, INNER.y1, 0, INNER.y1 - 12);
   }
 
+  function paintCorridor(g, rand, x0, y0, w, h) {
+    const cob = FLOOR.cobble;
+    for (let y = y0; y < y0 + h; y += 16) for (let x = x0; x < x0 + w; x += 16) {
+      const sx = cob.x + Math.floor(rand() * cob.cols) * 16, sy = cob.ys[Math.floor(rand() * 2)] + Math.floor(rand() * cob.rows) * 16;
+      g.drawImage(img.main, sx, sy, Math.min(16, x0 + w - x), Math.min(16, y0 + h - y), x, y, Math.min(16, x0 + w - x), Math.min(16, y0 + h - y));
+    }
+  }
+
   function paintWalls(g, room, rand) {
-    // Laterais e fundo: topo de parede escuro com moldura de pedra na borda interna.
-    g.fillStyle = '#050407';
-    g.fillRect(0, INNER.y0, INNER.x0, H - INNER.y0);
-    g.fillRect(INNER.x1, INNER.y0, W - INNER.x1, H - INNER.y0);
-    g.fillRect(INNER.x0, INNER.y1, INNER.x1 - INNER.x0, H - INNER.y1);
-    const inBand = (d, v) => room.doors[d] && Math.abs(v - (d === 's' ? DOOR.s.x : DOOR[d].y)) < DOOR_HALF;
-    for (let y = INNER.y0; y < INNER.y1; y += 16) {
-      if (!inBand('w', y + 8)) blit(g, img.main, M.borderR, INNER.x0 - 16, y);
-      if (!inBand('e', y + 8)) blit(g, img.main, M.borderL, INNER.x1, y);
-    }
-    for (let x = INNER.x0; x < INNER.x1; x += 16) if (!inBand('s', x + 8)) blit(g, img.main, M.borderTop, x, INNER.y1);
-    blit(g, img.main, M.cornerTR, INNER.x0 - 16, INNER.y1);
-    blit(g, img.main, M.cornerTL, INNER.x1, INNER.y1);
-    // Bordas das passagens laterais e inferior
+    // Laterais e fundo: topo de uma parede grossa de pedra (blocos intercalados nas cores do pacote).
+    const cap = (x0, y0, w, h, vertical) => {
+      g.fillStyle = '#16130f'; g.fillRect(x0, y0, w, h);
+      const bw = vertical ? 10 : 16, bh = vertical ? 16 : 10;
+      for (let y = y0, row = 0; y < y0 + h; y += bh, row++) {
+        for (let x = x0 - (vertical ? 0 : (row % 2) * 8), col = 0; x < x0 + w; x += bw, col++) {
+          const ox = vertical ? x : x, oy = vertical ? y - (col % 2) * 8 : y;
+          const tone = rand();
+          g.fillStyle = tone < 0.3 ? '#3a342a' : tone < 0.7 ? '#433c30' : '#4c4436';
+          g.fillRect(ox + 1, oy + 1, bw - 2, bh - 2);
+          g.fillStyle = '#5e5546'; g.fillRect(ox + 1, oy + 1, bw - 2, 1);
+          g.fillStyle = '#231f18'; g.fillRect(ox + 1, oy + bh - 2, bw - 2, 1);
+          if (rand() < 0.12) { g.fillStyle = '#2f4a2c'; g.fillRect(ox + 2 + Math.floor(rand() * (bw - 5)), oy + 2 + Math.floor(rand() * (bh - 5)), 3, 2); }
+        }
+      }
+    };
+    g.save();
+    g.beginPath(); g.rect(0, INNER.y0, INNER.x0, H - INNER.y0); g.rect(INNER.x1, INNER.y0, W - INNER.x1, H - INNER.y0); g.rect(INNER.x0, INNER.y1, INNER.x1 - INNER.x0, H - INNER.y1); g.clip();
+    cap(0, INNER.y0, INNER.x0, H - INNER.y0, true);
+    cap(INNER.x1, INNER.y0, W - INNER.x1, H - INNER.y0, true);
+    cap(INNER.x0, INNER.y1, INNER.x1 - INNER.x0, H - INNER.y1, false);
+    g.restore();
+    // Aresta clara voltada para a sala e escurecimento para fora (dá volume de parede grossa).
+    g.fillStyle = '#6e6452';
+    g.fillRect(INNER.x0 - 2, INNER.y0, 2, INNER.y1 - INNER.y0 + 2);
+    g.fillRect(INNER.x1, INNER.y0, 2, INNER.y1 - INNER.y0 + 2);
+    g.fillRect(INNER.x0 - 2, INNER.y1, INNER.x1 - INNER.x0 + 4, 2);
+    g.fillStyle = '#0b0907';
+    g.fillRect(INNER.x0 - 3, INNER.y0, 1, INNER.y1 - INNER.y0 + 3);
+    g.fillRect(INNER.x1 + 2, INNER.y0, 1, INNER.y1 - INNER.y0 + 3);
+    const fade = (x0, y0, x1, y1, w, h, gx0, gy0, gx1, gy1) => { const gr = g.createLinearGradient(gx0, gy0, gx1, gy1); gr.addColorStop(0, 'rgba(5,4,7,0)'); gr.addColorStop(1, 'rgba(5,4,7,.85)'); g.fillStyle = gr; g.fillRect(x0, y0, w, h); };
+    fade(0, INNER.y0, 0, 0, INNER.x0 - 3, H - INNER.y0, INNER.x0, 0, 0, 0);
+    fade(INNER.x1 + 3, INNER.y0, 0, 0, W - INNER.x1 - 3, H - INNER.y0, INNER.x1, 0, W, 0);
+    fade(0, INNER.y1 + 2, 0, 0, W, H - INNER.y1 - 2, 0, INNER.y1, 0, H);
+
+    // Passagens laterais e inferior: o piso segue, batentes de pedra dos dois lados e o corredor some na escuridão.
+    const jamb = (x, y, w, h) => {
+      g.fillStyle = '#0b0907'; g.fillRect(x - 1, y - 1, w + 2, h + 2);
+      g.fillStyle = '#4c4436'; g.fillRect(x, y, w, h);
+      g.fillStyle = '#6e6452'; g.fillRect(x, y, w, 2);
+      g.fillStyle = '#2a251d'; g.fillRect(x, y + h - 3, w, 3);
+      g.fillStyle = '#5e5546'; g.fillRect(x + 2, y + 4, w - 4, 1);
+    };
     for (const d of ['w', 'e']) if (room.doors[d]) {
-      const x0 = d === 'w' ? 0 : INNER.x1;
-      for (let x = x0; x < x0 + 32; x += 16) { blit(g, img.main, M.borderBottom, x, DOOR[d].y - DOOR_HALF - 16); blit(g, img.main, M.borderTop, x, DOOR[d].y + DOOR_HALF); }
+      const dy = DOOR[d].y, x0 = d === 'w' ? 0 : INNER.x1, wdt = d === 'w' ? INNER.x0 : W - INNER.x1;
+      paintCorridor(g, rand, x0, dy - DOOR_HALF, wdt, DOOR_HALF * 2);
+      const gr = g.createLinearGradient(d === 'w' ? INNER.x0 : INNER.x1, 0, d === 'w' ? 0 : W, 0);
+      gr.addColorStop(0, 'rgba(5,4,7,0)'); gr.addColorStop(1, 'rgba(5,4,7,.95)');
+      g.fillStyle = gr; g.fillRect(x0, dy - DOOR_HALF, wdt, DOOR_HALF * 2);
+      jamb(x0, dy - DOOR_HALF - 10, wdt, 10); jamb(x0, dy + DOOR_HALF, wdt, 10);
     }
-    if (room.doors.s) for (let y = INNER.y1; y < H; y += 16) { blit(g, img.main, M.borderR, DOOR.s.x - DOOR_HALF - 16, y); blit(g, img.main, M.borderL, DOOR.s.x + DOOR_HALF, y); }
+    if (room.doors.s) {
+      const dx = DOOR.s.x;
+      paintCorridor(g, rand, dx - DOOR_HALF, INNER.y1, DOOR_HALF * 2, H - INNER.y1);
+      const gr = g.createLinearGradient(0, INNER.y1, 0, H);
+      gr.addColorStop(0, 'rgba(5,4,7,0)'); gr.addColorStop(1, 'rgba(5,4,7,.95)');
+      g.fillStyle = gr; g.fillRect(dx - DOOR_HALF, INNER.y1, DOOR_HALF * 2, H - INNER.y1);
+      jamb(dx - DOOR_HALF - 10, INNER.y1, 10, H - INNER.y1); jamb(dx + DOOR_HALF, INNER.y1, 10, H - INNER.y1);
+    }
 
     // Parede do fundo: moldura | trecho | pilastra | trecho | pilastra | centro | pilastra | trecho | pilastra | trecho | moldura
     const seq = [['frameL', 0], ['seg', 16], ['pillar', 80], ['seg', 112], ['pillar', 176], ['center', 208], ['pillar', 272], ['seg', 304], ['pillar', 368], ['seg', 400], ['frameR', 464]];
@@ -158,15 +208,41 @@
       if (r < 0.4) { blit(g, img.main, M.wallStrip, x, 0); blit(g, img.main, M.face, x, 16); }
       else if (r < 0.65) { blit(g, img.main, M.wallStrip, x, 0); blit(g, img.main, M.niche, x, 16); }
       else { blit(g, img.main, M.bonesCap, x, 0); blit(g, img.main, rand() < 0.5 ? M.bones : M.bones2, x, 16); }
-      // Detalhes sobre o trecho de parede
+      // Detalhes sobre o trecho de parede (pendurados são desenhados a cada quadro, com vento)
       const dr = rand();
-      if (dr < 0.22 && r < 0.4) blit(g, img.main, M.window, x + 12, 14);
-      else if (dr < 0.45) blit(g, img.deco, DECO.chain[Math.floor(rand() * 3)], x + 8 + Math.floor(rand() * 40), 14);
-      else if (dr < 0.58) blit(g, img.deco, DECO.cauldron[Math.floor(rand() * 2)], x + 22, 16);
+      if (dr < 0.42) room.hangings.push({ sheet: 'deco', rect: DECO.chain[Math.floor(rand() * 3)], x: x + 8 + Math.floor(rand() * 40), y: 14, amp: 5 });
+      else if (dr < 0.55) room.hangings.push({ sheet: 'deco', rect: DECO.cauldron[Math.floor(rand() * 2)], x: x + 22, y: 16, amp: 6 });
+      else if (dr < 0.75) room.hangings.push({ banner: rand() < 0.5 ? '#7a2430' : '#1f5e58', x: x + 25, y: 4, amp: 9 });
+      // Trepadeiras caindo do alto da parede
+      for (let v = 0; v < 2; v++) if (rand() < 0.45) room.vines.push(makeVine(rand, x + 6 + rand() * 52, 2 + rand() * 6, 12 + Math.floor(rand() * 34)));
     }
     if (room.doors.n) blit(g, img.main, M.arch, DOOR.n.x - 40, INNER.y0 - 96);
+    if (rand() < 0.7) Decor().cobweb(g, INNER.x0, INNER.y0, 1, 1, 16 + rand() * 10);
+    if (rand() < 0.7) Decor().cobweb(g, INNER.x1 - 1, INNER.y0, -1, 1, 16 + rand() * 10);
     // Rodapé: linha escura de contato entre parede e piso
     g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(INNER.x0, INNER.y0, INNER.x1 - INNER.x0, 2);
+  }
+
+  // Trepadeira: caule com folhas alternadas; desenhada a cada quadro, balançando pela ponta.
+  function makeVine(rand, x, y, len) {
+    const leaves = [];
+    let drift = 0;
+    const path = [];
+    for (let i = 0; i < len; i++) {
+      if (rand() < 0.22) drift += rand() < 0.5 ? -1 : 1;
+      path.push(drift);
+      if (i % 3 === 1) leaves.push({ i, side: rand() < 0.5 ? -1 : 1, light: rand() < 0.35 });
+    }
+    return { x: Math.round(x), y: Math.round(y), len, path, leaves, flower: rand() < 0.35 };
+  }
+
+  function bannerCanvas(color) {
+    const key = 'bn' + color;
+    if (cache.has(key)) return cache.get(key);
+    const c = document.createElement('canvas'); c.width = 20; c.height = 32;
+    Decor().banner(c.getContext('2d'), 3, 0, color, '#d9a24e');
+    cache.set(key, c);
+    return c;
   }
 
   function bakeRoom(room, seed) {
@@ -179,6 +255,8 @@
     const rand = D.rng(seed + room.gx * 73 + room.gy * 151);
     room.lights = [];
     room.torches = [];
+    room.hangings = [];
+    room.vines = [];
     room.drips = room.drips || [];
     paintFloor(g, room, rand);
     paintWalls(g, room, rand);
@@ -265,7 +343,30 @@
   // Tochas animadas nas pilastras (por cima da parede).
   function drawWallFx(g, room, time) {
     if (!ready()) return;
-    for (const t of room.torches || []) g.drawImage(img.torch[Math.floor(time * 10 + t.x) % 4], t.x, t.y);
+    for (const h of room.hangings || []) {
+      const sway = Wind.at(time + h.x * 0.002, h.x) * h.amp;
+      if (h.banner) { const b = bannerCanvas(h.banner); Wind.drawSway(g, b, 0, 0, b.width, b.height, h.x - 10, h.y, sway, 'top', 1.6); }
+      else Wind.drawSway(g, img[h.sheet], h.rect[0], h.rect[1], h.rect[2], h.rect[3], h.x, h.y, sway, 'top', 1.3);
+    }
+    for (const v of room.vines || []) drawVine(g, v, time);
+    // Chamas das tochas inclinam com o vento (a base fica presa).
+    for (const t of room.torches || []) {
+      const f = img.torch[Math.floor(time * 10 + t.x) % 4];
+      Wind.drawSway(g, f, 0, 0, 16, 16, t.x, t.y, Wind.at(time, t.x) * 2.5, 'bottom', 1.5);
+    }
+  }
+
+  function drawVine(g, v, time) {
+    const w = Wind.at(time + v.x * 0.003, v.x);
+    const off = (i) => v.path[i] + Math.round(w * 7 * Math.pow(i / v.len, 1.3));
+    for (let i = 0; i < v.len; i++) { g.fillStyle = '#22402c'; g.fillRect(v.x + off(i), v.y + i, 1, 1); }
+    for (const l of v.leaves) {
+      const x = v.x + off(l.i) + (l.side < 0 ? -2 : 1);
+      g.fillStyle = '#15101c'; g.fillRect(x - 1, v.y + l.i - 1, 4, 3);
+      g.fillStyle = l.light ? '#7ac06a' : '#3f7a52'; g.fillRect(x, v.y + l.i, 2, 1);
+      g.fillStyle = l.light ? '#a8e08a' : '#5aa06a'; g.fillRect(x + (l.side < 0 ? 0 : 1), v.y + l.i - 1, 1, 1);
+    }
+    if (v.flower) { const x = v.x + off(v.len - 1); g.fillStyle = '#e07a9a'; g.fillRect(x - 1, v.y + v.len, 3, 2); g.fillStyle = '#ffd0dc'; g.fillRect(x, v.y + v.len, 1, 1); }
   }
 
   root.AuroraCripta = { load, ready, bakeRoom, drawProp, drawWallFx, cache, M, DECO };

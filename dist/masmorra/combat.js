@@ -36,7 +36,7 @@
       x: D.W / 2, y: (D.INNER.y0 + D.INNER.y1) / 2, face: 'down', hp: TUNING.hero.maxHp, maxHp: TUNING.hero.maxHp,
       state: 'move', t: 0, combo: 0, hits: new Set(), attackDir: { x: 0, y: 1 },
       rollDir: { x: 0, y: 1 }, rollCd: 0, lift: 0, invul: 0, walk: 0, moving: false,
-      attackBuffer: 0, rollBuffer: 0, healed: false, energy: 0, released: false, knock: { x: 0, y: 0 }, chipHp: TUNING.hero.maxHp, chipDelay: 0,
+      attackBuffer: 0, rollBuffer: 0, healed: false, energy: 0, released: false, running: false, runReady: false, knock: { x: 0, y: 0 }, chipHp: TUNING.hero.maxHp, chipDelay: 0,
     };
   }
 
@@ -128,10 +128,38 @@
     return p;
   }
 
-  function hurtHero(world, damage, fromX, fromY) {
+  // Retorna false (sem efeito), true (acertou), 'blocked' (defendido) ou 'parried' (aparado).
+  function hurtHero(world, damage, fromX, fromY, source) {
     const h = world.hero;
     if (h.state === 'dead' || h.state === 'special' || h.invul > 0) return false;
     if (h.state === 'roll' && h.t < TUNING.roll.invulnerableUntil) return false;
+    if (h.state === 'guard') {
+      const G = TUNING.guard;
+      const vx = fromX - h.x, vy = fromY - h.y, vm = Math.hypot(vx, vy) || 1;
+      const f = toWorld(world, FACE_VEC[h.face]);
+      if ((vx / vm) * f.x + (vy / vm) * f.y > 0.1) {
+        const mx = (h.x + fromX) / 2, my = (h.y + fromY) / 2 - 10;
+        if (h.t < G.parryWindow) {
+          world.hitstop = Math.max(world.hitstop, 0.14);
+          world.fx.push({ kind: 'parry', x: mx, y: my, t: 0 });
+          world.fx.push({ kind: 'label', x: h.x, y: h.y - 40, text: 'Aparado!', color: '#ffe08a', t: 0 });
+          world.events.push({ type: 'parry' });
+          gainEnergy(world, G.parryEnergy);
+          if (source && source.type === 'eco') { source.state = 'stagger'; source.t = -G.staggerOnParry; source.vx = (-vx / vm) * 120; source.vy = (-vy / vm) * 120; }
+          h.invul = 0.2;
+          return 'parried';
+        }
+        const dmg = Math.max(0, Math.round(damage * G.reduce) - Bag.stats(world.bag).defense);
+        h.hp = Math.max(1, h.hp - dmg);
+        h.chipDelay = 0.35;
+        moveHero(world, (-vx / vm) * 5, (-vy / vm) * 5);
+        world.fx.push({ kind: 'block', x: mx, y: my, t: 0 });
+        if (dmg) world.fx.push({ kind: 'number', x: h.x, y: h.y - 30, value: dmg, color: 'hero', t: 0 });
+        world.events.push({ type: 'block' });
+        h.invul = 0.25;
+        return 'blocked';
+      }
+    }
     damage = Math.max(1, damage - Bag.stats(world.bag).defense);
     h.hp = Math.max(0, h.hp - damage);
     h.chipDelay = 0.35;
@@ -164,6 +192,8 @@
     h.lift = 0;
 
     if (h.state === 'dead') return;
+    if (!input.rollHeld) h.runReady = false;
+    h.running = false;
 
     if (h.state === 'special') {
       const S = TUNING.special;
@@ -202,7 +232,7 @@
       moveHero(world, h.rollDir.x * v * dt, h.rollDir.y * v * dt);
       h.lift = h.t < R.dive ? Math.sin((h.t / R.dive) * Math.PI) * R.lift : 0;
       if (h.t >= R.tuckEnd && !h.dusted) { h.dusted = true; world.fx.push({ kind: 'dust', x: h.x - h.rollDir.x * 8, y: h.y, t: 0 }); }
-      if (h.t >= R.duration) { h.state = 'move'; h.t = 0; h.rollCd = R.cooldown; h.dusted = false; }
+      if (h.t >= R.duration) { h.state = 'move'; h.t = 0; h.rollCd = R.cooldown; h.dusted = false; if (input.rollHeld) h.runReady = true; }
       return;
     }
 
@@ -226,9 +256,28 @@
       return;
     }
 
-    // Estado livre: rolar > atacar > poção > andar.
+    if (h.state === 'guard') {
+      if (h.rollBuffer > 0 && h.rollCd <= 0) { startRoll(world, input); return; }
+      if (h.attackBuffer > 0) { startAttack(world, 0, input); return; }
+      if (!input.block) { h.state = 'move'; h.t = 0; return; }
+      const mv = input.move, m = Math.min(1, Math.hypot(mv.x, mv.y));
+      if (m > 0.12) {
+        const n = Math.hypot(mv.x, mv.y);
+        const sp = H.speed * TUNING.guard.speed * m * dt;
+        const before = { x: h.x, y: h.y };
+        moveHero(world, (mv.x / n) * sp, (mv.y / n) * sp);
+        h.walk += Math.hypot(h.x - before.x, h.y - before.y);
+        h.moving = true;
+        const look = input.faceMove || mv;
+        h.face = faceOf(look.x, look.y);
+      }
+      return;
+    }
+
+    // Estado livre: rolar > atacar > defender > poção > andar.
     if (h.rollBuffer > 0 && h.rollCd <= 0) { startRoll(world, input); return; }
     if (h.attackBuffer > 0) { startAttack(world, 0, input); return; }
+    if (input.block) { h.state = 'guard'; h.t = 0; world.events.push({ type: 'guardUp' }); return; }
     if (input.potion) {
       if (Bag.count(world.bag, 'tonic') > 0 && h.hp < h.maxHp) {
         Bag.remove(world.bag, 'tonic', 1);
@@ -241,14 +290,16 @@
     const mv = input.move;
     const m = Math.min(1, Math.hypot(mv.x, mv.y));
     if (m > 0.12) {
-      const dx = (mv.x / Math.hypot(mv.x, mv.y)) * m * H.speed * dt;
-      const dy = (mv.y / Math.hypot(mv.x, mv.y)) * m * H.speed * dt;
+      h.running = h.runReady && input.rollHeld;
+      const speed = H.speed * (h.running ? TUNING.run.mult : 1);
+      const dx = (mv.x / Math.hypot(mv.x, mv.y)) * m * speed * dt;
+      const dy = (mv.y / Math.hypot(mv.x, mv.y)) * m * speed * dt;
       const before = { x: h.x, y: h.y };
       moveHero(world, dx, dy);
       const moved = Math.hypot(h.x - before.x, h.y - before.y);
       h.walk += moved;
       h.stepAcc = (h.stepAcc || 0) + moved;
-      if (h.stepAcc > 19) { h.stepAcc = 0; world.fx.push({ kind: 'step', x: h.x - (dx / (moved || 1)) * 4, y: h.y, t: 0 }); }
+      if (h.stepAcc > (h.running ? TUNING.run.dustEvery : 19)) { h.stepAcc = 0; world.fx.push({ kind: 'step', x: h.x - (dx / (moved || 1)) * 4, y: h.y, t: 0 }); }
       h.moving = moved > 0.01 || m > 0.12;
       const look = input.faceMove || mv;
       h.face = faceOf(look.x, look.y);
@@ -417,9 +468,12 @@
       e.state = 'dying';
       world.kills[e.type] = (world.kills[e.type] || 0) + 1;
       world.events.push({ type: 'enemyDied', enemy: e.type });
-    } else if (e.type === 'eco' && (e.state === 'chase' || e.state === 'idle' || e.state === 'recover')) {
-      e.state = 'stagger';
-      e.t = 0;
+    } else if (e.type === 'eco') {
+      if (e.state === 'windup' || e.state === 'lunge') {
+        world.fx.push({ kind: 'label', x: e.x, y: e.y - 48, text: 'Interrompido!', color: '#f1e6cc', t: 0 });
+        world.events.push({ type: 'interrupt' });
+        e.state = 'stagger'; e.t = -0.2; // atordoamento um pouco maior que o normal
+      } else if (e.state !== 'stagger') { e.state = 'stagger'; e.t = 0; }
     }
   }
 
@@ -489,7 +543,7 @@
         const p = D.sweep(world.room, e.x, e.y, e.dir.x * cfg.lungeSpeed * dt, e.dir.y * cfg.lungeSpeed * dt, cfg.radius - 2, false);
         e.x = p.x; e.y = p.y;
         if (!e.dealt && Math.hypot(h.x - e.x, h.y - e.y) < cfg.contactRadius + TUNING.hero.radius) {
-          if (hurtHero(world, cfg.damage, e.x, e.y)) e.dealt = true;
+          if (hurtHero(world, cfg.damage, e.x, e.y, e)) e.dealt = true;
         }
         if (e.t >= cfg.lunge || p.hit) { e.state = 'recover'; e.t = 0; }
         break;
@@ -535,8 +589,21 @@
       const hitWall = p.x < D.INNER.x0 || p.x > D.INNER.x1 || p.y < D.INNER.y0 - 12 || p.y > D.INNER.y1 ||
         D.solidAt(world.room, p.x, p.y + 8, 0);
       if (hitWall) { p.dead = true; world.fx.push({ kind: 'pop', x: p.x, y: p.y, t: 0 }); continue; }
+      if (p.reflected) {
+        // Projétil devolvido: fere inimigos no caminho.
+        for (const e of world.enemies) {
+          if (e.dying >= 0 || Math.hypot(p.x - e.x, p.y - (e.y - 10)) > p.r + e.radius) continue;
+          const m = Math.hypot(p.vx, p.vy) || 1;
+          damageEnemy(world, e, 35, 90, { x: p.vx / m, y: p.vy / m });
+          p.dead = true; world.fx.push({ kind: 'pop', x: p.x, y: p.y, t: 0 });
+          break;
+        }
+        continue;
+      }
       if (Math.hypot(p.x - h.x, p.y - (h.y - 8)) < p.r + 7) {
-        if (hurtHero(world, p.damage, p.x, p.y)) { p.dead = true; world.fx.push({ kind: 'pop', x: p.x, y: p.y, t: 0 }); }
+        const res = hurtHero(world, p.damage, p.x, p.y, p);
+        if (res === 'parried') { p.vx *= -1.5; p.vy *= -1.5; p.reflected = true; p.t = 0; }
+        else if (res) { p.dead = true; world.fx.push({ kind: 'pop', x: p.x, y: p.y, t: 0 }); }
       }
     }
     world.projectiles = world.projectiles.filter((p) => !p.dead && p.t < 4);
@@ -604,7 +671,7 @@
 
   function updateFx(world, dt) {
     for (const f of world.fx) f.t += dt;
-    world.fx = world.fx.filter((f) => f.t < ({ number: TUNING.numbers.life, heal: 0.9, impact: 0.18, puff: TUNING.death.puff + TUNING.death.dust, dust: 0.4, pop: 0.25, shards: 0.7, shock: 0.4, splash: 0.5, step: 0.35, nova: 0.55, cross: 0.5, chestOpen: 0.7, chestAppear: 0.8 }[f.kind] || 1));
+    world.fx = world.fx.filter((f) => f.t < ({ number: TUNING.numbers.life, heal: 0.9, impact: 0.18, puff: TUNING.death.puff + TUNING.death.dust, dust: 0.4, pop: 0.25, shards: 0.7, shock: 0.4, splash: 0.5, step: 0.35, nova: 0.55, cross: 0.5, chestOpen: 0.7, chestAppear: 0.8, parry: 0.45, block: 0.25, label: 0.9 }[f.kind] || 1));
   }
 
   // Retorna a direção de saída quando o herói atravessa uma porta aberta.

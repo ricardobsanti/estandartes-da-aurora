@@ -100,9 +100,10 @@
     // Salão de colunas: quatro colunas simétricas com urnas na base.
     salao(rand) {
       const L = [];
-      for (const sx of [-1, 1]) for (const y of [cy() - 18, cy() + 62]) {
-        L.push(piece(rand() < 0.2 ? 'columnBroken' : 'column', cx() + sx * 96, y));
-        if (rand() < 0.6) L.push(piece('urnSmall', cx() + sx * 96 + sx * 16, y + 2, { variant: Math.floor(rand() * 5), green: rand() < 0.4 }));
+      // Colunata atravessando a sala, com vãos largos para passar entre as colunas.
+      for (const dx of [-138, -60, 60, 138]) {
+        L.push(piece(rand() < 0.2 ? 'columnBroken' : 'column', cx() + dx, cy() + 22));
+        if (rand() < 0.45) L.push(piece('urnSmall', cx() + dx + (dx < 0 ? -15 : 15), cy() + 26, { variant: Math.floor(rand() * 5), green: rand() < 0.4 }));
       }
       L.push(piece('candles', cx() - 20, cy() + 20, { variant: 1 }), piece('candles', cx() + 20, cy() + 20, { variant: 0 }));
       cluster(L, rand, INNER.x0 + 16, INNER.y1 - 8, 1, 3);

@@ -245,3 +245,66 @@ test('salas da cripta: todas as composições deixam portas livres e inimigos fo
     }
   }
 });
+
+const mkEco = (id, x, y, extra = {}) => ({ id, type: 'eco', x, y, hp: 200, maxHp: 200, radius: 9, state: 'idle', t: 0, chip: 200, chipDelay: 0, showBar: false, vx: 0, vy: 0, dir: { x: 0, y: 1 }, dying: -1, ...extra });
+
+test('defesa reduz o dano frontal, mas não protege as costas', () => {
+  const w = emptyRoomWorld();
+  w.hero.face = 'right';
+  run(w, 0.3, () => ({ ...idle(), block: true })); // guarda erguida há mais que a janela de aparo
+  assert.equal(w.hero.state, 'guard');
+  assert.equal(C.hurtHero(w, 40, w.hero.x + 20, w.hero.y), 'blocked');
+  assert.equal(w.hero.hp, 100 - Math.round(40 * TUNING.guard.reduce));
+  w.hero.invul = 0;
+  const hp = w.hero.hp;
+  assert.equal(C.hurtHero(w, 40, w.hero.x - 20, w.hero.y), true, 'golpe pelas costas acerta');
+  assert.equal(w.hero.hp, hp - 40);
+});
+
+test('aparar: guarda erguida logo antes do golpe anula o dano, atordoa e dá energia', () => {
+  const w = emptyRoomWorld();
+  w.hero.face = 'right';
+  const eco = mkEco(1, w.hero.x + 20, w.hero.y, { state: 'lunge' });
+  w.enemies = [eco];
+  run(w, 0.05, () => ({ ...idle(), block: true }));
+  assert.equal(C.hurtHero(w, 40, eco.x, eco.y, eco), 'parried');
+  assert.equal(w.hero.hp, 100);
+  assert.equal(eco.state, 'stagger');
+  assert.ok(w.hero.energy >= TUNING.guard.parryEnergy);
+});
+
+test('projétil aparado volta e fere inimigos', () => {
+  const w = emptyRoomWorld();
+  w.hero.face = 'right';
+  const eco = mkEco(2, w.hero.x + 120, w.hero.y, { state: 'idle' });
+  w.enemies = [eco];
+  w.grace = 99;
+  w.projectiles = [{ x: w.hero.x + 30, y: w.hero.y - 8, vx: -115, vy: 0, r: 4, damage: 10, t: 0 }];
+  run(w, 0.02, () => ({ ...idle(), block: true }));
+  run(w, 2, () => ({ ...idle(), block: true }));
+  assert.equal(w.hero.hp, 100);
+  assert.ok(eco.hp < 200, 'o projétil devolvido deveria ferir o eco');
+});
+
+test('golpe durante a preparação do eco cancela o bote (interrupção)', () => {
+  const w = emptyRoomWorld();
+  w.hero.face = 'right';
+  const eco = mkEco(3, w.hero.x + 24, w.hero.y, { state: 'windup', t: 0.1 });
+  w.enemies = [eco];
+  run(w, 0.25, (t) => ({ ...idle(), attack: t < 0.01 }));
+  assert.equal(eco.state, 'stagger');
+});
+
+test('correr: segurar o rolamento depois de rolar acelera; soltar volta a andar', () => {
+  const w = emptyRoomWorld();
+  w.hero.x = 80;
+  let first = true;
+  run(w, 0.5, () => { const i = { ...idle(), move: { x: 1, y: 0 }, roll: first, rollHeld: true }; first = false; return i; });
+  const x0 = w.hero.x;
+  run(w, 0.5, () => ({ ...idle(), move: { x: 1, y: 0 }, rollHeld: true }));
+  const runDist = w.hero.x - x0;
+  assert.ok(Math.abs(runDist - TUNING.hero.speed * TUNING.run.mult * 0.5) < 4, `correu ${runDist}`);
+  const x1 = w.hero.x;
+  run(w, 0.5, () => ({ ...idle(), move: { x: 1, y: 0 } }));
+  assert.ok(Math.abs(w.hero.x - x1 - TUNING.hero.speed * 0.5) < 4, 'sem segurar, volta à caminhada');
+});

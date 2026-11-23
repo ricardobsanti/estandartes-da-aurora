@@ -10,6 +10,7 @@
   const Crypt = () => root.AuroraCripta && root.AuroraCripta.ready() ? root.AuroraCripta : null;
   const Icons = root.AuroraIcons;
   const Items = root.AuroraItems;
+  const Wind = root.AuroraWind;
   const { W, H, INNER, DOOR, DOOR_HALF } = D;
   const VIEW = { right: 2, left: 2, up: 1, down: 0 };
   const PALETTE = {
@@ -398,6 +399,9 @@
       const frame = h.t < S.charge ? 2 : pick([[3, 0.12], [4, 0.3], [5, 9]], h.t - S.charge);
       return { img: assets.actions, sx: frame * 64, sy: view * 64, size: 64, ox: -32, oy: -58, flip };
     }
+    if (h.state === 'guard') {
+      return { img: assets.actions, sx: 1 * 64, sy: view * 64, size: 64, ox: -32, oy: -58, flip };
+    }
     if (h.state === 'roll') {
       return { img: assets.actions, sx: pick(SEQ.rolamento, h.t) * 64, sy: (3 + view) * 64, size: 64, ox: -32, oy: -58, flip };
     }
@@ -426,8 +430,10 @@
     const blink = h.invul > 0 && h.state !== 'hurt' && Math.floor(time * 20) % 2 === 0;
     const img = h.state === 'hurt' && h.t < 0.08 ? tinted(s.img, '#ffffff') : s.img;
     if (blink) g.globalAlpha = 0.45;
-    g.drawImage(img, s.sx, s.sy, s.size, s.size, s.ox + knockX, s.oy - lift, s.size, s.size);
+    const lean = h.running ? 1 : 0; // corrida: corpo levemente à frente
+    g.drawImage(img, s.sx, s.sy, s.size, s.size, s.ox + knockX + lean, s.oy - lift + lean, s.size, s.size);
     g.restore();
+    if (h.state === 'guard') drawGuard(g, h, time);
     if (h.state === 'potion') drawPotion(g, h);
     if (h.state === 'attack' && TUNING.combo[h.combo].name === 'estocada') drawThrust(g, h);
   }
@@ -450,6 +456,23 @@
     const rg = g.createRadialGradient(0, -22, 0, 0, -22, 22 + k * 10);
     rg.addColorStop(0, `rgba(255,230,160,${0.35 * k})`); rg.addColorStop(1, 'rgba(255,200,120,0)');
     g.fillStyle = rg; g.fillRect(-34, -56, 68, 68);
+    g.restore();
+  }
+
+  // Escudo de luz em arco na frente do herói; mais intenso durante a janela de aparar.
+  function drawGuard(g, h, time) {
+    const dir = { down: [0, 1], up: [0, -1], left: [-1, 0], right: [1, 0] }[h.face];
+    const a = Math.atan2(dir[1], dir[0]);
+    const parry = h.t < TUNING.guard.parryWindow;
+    const cx = h.x + dir[0] * 12, cy = h.y - 12 + dir[1] * 8;
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    g.strokeStyle = parry ? 'rgba(255,240,190,.95)' : `rgba(150,220,255,${0.55 + 0.15 * Math.sin(time * 10)})`;
+    g.lineWidth = parry ? 3 : 2;
+    g.beginPath(); g.ellipse(cx, cy, 13, 11, 0, a - 1.1, a + 1.1); g.stroke();
+    g.strokeStyle = parry ? 'rgba(255,200,120,.6)' : 'rgba(120,180,255,.3)';
+    g.lineWidth = 5;
+    g.beginPath(); g.ellipse(cx, cy, 10, 8, 0, a - 0.9, a + 0.9); g.stroke();
     g.restore();
   }
 
@@ -748,6 +771,28 @@
         g.fillRect(Math.round(f.x + Math.cos(a) * (6 + k * 30)), Math.round(f.y + Math.sin(a) * (4 + k * 14) - k * 16), 2, 2);
       }
       g.restore();
+    } else if (f.kind === 'parry') {
+      const k = p / 0.45;
+      g.save(); g.globalCompositeOperation = 'lighter';
+      g.strokeStyle = `rgba(255,240,190,${1 - k})`; g.lineWidth = 2;
+      g.beginPath(); g.arc(f.x, f.y, 4 + k * 26, 0, Math.PI * 2); g.stroke();
+      g.fillStyle = `rgba(255,248,224,${1 - k})`;
+      const s = 14 * (1 - k * 0.6);
+      g.beginPath(); g.moveTo(f.x - s, f.y); g.lineTo(f.x, f.y - 2); g.lineTo(f.x + s, f.y); g.lineTo(f.x, f.y + 2); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(f.x, f.y - s); g.lineTo(f.x + 2, f.y); g.lineTo(f.x, f.y + s); g.lineTo(f.x - 2, f.y); g.closePath(); g.fill();
+      for (let i = 0; i < 10; i++) { const a = i * 0.628; g.fillRect(Math.round(f.x + Math.cos(a) * (6 + k * 22)), Math.round(f.y + Math.sin(a) * (6 + k * 18)), 2, 2); }
+      g.restore();
+    } else if (f.kind === 'block') {
+      const k = p / 0.25;
+      g.save(); g.globalCompositeOperation = 'lighter';
+      g.fillStyle = `rgba(180,220,255,${1 - k})`;
+      for (let i = 0; i < 7; i++) { const a = i * 0.9 + f.x; g.fillRect(Math.round(f.x + Math.cos(a) * (3 + k * 12)), Math.round(f.y + Math.sin(a) * (3 + k * 9)), 1, 1); }
+      g.restore();
+    } else if (f.kind === 'label') {
+      const k = p / 0.9;
+      g.globalAlpha = k > 0.7 ? (1 - k) / 0.3 : 1;
+      text(g, f.text, f.x, f.y - k * 10, f.color || '#f1e6cc', p < 0.1 ? 9 : 8);
+      g.globalAlpha = 1;
     } else if (f.kind === 'splash') {
       // Gotas que saem na direção do golpe, sobem e caem no chão.
       const m = MATERIAL[f.material];
@@ -898,7 +943,7 @@
       const n = l.brazier ? 5 : 2;
       for (let i = 0; i < n; i++) {
         const life = 1.2, ph = ((time + i * 0.37 + l.x * 0.01) % life) / life;
-        const x = l.x + Math.sin(ph * 6 + i * 2) * 4 + (i - n / 2) * 2, y = l.y - 4 - ph * (l.brazier ? 34 : 20);
+        const x = l.x + Math.sin(ph * 6 + i * 2) * 4 + (i - n / 2) * 2 + (Wind ? Wind.at(time, l.x) * 12 * ph : 0), y = l.y - 4 - ph * (l.brazier ? 34 : 20);
         g.globalAlpha = 1 - ph;
         g.fillStyle = ph < 0.4 ? '#ffe08a' : '#ff8a3c';
         g.fillRect(Math.round(x), Math.round(y), 1, 1);
@@ -929,6 +974,7 @@
       g.fillStyle = rg; g.beginPath(); g.ellipse(x, y, 90, 40, 0, 0, Math.PI * 2); g.fill();
     }
     g.restore();
+    if (Wind) windLife(g, room, time);
     // Poeira flutuando no ar, visível sobretudo perto da luz.
     for (let i = 0; i < 18; i++) {
       const sx = (i * 97.3) % W, sy = INNER.y0 + ((i * 53.7) % (INNER.y1 - INNER.y0));
@@ -939,6 +985,72 @@
     }
     g.globalAlpha = 1;
   }
+
+  // Vida trazida pelo vento: poeira em rajadas, folhas secas rodopiando e esporos luminosos.
+  function windLife(g, room, time) {
+    const hash = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
+    // Poeira: riscos curtos que aparecem onde a rajada está passando.
+    for (let i = 0; i < 34; i++) {
+      const y = INNER.y0 + 6 + hash(i, 1) * (INNER.y1 - INNER.y0 - 12);
+      const x = ((hash(i, 2) * W + time * (150 + hash(i, 3) * 90)) % (W + 40)) - 20;
+      const gst = Wind.gust(time, x);
+      if (gst < 0.15) continue;
+      g.globalAlpha = 0.35 * gst;
+      g.fillStyle = '#d8ccb0';
+      g.fillRect(Math.round(x), Math.round(y + Math.sin(time * 3 + i) * 2), 2 + Math.round(gst * 3), 1);
+    }
+    // Folhas secas: rodopiam e são empurradas com mais força nas rajadas.
+    for (let i = 0; i < 6; i++) {
+      const base = hash(i, 5) * W;
+      const speed = 14 + hash(i, 6) * 10;
+      const x = ((base + time * speed + Wind.at(time, base) * 30) % (W + 30)) - 15;
+      const y = INNER.y0 + 20 + hash(i, 7) * (INNER.y1 - INNER.y0 - 40) + Math.sin(time * 1.7 + i * 2) * 8;
+      const spin = Math.floor(time * 6 + i) % 4;
+      g.globalAlpha = 0.85;
+      g.fillStyle = '#15101c'; g.fillRect(Math.round(x) - 1, Math.round(y) - 1, spin % 2 ? 4 : 3, spin % 2 ? 3 : 4);
+      g.fillStyle = i % 2 ? '#a0602a' : '#c88a3a';
+      g.fillRect(Math.round(x), Math.round(y), spin % 2 ? 2 : 1, spin % 2 ? 1 : 2);
+    }
+    // Esporos luminosos: sobem devagar, piscando, com brilho suave.
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 12; i++) {
+      const life = 6 + hash(i, 8) * 4;
+      const ph = ((time + hash(i, 9) * life) % life) / life;
+      const x = INNER.x0 + hash(i, 10) * (INNER.x1 - INNER.x0) + Math.sin(time * 0.8 + i) * 10 + Wind.at(time, i * 40) * 6;
+      const y = INNER.y1 - ph * (INNER.y1 - INNER.y0) * 0.9;
+      const a = Math.sin(ph * Math.PI) * (0.5 + 0.5 * Math.sin(time * 4 + i * 3));
+      if (a <= 0.02) continue;
+      const rg = g.createRadialGradient(x, y, 0, x, y, 5);
+      rg.addColorStop(0, `rgba(127,240,216,${0.5 * a})`); rg.addColorStop(1, 'rgba(127,240,216,0)');
+      g.fillStyle = rg; g.fillRect(x - 5, y - 5, 10, 10);
+      g.fillStyle = `rgba(220,255,248,${a})`; g.fillRect(Math.round(x), Math.round(y), 1, 1);
+    }
+    g.restore();
+    g.globalAlpha = 1;
+  }
+
+  // Sombra direcional: cada fonte de fogo próxima projeta uma sombra alongada para longe dela.
+  function castShadow(g, room, x, y, height, width, time) {
+    if (!room.lights) return;
+    for (const l of room.lights) {
+      if (!l.flicker) continue;
+      const lx = l.x, ly = l.y + (l.torch ? 34 : 6);
+      const dx = x - lx, dy = y - ly, dist = Math.hypot(dx, dy) || 1;
+      const k = 1 - dist / (l.r * 2.2);
+      if (k <= 0) continue;
+      const flick = 1 + Math.sin(time * 9 + l.x) * 0.06 + Math.sin(time * 23 + l.y) * 0.04;
+      const len = Math.min(height * 0.9, Math.max(5, (height * 26) / Math.max(dist, 18))) * flick;
+      g.save();
+      g.translate(Math.round(x), Math.round(y));
+      g.rotate(Math.atan2(dy, dx));
+      g.globalAlpha = Math.min(0.42, 0.5 * Math.pow(k, 0.6));
+      g.fillStyle = '#050308';
+      g.beginPath(); g.ellipse(len / 2, 0, len / 2 + width * 0.25, width * 0.42, 0, 0, Math.PI * 2); g.fill();
+      g.restore();
+    }
+  }
+  const SHADOW_SIZE = { column: [70, 14], columnBroken: [60, 14], coffin: [40, 16], coffinOpen: [40, 16], post: [40, 10], postChain: [40, 10], sarc: [18, 34], sarcOpen: [18, 34], sarcBroken: [16, 34], pedestal: [28, 26], chest: [14, 18], urn: [14, 12], urnSmall: [10, 9], box: [18, 13], pillar: [56, 18], ruin: [44, 18] };
 
   // Escuridão com poças de luz (tochas, braseiros, herói, portal, projéteis e runas).
   function lighting(g, room, world, time, ox, oy, actors) {
@@ -990,14 +1102,18 @@
     }
     if (Crypt()) Crypt().drawWallFx(g, room, time);
     drawDecals(g, room, world.time);
-    const list = room.props.map((p) => ({ y: p.y, draw: () => drawProp(g, p, time) }));
+    const list = room.props.map((p) => ({ y: p.y, draw: () => {
+      const s = SHADOW_SIZE[p.kind];
+      if (s && !p.broken) castShadow(g, room, p.x, p.y, s[0], s[1], time);
+      drawProp(g, p, time);
+    } }));
     if (actors) {
       updateGhosts(world.hero, time);
       drawGhosts(g, time);
       const now = world.time;
       for (const it of world.loot) list.push({ y: it.y - 1, draw: () => drawLoot(g, it, time) });
-      for (const e of world.enemies) list.push({ y: e.y, draw: () => { (e.type === 'eco' ? drawEco : drawSentinela)(g, e, time, now); } });
-      list.push({ y: world.hero.y, draw: () => { drawHero(g, world.hero, time); } });
+      for (const e of world.enemies) list.push({ y: e.y, draw: () => { if (e.dying < 0) castShadow(g, room, e.x, e.y, e.type === 'sentinela' ? 56 : 30, 16, time); (e.type === 'eco' ? drawEco : drawSentinela)(g, e, time, now); } });
+      list.push({ y: world.hero.y, draw: () => { castShadow(g, room, world.hero.x, world.hero.y, 34, 14, time); drawHero(g, world.hero, time); } });
     }
     list.sort((a, b) => a.y - b.y);
     for (const item of list) item.draw();
@@ -1061,7 +1177,7 @@
     text(g, String(world.bag.gold), x + 10, y + 64, '#ffe08a', 8, 'left');
     drawMinimap(g, world, 10, view.h - 48);
     if (!opts.touch) {
-      const keys = [['J', 'Atacar'], ['Espaço', 'Rolar'], ['E', 'Tônico'], ['I', 'Diário']];
+      const keys = [['J', 'Atacar'], ['Espaço', 'Rolar · segure: correr'], ['L', 'Defender'], ['E', 'Tônico'], ['I', 'Diário']];
       let ky = 14;
       for (const [k, label] of keys) {
         const kw = k.length > 1 ? 30 : 11;

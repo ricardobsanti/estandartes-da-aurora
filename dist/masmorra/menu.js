@@ -420,7 +420,7 @@
     right.innerHTML = `<header><h2>Controles</h2></header>
       <ul class="keys">
         <li><kbd>WASD</kbd> Mover</li><li><kbd>J</kbd> Atacar · toque de novo para encadear</li>
-        <li><kbd>Espaço</kbd> Rolar</li><li><kbd>E</kbd> Tônico</li><li><kbd>K</kbd> Alvorada · com a barra dourada cheia</li>
+        <li><kbd>Espaço</kbd> Rolar · segure para correr</li><li><kbd>L</kbd> / botão direito Defender · erga a guarda no tempo certo para aparar</li><li><kbd>E</kbd> Tônico</li><li><kbd>K</kbd> Alvorada · com a barra dourada cheia</li>
         <li><kbd>I</kbd> Diário · <kbd>Q</kbd><kbd>E</kbd> abas</li><li><kbd>Esc</kbd> Fechar</li>
       </ul>
       <p class="lore">O mundo continua enquanto o diário está aberto. Procure um canto seguro.</p>`;

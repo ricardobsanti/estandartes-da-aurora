@@ -352,3 +352,10 @@ body.touch #btnSpecial { right: 108px; bottom: 98px; width: 58px; height: 58px; 
 .detail-head h3 { font-size: calc(var(--u) * 3.1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .detail-head > div:last-child { min-width: 0; }
 .veil .credit { font-size: 11px; margin-top: 10px; }
+
+/* Botão de defesa (segurar) */
+.act.block { color: #b9dcff; background:
+    radial-gradient(ellipse 38% 16% at 50% 16%, rgba(255, 255, 255, .34), transparent 72%),
+    radial-gradient(circle at 50% 40%, #3e5a8a 0%, #22345e 58%, #111a30 100%); }
+body.touch #btnBlock { right: 196px; bottom: 30px; width: 54px; height: 54px; }
+body.touch #touchActions { width: 260px; }

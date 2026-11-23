@@ -22,6 +22,7 @@
 
     <div id="touchActions">
       <button id="btnPotion" class="act small potion" aria-label="Usar tônico"><span class="icon" data-icon="potion"></span><b class="badge" id="potionBadge">3</b><small>Tônico</small></button>
+      <button id="btnBlock" class="act mid block" aria-label="Defender (segure)"><span class="icon" data-icon="shield"></span><small>Defender</small></button>
       <button id="btnRoll" class="act mid roll" aria-label="Rolar"><span class="icon" data-icon="roll"></span><small>Rolar</small></button>
       <button id="btnSpecial" class="act mid special" aria-label="Golpe especial Alvorada"><span class="fillring"></span><span class="icon" data-icon="star"></span><small>Alvorada</small></button>
       <button id="btnAttack" class="act big attack" aria-label="Atacar"><span class="icon" data-icon="sword"></span><span class="pips"><i></i><i></i><i></i></span><small>Atacar</small></button>
@@ -51,7 +52,7 @@
         <h1>Bastião Submerso</h1>
         <p>Desça pelas salas trancadas, derrote os ecos e as sentinelas e encontre o altar que leva de volta à superfície.</p>
         <ul class="controls">
-          <li><kbd>WASD</kbd> mover · <kbd>J</kbd> atacar · <kbd>Espaço</kbd> rolar</li>
+          <li><kbd>WASD</kbd> mover · <kbd>J</kbd> atacar · <kbd>Espaço</kbd> rolar (segure: correr)</li><li><kbd>L</kbd> / botão direito defender (no tempo certo: aparar)</li>
           <li><kbd>E</kbd> tônico · <kbd>K</kbd> Alvorada (barra cheia) · <kbd>I</kbd> diário</li>
         </ul>
         <button id="play" disabled>Preparando…</button>
@@ -78,6 +79,7 @@
   <script src="../santuario/bag.js?v=0.7.1"></script>
   <script src="../masmorra/items.js?v=0.7.4"></script>
   <script src="../masmorra/icons.js?v=0.7.1"></script>
+  <script src="../masmorra/wind.js?v=0.8.1"></script>
   <script src="../masmorra/decor.js?v=0.7.2"></script>
   <script src="../masmorra/dungeon.js?v=0.7.1"></script>
   <script src="../masmorra/cripta.js?v=0.7.4"></script>

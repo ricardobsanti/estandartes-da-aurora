@@ -107,3 +107,24 @@ PC: WASD/setas para mover, J/K ou clique para atacar, Espaço/Shift para rolar, 
   - ao equipar, o espaço pulsa e o aviso mostra "Ataque 25 → 39";
   - o ataque das armas aparece no mesmo valor da ficha do herói.
 - **Testes:** 38 de regras (baú, urnas, tabelas de loot, talismã, baú de recompensa e composição de todas as salas), mais `test:dungeon` e `test:iso`. Capturas em `docs/capturas-0.8.0/`.
+
+## 0.8.1 — Vento e vida na cripta
+
+- `wind.js`: brisa contínua e rajadas que atravessam a sala a cada ~7,5 s. Objetos pendurados e plantas são desenhados em fatias de 1 px deslocadas conforme a altura, para balançar sem girar (e sem borrar) o pixel art.
+- **Balançam com o vento:** estandartes de pano, correntes e caldeirões pendurados, trepadeiras com folhas e flores caindo da parede, e as chamas das tochas.
+- **Partículas:** poeira em riscos onde a rajada passa, folhas secas rodopiando, esporos luminosos subindo e piscando, faíscas desviadas pelo vento. Teias nos cantos.
+- **Sombras dinâmicas:** colunas, caixões, postes, sarcófagos, baús, urnas, o herói e os inimigos projetam sombras alongadas para longe de cada tocha ou vela próxima, tremulando com o fogo.
+- Capturas em `docs/capturas-0.8.1/`.
+
+## 0.8.2 — Bordas da cripta, defesa e corrida
+
+- **Bordas e passagens:**
+  - As paredes laterais e de baixo agora são o topo de uma parede grossa de pedra (blocos intercalados nas cores do pacote, aresta clara voltada para a sala, escurecimento para fora).
+  - As passagens laterais e de baixo têm batentes de pedra e um corredor que some na escuridão.
+  - A janela gradeada saiu da parede do fundo, porque parecia uma porta.
+  - O salão virou uma colunata horizontal (as colunas não se sobrepõem mais).
+- **Interrupção:** acertar o eco durante a preparação ou o bote cancela o ataque dele ("Interrompido!").
+- **Defesa:** L, botão direito do mouse, LB/LT no controle ou o escudo no celular, sempre segurando. O herói anda a 45% da velocidade e reduz o dano frontal a 20% (menos a defesa do traje). Pelas costas não protege. Rolar ou atacar saem da guarda.
+- **Aparar:** guarda erguida até 0,2 s antes do golpe anula o dano ("Aparado!"), atordoa o eco por ~1 s, dá +20 de energia da Alvorada e devolve projéteis, que passam a ferir inimigos.
+- **Correr:** segurar Espaço (ou A no controle, ou o botão de rolar no celular) depois do rolamento faz o herói correr a 1,65× a velocidade, com poeira e corpo inclinado. Soltar volta a andar.
+- Testes: 43 de regras (cinco novos para defesa, aparar, projétil devolvido, interrupção e corrida). Capturas em `docs/capturas-0.8.2/`.

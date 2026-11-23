@@ -51,6 +51,10 @@
       charge: 0.62, recover: 0.5, slowScale: 0.12,
       radius: 150, damage: 70, knock: 260,
     },
+    // Defesa: segurando, anda devagar e reduz o dano frontal; erguer a guarda logo antes do golpe apara.
+    guard: { speed: 0.45, parryWindow: 0.2, reduce: 0.2, parryEnergy: 20, staggerOnParry: 0.9 },
+    // Correr: segurar o botão do rolamento depois de rolar.
+    run: { mult: 1.65, dustEvery: 12 },
     attack: { base: 25, buffer: 0.35, rollCancelAfterActive: true },
 
     hitstop: 0.065,

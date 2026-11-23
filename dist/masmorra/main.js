@@ -89,7 +89,7 @@
   const stick = { x: 0, y: 0, id: null };
   const KEYMAP = {
     KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right',
-    KeyJ: 'attack', KeyK: 'special', KeyQ: 'special', Space: 'roll', ShiftLeft: 'roll', KeyE: 'potion', KeyL: 'potion',
+    KeyJ: 'attack', KeyK: 'special', KeyQ: 'special', Space: 'roll', ShiftLeft: 'roll', KeyE: 'potion', KeyL: 'block',
   };
   addEventListener('keydown', (e) => {
     if (running && Menu.isOpen) {
@@ -110,7 +110,15 @@
   });
   addEventListener('keyup', (e) => { const k = KEYMAP[e.code]; if (k) keys.delete(k); });
   addEventListener('blur', () => { keys.clear(); stick.x = stick.y = 0; });
-  canvas.addEventListener('mousedown', (e) => { if (e.button === 0 && running && !Menu.isOpen) pressed.add('attack'); });
+  // Botões que valem enquanto seguros (defender e correr), vindos de mouse, toque e controle.
+  const held = { mouseBlock: false, touchBlock: false, touchRoll: false, padBlock: false, padRoll: false };
+  canvas.addEventListener('mousedown', (e) => {
+    if (!running || Menu.isOpen) return;
+    if (e.button === 0) pressed.add('attack');
+    if (e.button === 2) held.mouseBlock = true;
+  });
+  addEventListener('mouseup', (e) => { if (e.button === 2) held.mouseBlock = false; });
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
   // Joystick analógico (em coordenadas do palco, funciona com a tela girada).
   const joy = $('joystick'), knob = $('knob');
@@ -129,6 +137,13 @@
   const joyEnd = (e) => { if (e.pointerId !== stick.id) return; stick.id = null; stick.x = stick.y = 0; knob.style.transform = ''; joy.classList.remove('active'); };
   joy.addEventListener('pointerup', joyEnd);
   joy.addEventListener('pointercancel', joyEnd);
+  // Escudo (segurar) e rolar (segurar para correr) no celular.
+  for (const [id, flag] of [['btnBlock', 'touchBlock'], ['btnRoll', 'touchRoll']]) {
+    const el = $(id);
+    if (!el) continue;
+    el.addEventListener('pointerdown', () => { held[flag] = true; });
+    for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(ev, () => { held[flag] = false; });
+  }
   for (const [id, action] of [['btnAttack', 'attack'], ['btnRoll', 'roll'], ['btnPotion', 'potion'], ['btnSpecial', 'special']]) {
     $(id).addEventListener('pointerdown', (e) => { e.preventDefault(); pressFx($(id)); if (running && !Menu.isOpen) pressed.add(action); });
   }
@@ -140,7 +155,9 @@
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
     const pad = pads && [...pads].find(Boolean);
     if (!pad) return { x: 0, y: 0 };
-    for (const [i, action] of [[0, 'roll'], [2, 'attack'], [1, 'potion'], [3, 'menu'], [8, 'menu'], [4, 'special'], [5, 'special'], [7, 'special']]) {
+    held.padBlock = !!(pad.buttons[4] && pad.buttons[4].pressed) || !!(pad.buttons[6] && pad.buttons[6].pressed);
+    held.padRoll = !!(pad.buttons[0] && pad.buttons[0].pressed);
+    for (const [i, action] of [[0, 'roll'], [2, 'attack'], [1, 'potion'], [3, 'menu'], [8, 'menu'], [5, 'special'], [7, 'special']]) {
       const down = pad.buttons[i] && pad.buttons[i].pressed;
       if (down && !padPrev[i]) {
         if (action === 'menu') (Menu.isOpen ? Menu.close() : openMenu());
@@ -166,7 +183,11 @@
       pressed.clear();
       return input;
     }
-    const input = { move: { x, y }, attack: pressed.has('attack'), roll: pressed.has('roll'), potion: pressed.has('potion'), special: pressed.has('special') };
+    const input = {
+      move: { x, y }, attack: pressed.has('attack'), roll: pressed.has('roll'), potion: pressed.has('potion'), special: pressed.has('special'),
+      block: keys.has('block') || held.mouseBlock || held.touchBlock || held.padBlock,
+      rollHeld: keys.has('roll') || held.touchRoll || held.padRoll,
+    };
     if (Iso) {
       // Controle relativo à tela: o movimento é girado para o mundo; a vista do sprite segue a tela.
       const m = Math.min(1, Math.hypot(x, y));
@@ -220,6 +241,8 @@
         if (ev.heavy) { post.flash = 1; post.blur = 1; }
       }
       else if (ev.type === 'heavy') shake = Math.max(shake, 0.16);
+      else if (ev.type === 'parry') { post.flash = Math.max(post.flash, 0.35); shake = Math.max(shake, 0.12); }
+      else if (ev.type === 'block') shake = Math.max(shake, 0.06);
       else if (ev.type === 'specialReady') toast('Alvorada pronta!  ' + (touch ? 'Toque na estrela' : 'Aperte K'));
       else if (ev.type === 'specialRelease') { post.flash = 0.9; post.blur = 0.9; post.chroma = 1; post.title = 1; shake = Math.max(shake, 0.3); }
       else if (ev.type === 'potBroken') shake = Math.max(shake, 0.05);
