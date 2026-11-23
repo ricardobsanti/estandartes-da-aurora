@@ -8,7 +8,7 @@ const {chromium}=require('@playwright/test'),assert=require('node:assert/strict'
  async function arrive(x,y,timeout=15000){await page.waitForFunction(({x,y})=>{const h=window.auroraDebug().hero;return Math.hypot(h.x-x,h.y-y)<42},{x,y},{timeout})}
  try{
  await page.goto('http://127.0.0.1:4173');
- await page.waitForFunction(()=>window.auroraDebug().mapReady&&window.auroraDebug().atlasReady&&window.auroraDebug().mobReady);
+ await page.waitForFunction(()=>window.auroraDebug().mapReady&&window.auroraDebug().atlasReady&&window.auroraDebug().mobReady&&window.auroraDebug().animationReady);
  await page.screenshot({path:'art/start-final.png'});
  await page.fill('#heroName','Vigia de Teste');await page.click('#create');
  await page.click('#track');await arrive(635,785);await page.keyboard.press('f');await page.click('#accept');

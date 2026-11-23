@@ -1,0 +1,75 @@
+{
+  "source": "https://raw.githubusercontent.com/makrohn/Universal-LPC-spritesheet/29c1d69d0608e53decf1b4378f93c6d2b0d9443f/",
+  "license": "CC-BY-SA-3.0",
+  "heroes": [
+    [
+      "body/male/light.png",
+      "legs/armor/male/metal_pants_male.png",
+      "feet/armor/male/metal_boots_male.png",
+      "torso/chain/mail_male.png",
+      "torso/plate/chest_male.png",
+      "torso/plate/arms_male.png",
+      "belt/leather/male/leather_male.png",
+      "hair/male/messy1/brown.png",
+      "head/helms/male/metal_helm_male.png"
+    ],
+    [
+      "behind_body/equipment/quiver.png",
+      "body/female/light.png",
+      "body/female/ears/elvenears_light.png",
+      "legs/pants/female/teal_pants_female.png",
+      "feet/shoes/female/brown_shoes_female.png",
+      "torso/tunics/female/teal_tunic.png",
+      "torso/leather/chest_female.png",
+      "belt/leather/female/leather_female.png",
+      "hair/female/ponytail/blonde.png"
+    ],
+    [
+      "body/male/light.png",
+      "legs/pants/male/teal_pants_male.png",
+      "feet/shoes/male/black_shoes_male.png",
+      "legs/skirt/male/robe_skirt_male.png",
+      "torso/shirts/longsleeve/male/teal_longsleeve.png",
+      "belt/leather/male/leather_male.png",
+      "hair/male/long/white.png",
+      "head/hoods/male/cloth_hood_male.png"
+    ],
+    [
+      "body/male/light.png",
+      "legs/pants/male/white_pants_male.png",
+      "feet/shoes/male/brown_shoes_male.png",
+      "legs/skirt/male/robe_skirt_male.png",
+      "torso/shirts/longsleeve/male/white_longsleeve.png",
+      "belt/cloth/male/white_cloth_male.png",
+      "hair/male/page/brown.png"
+    ],
+    [
+      "body/male/light.png",
+      "legs/pants/male/teal_pants_male.png",
+      "feet/shoes/male/black_shoes_male.png",
+      "torso/shirts/longsleeve/male/maroon_longsleeve.png",
+      "torso/leather/chest_male.png",
+      "hands/bracers/male/leather_bracers_male.png",
+      "belt/leather/male/leather_male.png",
+      "hair/male/shorthawk/black.png"
+    ],
+    [
+      "body/male/light.png",
+      "legs/armor/male/metal_pants_male.png",
+      "feet/shoes/male/brown_shoes_male.png",
+      "torso/shirts/longsleeve/male/brown_longsleeve.png",
+      "torso/leather/chest_male.png",
+      "belt/leather/male/leather_male.png",
+      "hair/male/messy1/redhead.png",
+      "facial/male/beard/redhead.png"
+    ]
+  ],
+  "weapons": [
+    "weapons/oversize/right hand/male/longsword_male.png",
+    "weapons/right hand/either/recurvebow.png",
+    "weapons/right hand/male/woodwand_male.png",
+    "weapons/right hand/male/woodwand_male.png",
+    "weapons/right hand/male/dagger_male.png",
+    "weapons/oversize/right hand/male/mace_male.png"
+  ]
+}

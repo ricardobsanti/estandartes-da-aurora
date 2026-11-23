@@ -1,4 +1,6 @@
-# Direção de arte — alfa 0.1
+# Histórico da direção de arte — alfa 0.1
+
+**Atualização da alfa 0.2:** os atlas estáticos de personagens e criaturas abaixo foram substituídos no jogo por sprites animados autorais LPC. Eles permanecem como histórico de concepção. Consulte [ANIMATIONS.md](ANIMATIONS.md) para a arte atualmente utilizada. O cenário continua em uso.
 
 Ferramenta utilizada: geração de imagens integrada, sem CLI nem chave de API do usuário. Os arquivos finais estão em `dist/assets/`.
 

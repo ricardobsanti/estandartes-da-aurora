@@ -1,0 +1,16 @@
+// Original authored animation layers, pinned to a public upstream commit.
+const fs=require('node:fs/promises'),path=require('node:path');
+const commit='29c1d69d0608e53decf1b4378f93c6d2b0d9443f';
+const base=`https://raw.githubusercontent.com/makrohn/Universal-LPC-spritesheet/${commit}/`;
+const shared=['body/male/light.png','body/female/light.png','AUTHORS.txt','cc-by-sa-3.0.txt','README.md'];
+const heroes=[
+ ['body/male/light.png','legs/armor/male/metal_pants_male.png','feet/armor/male/metal_boots_male.png','torso/chain/mail_male.png','torso/plate/chest_male.png','torso/plate/arms_male.png','belt/leather/male/leather_male.png','hair/male/messy1/brown.png','head/helms/male/metal_helm_male.png'],
+ ['behind_body/equipment/quiver.png','body/female/light.png','body/female/ears/elvenears_light.png','legs/pants/female/teal_pants_female.png','feet/shoes/female/brown_shoes_female.png','torso/tunics/female/teal_tunic.png','torso/leather/chest_female.png','belt/leather/female/leather_female.png','hair/female/ponytail/blonde.png'],
+ ['body/male/light.png','legs/pants/male/teal_pants_male.png','feet/shoes/male/black_shoes_male.png','legs/skirt/male/robe_skirt_male.png','torso/shirts/longsleeve/male/teal_longsleeve.png','belt/leather/male/leather_male.png','hair/male/long/white.png','head/hoods/male/cloth_hood_male.png'],
+ ['body/male/light.png','legs/pants/male/white_pants_male.png','feet/shoes/male/brown_shoes_male.png','legs/skirt/male/robe_skirt_male.png','torso/shirts/longsleeve/male/white_longsleeve.png','belt/cloth/male/white_cloth_male.png','hair/male/page/brown.png'],
+ ['body/male/light.png','legs/pants/male/teal_pants_male.png','feet/shoes/male/black_shoes_male.png','torso/shirts/longsleeve/male/maroon_longsleeve.png','torso/leather/chest_male.png','hands/bracers/male/leather_bracers_male.png','belt/leather/male/leather_male.png','hair/male/shorthawk/black.png'],
+ ['body/male/light.png','legs/armor/male/metal_pants_male.png','feet/shoes/male/brown_shoes_male.png','torso/shirts/longsleeve/male/brown_longsleeve.png','torso/leather/chest_male.png','belt/leather/male/leather_male.png','hair/male/messy1/redhead.png','facial/male/beard/redhead.png']
+];
+const weapons=['weapons/oversize/right hand/male/longsword_male.png','weapons/right hand/either/recurvebow.png','weapons/right hand/male/woodwand_male.png','weapons/right hand/male/woodwand_male.png','weapons/right hand/male/dagger_male.png','weapons/oversize/right hand/male/mace_male.png'];
+async function main(){const root='dist/assets/lpc';const files=[...new Set([...shared,...heroes.flat(),...weapons])];let cursor=0;const jobs=Array.from({length:5},async()=>{while(cursor<files.length){const file=files[cursor++],local=path.join(root,file);try{await fs.access(local);continue}catch{}const r=await fetch(base+file.split('/').map(encodeURIComponent).join('/'));if(!r.ok)throw Error(`${r.status}: ${file}`);await fs.mkdir(path.dirname(local),{recursive:true});await fs.writeFile(local,Buffer.from(await r.arrayBuffer()));console.log(file)}});await Promise.all(jobs);await fs.writeFile(path.join(root,'manifest.json'),JSON.stringify({source:base,license:'CC-BY-SA-3.0',heroes,weapons},null,2));console.log('Animation resources ready: '+files.length)}
+main().catch(e=>{console.error(e);process.exitCode=1});
