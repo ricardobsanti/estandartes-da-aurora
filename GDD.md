@@ -14,6 +14,18 @@
 
 ## 1. Visão do jogo
 
+### Direção atual obrigatória — atualização de 23/11/2026
+
+**O jogo precisa incorporar as mecânicas e a linguagem de animação do Moonlighter instalado neste notebook. Moonlighter é a referência prática principal para jogabilidade, movimentação, combate, animações e menus; não basta uma semelhança superficial de pixel art.** A instalação de referência está em `C:\Program Files (x86)\Steam\steamapps\common\Moonlighter`, e o material de análise está em `C:\Projetos\Moonlighter-Analise`.
+
+A continuidade deve estudar e documentar o comportamento observado nessa instalação: caminhada e parada, direções e poses, preparação/impacto/recuperação dos golpes, encadeamento, esquiva, reação ao dano, inimigos, interação com objetos e abertura, navegação e fechamento dos menus. Comparar animações e tempos de ação com o jogo de referência antes de considerar a implementação concluída. Metadados ajudam o estudo, mas não substituem observar as ações em funcionamento.
+
+As mecânicas devem ser reimplementadas com código e recursos próprios e adaptadas ao mundo multiplayer. Preservar PC com teclado/mouse e celular com joystick virtual, ambos em paisagem. Comportamentos incompatíveis com um mundo compartilhado, como pausar toda a simulação ao abrir a mochila, precisam de adaptação explícita. A referência não autoriza incorporar gráficos, sons ou código proprietário ao projeto.
+
+Essa direção prevalece sobre descrições anteriores deste documento quando houver conflito. GUIDUS ONE continua como referência complementar de pixel art e experiência de ação; ARCMMO e Ragnarok orientam o componente social, as classes e a progressão MMO. A implementação atual ainda não atende integralmente a esse requisito e depende de aprovação do usuário.
+
+### Visão inicial preservada
+
 Criar um MMO que transmita imediatamente a sensação dos prints fornecidos de ARCMMO: personagens pequenos e expressivos em pixel art, câmera elevada, vegetação abundante, cidade medieval acolhedora, interface com dourado e pergaminho, praça social movimentada, equipamentos visíveis e evolução de classe apresentada por sprites.
 
 A experiência deve combinar essa direção visual com os elementos desejados do Ragnarok clássico da época da Level Up: explorar mapas, distribuir atributos, escolher habilidades, formar grupos, caçar monstros, procurar equipamentos raros, negociar e pertencer a uma guilda.

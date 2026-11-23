@@ -1,22 +1,60 @@
-# Estandartes da Aurora — Santuário das Brasas
+﻿# Estandartes da Aurora
 
-A revisão 0.5 apresenta uma cena original de pixel art para avaliar visual, animações, câmera e controles em PC e celular, ambos em paisagem. Celular usa joystick e botões; PC usa teclado e mouse. Ainda é uma exploração solo, anterior à implementação do servidor MMO.
+RPG indie de fantasia em pixel art para navegador, com suporte a PC e celular em paisagem. Versão atual: **0.6.0**.
 
-Leia [as mudan?as de menus, movimento e anima??o](docs/REVISAO-0.6.md) e [a etapa anterior](docs/SANTUARIO-0.5.md). Os [prompts de arte](docs/SANTUARIO-PROMPTS.json) documentam os recursos originais. A direção de referência agora reúne GUIDUS ONE e Moonlighter.
+O Santuário das Brasas é um protótipo **solo** de movimentação, combate, colisões, câmera, animações e inventário. O servidor MMO e o progresso compartilhado ainda não estão implementados.
 
-## Executar e verificar
+## Direção obrigatória
 
-`npm run dev` serve o jogo em `http://127.0.0.1:4173`. O projeto é estático, sem dependências de produção ou etapa de build. `npm install` instala as ferramentas de desenvolvimento.
+**Moonlighter, instalado no notebook de desenvolvimento, é a referência prática principal para mecânicas, movimentação, animações, combate, esquiva e menus. Uma semelhança apenas visual não satisfaz o requisito.** Os comportamentos e tempos de ação devem ser estudados e reimplementados com recursos próprios, adaptando-os ao MMO. Esse requisito ainda não está concluído.
 
-- `npm test`: regras e modelos de movimento, colisão e animação.
-- `npm run check`: sintaxe dos arquivos de runtime.
-- `npm run test:scene`: ciclo completo da cena nova no Edge instalado, com o servidor aberto.
-- `npm run test:phone`: teste no Chrome Android real, com ADB encaminhando a porta 9223.
+GUIDUS ONE é referência complementar de ação e pixel art; ARCMMO e Ragnarok orientam os sistemas sociais, classes e progressão. Manter teclado/mouse no PC e joystick virtual no celular, ambos em paisagem.
+
+## Executar
+
+Requer Node.js e npm. Na raiz do repositório:
+
+```sh
+npm ci
+npm run dev
+```
+
+Abrir http://127.0.0.1:4173/santuario/ . Não há dependências de produção nem etapa de compilação obrigatória: `dist/` contém o jogo estático.
 
 ## Controles
 
-WASD/setas movem. Mouse mira. Espaço ataca; 1 usa Clarão; 2/Shift esquiva; 3 usa poção; E interage. B/I abre a mochila; C, o personagem; J, a jornada. No celular, mantenha um dedo no joystick e use os botões com o outro. O menu oferece ajuste de aproximação e redução dos movimentos da câmera.
+WASD/setas movem; mouse mira; Espaço ataca; 1 usa Clarão; 2/Shift esquiva; 3 usa poção; E interage. B/I abre mochila, C personagem, J jornada e Esc fecha o diário. No celular, usar joystick e botões de ação.
 
-## Arquivos
+## Verificação
 
-`dist/santuario/` contém a cena atual. `dist/revisao-04.html` preserva a versão anterior com classes, missão e saves locais. O [GDD](GDD.md) registra o universo e a proposta de longo prazo. A implementação multiplayer e a expansão de conteúdo aguardam a avaliação visual da nova direção.
+```sh
+npm test
+npm run check
+```
+
+Com o servidor local aberto e Microsoft Edge instalado:
+
+```sh
+npm run test:scene
+npm run test:journal
+npm run test:rendering
+```
+
+`test:phone` exige Android conectado, depuração autorizada e encaminhamento Chrome/CDP na porta 9223. O teste físico registrado da revisão 0.5 não substitui a validação do novo diário 0.6 no aparelho.
+
+## Organização e documentação
+
+- `dist/santuario/`: cena atual, arte e diário. Mochila/progresso desta cena duram apenas a sessão.
+- `dist/revisao-04.html`: protótipo anterior, com classes, missão e salvamento local; ainda não foi inteiramente integrado à cena atual.
+- [GDD](GDD.md): universo, classes e requisitos, incluindo a prioridade de Moonlighter.
+- [Relatório completo](RELATORIO-COMPLETO-2026-11-23.md): histórico, ferramentas, referências, testes e pendências.
+- [Revisão 0.6](docs/REVISAO-0.6.md): menus e novas animações.
+- [Correção 0.5.1](docs/CORRECAO-0.5.1.md): continuidade de renderização.
+- [Santuário 0.5](docs/SANTUARIO-0.5.md): direção da cena e controles.
+- `tests/` e `tools/`: testes e ferramentas de desenvolvimento.
+
+## Arte e referências
+
+A cena atual utiliza arte gerada/preparada para o projeto. Recursos LPC/Wild Boar das revisões anteriores mantêm créditos e licenças junto aos arquivos. Fontes incluem licenças OFL. Consultar `dist/credits.html`, `dist/santuario/credits.html` e os arquivos de atribuição dos recursos.
+
+APKs, arquivos extraídos e referências privadas de Moonlighter/GUIDUS ONE não compõem este repositório. Os estudos locais separados não são necessários para executar o protótipo.
