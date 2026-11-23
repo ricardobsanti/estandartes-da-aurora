@@ -1106,12 +1106,14 @@
       root.AuroraAtmosphere.wall(g, room, time);
       root.AuroraAtmosphere.ground(g, room, world, time, actors);
     }
+    if (root.AuroraSurfaces) root.AuroraSurfaces.ground(g, room, world, time, actors);
     if (Crypt()) Crypt().drawWallFx(g, room, time);
     const list = room.props.map((p) => ({ y: p.y, draw: () => {
       const s = SHADOW_SIZE[p.kind];
       if (s && !p.broken) castShadow(g, room, p.x, p.y, s[0], s[1], time);
       drawProp(g, p, time);
     } }));
+    if (root.AuroraSurfaces) list.push(...root.AuroraSurfaces.actors(g, room, world, time, actors));
     if (actors) {
       updateGhosts(world.hero, time);
       drawGhosts(g, time);
@@ -1127,6 +1129,7 @@
       for (const e of world.enemies) drawEnemyBar(g, e);
     }
     ambient(g, room, time);
+    if (root.AuroraSurfaces) root.AuroraSurfaces.air(g, room, world, time, actors);
     g.restore();
     lighting(g, room, world, time, ox, oy, actors);
     if (root.AuroraAtmosphere) {

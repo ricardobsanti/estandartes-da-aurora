@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
-const shots = process.env.SHOTS || 'art/crypt-09';
+const shots = process.env.SHOTS || 'art/crypt-10';
 
 (async () => {
   fs.mkdirSync(shots, { recursive: true });
@@ -39,7 +39,7 @@ const shots = process.env.SHOTS || 'art/crypt-09';
         const first = render(1), second = render(2.5);
         let changed=0,visible=0;
         for(let i=0;i<first.length;i+=4){if(first[i]+first[i+1]+first[i+2]>40)visible++;if(first[i]!==second[i]||first[i+1]!==second[i+1]||first[i+2]!==second[i+2])changed++;}
-        results.push({name,geometryPreserved:before===geometry(room),changedPixels:changed,visiblePixels:visible,pools:room.atmosphere.pools.length});
+        results.push({name,geometryPreserved:before===geometry(room),changedPixels:changed,visiblePixels:visible,pools:room.atmosphere.pools.length,plants:room.surfaceDetails.plants.length,spouts:room.surfaceDetails.spouts.length});
       }
       const cutouts=[];
       for(let n=0;n<8;n++){
@@ -48,16 +48,25 @@ const shots = process.env.SHOTS || 'art/crypt-09';
         cutouts.push({index:n,opaque,corner:d[3]});
       }
       window.cryptReviewRooms=found;
-      return {ready:A.ready,themes:results,cutouts};
+      return {ready:A.ready,surfacesReady:window.AuroraSurfaces.ready,surfacesCount:window.AuroraSurfaces.count,themes:results,cutouts};
     });
     assert.equal(report.ready,true);
+    assert.equal(report.surfacesReady,true,'surface atlas must load before the play button is enabled');
+    assert.equal(report.surfacesCount,8);
     assert.equal(report.themes.length,5,'all five themes must be exercised');
     for(const theme of report.themes){assert.equal(theme.geometryPreserved,true,theme.name);assert.ok(theme.changedPixels>50,`animation frozen: ${theme.name}`);assert.ok(theme.visiblePixels>60000,`blank room: ${theme.name}`);}
     for(const sprite of report.cutouts){assert.equal(sprite.corner,0);assert.ok(sprite.opaque>100,`empty sprite ${sprite.index}`);}
+    for(const theme of report.themes)assert.ok(theme.plants>=4,`missing border vegetation: ${theme.name}`);
+    assert.ok(report.themes.some(t=>t.spouts>0),'water-spout room must be rendered');
     for(const theme of report.themes){
       await page.evaluate(name=>{
         const {room}=window.cryptReviewRooms.get(name),w=window.auroraDungeon.world;
         room.cleared=true;window.AuroraCombat.enterRoom(w,room,null);w.enemies=[];w.hero.hp=100;w.portal=null;
+        if(window.AuroraDungeon.blockedLocal(room,w.hero.x,w.hero.y,7,true)) {
+          const D=window.AuroraDungeon,spots=[];
+          for(let y=D.INNER.y0+20;y<D.INNER.y1-12;y+=12)for(let x=D.INNER.x0+20;x<D.INNER.x1-12;x+=12)if(!D.blockedLocal(room,x,y,7,true))spots.push({x,y,d:Math.hypot(x-w.hero.x,y-w.hero.y)});
+          spots.sort((a,b)=>a.d-b.d);if(spots[0]){w.hero.x=spots[0].x;w.hero.y=spots[0].y;}
+        }
       },theme.name);
       await page.waitForTimeout(180);
       await page.screenshot({path:path.join(shots,`${theme.name}.png`)});

@@ -42,6 +42,7 @@
   }
 
   function paintFloor(g, room, rand) {
+    if (root.AuroraSurfaces && root.AuroraSurfaces.floor(g, room, rand)) return;
     const theme = room.template === 'poco' ? 1 : room.template === 'ossuario' ? 2 : 0;
     const palettes = [['#293b40','#304249','#33474b','#2c3e43'],['#253d42','#2b454b','#304a4e','#293f46'],['#343c47','#3b4550','#35434d','#303d48']];
     const colors = palettes[theme];
@@ -123,6 +124,7 @@
     room.drips = pools.map(p=>({x:p.x,y:p.y,phase:p.phase,period:3.7+p.phase*.3}));
     for (const p of room.props) if (p.kind === 'pedestal') room.lights.push({x:p.x,y:p.y-28,r:85,color:'80,210,208',a:.75,pulse:true});
     room.lights.push({x:shaft.x+24,y:88,r:90,color:'112,176,211',a:.28});
+    if (root.AuroraSurfaces) root.AuroraSurfaces.prepare(room, seed);
   }
 
   function ground(g, room, world, time, actors) {
@@ -148,6 +150,9 @@
         for(let j=0;j<3;j++){g.fillStyle=`rgba(${l.color},${.12+j*.05})`;pixel(g,p.x-5+Math.sin(time*3+j+p.phase)*3,p.y-2+j*2,8-j*2);}
       }
       for(let i=0;i<3;i++){g.fillStyle=`rgba(121,180,192,${.12+.08*Math.sin(time*2+i)})`;pixel(g,p.x-p.rx+5+i*12+Math.sin(time+i)*2,p.y-2+i%2*3,6);}
+      if (p.spout) {
+        const ph=(time+p.phase)%1;g.globalAlpha=(1-ph)*.5;g.strokeStyle='#a9dddb';g.beginPath();g.ellipse(p.x,p.y,2+ph*9,1+ph*3,0,0,TAU);g.stroke();g.globalAlpha=1;
+      }
       const hero=world.hero;
       if(actors && hero.moving && Math.abs(hero.x-p.x)<p.rx+5 && Math.abs(hero.y-p.y)<p.ry+5) {
         const k=(time*2)%1;g.globalAlpha=1-k;g.strokeStyle='#a3d2d4';g.beginPath();g.ellipse(hero.x,hero.y,3+k*16,1+k*5,0,0,TAU);g.stroke();
@@ -158,9 +163,10 @@
 
   function wall(g,room,time) {
     const a=room.atmosphere;if(!a)return;
+    if (root.AuroraSurfaces) root.AuroraSurfaces.wall(g, room, time);
     // This is a wall relief, not a false doorway: all exits keep their real geometry.
     for(const x of [96,192,288,384]) sprite(g,0,x,65);
-    sprite(g,4,room.doors.n?144:W/2,59,.95);
+    if (!root.AuroraSurfaces || !root.AuroraSurfaces.ready) sprite(g,4,room.doors.n?144:W/2,59,.95);
     for(const p of room.props)if(p.kind==='pedestal') {
       g.save();g.globalCompositeOperation='lighter';g.fillStyle=`rgba(126,255,227,${.45+.2*Math.sin(time*2)})`;
       pixel(g,p.x,p.y-34+Math.sin(time*2)*2,2,3);g.restore();

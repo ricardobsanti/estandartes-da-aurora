@@ -268,6 +268,7 @@
     room.drips = room.drips || [];
     paintFloor(g, room, rand);
     paintWalls(g, room, rand);
+    if (root.AuroraSurfaces) root.AuroraSurfaces.border(g, room, rand);
     for (const p of room.props) if (p.kind === 'candles') room.lights.push({ x: p.x, y: p.y - 8, r: 40, color: '255,190,110', a: 0.6, flicker: 1 });
     if (root.AuroraAtmosphere) root.AuroraAtmosphere.prepare(room, seed);
     room.darkness = 0.28;
