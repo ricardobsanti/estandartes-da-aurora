@@ -1,0 +1,18 @@
+{
+  "tool": "image_gen.imagegen (built-in)",
+  "date": "2026-11-23",
+  "finalAsset": "dist/masmorra/assets/aurora/crypt-atlas.png",
+  "layout": { "columns": 4, "rows": 2 },
+  "originalGeneration": "exec-36a7b6c2-a34b-4567-b06e-40eabf659290.png",
+  "transparentEdit": "exec-5490c16b-7244-4054-9980-540c03654a42.png",
+  "prompts": [
+    "Create an ORIGINAL production pixel art environment sprite atlas for a top-down 2D action RPG crypt, original art (no existing game assets or characters). Exactly 4 columns x 2 rows of equal square cells, 8 cells total, image aspect ratio 2:1, each cell clearly centered with generous transparent margins. Crisp hand placed pixel clusters, restrained 24 color palette, readable silhouettes, low visual noise, rich layered stone with bevels, cool desaturated blue slate, teal verdigris, occasional antique gold and warm amber flame. Authentic 16-bit indie action RPG pixel art; no 3D, no vector, no text, no labels, no gridlines, no background. Camera top-down three quarter FRONT view with vertical faces visible; all bases on horizontal ground, consistent lighting from upper left. Top row left to right: [1] tall ornate crypt stone pillar with wide stepped base and carved gold-banded capital, moss, 1:2 width/height; [2] broken version of that pillar with jagged exposed blue stone, broad base, 1:1 shape; [3] ceremonial altar shrine with broad stepped plinth, a glowing cyan faceted crystal held above an engraved stone bowl, two tiny golden candles, 1:1 shape; [4] horizontal ancient sarcophagus with lid engraved with an ORIGINAL stylized sun symbol, teal stone and aged gold corner clasps, 3:2 width/height. Bottom row left to right: [5] tall arched wall niche with a worn original geometric sun mural and two candles, 1:1 shape; [6] elaborate floor drain with cut stone rim and black metal grill, wet blue stone, top-down flat square shape; [7] small squat stone brazier bowl with bright amber fire, 1:1 shape; [8] cluster of varied broken carved stone blocks, rubble and moss, low ground prop. Transparent background throughout, objects detached and fully visible, one subject per cell, no shadows painted outside subject. This will be downscaled into 32-64 pixel wide sprites: prioritize bold clean shapes and compact controlled detail over tiny surface noise.",
+    "Remove ONLY the white/offwhite background from this sprite atlas. The entire background and empty areas between objects must become fully transparent, alpha=0, no paper texture, no light matte, no checkerboard painted into the image. Preserve every stone/gold/fire/crystal object, their exact locations and all 4 columns and 2 rows. Preserve image aspect ratio 2:1 and cell alignment. Do not add anything. This is production game sprite extraction: export actual transparent RGBA cutouts with crisp edges. White highlights inside flames and crystal must stay opaque."
+  ],
+  "notes": [
+    "Own generated atlas, not exported from Moonlighter or GUIDUS ONE.",
+    "The first generation retained a white matte. A second built-in edit removed the background; the game loads only the final transparent result.",
+    "Runtime crops by cell and alpha bounds, then normalizes into cached logical-pixel sprites.",
+    "The requested 24-color limit is an artistic prompt, not a verified exact color count."
+  ]
+}

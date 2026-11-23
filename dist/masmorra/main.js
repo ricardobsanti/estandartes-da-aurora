@@ -545,7 +545,8 @@
   window.auroraDungeon = { world: null, start, openMenu, menu: Menu, get running() { return running; }, view, setReduced(v) { reduced = v; } };
 
   document.fonts && document.fonts.load('8px Pixelify').catch(() => {});
-  Promise.all([R.load('../santuario/assets/'), window.AuroraCripta ? window.AuroraCripta.load(new URL('../masmorra/assets/cripta/', location.href).href) : null])
+  Promise.all([R.load('../santuario/assets/'), window.AuroraCripta ? window.AuroraCripta.load(new URL('../masmorra/assets/cripta/', location.href).href) : null,
+    window.AuroraAtmosphere ? window.AuroraAtmosphere.load(new URL('../masmorra/assets/aurora/crypt-atlas.png?v=0.9.0', location.href).href) : null])
     .then(() => {
       $('play').disabled = false;
       $('play').textContent = 'Entrar na masmorra';

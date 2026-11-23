@@ -19,13 +19,13 @@
       i.src = base + src;
     });
     // O pacote é muito escuro para a nossa iluminação: clareia as folhas uma única vez.
-    const brighten = (i) => {
+    const brighten = (i, stone = false) => {
       const c = document.createElement('canvas'); c.width = i.width; c.height = i.height;
-      const g = c.getContext('2d'); g.filter = 'brightness(1.42) saturate(1.12)'; g.drawImage(i, 0, 0);
+      const g = c.getContext('2d'); g.filter = stone ? 'brightness(1.65) saturate(.45) hue-rotate(150deg)' : 'brightness(1.5) saturate(.85)'; g.drawImage(i, 0, 0);
       return c;
     };
     return Promise.all([
-      one('mainlevbuild.png').then((i) => (img.main = brighten(i))),
+      one('mainlevbuild.png').then((i) => (img.main = brighten(i, true))),
       one('decorative.png').then((i) => (img.deco = brighten(i))),
       Promise.all([1, 2, 3, 4].map((n) => one(`torch_${n}.png`))).then((a) => (img.torch = a)),
       Promise.all([1, 2, 3, 4].map((n) => one(`candleA_0${n}.png`))).then((a) => (img.candleA = a)),
@@ -74,6 +74,14 @@
   const cache = new Map();
 
   function paintFloor(g, room, rand) {
+    if (root.AuroraAtmosphere) {
+      root.AuroraAtmosphere.paintFloor(g, room, rand);
+      for (const p of room.props) {
+        if (p.kind === 'grate') root.AuroraAtmosphere.sprite(g, 5, p.x, p.y);
+        if (p.kind === 'pit') blit(g, img.main, M.pit, p.x - 37, p.y - 74);
+      }
+      return;
+    }
     const cob = FLOOR.cobble;
     const fill = (x0, y0, x1, y1) => {
       for (let y = y0; y < y1; y += 16) for (let x = x0; x < x1; x += 16) {
@@ -134,16 +142,16 @@
   function paintWalls(g, room, rand) {
     // Laterais e fundo: topo de uma parede grossa de pedra (blocos intercalados nas cores do pacote).
     const cap = (x0, y0, w, h, vertical) => {
-      g.fillStyle = '#16130f'; g.fillRect(x0, y0, w, h);
+      g.fillStyle = '#12232b'; g.fillRect(x0, y0, w, h);
       const bw = vertical ? 10 : 16, bh = vertical ? 16 : 10;
       for (let y = y0, row = 0; y < y0 + h; y += bh, row++) {
         for (let x = x0 - (vertical ? 0 : (row % 2) * 8), col = 0; x < x0 + w; x += bw, col++) {
           const ox = vertical ? x : x, oy = vertical ? y - (col % 2) * 8 : y;
           const tone = rand();
-          g.fillStyle = tone < 0.3 ? '#3a342a' : tone < 0.7 ? '#433c30' : '#4c4436';
+          g.fillStyle = tone < 0.3 ? '#2d3d45' : tone < 0.7 ? '#354751' : '#40555e';
           g.fillRect(ox + 1, oy + 1, bw - 2, bh - 2);
-          g.fillStyle = '#5e5546'; g.fillRect(ox + 1, oy + 1, bw - 2, 1);
-          g.fillStyle = '#231f18'; g.fillRect(ox + 1, oy + bh - 2, bw - 2, 1);
+          g.fillStyle = '#5a7076'; g.fillRect(ox + 1, oy + 1, bw - 2, 1);
+          g.fillStyle = '#172832'; g.fillRect(ox + 1, oy + bh - 2, bw - 2, 1);
           if (rand() < 0.12) { g.fillStyle = '#2f4a2c'; g.fillRect(ox + 2 + Math.floor(rand() * (bw - 5)), oy + 2 + Math.floor(rand() * (bh - 5)), 3, 2); }
         }
       }
@@ -155,11 +163,11 @@
     cap(INNER.x0, INNER.y1, INNER.x1 - INNER.x0, H - INNER.y1, false);
     g.restore();
     // Aresta clara voltada para a sala e escurecimento para fora (dá volume de parede grossa).
-    g.fillStyle = '#6e6452';
+    g.fillStyle = '#768585';
     g.fillRect(INNER.x0 - 2, INNER.y0, 2, INNER.y1 - INNER.y0 + 2);
     g.fillRect(INNER.x1, INNER.y0, 2, INNER.y1 - INNER.y0 + 2);
     g.fillRect(INNER.x0 - 2, INNER.y1, INNER.x1 - INNER.x0 + 4, 2);
-    g.fillStyle = '#0b0907';
+    g.fillStyle = '#09151d';
     g.fillRect(INNER.x0 - 3, INNER.y0, 1, INNER.y1 - INNER.y0 + 3);
     g.fillRect(INNER.x1 + 2, INNER.y0, 1, INNER.y1 - INNER.y0 + 3);
     const fade = (x0, y0, x1, y1, w, h, gx0, gy0, gx1, gy1) => { const gr = g.createLinearGradient(gx0, gy0, gx1, gy1); gr.addColorStop(0, 'rgba(5,4,7,0)'); gr.addColorStop(1, 'rgba(5,4,7,.85)'); g.fillStyle = gr; g.fillRect(x0, y0, w, h); };
@@ -169,11 +177,11 @@
 
     // Passagens laterais e inferior: o piso segue, batentes de pedra dos dois lados e o corredor some na escuridão.
     const jamb = (x, y, w, h) => {
-      g.fillStyle = '#0b0907'; g.fillRect(x - 1, y - 1, w + 2, h + 2);
-      g.fillStyle = '#4c4436'; g.fillRect(x, y, w, h);
-      g.fillStyle = '#6e6452'; g.fillRect(x, y, w, 2);
-      g.fillStyle = '#2a251d'; g.fillRect(x, y + h - 3, w, 3);
-      g.fillStyle = '#5e5546'; g.fillRect(x + 2, y + 4, w - 4, 1);
+      g.fillStyle = '#09151d'; g.fillRect(x - 1, y - 1, w + 2, h + 2);
+      g.fillStyle = '#40555e'; g.fillRect(x, y, w, h);
+      g.fillStyle = '#768585'; g.fillRect(x, y, w, 2);
+      g.fillStyle = '#263640'; g.fillRect(x, y + h - 3, w, 3);
+      g.fillStyle = '#5a7076'; g.fillRect(x + 2, y + 4, w - 4, 1);
     };
     for (const d of ['w', 'e']) if (room.doors[d]) {
       const dy = DOOR[d].y, x0 = d === 'w' ? 0 : INNER.x1, wdt = d === 'w' ? INNER.x0 : W - INNER.x1;
@@ -261,7 +269,8 @@
     paintFloor(g, room, rand);
     paintWalls(g, room, rand);
     for (const p of room.props) if (p.kind === 'candles') room.lights.push({ x: p.x, y: p.y - 8, r: 40, color: '255,190,110', a: 0.6, flicker: 1 });
-    room.darkness = 0.32;
+    if (root.AuroraAtmosphere) root.AuroraAtmosphere.prepare(room, seed);
+    room.darkness = 0.28;
     cache.set(room, c);
     return c;
   }
@@ -280,6 +289,7 @@
   }
 
   function drawPropInner(g, p, time) {
+    if (root.AuroraAtmosphere && root.AuroraAtmosphere.prop(g, p, time)) return true;
     const x = Math.round(p.x), y = Math.round(p.y);
     const k = p.kind;
     if (k === 'grate' || k === 'pit') return true; // já gravados no piso
@@ -293,7 +303,7 @@
       // base larga de pedra
       g.fillStyle = '#2a2620'; g.fillRect(x - 12, y - 8, 24, 8);
       g.fillStyle = '#5a5244'; g.fillRect(x - 12, y - 8, 24, 2);
-      g.fillStyle = '#15120e'; g.fillRect(x - 12, y - 1, 24, 1);
+      g.fillStyle = '#15242a'; g.fillRect(x - 12, y - 1, 24, 1);
       g.restore();
       return true;
     }

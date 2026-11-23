@@ -651,6 +651,7 @@
   }
 
   function drawFx(g, f) {
+    if (root.AuroraAtmosphere && root.AuroraAtmosphere.effect(g, f)) return;
     const p = f.t;
     if (f.kind === 'number') {
       const life = TUNING.numbers.life;
@@ -967,16 +968,16 @@
     }
     // Névoa: grandes manchas suaves atravessando a sala devagar.
     g.save();
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < (room.atmosphere ? 2 : 5); i++) {
       const x = ((i * 137 + time * (6 + i * 2)) % (W + 160)) - 80, y = INNER.y0 + 20 + ((i * 71) % (INNER.y1 - INNER.y0 - 40));
       const rg = g.createRadialGradient(x, y, 0, x, y, 70);
-      rg.addColorStop(0, 'rgba(150,170,200,.06)'); rg.addColorStop(1, 'rgba(150,170,200,0)');
+      rg.addColorStop(0, room.atmosphere ? 'rgba(100,170,190,.025)' : 'rgba(150,170,200,.06)'); rg.addColorStop(1, 'rgba(150,170,200,0)');
       g.fillStyle = rg; g.beginPath(); g.ellipse(x, y, 90, 40, 0, 0, Math.PI * 2); g.fill();
     }
     g.restore();
     if (Wind) windLife(g, room, time);
     // Poeira flutuando no ar, visível sobretudo perto da luz.
-    for (let i = 0; i < 18; i++) {
+    for (let i = 0; i < (room.atmosphere ? 6 : 18); i++) {
       const sx = (i * 97.3) % W, sy = INNER.y0 + ((i * 53.7) % (INNER.y1 - INNER.y0));
       const x = (sx + Math.sin(time * 0.3 + i) * 12 + time * 3) % W, y = sy + Math.sin(time * 0.5 + i * 2) * 8;
       g.globalAlpha = 0.18 + 0.15 * Math.sin(time * 1.5 + i);
@@ -990,17 +991,17 @@
   function windLife(g, room, time) {
     const hash = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
     // Poeira: riscos curtos que aparecem onde a rajada está passando.
-    for (let i = 0; i < 34; i++) {
+    for (let i = 0; i < (room.atmosphere ? 8 : 34); i++) {
       const y = INNER.y0 + 6 + hash(i, 1) * (INNER.y1 - INNER.y0 - 12);
       const x = ((hash(i, 2) * W + time * (150 + hash(i, 3) * 90)) % (W + 40)) - 20;
-      const gst = Wind.gust(time, x);
+      const gst = Wind.gust(time, x) * (room.atmosphere ? .35 : 1);
       if (gst < 0.15) continue;
       g.globalAlpha = 0.35 * gst;
       g.fillStyle = '#d8ccb0';
       g.fillRect(Math.round(x), Math.round(y + Math.sin(time * 3 + i) * 2), 2 + Math.round(gst * 3), 1);
     }
     // Folhas secas: rodopiam e são empurradas com mais força nas rajadas.
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < (room.atmosphere ? 2 : 6); i++) {
       const base = hash(i, 5) * W;
       const speed = 14 + hash(i, 6) * 10;
       const x = ((base + time * speed + Wind.at(time, base) * 30) % (W + 30)) - 15;
@@ -1014,7 +1015,7 @@
     // Esporos luminosos: sobem devagar, piscando, com brilho suave.
     g.save();
     g.globalCompositeOperation = 'lighter';
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < (room.atmosphere ? 4 : 12); i++) {
       const life = 6 + hash(i, 8) * 4;
       const ph = ((time + hash(i, 9) * life) % life) / life;
       const x = INNER.x0 + hash(i, 10) * (INNER.x1 - INNER.x0) + Math.sin(time * 0.8 + i) * 10 + Wind.at(time, i * 40) * 6;
@@ -1100,8 +1101,12 @@
       drawDoorBars(g, room, world.doorAnim, time);
       if (world.portal) drawPortal(g, world.portal, time);
     }
-    if (Crypt()) Crypt().drawWallFx(g, room, time);
     drawDecals(g, room, world.time);
+    if (root.AuroraAtmosphere) {
+      root.AuroraAtmosphere.wall(g, room, time);
+      root.AuroraAtmosphere.ground(g, room, world, time, actors);
+    }
+    if (Crypt()) Crypt().drawWallFx(g, room, time);
     const list = room.props.map((p) => ({ y: p.y, draw: () => {
       const s = SHADOW_SIZE[p.kind];
       if (s && !p.broken) castShadow(g, room, p.x, p.y, s[0], s[1], time);
@@ -1124,6 +1129,11 @@
     ambient(g, room, time);
     g.restore();
     lighting(g, room, world, time, ox, oy, actors);
+    if (root.AuroraAtmosphere) {
+      g.save(); g.translate(ox, oy);
+      root.AuroraAtmosphere.foreground(g, room, time);
+      g.restore();
+    }
     if (actors) {
       g.save();
       g.translate(ox, oy);
