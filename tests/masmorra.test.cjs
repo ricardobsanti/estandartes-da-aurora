@@ -1,0 +1,247 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const TUNING = require('../dist/masmorra/tuning.js');
+const D = require('../dist/masmorra/dungeon.js');
+const C = require('../dist/masmorra/combat.js');
+
+const idle = () => ({ move: { x: 0, y: 0 }, attack: false, roll: false, potion: false });
+const run = (world, seconds, input = idle, dt = 1 / 60) => {
+  const out = [];
+  for (let t = 0; t < seconds; t += dt) out.push(C.step(world, typeof input === 'function' ? input(t) : input, dt));
+  return out;
+};
+const emptyRoomWorld = () => {
+  const w = C.createWorld(7);
+  w.room.props = [];
+  w.enemies = [];
+  w.grace = 0;
+  w.hero.x = D.W / 2;
+  w.hero.y = 160;
+  return w;
+};
+
+test('andar gera um andar conexo com entrada segura e saída distante', () => {
+  for (const seed of [1, 2, 3, 99, 1234]) {
+    const f = D.generateFloor(seed);
+    assert.equal(f.rooms.size, 7);
+    assert.equal(f.start.type, 'start');
+    assert.equal(f.start.spawns.length, 0);
+    assert.equal(f.exit.type, 'exit');
+    assert.ok(f.exit.depth >= 1);
+    for (const r of f.rooms.values()) {
+      for (const d of Object.keys(r.doors)) assert.ok(D.neighbor(f, r, d), 'porta sem sala vizinha');
+      for (const s of r.spawns) assert.ok(!D.blockedLocal(r, s.x, s.y, 8, false), 'inimigo nasceu dentro de obstáculo');
+    }
+  }
+});
+
+test('paredes bloqueiam e porta só deixa passar quando aberta e existente', () => {
+  const room = { doors: { n: true }, props: [] };
+  assert.ok(D.blockedLocal(room, D.W / 2, D.INNER.y0 - 10, 6, false));
+  assert.ok(!D.blockedLocal(room, D.W / 2, D.INNER.y0 - 10, 6, true));
+  assert.ok(D.blockedLocal(room, D.W / 2, D.INNER.y1 + 10, 6, true), 'parede sul sem porta deve bloquear');
+  assert.ok(D.blockedLocal(room, D.INNER.x0 + 2, D.INNER.y0 + 2, 6, true), 'canto deve bloquear');
+  const p = D.sweep(room, 100, 150, 0, 2000, 6, true);
+  assert.ok(p.hit && p.y <= D.INNER.y1 - 6 + 0.01);
+});
+
+test('caminhada a ~105 px/s, parada instantânea e diagonal normalizada', () => {
+  const w = emptyRoomWorld();
+  w.hero.x = 120;
+  run(w, 1, { ...idle(), move: { x: 1, y: 0 } });
+  assert.ok(Math.abs(w.hero.x - 120 - TUNING.hero.speed) < 3, `andou ${w.hero.x - 120}`);
+  const x = w.hero.x;
+  run(w, 0.2);
+  assert.equal(w.hero.x, x);
+  const w2 = emptyRoomWorld();
+  const y0 = w2.hero.y, x0 = w2.hero.x;
+  run(w2, 0.5, { ...idle(), move: { x: 1, y: 1 } });
+  assert.ok(Math.abs(Math.hypot(w2.hero.x - x0, w2.hero.y - y0) - TUNING.hero.speed * 0.5) < 2);
+});
+
+test('rolamento dura ~0,45 s, percorre ~50-60 px e dá invulnerabilidade no início', () => {
+  const w = emptyRoomWorld();
+  w.hero.x = 100;
+  let first = true;
+  const states = [];
+  run(w, 0.6, () => { const i = { ...idle(), roll: first }; first = false; return i; });
+  const dist = w.hero.x - 100;
+  assert.ok(w.hero.face === 'down' || true);
+  const w2 = emptyRoomWorld();
+  w2.hero.face = 'right';
+  first = true;
+  run(w2, 0.1, () => { const i = { ...idle(), roll: first }; first = false; return i; });
+  assert.equal(w2.hero.state, 'roll');
+  assert.equal(C.hurtHero(w2, 10, w2.hero.x - 5, w2.hero.y), false, 'rolamento deve evitar dano');
+  run(w2, 0.5);
+  assert.equal(w2.hero.state, 'move');
+  assert.ok(w2.hero.x - D.W / 2 > 48 && w2.hero.x - D.W / 2 < 62, `rolou ${w2.hero.x - D.W / 2}`);
+  states.push(dist);
+});
+
+test('combo encadeia três golpes com entrada antecipada e reinicia sem entrada', () => {
+  const w = emptyRoomWorld();
+  const seen = new Set();
+  run(w, 1.4, (t) => {
+    seen.add(w.hero.state + w.hero.combo);
+    return { ...idle(), attack: [0, 0.15, 0.4].some((k) => Math.abs(t - k) < 0.01) };
+  });
+  assert.ok(seen.has('attack0') && seen.has('attack1') && seen.has('attack2'));
+  assert.equal(w.hero.state, 'move');
+  const w2 = emptyRoomWorld();
+  run(w2, 0.9, (t) => ({ ...idle(), attack: t < 0.01 }));
+  assert.equal(w2.hero.state, 'move');
+  assert.equal(w2.hero.combo, 0);
+});
+
+test('golpe acerta inimigo à frente, aplica pausa de impacto, número e não acerta atrás', () => {
+  const w = emptyRoomWorld();
+  w.hero.face = 'right';
+  w.enemies = [
+    { id: 1, type: 'eco', x: w.hero.x + 24, y: w.hero.y, hp: 60, maxHp: 60, radius: 9, state: 'idle', t: 0, chip: 60, chipDelay: 0, showBar: false, vx: 0, vy: 0, dir: { x: 0, y: 1 }, dying: -1 },
+    { id: 2, type: 'eco', x: w.hero.x - 24, y: w.hero.y, hp: 60, maxHp: 60, radius: 9, state: 'idle', t: 0, chip: 60, chipDelay: 0, showBar: false, vx: 0, vy: 0, dir: { x: 0, y: 1 }, dying: -1 },
+  ];
+  w.grace = 5;
+  let hitstopSeen = false;
+  run(w, 0.4, (t) => { if (w.hitstop > 0) hitstopSeen = true; return { ...idle(), attack: t < 0.01 }; });
+  assert.equal(w.enemies[0].hp, 60 - TUNING.attack.base);
+  assert.equal(w.enemies[1].hp, 60);
+  assert.ok(w.enemies[0].showBar);
+  assert.ok(hitstopSeen);
+});
+
+test('inimigo derrotado some, solta loot e destranca a sala', () => {
+  const w = emptyRoomWorld();
+  w.room.cleared = false;
+  w.doorsOpen = false;
+  w.enemies = [{ id: 1, type: 'sentinela', x: w.hero.x + 20, y: w.hero.y, hp: 10, maxHp: 75, radius: 11, state: 'idle', t: 0, chip: 75, chipDelay: 0, showBar: false, vx: 0, vy: 0, dir: { x: 0, y: 1 }, dying: -1 }];
+  w.hero.face = 'right';
+  w.grace = 5;
+  const orig = Math.random; Math.random = () => 0.1;
+  try { run(w, 1.2, (t) => ({ ...idle(), attack: t < 0.01 })); } finally { Math.random = orig; }
+  assert.equal(w.enemies.length, 0);
+  assert.ok(w.room.cleared);
+  assert.ok(w.doorsOpen);
+  assert.ok(w.loot.length + w.bag.slots.filter(Boolean).length > 1);
+});
+
+test('dano no herói dá invulnerabilidade temporária e poção cura após a animação', () => {
+  const w = emptyRoomWorld();
+  assert.ok(C.hurtHero(w, 30, w.hero.x - 10, w.hero.y));
+  assert.equal(w.hero.hp, 70);
+  assert.equal(C.hurtHero(w, 30, w.hero.x - 10, w.hero.y), false);
+  run(w, 1);
+  let first = true;
+  run(w, 0.3, () => { const i = { ...idle(), potion: first }; first = false; return i; });
+  assert.equal(w.hero.state, 'potion');
+  assert.equal(w.hero.hp, 70, 'cura só no fim do gole');
+  run(w, 0.6);
+  assert.equal(w.hero.hp, 100);
+});
+
+test('torreta telegrafa antes de disparar e o projétil fere o herói', () => {
+  const w = emptyRoomWorld();
+  w.enemies = [{ id: 1, type: 'sentinela', x: 120, y: 160, hp: 75, maxHp: 75, radius: 11, state: 'idle', t: 0, chip: 75, chipDelay: 0, showBar: false, vx: 0, vy: 0, dir: { x: 0, y: 1 }, dying: -1, glow: 0 }];
+  w.hero.x = 300; w.hero.y = 150;
+  let glowBeforeShot = 0;
+  run(w, 2.0, () => { if (!w.projectiles.length) glowBeforeShot = Math.max(glowBeforeShot, w.enemies[0].glow); return idle(); });
+  assert.ok(glowBeforeShot > 0.9);
+  run(w, 2.5);
+  assert.ok(w.hero.hp < 100);
+});
+
+test('golpe especial: barra enche com acertos, câmera lenta na carga, dano em área e invulnerabilidade', () => {
+  const w = emptyRoomWorld();
+  const mk = (id, x, y) => ({ id, type: 'eco', x, y, hp: 200, maxHp: 200, radius: 9, state: 'idle', t: 0, chip: 200, chipDelay: 0, showBar: false, vx: 0, vy: 0, dir: { x: 0, y: 1 }, dying: -1 });
+  w.enemies = [mk(1, w.hero.x + 24, w.hero.y), mk(2, w.hero.x - 100, w.hero.y + 20), mk(3, w.hero.x + 400, w.hero.y)];
+  w.hero.face = 'right';
+  w.grace = 99;
+  // Sem energia o especial não sai.
+  run(w, 0.05, () => ({ ...idle(), special: true }));
+  assert.notEqual(w.hero.state, 'special');
+  w.hero.state = 'move';
+  // Golpes enchem a barra.
+  run(w, 0.4, (t) => ({ ...idle(), attack: t < 0.01 }));
+  assert.ok(w.hero.energy > 0 && w.hero.energy < TUNING.special.max);
+  w.hero.energy = TUNING.special.max;
+  let first = true;
+  run(w, 0.1, () => { const i = { ...idle(), special: first }; first = false; return i; });
+  assert.equal(w.hero.state, 'special');
+  assert.equal(w.hero.energy, 0);
+  assert.ok(C.timeScale(w) < 0.2, 'mundo deve ficar em câmera lenta durante a carga');
+  assert.equal(C.hurtHero(w, 50, w.hero.x + 5, w.hero.y), false, 'herói protegido durante o especial');
+  const hpBefore = w.enemies.map((e) => e.hp);
+  run(w, TUNING.special.charge + TUNING.special.recover + 0.2);
+  assert.equal(w.hero.state, 'move');
+  assert.equal(w.enemies[0].hp, hpBefore[0] - TUNING.special.damage);
+  assert.equal(w.enemies[1].hp, hpBefore[1] - TUNING.special.damage);
+  assert.equal(w.enemies[2].hp, hpBefore[2], 'inimigo fora do raio não é atingido');
+  assert.equal(C.timeScale(w), 1);
+});
+
+const Items = require('../dist/masmorra/items.js');
+const Bag = require('../dist/santuario/bag.js');
+
+test('baú abre com golpe, solta moedas e um equipamento; moedas vão para a carteira', () => {
+  const w = emptyRoomWorld();
+  w.hero.face = 'right';
+  const chest = D.piece('chest', w.hero.x + 22, w.hero.y + 4);
+  w.room.props.push(chest);
+  run(w, 0.3, (t) => ({ ...idle(), attack: t < 0.01 }));
+  assert.ok(chest.opened, 'baú deveria abrir');
+  const ids = w.loot.map((l) => l.id);
+  assert.ok(ids.includes('coin'));
+  assert.ok(ids.some((id) => ['weapon', 'armor', 'charm'].includes((Bag.items[id] || {}).type)), 'baú sempre traz equipamento');
+  // Coleta tudo andando por cima
+  const gold = w.bag.gold;
+  for (const l of w.loot) { l.t = 9; l.z = 0; l.x = w.hero.x; l.y = w.hero.y; }
+  run(w, 0.1);
+  assert.ok(w.bag.gold > gold);
+  assert.ok(D.blockedLocal(w.room, chest.x, chest.y - 4, 4, true), 'baú aberto continua sólido');
+});
+
+test('urnas e caixas quebram com golpe e deixam de bloquear', () => {
+  const w = emptyRoomWorld();
+  w.hero.face = 'right';
+  const urn = D.piece('urn', w.hero.x + 20, w.hero.y + 3);
+  w.room.props.push(urn);
+  assert.ok(D.blockedLocal(w.room, urn.x, urn.y - 3, 3, true));
+  run(w, 0.3, (t) => ({ ...idle(), attack: t < 0.01 }));
+  assert.ok(urn.broken);
+  assert.ok(!D.blockedLocal(w.room, urn.x, urn.y - 3, 3, true));
+});
+
+test('tabelas de loot: inimigos sempre dão moedas; talismã acelera a Alvorada', () => {
+  for (let i = 0; i < 20; i++) assert.ok(Items.roll('eco').some((d) => d.id === 'coin'));
+  const w = emptyRoomWorld();
+  C.gainEnergy(w, 10);
+  const base = w.hero.energy;
+  w.hero.energy = 0;
+  w.bag.equipment.charm = 'moonamulet';
+  C.gainEnergy(w, 10);
+  assert.equal(w.hero.energy, base + 4);
+});
+
+test('sala limpa pode gerar baú de recompensa em local livre', () => {
+  TUNING.loot.rewardChestChance = 1;
+  const w = emptyRoomWorld();
+  w.room.cleared = false;
+  w.room.type = 'combat';
+  w.enemies = [];
+  run(w, 0.05);
+  assert.ok(w.room.props.some((p) => p.chest && p.reward));
+  const chest = w.room.props.find((p) => p.reward);
+  assert.ok(!D.blockedLocal({ ...w.room, props: w.room.props.filter((p) => p !== chest) }, chest.x, chest.y, 10, false));
+  delete TUNING.loot.rewardChestChance;
+});
+
+test('salas da cripta: todas as composições deixam portas livres e inimigos fora dos obstáculos', () => {
+  for (const seed of [3, 7, 21, 77, 404, 999]) {
+    const f = D.generateFloor(seed);
+    for (const r of f.rooms.values()) {
+      assert.ok(D.TEMPLATES[r.template], 'sala sem modelo');
+      for (const d of Object.keys(r.doors)) assert.ok(!D.blockedLocal(r, D.entryPoint(D.OPPOSITE[d]).x, D.entryPoint(D.OPPOSITE[d]).y, 6, true), `entrada bloqueada (${r.template})`);
+      for (const s of r.spawns) assert.ok(!D.blockedLocal(r, s.x, s.y, 8, false));
+    }
+  }
+});

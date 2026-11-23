@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#07060c">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="icon" href="data:,">
+  <title>Bastião Submerso — Estandartes da Aurora</title>
+  <link rel="stylesheet" href="style.css?v=0.7.1">
+</head>
+<body>
+  <!-- O palco gira 90° quando o celular está em retrato: o jogo sempre roda em paisagem. -->
+  <div id="stage">
+    <canvas id="game" aria-label="Masmorra em pixel art"></canvas>
+
+    <div id="joystick" aria-label="Joystick de movimento">
+      <i class="notch n"></i><i class="notch s"></i><i class="notch w"></i><i class="notch e"></i>
+      <div id="knob"><span></span></div>
+    </div>
+
+    <div id="touchActions">
+      <button id="btnPotion" class="act small potion" aria-label="Usar tônico"><span class="icon" data-icon="potion"></span><b class="badge" id="potionBadge">3</b><small>Tônico</small></button>
+      <button id="btnRoll" class="act mid roll" aria-label="Rolar"><span class="icon" data-icon="roll"></span><small>Rolar</small></button>
+      <button id="btnSpecial" class="act mid special" aria-label="Golpe especial Alvorada"><span class="fillring"></span><span class="icon" data-icon="star"></span><small>Alvorada</small></button>
+      <button id="btnAttack" class="act big attack" aria-label="Atacar"><span class="icon" data-icon="sword"></span><span class="pips"><i></i><i></i><i></i></span><small>Atacar</small></button>
+    </div>
+    <div id="topActions">
+      <button id="btnBag" class="act small bag" aria-label="Abrir diário"><span class="icon" data-icon="bag"></span><small>Diário</small></button>
+      <button id="fullscreen" class="act tiny" aria-label="Tela cheia" title="Tela cheia">⛶</button>
+    </div>
+
+    <div id="menu" hidden>
+      <div id="book">
+        <div id="menuPages">
+          <section id="pageLeft" class="page left"></section>
+          <section id="pageRight" class="page right"></section>
+        </div>
+        <nav id="menuTabs"></nav>
+        <div id="menuCursor" hidden><i></i><i></i><i></i><i></i></div>
+        <div id="menuNote" class="note"></div>
+      </div>
+      <div id="menuCommands"></div>
+      <button id="menuClose" class="act tiny" aria-label="Fechar diário"></button>
+    </div>
+
+    <div id="intro" class="veil">
+      <section>
+        <small>ESTANDARTES DA AURORA</small>
+        <h1>Bastião Submerso</h1>
+        <p>Desça pelas salas trancadas, derrote os ecos e as sentinelas e encontre o altar que leva de volta à superfície.</p>
+        <ul class="controls">
+          <li><kbd>WASD</kbd> mover · <kbd>J</kbd> atacar · <kbd>Espaço</kbd> rolar</li>
+          <li><kbd>E</kbd> tônico · <kbd>K</kbd> Alvorada (barra cheia) · <kbd>I</kbd> diário</li>
+        </ul>
+        <button id="play" disabled>Preparando…</button>
+        <p class="muted credit">Cenário da cripta: “Rogue Fantasy — Catacombs”, de Szadi art.</p>
+        <a href="../santuario/">Santuário (versão anterior)</a>
+      </section>
+    </div>
+
+    <div id="summary" class="veil" hidden>
+      <section>
+        <small>FIM DA EXPEDIÇÃO</small>
+        <h1 id="summaryTitle"></h1>
+        <p id="summaryText"></p>
+        <ul id="summaryItems" class="items"></ul>
+        <p id="summaryKills" class="muted"></p>
+        <p id="summaryRooms" class="muted"></p>
+        <button id="again">Nova expedição</button>
+      </section>
+    </div>
+  </div>
+
+  <script src="tuning.js?v=0.7.1"></script>
+  <script src="../santuario/bag.js?v=0.7.1"></script>
+  <script src="items.js?v=0.7.4"></script>
+  <script src="icons.js?v=0.7.1"></script>
+  <script src="decor.js?v=0.7.2"></script>
+  <script src="dungeon.js?v=0.7.1"></script>
+  <script src="cripta.js?v=0.7.4"></script>
+  <script src="combat.js?v=0.7.1"></script>
+  <script src="render.js?v=0.7.1"></script>
+  <script src="menu.js?v=0.7.1"></script>
+  <script src="main.js?v=0.7.1"></script>
+</body>
+</html>

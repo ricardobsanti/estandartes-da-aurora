@@ -1,0 +1,573 @@
+/*
+ * Diário da expedição: livro que sobe de baixo sem pausar o mundo.
+ * Abas: Mochila, Bestiário, Mapa e Opções. Teclado, mouse, toque e arraste.
+ */
+(function (root) {
+  'use strict';
+  const Bag = root.SanctuaryBag;
+  const Icons = root.AuroraIcons;
+  const D = root.AuroraDungeon;
+  const C = root.AuroraCombat;
+  const R = root.AuroraRender;
+  const $ = (id) => document.getElementById(id);
+
+  const TABS = [
+    { id: 'bag', label: 'Mochila', icon: 'bag' },
+    { id: 'bestiary', label: 'Bestiário', icon: 'skull' },
+    { id: 'map', label: 'Mapa', icon: 'map' },
+    { id: 'options', label: 'Opções', icon: 'gear' },
+  ];
+  const TYPE_LABEL = { weapon: 'Arma', armor: 'Traje', charm: 'Talismã', use: 'Consumível', material: 'Material' };
+  const EQUIP = [
+    { type: 'weapon', label: 'Arma' },
+    { type: 'armor', label: 'Traje' },
+    { type: 'charm', label: 'Talismã' },
+  ];
+  const BESTIARY = {
+    eco: {
+      name: 'Eco Errante',
+      text: 'Memória presa nas ruínas do Bastião. Persegue quem carrega luz e não desiste da caçada.',
+      tip: 'Treme e brilha antes do bote. Role para o lado e contra-ataque enquanto ele se recompõe.',
+    },
+    sentinela: {
+      name: 'Sentinela Rúnica',
+      text: 'Pilar desperto que guarda as passagens. Não se move, mas enxerga longe.',
+      tip: 'A runa acende cada vez mais antes do disparo. Avance entre os tiros ou use os pilares como cobertura.',
+    },
+  };
+
+  const state = {
+    open: false, closing: false, tab: 'bag', focus: 0, bestiary: 'eco', drag: null,
+    world: null, onUse: null, onRestart: null, options: { reduced: false },
+  };
+  let portraitTimer = 0;
+
+  // ---------- Estrutura ----------
+
+  function build() {
+    const tabs = $('menuTabs');
+    tabs.replaceChildren();
+    TABS.forEach((t, i) => {
+      const b = document.createElement('button');
+      b.className = 'tab';
+      b.dataset.tab = t.id;
+      b.style.setProperty('--i', i);
+      b.innerHTML = `${Icons.ui(t.icon)}<span>${t.label}</span>`;
+      b.setAttribute('aria-label', t.label);
+      b.addEventListener('click', () => setTab(t.id));
+      tabs.append(b);
+    });
+    $('menuClose').innerHTML = Icons.ui('close');
+    $('menuClose').addEventListener('click', close);
+    $('menu').addEventListener('pointerdown', (e) => { if (e.target.id === 'menu') close(); });
+  }
+
+  function open(world, tab) {
+    state.world = world;
+    if (tab) state.tab = tab;
+    state.open = true;
+    state.closing = false;
+    const m = $('menu');
+    m.hidden = false;
+    document.body.classList.add('menu-open');
+    m.classList.remove('closing');
+    void m.offsetWidth;
+    m.classList.add('opening');
+    render();
+  }
+
+  function close() {
+    if (!state.open || state.closing) return;
+    state.closing = true;
+    const m = $('menu');
+    m.classList.remove('opening');
+    m.classList.add('closing');
+    document.body.classList.remove('menu-open');
+    setTimeout(() => { m.hidden = true; m.classList.remove('closing'); state.open = false; state.closing = false; }, 170);
+  }
+
+  function setTab(id) {
+    if (state.tab === id) return;
+    state.tab = id;
+    state.focus = 0;
+    render(true);
+  }
+
+  function cycleTab(dir) {
+    const i = TABS.findIndex((t) => t.id === state.tab);
+    setTab(TABS[(i + dir + TABS.length) % TABS.length].id);
+  }
+
+  // ---------- Mochila ----------
+
+  // Índices de foco: 0..19 grade, 20..22 equipamento.
+  function focusedItem() {
+    const bag = state.world.bag;
+    if (state.focus < 20) {
+      const s = bag.slots[state.focus];
+      return s ? { ...s, def: Bag.items[s.id], from: 'slot', index: state.focus } : null;
+    }
+    const type = EQUIP[state.focus - 20].type;
+    const id = bag.equipment[type];
+    return id ? { id, qty: 1, def: Bag.items[id], from: 'equip', type } : null;
+  }
+
+  function statsWith(bag) {
+    const s = C.heroStats({ bag, hero: state.world.hero });
+    s.energy = Math.max(0, Bag.stats(bag).regen - 5); // bônus de energia por golpe vindo do talismã
+    return s;
+  }
+
+  function previewStats() {
+    const it = focusedItem();
+    const base = statsWith(state.world.bag);
+    if (!it || it.from !== 'slot' || !['weapon', 'armor', 'charm'].includes(it.def.type)) return { base, next: null };
+    const copy = JSON.parse(JSON.stringify(state.world.bag));
+    Bag.equip(copy, it.index);
+    return { base, next: statsWith(copy) };
+  }
+
+  const EQUIPPABLE = ['weapon', 'armor', 'charm'];
+  const RARITY_COLOR = { Comum: '#4a3a2e', Incomum: '#1f7a52', Raro: '#2a62a8', Material: '#8a5a26' };
+
+  // Poder principal do item no seu espaço (ataque, defesa ou bônus de Alvorada).
+  function power(def) {
+    if (!def) return 0;
+    return def.type === 'weapon' ? def.attack || 0 : def.type === 'armor' ? def.defense || 0 : def.energy || 0;
+  }
+  const STAT_NAME = { weapon: 'Ataque', armor: 'Defesa', charm: 'Alvorada' };
+  // Mostra o valor efetivo (o mesmo da ficha do herói): ataque da arma convertido para dano.
+  const shown = (def) => (def && def.type === 'weapon' ? Math.round((25 * (def.attack || 0)) / 14) : power(def));
+  const statText = (def) => (def ? `${STAT_NAME[def.type]} ${def.type === 'weapon' ? '' : '+'}${shown(def)}` : '');
+
+  // Compara com o que está equipado: 1 melhor, −1 pior, 0 igual/sem efeito.
+  function verdict(def) {
+    if (!def || !EQUIPPABLE.includes(def.type)) return 0;
+    const cur = Bag.items[state.world.bag.equipment[def.type]];
+    const a = power(def), b = power(cur);
+    return a > b ? 1 : a < b ? -1 : 0;
+  }
+
+  function actionLabel() {
+    const it = focusedItem();
+    if (!it) return null;
+    if (it.from === 'equip') return 'Guardar na mochila';
+    if (['weapon', 'armor', 'charm'].includes(it.def.type)) return 'Equipar';
+    if (it.id === 'tonic') return 'Beber';
+    return null;
+  }
+
+  function act() {
+    const it = focusedItem();
+    if (!it) return;
+    const bag = state.world.bag;
+    let ok = false, msg = '';
+    if (it.from === 'equip') {
+      ok = Bag.unequip(bag, it.type);
+      msg = ok ? `${it.def.name} guardado` : 'Mochila cheia';
+    } else if (EQUIPPABLE.includes(it.def.type)) {
+      const before = statsWith(bag);
+      ok = Bag.equip(bag, it.index);
+      if (ok) {
+        const after = statsWith(bag);
+        const key = it.def.type === 'weapon' ? 'attack' : it.def.type === 'armor' ? 'defense' : null;
+        msg = `${it.def.name} equipado` + (key ? ` · ${key === 'attack' ? 'Ataque' : 'Defesa'} ${before[key]} → ${after[key]}` : ' · Alvorada mais rápida');
+        state.pulse = it.def.type;
+        state.focus = 20 + EQUIP.findIndex((e) => e.type === it.def.type); // o cursor acompanha o item até o espaço
+      } else msg = 'Não foi possível equipar';
+    } else if (it.id === 'tonic') {
+      if (state.onUse) state.onUse('tonic');
+      ok = true;
+    } else {
+      msg = 'Material: leve aos artesãos da superfície.';
+    }
+    if (msg) flash(msg, ok);
+    render();
+    setTimeout(() => { state.pulse = null; }, 600);
+  }
+
+  function flash(msg, ok) {
+    const el = $('menuNote');
+    el.textContent = msg;
+    el.className = 'note show' + (ok ? '' : ' bad');
+    clearTimeout(flash.timer);
+    flash.timer = setTimeout(() => { el.className = 'note'; }, 1500);
+  }
+
+  function slotHtml(s) {
+    if (!s) return '';
+    const def = Bag.items[s.id];
+    const v = verdict(def);
+    const badge = v > 0 ? '<i class="badge-up" title="Melhor que o equipado">▲</i>' : v < 0 ? '<i class="badge-down" title="Pior que o equipado">▼</i>' : '';
+    const stripe = def && def.rarity && def.rarity !== 'Comum' && def.rarity !== 'Material' ? `<i class="stripe" style="background:${RARITY_COLOR[def.rarity]}"></i>` : '';
+    return `${Icons.item(s.id)}${s.qty > 1 ? `<b class="qty">${s.qty}</b>` : ''}${badge}${stripe}`;
+  }
+
+  function renderBag(left, right) {
+    const bag = state.world.bag;
+    const used = bag.slots.filter(Boolean).length;
+    left.innerHTML = `
+      <header><h2>Mochila</h2><span class="count">${used}/20 · <b class="gold">${bag.gold}</b> moedas</span></header>
+      <div class="grid" id="bagGrid">${bag.slots.map((s, i) => `<button class="slot${s ? ' full' : ''}" data-i="${i}" aria-label="${s ? Bag.items[s.id].name : 'Espaço vazio'}">${slotHtml(s)}</button>`).join('')}</div>
+      <div class="detail" id="itemDetail"></div>`;
+    const { base, next } = previewStats();
+    const row = (icon, label, key) => {
+      const v = base[key], n = next ? next[key] : v;
+      const delta = n - v;
+      return `<li><i class="stat-${key}">${icon}</i><span>${label}</span><b>${n}</b>${delta ? `<em class="${delta > 0 ? 'up' : 'down'}">${delta > 0 ? '▲' : '▼'}${Math.abs(delta)}</em>` : ''}</li>`;
+    };
+    right.innerHTML = `
+      <header><h2>Herói</h2><span class="count">Vigia da Aurora</span></header>
+      <div class="hero-sheet">
+        <div class="portrait"><canvas id="portrait" width="48" height="48"></canvas></div>
+        <div class="equip">${EQUIP.map((e, k) => {
+          const id = bag.equipment[e.type];
+          const def = id && Bag.items[id];
+          return `<div class="eq-row" data-type="${e.type}"><button class="slot eq${id ? ' full' : ' empty'}${state.pulse === e.type ? ' pulse' : ''}" data-e="${k}" aria-label="${e.label}${id ? ': ' + def.name : ' vazio'}">${id ? Icons.item(id) : `<span class="ghost">${Icons.ui(e.type === 'weapon' ? 'sword' : e.type === 'armor' ? 'bag' : 'star')}</span>`}</button><div class="eq-label"><small>${e.label}</small><span>${def ? def.name : 'vazio'}</span><em>${def ? statText(def) : ''}</em></div></div>`;
+        }).join('')}</div>
+      </div>
+      <ul class="stats">
+        ${row('♥', 'Vida', 'maxHp')}${row('⚔', 'Ataque', 'attack')}${row('◆', 'Defesa', 'defense')}${row('✦', 'Alvorada', 'energy')}
+      </ul>`;
+    renderDetail();
+    drawPortrait();
+    bindSlots();
+  }
+
+  function renderDetail() {
+    const el = $('itemDetail');
+    if (!el) return;
+    const it = focusedItem();
+    if (!it) {
+      el.innerHTML = `<p class="empty">${state.focus < 20 ? 'Espaço vazio' : 'Nada equipado em ' + EQUIP[state.focus - 20].label.toLowerCase() + '. Selecione um item com ▲ na mochila e toque em Equipar.'}</p>`;
+      document.querySelectorAll('#menuPages .eq-row').forEach((row) => row.classList.remove('target'));
+      return;
+    }
+    const d = it.def;
+    const effect = EQUIPPABLE.includes(d.type) ? statText(d) : d.id === 'tonic' ? 'Recupera 45 de vida' : '';
+    const label = actionLabel();
+    const touch = document.body.classList.contains('touch');
+    let compare = '';
+    if (it.from === 'slot' && EQUIPPABLE.includes(d.type)) {
+      const cur = Bag.items[state.world.bag.equipment[d.type]];
+      const delta = shown(d) - shown(cur);
+      compare = `<div class="compare">
+        <div><small>Equipado agora</small>${cur ? `<span class="mini">${Icons.item(state.world.bag.equipment[d.type])}</span>${cur.name} · ${statText(cur)}` : '<span>nada</span>'}</div>
+        <div class="${delta > 0 ? 'up' : delta < 0 ? 'down' : ''}"><small>Este item</small><span class="mini">${Icons.item(it.id)}</span>${statText(d)} <b>${delta > 0 ? '▲ +' + delta : delta < 0 ? '▼ ' + delta : '='}</b></div>
+      </div>`;
+    } else if (it.from === 'equip') {
+      compare = `<div class="compare"><div><small>Em uso</small>${statText(d)}</div></div>`;
+    }
+    el.innerHTML = `
+      <div class="detail-head">
+        <div class="detail-icon">${Icons.item(it.id)}</div>
+        <div><h3 style="color:${RARITY_COLOR[d.rarity] || '#4a3a2e'}">${d.name}</h3>
+        <small>${it.qty > 1 ? `×${it.qty} · ` : ''}${TYPE_LABEL[d.type] || ''} · ${d.rarity}${effect ? ' · ' + effect : ''}</small></div>
+      </div>
+      ${compare || `<p>${d.description}</p>`}
+      ${label ? `<button class="detail-act" id="detailAct">${touch ? '' : '<kbd>J</kbd>'}${label}</button>` : '<p class="hint">Material: leve aos artesãos da superfície.</p>'}`;
+    const btn = $('detailAct');
+    if (btn) btn.addEventListener('click', () => act());
+    // Acende o espaço de destino do equipamento selecionado.
+    document.querySelectorAll('#menuPages .eq-row').forEach((row) => row.classList.toggle('target', it.from === 'slot' && row.dataset.type === d.type));
+  }
+
+  function drawPortrait() {
+    const cv = $('portrait');
+    if (!cv || !R.assets.idle) return;
+    const g = cv.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    g.clearRect(0, 0, 48, 48);
+    const f = Math.floor(performance.now() / 250) % 4;
+    g.drawImage(R.assets.idle, f * 48, 0, 48, 48, 0, 0, 48, 48);
+  }
+
+  function bindSlots() {
+    document.querySelectorAll('#menuPages .slot').forEach((el) => {
+      const index = el.dataset.i !== undefined ? +el.dataset.i : 20 + +el.dataset.e;
+      el.addEventListener('pointerdown', (e) => startDrag(e, index));
+      el.addEventListener('click', () => {
+        if (state.focus === index && state.drag === null) act();
+        else { state.focus = index; updateFocus(); }
+      });
+    });
+  }
+
+  // Arraste: grade → grade troca de lugar; grade → equipamento equipa.
+  function startDrag(e, index) {
+    const it = index < 20 ? state.world.bag.slots[index] : null;
+    if (!it) return;
+    const start = { x: e.clientX, y: e.clientY };
+    let ghost = null;
+    const move = (ev) => {
+      if (!ghost && Math.hypot(ev.clientX - start.x, ev.clientY - start.y) < 8) return;
+      if (!ghost) {
+        ghost = document.createElement('div');
+        ghost.className = 'drag-ghost';
+        ghost.innerHTML = Icons.item(it.id);
+        document.body.append(ghost);
+        state.drag = index;
+      }
+      ghost.style.left = ev.clientX + 'px';
+      ghost.style.top = ev.clientY + 'px';
+    };
+    const up = (ev) => {
+      removeEventListener('pointermove', move);
+      removeEventListener('pointerup', up);
+      if (!ghost) return;
+      ghost.remove();
+      const target = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.slot');
+      const bag = state.world.bag;
+      if (target && target.dataset.i !== undefined) {
+        Bag.swap(bag, index, +target.dataset.i);
+        state.focus = +target.dataset.i;
+      } else if (target && target.dataset.e !== undefined) {
+        const want = EQUIP[+target.dataset.e].type;
+        if (Bag.items[it.id].type === want) { Bag.equip(bag, index); flash(`${Bag.items[it.id].name} equipado`, true); }
+        else flash(`Não cabe em ${EQUIP[+target.dataset.e].label.toLowerCase()}`, false);
+      }
+      setTimeout(() => { state.drag = null; }, 0);
+      render();
+    };
+    addEventListener('pointermove', move);
+    addEventListener('pointerup', up);
+  }
+
+  // ---------- Bestiário ----------
+
+  function renderBestiary(left, right) {
+    const kills = state.world.kills;
+    const seen = new Set([...Object.keys(kills), ...state.world.enemies.map((e) => e.type), ...[...state.world.floor.rooms.values()].filter((r) => r.visited).flatMap((r) => r.spawns.map((s) => s.type))]);
+    const keys = Object.keys(BESTIARY);
+    left.innerHTML = `<header><h2>Bestiário</h2><span class="count">${keys.filter((k) => seen.has(k)).length}/${keys.length}</span></header>
+      <div class="beasts">${keys.map((k, i) => `<button class="beast${seen.has(k) ? '' : ' unknown'}" data-b="${k}" data-i="${i}"><canvas width="40" height="40" data-p="${k}"></canvas><span>${seen.has(k) ? BESTIARY[k].name : '???'}</span><b>${kills[k] || 0}</b></button>`).join('')}</div>`;
+    const b = BESTIARY[state.bestiary];
+    const known = seen.has(state.bestiary);
+    right.innerHTML = known
+      ? `<header><h2>${b.name}</h2><span class="count">Derrotados: ${kills[state.bestiary] || 0}</span></header>
+         <div class="beast-big"><canvas width="48" height="48" data-p="${state.bestiary}" class="big"></canvas></div>
+         <p class="lore">${b.text}</p><p class="tip"><b>Dica de combate</b>${b.tip}</p>`
+      : `<header><h2>???</h2></header><p class="lore">Ainda não encontrado neste andar.</p>`;
+    document.querySelectorAll('#menuPages canvas[data-p]').forEach((cv) => {
+      const g = cv.getContext('2d');
+      g.imageSmoothingEnabled = false;
+      const k = cv.dataset.p;
+      if (!seen.has(k)) { g.globalAlpha = 0.25; g.filter = 'brightness(0)'; }
+      if (k === 'eco') g.drawImage(R.assets.echo, 0, 0, 48, 48, 0, 0, cv.width, cv.height);
+      else g.drawImage(R.assets.tiles[7], 8, 4, 48, 56, cv.width * 0.12, 0, cv.width * 0.76, cv.height);
+    });
+    document.querySelectorAll('#menuPages .beast').forEach((el) => {
+      el.addEventListener('click', () => { state.bestiary = el.dataset.b; state.focus = +el.dataset.i; render(); });
+    });
+  }
+
+  // ---------- Mapa ----------
+
+  function renderMap(left, right) {
+    const w = state.world;
+    const rooms = [...w.floor.rooms.values()];
+    const visited = rooms.filter((r) => r.visited).length;
+    left.innerHTML = `<header><h2>Mapa</h2><span class="count">Bastião · 1º andar</span></header><canvas id="bigMap" width="240" height="190"></canvas>`;
+    const exitFound = w.floor.exit.visited;
+    right.innerHTML = `<header><h2>Expedição</h2></header>
+      <ul class="legend">
+        <li><i class="lg here"></i>Você está aqui</li>
+        <li><i class="lg seen"></i>Sala explorada</li>
+        <li><i class="lg fog"></i>Passagem não explorada</li>
+        <li><i class="lg exit"></i>Altar da saída</li>
+      </ul>
+      <ul class="stats compact">
+        <li><span>Salas exploradas</span><b>${visited}/${rooms.length}</b></li>
+        <li><span>Altar encontrado</span><b>${exitFound ? 'Sim' : 'Não'}</b></li>
+        <li><span>Inimigos derrotados</span><b>${Object.values(w.kills).reduce((a, b) => a + b, 0)}</b></li>
+      </ul>`;
+    const cv = $('bigMap');
+    const g = cv.getContext('2d');
+    const known = rooms.filter((r) => r.visited || Object.keys(r.doors).some((d) => D.neighbor(w.floor, r, d)?.visited));
+    const xs = known.map((r) => r.gx), ys = known.map((r) => r.gy);
+    const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+    const cw = Math.min(46, 220 / (maxX - minX + 1)), ch = Math.min(32, 170 / (maxY - minY + 1));
+    const ox = (240 - cw * (maxX - minX + 1)) / 2, oy = (190 - ch * (maxY - minY + 1)) / 2;
+    g.lineWidth = 3;
+    for (const r of known) {
+      const x = ox + (r.gx - minX) * cw, y = oy + (r.gy - minY) * ch;
+      if (r.visited) for (const d of Object.keys(r.doors)) {
+        const [dx, dy] = D.STEP[d];
+        g.strokeStyle = '#7a5a3c';
+        g.beginPath(); g.moveTo(x + cw / 2, y + ch / 2); g.lineTo(x + cw / 2 + (dx * cw) / 2, y + ch / 2 + (dy * ch) / 2); g.stroke();
+      }
+    }
+    for (const r of known) {
+      const x = ox + (r.gx - minX) * cw + 5, y = oy + (r.gy - minY) * ch + 5;
+      g.fillStyle = r === w.room ? '#c9733a' : r.visited ? '#8a7560' : 'rgba(138,117,96,.3)';
+      g.fillRect(x, y, cw - 10, ch - 10);
+      g.strokeStyle = '#3a2a22'; g.lineWidth = 2; g.strokeRect(x, y, cw - 10, ch - 10);
+      if (r.type === 'exit' && r.visited) { g.fillStyle = '#ffe08a'; g.beginPath(); g.arc(x + (cw - 10) / 2, y + (ch - 10) / 2, 4, 0, Math.PI * 2); g.fill(); }
+      if (r === w.room) { g.fillStyle = '#fff4dc'; g.fillRect(x + (cw - 10) / 2 - 2, y + (ch - 10) / 2 - 2, 4, 4); }
+    }
+  }
+
+  // ---------- Opções ----------
+
+  function renderOptions(left, right) {
+    left.innerHTML = `<header><h2>Opções</h2></header>
+      <div class="options">
+        <button class="opt" data-o="reduced"><span>Reduzir tremor de tela</span><b>${state.options.reduced ? 'Ligado' : 'Desligado'}</b></button>
+        <button class="opt" data-o="dark"><span>Escuridão da masmorra</span><b>${{ 0.35: 'Baixa', 0.5: 'Média', 0.62: 'Alta' }[root.AuroraLighting ? root.AuroraLighting.darkness : 0.5] || 'Média'}</b></button>
+        <button class="opt" data-o="restart"><span>Recomeçar expedição</span><b>›</b></button>
+        <a class="opt" href="../santuario/"><span>Ir ao Santuário (0.6)</span><b>›</b></a>
+      </div>`;
+    right.innerHTML = `<header><h2>Controles</h2></header>
+      <ul class="keys">
+        <li><kbd>WASD</kbd> Mover</li><li><kbd>J</kbd> Atacar · toque de novo para encadear</li>
+        <li><kbd>Espaço</kbd> Rolar</li><li><kbd>E</kbd> Tônico</li><li><kbd>K</kbd> Alvorada · com a barra dourada cheia</li>
+        <li><kbd>I</kbd> Diário · <kbd>Q</kbd><kbd>E</kbd> abas</li><li><kbd>Esc</kbd> Fechar</li>
+      </ul>
+      <p class="lore">O mundo continua enquanto o diário está aberto. Procure um canto seguro.</p>`;
+    document.querySelectorAll('#menuPages .opt').forEach((el, i) => {
+      el.dataset.i = i;
+      el.addEventListener('click', (e) => {
+        if (el.dataset.o === 'reduced') { state.options.reduced = !state.options.reduced; if (state.onOption) state.onOption(state.options); render(); }
+        else if (el.dataset.o === 'dark') {
+          const levels = [0.35, 0.5, 0.62];
+          const L = root.AuroraLighting || (root.AuroraLighting = { darkness: 0.5 });
+          L.darkness = levels[(levels.indexOf(L.darkness) + 1) % levels.length];
+          try { localStorage.setItem('aurora-darkness', String(L.darkness)); } catch { /* sem armazenamento */ }
+          render();
+        }
+        else if (el.dataset.o === 'restart') { e.preventDefault(); close(); if (state.onRestart) state.onRestart(); }
+      });
+    });
+  }
+
+  // ---------- Renderização e foco ----------
+
+  function render(flip) {
+    if (!state.world) return;
+    document.querySelectorAll('#menuTabs .tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === state.tab));
+    const left = $('pageLeft'), right = $('pageRight');
+    ({ bag: renderBag, bestiary: renderBestiary, map: renderMap, options: renderOptions })[state.tab](left, right);
+    if (flip) {
+      const pages = $('menuPages');
+      pages.classList.remove('flip');
+      void pages.offsetWidth;
+      pages.classList.add('flip');
+    }
+    renderCommands();
+    updateFocus();
+  }
+
+  function focusables() {
+    if (state.tab === 'bag') return [...document.querySelectorAll('#bagGrid .slot'), ...document.querySelectorAll('#menuPages .equip .slot')];
+    if (state.tab === 'bestiary') return [...document.querySelectorAll('#menuPages .beast')];
+    if (state.tab === 'options') return [...document.querySelectorAll('#menuPages .opt')];
+    return [];
+  }
+
+  function updateFocus() {
+    const list = focusables();
+    const cursor = $('menuCursor');
+    const el = list[state.focus];
+    if (!el) { cursor.hidden = true; return; }
+    cursor.hidden = false;
+    // Posição relativa ao livro somando offsets: independe de rotação da tela e da animação.
+    const book = $('book');
+    let x = 0, y = 0, n = el;
+    while (n && n !== book) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; }
+    cursor.style.transform = `translate(${x - 4}px, ${y - 4}px)`;
+    cursor.style.width = el.offsetWidth + 8 + 'px';
+    cursor.style.height = el.offsetHeight + 8 + 'px';
+    if (state.tab === 'bag') {
+      document.querySelectorAll('#menuPages .slot').forEach((s) => s.classList.remove('focus'));
+      el.classList.add('focus');
+      renderDetail();
+      const { base, next } = previewStats();
+      document.querySelectorAll('#menuPages .stats li').forEach((li, k) => {
+        const key = ['maxHp', 'attack', 'defense', 'energy'][k];
+        const n = next ? next[key] : base[key], d = n - base[key];
+        li.querySelector('b').textContent = n;
+        const em = li.querySelector('em');
+        if (em) em.remove();
+        if (d) li.insertAdjacentHTML('beforeend', `<em class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '▲' : '▼'}${Math.abs(d)}</em>`);
+      });
+      renderCommands();
+    }
+  }
+
+  function renderCommands() {
+    const touch = document.body.classList.contains('touch');
+    const cmds = [];
+    if (state.tab === 'bag') {
+      const a = actionLabel();
+      if (a) cmds.push(['J', a, 'act']);
+      cmds.push(['R', 'Organizar', 'sort']);
+    }
+    cmds.push(['Q', 'Aba anterior', 'prev'], ['E', 'Próxima aba', 'next'], ['I', 'Fechar', 'close']);
+    const bar = $('menuCommands');
+    bar.innerHTML = cmds.map(([k, label, id]) => `<button class="cmd" data-c="${id}">${touch ? '' : `<kbd>${k}</kbd>`}<span>${label}</span></button>`).join('');
+    bar.querySelectorAll('.cmd').forEach((b) => b.addEventListener('click', () => command(b.dataset.c)));
+  }
+
+  function command(c) {
+    if (c === 'act') act();
+    else if (c === 'sort') { Bag.sort(state.world.bag); state.focus = 0; flash('Mochila organizada', true); render(); }
+    else if (c === 'prev') cycleTab(-1);
+    else if (c === 'next') cycleTab(1);
+    else if (c === 'close') close();
+  }
+
+  function moveFocus(dx, dy) {
+    const list = focusables();
+    if (!list.length) return;
+    if (state.tab === 'bag') {
+      let f = state.focus;
+      if (f < 20) {
+        const col = f % 5, row = Math.floor(f / 5);
+        if (dx > 0 && col === 4) f = 20 + Math.min(2, Math.floor(row * 0.75));
+        else f = Math.max(0, Math.min(19, f + dx + dy * 5));
+        if (dx < 0 && col === 0) f = state.focus;
+      } else {
+        const k = f - 20;
+        if (dx < 0) f = Math.min(19, k * 5 + 4);
+        else f = 20 + Math.max(0, Math.min(2, k + dy + dx));
+      }
+      state.focus = f;
+    } else {
+      state.focus = Math.max(0, Math.min(list.length - 1, state.focus + dy + dx));
+      if (state.tab === 'bestiary') { state.bestiary = list[state.focus].dataset.b; render(); return; }
+    }
+    updateFocus();
+  }
+
+  // Teclado: devolve true quando a tecla foi consumida pelo diário.
+  function key(code) {
+    if (!state.open || state.closing) return false;
+    const map = { ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0] };
+    if (map[code]) { moveFocus(...map[code]); return true; }
+    if (code === 'KeyQ') { cycleTab(-1); return true; }
+    if (code === 'KeyE') { cycleTab(1); return true; }
+    if (code === 'KeyJ' || code === 'Enter' || code === 'Space') {
+      if (state.tab === 'bag') act();
+      else focusables()[state.focus]?.click();
+      return true;
+    }
+    if (code === 'KeyR') { command('sort'); return true; }
+    if (code === 'KeyI' || code === 'KeyB' || code === 'Escape' || code === 'KeyL' || code === 'Tab') { close(); return true; }
+    return true; // demais teclas não chegam ao jogo com o diário aberto
+  }
+
+  function tick() {
+    if (!state.open) return;
+    portraitTimer++;
+    if (state.tab === 'bag' && portraitTimer % 6 === 0) drawPortrait();
+  }
+
+  root.AuroraMenu = {
+    build, open, close, key, tick, render, setTab,
+    get isOpen() { return state.open && !state.closing; },
+    set onUse(fn) { state.onUse = fn; },
+    set onRestart(fn) { state.onRestart = fn; },
+    set onOption(fn) { state.onOption = fn; },
+    state,
+  };
+})(window);

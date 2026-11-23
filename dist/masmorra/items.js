@@ -1,0 +1,59 @@
+/*
+ * Itens da masmorra (amplia o catálogo da mochila) e tabelas de loot.
+ * Raridades: Comum, Incomum, Raro (e Material para recursos).
+ */
+(function (root) {
+  'use strict';
+  const Bag = root.SanctuaryBag || require('../santuario/bag.js');
+
+  const NEW_ITEMS = {
+    bone: { name: 'Osso Antigo', type: 'material', icon: 'bone', rarity: 'Material', description: 'Restos de quem guardou a cripta antes de você. Os artesãos sabem o que fazer com ele.' },
+    shroud: { name: 'Mortalha Rúnica', type: 'material', icon: 'cloth', rarity: 'Incomum', description: 'Tecido gasto com runas ainda quentes. Usado para encantar trajes.' },
+    gem: { name: 'Gema da Aurora', type: 'material', icon: 'gem', rarity: 'Raro', description: 'Uma luz presa em cristal. Rara e muito valiosa.' },
+    ironsword: { name: 'Espada de Ferro Antigo', type: 'weapon', icon: 'sword', rarity: 'Incomum', attack: 22, description: 'Pesada e confiável, forjada antes da queda do Bastião.' },
+    runeblade: { name: 'Lâmina Rúnica', type: 'weapon', icon: 'sword', rarity: 'Raro', attack: 28, description: 'As runas brilham a cada golpe certeiro.' },
+    cryptmail: { name: 'Cota da Cripta', type: 'armor', icon: 'hero', rarity: 'Incomum', defense: 4, description: 'Malha de anéis escurecida pelo tempo. Reduz o dano recebido em 4.' },
+    wardencloak: { name: 'Manto do Guardião', type: 'armor', icon: 'hero', rarity: 'Raro', defense: 6, description: 'Tecido rúnico dos antigos guardiões. Reduz o dano recebido em 6.' },
+    moonamulet: { name: 'Amuleto Lunar', type: 'charm', icon: 'magic', rarity: 'Raro', energy: 4, description: 'Enche a barra da Alvorada mais rápido (+4 por golpe).' },
+  };
+  for (const [id, def] of Object.entries(NEW_ITEMS)) if (!Bag.items[id]) Bag.items[id] = def;
+  // Descrições alinhadas aos valores mostrados no diário.
+  if (Bag.items.blade) Bag.items.blade.description = 'Cobre temperado com uma centelha do santuário. Golpes mais fortes que o sabre inicial.';
+  if (Bag.items.coat) Bag.items.coat.description = 'Tecido reforçado para a estrada. Reduz o dano recebido em 2.';
+  // O Selo da Brasa também passa a acelerar a Alvorada.
+  if (Bag.items.charm) Bag.items.charm.description = 'Uma pequena luz guardada em cobre. Enche a barra da Alvorada mais rápido (+2 por golpe).';
+
+  const RARITY_COLOR = { Comum: '#d8ccb0', Incomum: '#7ff0a8', Raro: '#7fc8ff', Material: '#d9a24e' };
+  const EQUIPMENT = { Comum: ['blade', 'coat'], Incomum: ['ironsword', 'cryptmail', 'charm'], Raro: ['runeblade', 'wardencloak', 'moonamulet'] };
+
+  // Cada entrada: [id, chance] ou ['coin', chance, min, max] ou ['equip', chance, pesos de raridade].
+  const TABLES = {
+    eco: [['coin', 1, 3, 7], ['ember', 0.5], ['bone', 0.35], ['sap', 0.2], ['equip', 0.06, { Comum: 6, Incomum: 3, Raro: 1 }]],
+    sentinela: [['coin', 1, 6, 12], ['ore', 0.7], ['shroud', 0.25], ['ember', 0.3], ['equip', 0.12, { Comum: 4, Incomum: 4, Raro: 2 }]],
+    pot: [['coin', 0.55, 1, 4], ['sap', 0.2], ['bone', 0.15], ['tonic', 0.08]],
+    chest: [['coin', 1, 16, 32], ['equip', 1, { Comum: 2, Incomum: 5, Raro: 3 }], ['tonic', 0.35], ['gem', 0.25], ['shroud', 0.5], ['ember', 0.6], ['ore', 0.5]],
+  };
+
+  function pickRarity(weights, rand) {
+    const total = Object.values(weights).reduce((a, b) => a + b, 0);
+    let r = rand() * total;
+    for (const [k, w] of Object.entries(weights)) { if ((r -= w) <= 0) return k; }
+    return 'Comum';
+  }
+
+  // Sorteia a lista de drops: [{ id, qty }], moedas com id 'coin' e qty = valor.
+  function roll(table, rand = Math.random) {
+    const out = [];
+    for (const e of TABLES[table] || []) {
+      if (rand() > e[1]) continue;
+      if (e[0] === 'coin') out.push({ id: 'coin', qty: e[2] + Math.floor(rand() * (e[3] - e[2] + 1)) });
+      else if (e[0] === 'equip') { const pool = EQUIPMENT[pickRarity(e[2], rand)]; out.push({ id: pool[Math.floor(rand() * pool.length)], qty: 1 }); }
+      else out.push({ id: e[0], qty: 1 });
+    }
+    return out;
+  }
+
+  const api = { NEW_ITEMS, RARITY_COLOR, EQUIPMENT, TABLES, roll, rarityOf: (id) => (id === 'coin' ? 'Material' : (Bag.items[id] || {}).rarity) };
+  root.AuroraItems = api;
+  if (typeof module !== 'undefined') module.exports = api;
+})(typeof window === 'undefined' ? globalThis : window);

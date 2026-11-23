@@ -1,0 +1,78 @@
+/*
+ * Constantes de jogo da masmorra.
+ * Os tempos e as distâncias vêm da observação documentada em
+ * docs/REFERENCIA-MOONLIGHTER-OBSERVADA.md (1 unidade = 1 pixel lógico).
+ */
+(function (root) {
+  'use strict';
+
+  const TUNING = {
+    view: { height: 288, minWidth: 480, maxWidth: 720 },
+    tile: 32,
+    room: { cols: 15, rows: 9 }, // 480 x 288: a sala ocupa a tela, como na referência
+    roomTransition: 0.38, // deslizamento da câmera entre salas
+    roomGrace: 0.55, // inimigos aguardam um instante ao entrar na sala
+    doorAnim: 0.22,
+
+    hero: {
+      radius: 6,
+      speed: 105, // caminhada medida: ~105 px/s, sem aceleração e parada instantânea
+      maxHp: 100,
+      potions: 3,
+      potion: { duration: 0.75, healAt: 0.6, heal: 45 },
+      hurt: { knock: 0.14, knockSpeed: 150, invulnerable: 0.8 },
+      walkFrameDistance: 9.5, // troca de quadro de caminhada pela distância
+    },
+
+    // Rolamento medido: ~0,45 s e ~58 px; mergulho (~0,16 s, ~165 px/s) e cambalhota desacelerando.
+    roll: {
+      duration: 0.45,
+      dive: 0.16,
+      diveSpeed: 168,
+      tuckEnd: 0.38,
+      tuckEndSpeed: 60,
+      invulnerableUntil: 0.36,
+      lift: 6, // altura do corpo no mergulho (a sombra fica no chão)
+      cooldown: 0.06,
+    },
+
+    // Ritmo medido na referência (~15 quadros/s, golpe final com recuperação longa); poses próprias: corte → estocada → golpe pesado.
+    combo: [
+      // Corte horizontal limpo.
+      { name: 'corte', windup: 0.1, active: 0.1, chainAt: 0.22, duration: 0.38, reach: 30, arc: 150, mult: 1, lunge: 5, knock: 70 },
+      // Estocada: alcance maior e arco estreito, com avanço.
+      { name: 'estocada', windup: 0.08, active: 0.1, chainAt: 0.22, duration: 0.4, reach: 38, arc: 60, mult: 1, lunge: 12, knock: 80 },
+      // Golpe pesado acima da cabeça: preparação mais longa, onda de choque e recuperação longa.
+      { name: 'pesado', windup: 0.14, active: 0.1, chainAt: 99, duration: 0.6, reach: 36, arc: 180, mult: 1.6, lunge: 6, knock: 170, heavy: true },
+    ],
+    // Golpe especial "Alvorada": barra de energia enche ao acertar; câmera lenta, zoom e explosão de luz.
+    special: {
+      max: 100, gain: { hit: 9, heavy: 15 },
+      charge: 0.62, recover: 0.5, slowScale: 0.12,
+      radius: 150, damage: 70, knock: 260,
+    },
+    attack: { base: 25, buffer: 0.35, rollCancelAfterActive: true },
+
+    hitstop: 0.065,
+    flash: { red: 0.05, white: 0.05 },
+    numbers: { life: 0.8, rise: 12 },
+    enemyBar: { chipDelay: 0.3, chipSpeed: 1.6 },
+    death: { pale: 0.32, puff: 0.15, dust: 0.42 },
+    loot: { bounce: 0.45, pickupDelay: 0.75, pickupRadius: 12, magnetRadius: 18 },
+
+    enemies: {
+      eco: {
+        hp: 60, radius: 9, speed: 38, sight: 170,
+        attackRange: 46, windup: 0.5, lunge: 0.2, lungeSpeed: 190, recover: 0.65,
+        damage: 12, contactRadius: 12, knockResist: 0.4,
+      },
+      sentinela: {
+        hp: 75, radius: 11, idle: 1.3, telegraph: 0.35, recover: 0.35,
+        projectileSpeed: 115, projectileRadius: 4, damage: 10, range: 260, knockResist: 1,
+      },
+    },
+  };
+
+  root.AuroraTuning = TUNING;
+  if (typeof module !== 'undefined') module.exports = TUNING;
+})(typeof window === 'undefined' ? globalThis : window);

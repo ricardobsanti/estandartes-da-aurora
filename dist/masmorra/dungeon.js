@@ -1,0 +1,283 @@
+/*
+ * Geração do andar e geometria das salas.
+ * Cada sala ocupa exatamente a tela (480 x 288). Coordenadas de sala são locais;
+ * a posição no mundo é (gx * largura, gy * altura).
+ */
+(function (root) {
+  'use strict';
+  const TUNING = root.AuroraTuning || require('./tuning.js');
+  const T = TUNING.tile;
+  const W = TUNING.room.cols * T; // 480
+  const H = TUNING.room.rows * T; // 288
+  // Interior caminhável: parede superior alta (2 tiles), laterais e inferior com 1 tile.
+  const INNER = { x0: T, y0: 2 * T, x1: W - T, y1: H - T };
+  const DOOR_HALF = 24; // vão de 48 px
+  const DOOR = {
+    n: { x: W / 2, y: INNER.y0, axis: 'x' },
+    s: { x: W / 2, y: INNER.y1, axis: 'x' },
+    w: { x: INNER.x0, y: (INNER.y0 + INNER.y1) / 2, axis: 'y' },
+    e: { x: INNER.x1, y: (INNER.y0 + INNER.y1) / 2, axis: 'y' },
+  };
+  const STEP = { n: [0, -1], s: [0, 1], w: [-1, 0], e: [1, 0] };
+  const OPPOSITE = { n: 's', s: 'n', w: 'e', e: 'w' };
+
+  function rng(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a = (a + 0x6d2b79f5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  const key = (x, y) => x + ',' + y;
+
+  // ---------- Salas da cripta: modelos com tema, montados como cenas ----------
+  // Peças do pacote "Rogue Fantasy — Catacombs" (Szadi art). Posição = base (pés) do objeto.
+  // blockers: círculos de colisão relativos à base; breakable: quebra com golpe; chest: baú de tesouro.
+  const KINDS = {
+    sarc: { blockers: [[-10, -5, 9], [10, -5, 9]] },
+    sarcOpen: { blockers: [[-10, -5, 9], [10, -5, 9]] },
+    sarcBroken: { blockers: [[-10, -5, 9], [10, -5, 9]] },
+    coffin: { blockers: [[0, -4, 8]] },
+    coffinOpen: { blockers: [[0, -4, 8]] },
+    column: { blockers: [[0, -4, 8]] },
+    columnBroken: { blockers: [[0, -4, 8]] },
+    pedestal: { blockers: [[-6, -6, 9], [6, -6, 9]] },
+    post: { blockers: [[0, -3, 5]] },
+    postChain: { blockers: [[0, -3, 5]] },
+    pit: { blockers: [[-17, -20, 15], [17, -20, 15], [-17, -52, 15], [17, -52, 15], [0, -36, 18]], floor: true },
+    urn: { blockers: [[0, -3, 6]], breakable: true },
+    urnSmall: { blockers: [[0, -3, 5]], breakable: true },
+    box: { blockers: [[0, -4, 7]], breakable: true },
+    chest: { blockers: [[0, -4, 8]], chest: true },
+    candles: {},
+    grate: { floor: true },
+  };
+
+  function piece(kind, x, y, extra) {
+    const def = KINDS[kind] || {};
+    return { kind, x, y, r: def.blockers ? Math.max(...def.blockers.map((b) => b[2])) : 0, blockers: def.blockers, breakable: !!def.breakable, chest: !!def.chest, floor: !!def.floor, ...extra };
+  }
+
+  // Grupo de urnas/caixas encostado num canto ou parede.
+  function cluster(list, rand, x, y, dir, n) {
+    for (let i = 0; i < n; i++) {
+      const kind = rand() < 0.3 ? 'box' : rand() < 0.5 ? 'urnSmall' : 'urn';
+      list.push(piece(kind, x + dir * (i * 13 + (rand() * 4 - 2)), y + (i % 2) * 7 - 3, { variant: Math.floor(rand() * 5), green: rand() < 0.4 }));
+    }
+  }
+
+  const cx = () => (INNER.x0 + INNER.x1) / 2, cy = () => (INNER.y0 + INNER.y1) / 2;
+
+  const TEMPLATES = {
+    // Capela: caixões de pé junto à parede, corredor de lajes entalhadas, velas e altar.
+    capela(rand, room) {
+      const L = [];
+      const xs = [INNER.x0 + 30, INNER.x0 + 56, INNER.x1 - 56, INNER.x1 - 30];
+      xs.forEach((x, i) => L.push(piece(rand() < 0.3 ? 'coffinOpen' : 'coffin', x, INNER.y0 + 22, { mirror: i > 1 })));
+      if (!room.doors.n) L.push(piece('pedestal', cx(), INNER.y0 + 34));
+      for (const s of [-1, 1]) for (const y of [cy() - 30, cy() + 34]) L.push(piece('candles', cx() + s * 44, y, { variant: Math.floor(rand() * 4) }));
+      cluster(L, rand, INNER.x0 + 16, INNER.y1 - 10, 1, 3);
+      cluster(L, rand, INNER.x1 - 16, INNER.y1 - 10, -1, 3);
+      return { props: L, floor: { base: 'cobble', aisle: 'carved' } };
+    },
+    // Ossuário: duas fileiras de sarcófagos, velas sobre o chão, urnas nos cantos.
+    ossuario(rand) {
+      const L = [];
+      for (const y of [cy() - 6, cy() + 56]) for (const s of [-1, 1]) {
+        const k = rand();
+        L.push(piece(k < 0.55 ? 'sarc' : k < 0.8 ? 'sarcOpen' : 'sarcBroken', cx() + s * 74, y, { dark: rand() < 0.5 }));
+        L.push(piece('candles', cx() + s * 74 + s * 30, y - 2, { variant: Math.floor(rand() * 4) }));
+      }
+      cluster(L, rand, INNER.x0 + 16, INNER.y0 + 18, 1, 4);
+      cluster(L, rand, INNER.x1 - 16, INNER.y0 + 18, -1, 4);
+      cluster(L, rand, INNER.x0 + 16, INNER.y1 - 8, 1, 2);
+      return { props: L, floor: { base: 'cobble', plaza: 'slab' } };
+    },
+    // Salão de colunas: quatro colunas simétricas com urnas na base.
+    salao(rand) {
+      const L = [];
+      for (const sx of [-1, 1]) for (const y of [cy() - 18, cy() + 62]) {
+        L.push(piece(rand() < 0.2 ? 'columnBroken' : 'column', cx() + sx * 96, y));
+        if (rand() < 0.6) L.push(piece('urnSmall', cx() + sx * 96 + sx * 16, y + 2, { variant: Math.floor(rand() * 5), green: rand() < 0.4 }));
+      }
+      L.push(piece('candles', cx() - 20, cy() + 20, { variant: 1 }), piece('candles', cx() + 20, cy() + 20, { variant: 0 }));
+      cluster(L, rand, INNER.x0 + 16, INNER.y1 - 8, 1, 3);
+      cluster(L, rand, INNER.x1 - 16, INNER.y0 + 18, -1, 3);
+      return { props: L, floor: { base: 'cobble', plaza: 'big' } };
+    },
+    // Poço: buraco central cercado por postes com correntes.
+    poco(rand) {
+      const L = [piece('pit', cx(), cy() + 37)];
+      for (const [dx, dy] of [[-64, -36], [64, -36], [-64, 60], [64, 60]]) L.push(piece(rand() < 0.5 ? 'postChain' : 'post', cx() + dx, cy() + dy, { variant: Math.floor(rand() * 3) }));
+      cluster(L, rand, INNER.x0 + 16, INNER.y0 + 18, 1, 3);
+      cluster(L, rand, INNER.x1 - 16, INNER.y1 - 8, -1, 3);
+      return { props: L, floor: { base: 'cobble', plaza: 'brick' } };
+    },
+    // Depósito: caixas e urnas nos cantos, grade no chão e um baú.
+    deposito(rand) {
+      const L = [piece('grate', cx(), cy() + 40)];
+      cluster(L, rand, INNER.x0 + 16, INNER.y0 + 18, 1, 5);
+      cluster(L, rand, INNER.x1 - 16, INNER.y0 + 18, -1, 5);
+      cluster(L, rand, INNER.x0 + 16, INNER.y1 - 8, 1, 4);
+      cluster(L, rand, INNER.x1 - 16, INNER.y1 - 8, -1, 4);
+      L.push(piece('chest', INNER.x0 + 34, INNER.y0 + 44));
+      return { props: L, floor: { base: 'cobble', plaza: 'brick' } };
+    },
+  };
+
+  // Monta a sala a partir de um modelo, liberando as passagens das portas.
+  function composeRoom(room, rand, name) {
+    const t = TEMPLATES[name](rand, room);
+    const clear = (p) => !Object.keys(room.doors).some((k) => Math.hypot(DOOR[k].x - p.x, DOOR[k].y - p.y) < 46);
+    room.template = name;
+    room.floorStyle = t.floor;
+    room.props = t.props.filter(clear);
+  }
+
+  function freeSpot(room, rand, avoid) {
+    for (let i = 0; i < 200; i++) {
+      const x = INNER.x0 + 40 + rand() * (INNER.x1 - INNER.x0 - 80);
+      const y = INNER.y0 + 30 + rand() * (INNER.y1 - INNER.y0 - 60);
+      if (blockedLocal(room, x, y, 14, true)) continue;
+      if (avoid.some((p) => Math.hypot(p.x - x, p.y - y) < p.d)) continue;
+      return { x, y };
+    }
+    return { x: W / 2, y: (INNER.y0 + INNER.y1) / 2 };
+  }
+
+  function generateFloor(seed, roomCount = 7) {
+    const rand = rng(seed);
+    const rooms = new Map();
+    const add = (gx, gy) => {
+      const k = key(gx, gy);
+      if (!rooms.has(k)) rooms.set(k, { gx, gy, doors: {}, type: 'combat', visited: false, cleared: false, props: [], spawns: [] });
+      return rooms.get(k);
+    };
+    let cur = add(0, 0);
+    const dirs = Object.keys(STEP);
+    let guard = 0;
+    while (rooms.size < roomCount && guard++ < 500) {
+      const d = dirs[Math.floor(rand() * 4)];
+      const [dx, dy] = STEP[d];
+      const next = add(cur.gx + dx, cur.gy + dy);
+      cur.doors[d] = true;
+      next.doors[OPPOSITE[d]] = true;
+      // Volta ocasionalmente para uma sala existente para criar ramificações.
+      cur = rand() < 0.3 ? [...rooms.values()][Math.floor(rand() * rooms.size)] : next;
+    }
+    // Distância (em portas) a partir da entrada.
+    const start = rooms.get(key(0, 0));
+    const depth = new Map([[start, 0]]);
+    const queue = [start];
+    while (queue.length) {
+      const r = queue.shift();
+      for (const d of Object.keys(r.doors)) {
+        const [dx, dy] = STEP[d];
+        const n = rooms.get(key(r.gx + dx, r.gy + dy));
+        if (n && !depth.has(n)) { depth.set(n, depth.get(r) + 1); queue.push(n); }
+      }
+    }
+    let exit = start;
+    for (const [r, d] of depth) if (d > depth.get(exit)) exit = r;
+    for (const [r, d] of depth) {
+      r.depth = d;
+      const pool = ['ossuario', 'salao', 'poco', 'deposito', 'capela', 'salao', 'ossuario'];
+      composeRoom(r, rand, d === 0 ? 'capela' : r === exit ? 'ossuario' : pool[Math.floor(rand() * pool.length)]);
+      if (r === start) { r.type = 'start'; r.cleared = true; continue; }
+      if (r === exit) r.type = 'exit';
+      const ecos = Math.min(4, 1 + Math.ceil(d / 2) + (r === exit ? 1 : 0));
+      const sentinelas = d >= 2 ? Math.min(2, Math.floor(d / 2) + (r === exit ? 1 : 0)) : 0;
+      const avoid = Object.keys(r.doors).map((k) => ({ x: DOOR[k].x, y: DOOR[k].y, d: 90 }));
+      for (let i = 0; i < sentinelas; i++) { const p = freeSpot(r, rand, avoid); avoid.push({ ...p, d: 60 }); r.spawns.push({ type: 'sentinela', ...p }); }
+      for (let i = 0; i < ecos; i++) { const p = freeSpot(r, rand, avoid); avoid.push({ ...p, d: 40 }); r.spawns.push({ type: 'eco', ...p }); }
+    }
+    return { seed, rooms, start, exit };
+  }
+
+  function neighbor(floor, room, dir) {
+    const [dx, dy] = STEP[dir];
+    return floor.rooms.get(key(room.gx + dx, room.gy + dy)) || null;
+  }
+
+  // Colisão local. "open" informa se as portas da sala estão abertas.
+  function blockedLocal(room, x, y, r, open) {
+    const out = { n: y - r < INNER.y0, s: y + r > INNER.y1, w: x - r < INNER.x0, e: x + r > INNER.x1 };
+    const sides = Object.keys(out).filter((k) => out[k]);
+    if (sides.length > 1) return true; // cantos nunca têm passagem
+    if (sides.length === 1) {
+      const d = sides[0], door = DOOR[d];
+      if (!open || !room.doors[d]) return true;
+      const inBand = door.axis === 'x'
+        ? x - r >= door.x - DOOR_HALF && x + r <= door.x + DOOR_HALF
+        : y - r >= door.y - DOOR_HALF && y + r <= door.y + DOOR_HALF;
+      if (!inBand) return true;
+    }
+    for (const p of room.props) {
+      if (p.broken) continue;
+      if (p.blockers) { for (const [bx, by, br] of p.blockers) if (Math.hypot(x - (p.x + bx), (y - (p.y + by)) * 1.25) < br + r) return true; }
+      else if (p.r > 0 && Math.hypot(x - p.x, (y - p.y) * 1.25) < p.r + r) return true;
+    }
+    return false;
+  }
+
+  // Desloca em passos curtos, deslizando nas superfícies (não atravessa paredes).
+  function sweep(room, x, y, dx, dy, r, open) {
+    const n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 2));
+    let hit = false;
+    for (let i = 0; i < n; i++) {
+      const sx = dx / n, sy = dy / n;
+      if (!blockedLocal(room, x + sx, y + sy, r, open)) { x += sx; y += sy; continue; }
+      hit = true;
+      if (!blockedLocal(room, x + sx, y, r, open)) x += sx;
+      else if (!blockedLocal(room, x, y + sy, r, open)) y += sy;
+    }
+    return { x, y, hit };
+  }
+
+  // Indica por qual porta o herói está saindo da sala.
+  function exitDirection(room, x, y) {
+    if (y < INNER.y0 - 10 && room.doors.n) return 'n';
+    if (y > INNER.y1 + 10 && room.doors.s) return 's';
+    if (x < INNER.x0 - 10 && room.doors.w) return 'w';
+    if (x > INNER.x1 + 10 && room.doors.e) return 'e';
+    return null;
+  }
+
+  // Ponto de chegada na sala vizinha, logo após a porta oposta.
+  function entryPoint(dir) {
+    const d = DOOR[OPPOSITE[dir]];
+    const inset = 18;
+    if (dir === 'n') return { x: d.x, y: d.y - inset };
+    if (dir === 's') return { x: d.x, y: d.y + inset };
+    if (dir === 'w') return { x: d.x - inset, y: d.y };
+    return { x: d.x + inset, y: d.y };
+  }
+
+  // Obstáculo sólido num ponto (para golpes e projéteis): ignora buracos no chão, peças quebráveis e quebradas.
+  function solidAt(room, x, y, pad) {
+    for (const p of room.props) {
+      if (p.broken || p.floor || p.breakable || p.chest) continue;
+      const list = p.blockers || (p.r > 0 ? [[0, 0, p.r]] : []);
+      for (const [bx, by, br] of list) if (Math.hypot(x - (p.x + bx), (y - (p.y + by)) * 1.25) < br + pad) return true;
+    }
+    return false;
+  }
+
+  // Linha livre entre dois pontos (projéteis e golpes não atravessam pilares).
+  function lineFree(room, a, b) {
+    const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 4));
+    for (let i = 1; i < n; i++) {
+      const x = a.x + ((b.x - a.x) * i) / n, y = a.y + ((b.y - a.y) * i) / n;
+      if (solidAt(room, x, y, -2)) return false;
+    }
+    return true;
+  }
+
+  const api = { solidAt, KINDS, TEMPLATES, composeRoom, piece, W, H, T, INNER, DOOR, DOOR_HALF, STEP, OPPOSITE, rng, key, generateFloor, neighbor, blockedLocal, sweep, exitDirection, entryPoint, lineFree };
+  root.AuroraDungeon = api;
+  if (typeof module !== 'undefined') module.exports = api;
+})(typeof window === 'undefined' ? globalThis : window);
