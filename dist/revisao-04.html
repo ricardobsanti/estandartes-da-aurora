@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#111b19"><title>Estandartes da Aurora — A primeira vigília</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="review.css?v=0.4.0"></head>
+<body>
+<canvas id="world" aria-label="Mundo de Estandartes da Aurora. Use WASD para mover, F para conversar e espaço para atacar."></canvas>
+<div id="vignette"></div>
+<div id="start" class="screen">
+ <header class="brand"><span class="sigil">✦</span><div>ESTANDARTES <small>DA AURORA</small></div></header>
+ <div class="intro"><span class="eyebrow">CRÔNICAS DE VÉSPERA · CAPÍTULO I</span><h1>Escolha seu herói.</h1><p>Seis caminhos. Uma companhia.<br>Seu juramento começa em Porto das Lanternas.</p></div>
+ <div id="characterStage"><img id="stageImage" src="assets/portraits/1.png" alt="Prévia ilustrada da classe selecionada"><span id="stageName">Arqueiro</span><small>COMPANHIA DA AURORA</small></div><section class="creator"><div class="section-title"><span>Seu lugar na companhia</span><span class="edition">REVISÃO 0.4</span></div><div id="slots"></div><div id="creation"><label for="heroName">Como devemos lembrar de você?</label><input id="heroName" maxlength="18" value="Merigus" autocomplete="off"><div class="class-label">ESCOLHA SEU CAMINHO</div><div id="classes"></div><div id="classDescription"></div><div class="evolution" id="evolution"></div><button id="create" class="gold wide">Iniciar minha jornada</button></div><p class="local-note">Protótipo solo · progresso salvo neste navegador</p><p id="startError" role="alert"></p></section>
+ <footer class="start-footer"><span>UM MUNDO ANTIGO. HISTÓRIAS POR ESCREVER.</span><span><a href="credits.html" target="_blank" rel="noopener" style="color:inherit;pointer-events:auto">Pixel art · Créditos da arte</a></span></footer>
+</div>
+<div id="hud" hidden>
+ <section class="player frame"><canvas id="portrait" width="54" height="62"></canvas><div class="player-info"><div><strong id="playerName"></strong><span id="level"></span></div><span id="className"></span><div class="bar health"><i id="hpBar"></i><b id="hpText"></b></div><div class="bar mana"><i id="mpBar"></i><b id="mpText"></b></div></div></section>
+ <div class="location"><span class="eyebrow">TERRAS LIVRES DE VÉSPERA</span><h2 id="zoneName">Porto das Lanternas</h2><span id="zoneSub">Santuário · A primeira vigília</span></div>
+ <nav class="utilities"><button data-panel="inventory" title="Inventário (B)">▦<small>Mochila <kbd>B</kbd></small></button><button data-panel="character" title="Personagem (C)">♜<small>Herói <kbd>C</kbd></small></button><button data-panel="map" title="Mapa (M)">◇<small>Mapa <kbd>M</kbd></small></button><button id="sound">♫<small>Som: desligado</small></button><button id="menuButton">☰<small>Menu</small></button></nav>
+ <canvas id="minimap" width="150" height="120" aria-label="Minimapa da região"></canvas>
+ <aside class="quest frame"><span class="eyebrow">JORNADA PRINCIPAL</span><h3 id="questTitle">Uma carta sem nome</h3><div id="questText"></div><button id="track">Localizar objetivo</button></aside>
+ <div class="region-tag"><span class="live-dot"></span> EXPLORAÇÃO SOLO <span>·</span> REVISÃO 0.4</div>
+ <section class="chat frame"><div class="chat-tabs"><b>Registro da jornada</b><span>LOCAL</span></div><div id="log" aria-live="polite"></div></section>
+ <div id="interact" hidden><kbd>F</kbd><span>Conversar</span></div>
+ <div class="hotbar"><div class="hotbar-name">HABILIDADES DA COMPANHIA</div><div class="abilities"><button id="attack" title="Atacar (Espaço)"><kbd>ESPAÇO</kbd><span>⚔</span><small>Ataque</small></button><button id="skill1"><kbd>1</kbd><span>✧</span><small id="skillLabel"></small><em></em></button><button id="skill2"><kbd>2</kbd><span>◈</span><small>Ímpeto</small><em></em></button><button id="potion"><kbd>3</kbd><span>♜</span><small id="potionLabel"></small><em></em></button><button data-panel="inventory"><kbd>B</kbd><span>▦</span><small>Mochila</small></button></div></div>
+ <div class="move-help">WASD <span>mover</span> · CLIQUE <span>caminhar / selecionar</span> · F <span>interagir</span></div>
+ <div class="xp"><i id="xpBar"></i><span id="xpText"></span></div>
+</div>
+<div id="overlay" hidden><section id="panel" class="parchment" role="dialog" aria-modal="true" aria-label="Painel do jogo"></section></div>
+<div id="toast" role="status"></div>
+<script src="world-data.js?v=0.4.0"></script><script src="physics.js?v=0.4.0"></script><script src="camera.js?v=0.4.0"></script><script src="environment.js?v=0.4.0"></script><script src="core.js?v=0.4.0"></script><script src="animation.js?v=0.4.0"></script><script src="game.js?v=0.4.0"></script>
+</body></html>

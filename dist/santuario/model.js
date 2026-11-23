@@ -1,0 +1,12 @@
+(function(root){'use strict';const T=32,COLS=38,ROWS=29,grid=Array.from({length:ROWS},()=>Array(COLS).fill(0));
+function room(x0,y0,x1,y1){for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)grid[y][x]=2}room(9,8,28,24);room(4,13,10,20);room(27,10,33,17);room(16,3,21,9);
+const floor=grid.map(r=>r.slice());for(let y=1;y<ROWS-1;y++)for(let x=1;x<COLS-1;x++)if(!floor[y][x]&&[-1,0,1].some(dy=>[-1,0,1].some(dx=>floor[y+dy][x+dx]===2)))grid[y][x]=1;
+const prop=(asset,x,y,r=0,type='prop')=>({asset,x:x*T,y:y*T,r,type}),props=[prop(14,18.5,10.7,19,'shrine'),prop(7,11,11,15),prop(7,26,11,15),prop(7,11,20,15),prop(7,26,20,15),prop(8,8.5,16,11),prop(8,9.3,16.8,11),prop(9,28.5,20.5,13),prop(9,29.3,21,13),prop(11,15,12.5,10,'fire'),prop(11,22,12.5,10,'fire'),prop(12,9.8,9.3),prop(12,27.4,9.5),prop(12,4.5,19.5),prop(12,33.5,16.5),prop(13,5,14.5,12),prop(15,32.5,11.5,14),prop(12,17,4.5),prop(12,21,4.8),prop(12,11.8,11.5),prop(12,25.5,11.5),prop(12,11.8,20.5),prop(12,25.5,20.5),prop(15,12,16,13),prop(13,25.2,16.8,12),prop(6,18.5,8,0,'gate')];
+const lights=[[10,9],[27,9],[10,23],[27,23],[4,15],[33,12],[17,4],[21,4]].map(([x,y])=>prop(10,x+.5,y+.5,0,'torch'));
+const enemies=[{x:13.5*T,y:17*T},{x:24*T,y:15.5*T},{x:19.5*T,y:5.5*T}];const spawn={x:18.5*T,y:13.5*T};
+function blocked(x,y,r=7){const cx=Math.floor(x/T),cy=Math.floor(y/T);for(let ty=cy-1;ty<=cy+1;ty++)for(let tx=cx-1;tx<=cx+1;tx++){if(grid[ty]?.[tx]===2)continue;const qx=Math.max(tx*T,Math.min((tx+1)*T,x)),qy=Math.max(ty*T,Math.min((ty+1)*T,y));if(Math.hypot(x-qx,y-qy)<r-.001)return true}return props.some(p=>p.r>0&&Math.hypot(x-p.x,y-p.y)<p.r+r)||[-33,33].some(dx=>Math.hypot(x-(18.5*T+dx),y-8*T)<9+r)}
+function sweep(x,y,dx,dy,r=7){const n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/2.5));let hit=false;for(let i=0;i<n;i++){const sx=dx/n,sy=dy/n;if(!blocked(x+sx,y+sy,r)){x+=sx;y+=sy}else{hit=true;if(!blocked(x+sx,y,r))x+=sx;if(!blocked(x,y+sy,r))y+=sy}}return{x,y,hit}}
+function vector(x,y,deadZone=0){let n=Math.hypot(x,y);if(n<=deadZone)return{x:0,y:0};const strength=Math.min(1,(n-deadZone)/(1-deadZone));return{x:x/n*strength,y:y/n*strength}}
+function line(a,b){const n=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/3));for(let i=1;i<n;i++)if(blocked(a.x+(b.x-a.x)*i/n,a.y+(b.y-a.y)*i/n,1))return false;return true}
+const api={line,T,COLS,ROWS,grid,props,lights,enemies,spawn,width:COLS*T,height:ROWS*T,blocked,sweep,vector};root.SanctuaryModel=api;if(typeof module!=='undefined')module.exports=api;
+})(typeof window==='undefined'?globalThis:window);
