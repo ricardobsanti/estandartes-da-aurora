@@ -1,4 +1,6 @@
-# Estandartes da Aurora — revisão 0.3 (pixel art 2D)
+# Estandartes da Aurora — revisão 0.4 (pixel art 2D)
+
+A revisão 0.4 substitui o cenário por uma praça medieval detalhada e uma clareira de caça separada, ligadas pelo portão sul. Ambos os cenários usam pixel art 2D, com escala ampla semelhante à referência fornecida. Colisões e busca de caminho usam os dados de cada região em `dist/world-data.js`. Os saves antigos preservam a progressão e reposicionam o herói na praça na primeira entrada.
 
 Esta revisão mantém a direção de pixel art 2D solicitada pelo usuário. A alternativa 3D foi descartada e não é carregada nem publicada. O foco atual é a avaliação de arte, interface, movimento, colisões e câmera; a aprovação do usuário ainda está pendente.
 
@@ -39,7 +41,7 @@ O progresso usa `localStorage`. É específico deste navegador e endereço; não
 
 A rede, login, chat entre jogadores, atributos distribuíveis, guildas e as evoluções T3/T4 ainda não foram implementados. A primeira ascensão altera título, bônus e aura; uma nova armadura específica está pendente. Há quatro orientações desenhadas para os sprites, com deslocamento em oito sentidos; diagonais usam a orientação cardinal predominante. Prioridade de controle: computador com teclado e mouse.
 
-O mapa atual é uma imagem de cenário integrada à navegação, com áreas de colisão desenhadas no código. A produção de novos mapas deve migrar para camadas de tiles/objetos, para permitir oclusão de telhados, vegetação reativa e manutenção mais precisa.
+Cada mapa atual é uma imagem de cenário integrada à navegação, com áreas de colisão desenhadas no código. A produção de novos mapas deve migrar para camadas de tiles/objetos, para permitir oclusão de telhados, vegetação reativa e manutenção mais precisa.
 
 ## Verificação
 
@@ -47,7 +49,7 @@ O mapa atual é uma imagem de cenário integrada à navegação, com áreas de c
 
 Os testes de navegador usam entradas reais de mouse e teclado. O gancho `auroraDebug()` expõe somente uma cópia do estado para inspeção.
 
-`npm run test:review` verifica que o renderizador é 2D, os ícones são visíveis, a passagem do portão funciona e o mini zoom entra e retorna ao normal no combate real. `tests/physics-camera.test.cjs` cobre casas, fonte, contato diagonal, movimento rápido contra muralha, recuperação de posições, transição do zoom e equivalência entre coordenadas de tela e mundo.
+`npm run test:review` percorre cidade e floresta pelo portão sul, combate cinco criaturas, confere o mini zoom e seu retorno ao normal, entrega a missão, equipa a recompensa, realiza a ascensão e recarrega o save. `tests/physics-camera.test.cjs` cobre casas, fonte, contato diagonal, movimento rápido contra muralha, recuperação de posições, transição do zoom e equivalência entre coordenadas de tela e mundo.
 
 `npm run test:movement` verifica quatro orientações, parada sem deriva, diagonais normalizadas e os pixels realmente renderizados dos oito quadros de caminhada e das poses de ataque das seis classes. `npm test` também verifica o relógio e a seleção direcional das animações.
 

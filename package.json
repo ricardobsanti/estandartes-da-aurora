@@ -1,6 +1,6 @@
 {
   "name": "estandartes-da-aurora",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Protótipo jogável de Estandartes da Aurora",
   "scripts": {
     "dev": "node tools/serve.cjs",
