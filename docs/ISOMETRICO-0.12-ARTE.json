@@ -1,0 +1,17 @@
+{
+  "tool": "image_gen.imagegen (built-in)",
+  "date": "2026-11-23",
+  "finalAsset": "dist/isometrico/assets/crypt-props.png",
+  "source": "exec-baa578ee-137b-4e6f-9744-31548fdbe8a2.png",
+  "layout": {
+    "columns": 4,
+    "rows": 2
+  },
+  "prompt": "ORIGINAL true ISOMETRIC 2:1 pixel-art game prop atlas, for a restrained dark stone crypt in a 16-bit indie action RPG. This is production sprites, not a screenshot. EXACT 4 columns by 2 rows of equal cells, total 8 isolated objects, aspect ratio 2:1. Each object centered inside its cell with generous fully TRANSPARENT empty margin, actual RGBA alpha=0 background, no white matte, no painted checkerboard. All objects use the SAME 30-degree isometric camera: visible diamond-shaped top surfaces, front-left face darker, front-right face slightly lighter, vertical lines stay vertical. Bold clean pixel clusters as if designed at 32-48 pixels per object, crisp pixels, NO tiny texture noise, NO photorealism, NO blur, NO smooth 3D. Restrained palette: desaturated blue-gray slate, muted sage moss, charcoal joints, worn pale stone; NO gold trim, NO bright red, NO ornamental multicolor. Warm amber fire only in brazier; one subtle cyan glow in shrine. Row1 left to right: [1] tall square carved STONE PILLAR with clearly diamond-isometric base and top capital, age cracks, one moss patch, height twice width; [2] BROKEN PILLAR, jagged angled top with exposed stone layers and low diamond plinth; [3] closed horizontal STONE SARCOPHAGUS oriented along the north-east isometric axis, heavy fitted lid with an original simple crescent carving, broad low base, no cross or famous logo; [4] cluster of THREE CLAY URNS with desaturated gray ceramic, angled diamond footprint, one broken urn. Row2 left to right: [5] small ceremonial STONE SHRINE on three diamond steps, shallow engraved bowl and a single hovering pale cyan crystal, clean simple architectural silhouette; [6] low round STONE BRAZIER with diamond-shaped plinth, little amber flame above bowl; [7] small dark WOODEN CHEST with dark iron bands, lid clearly drawn in matching 2:1 isometric perspective; [8] low cluster of angular STONE RUBBLE and a fallen carved lintel, muted moss, isometric ground footprint. All fully visible objects, nothing crossing cells. No cast shadows outside the object. Authentic original pixel art, consistent coherent art direction and correct isometric volumes. Details should read at small gameplay resolution.",
+  "notes": [
+    "Original 2:1 isometric props, actual transparent background verified.",
+    "Sprites cropped by alpha bounds and normalized into logical-pixel canvases at loading time.",
+    "Hero and enemy sprites are reused from the existing project and do not have newly authored diagonal animation sets.",
+    "Requested color count is art direction, not an asserted measured palette count."
+  ]
+}

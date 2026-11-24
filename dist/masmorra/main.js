@@ -27,6 +27,7 @@
   let transition = null;
   let shake = 0;
   let reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(Iso)Iso.reduced=reduced;
   let menuPotion = false;
   // Pós-processamento: desfoque radial, clarão, coice de câmera e borda vermelha.
   const post = { blur: 0, flash: 0, hurt: 0, chroma: 0, title: 0, punch: { x: 0, y: 0 } };
@@ -492,7 +493,7 @@
 
   function start() {
     world = C.createWorld(Math.floor(Math.random() * 1e6));
-    if (Iso) { world.dirToWorld = Iso.screenToWorld; Iso.cache.clear(); }
+    if (Iso) { world.dirToWorld = Iso.screenToWorld; Iso.cache.clear(); if(Iso.prepareWorld)Iso.prepareWorld(world); }
     window.auroraDungeon.world = world;
     R.roomCache.clear();
     if (window.AuroraCripta) window.AuroraCripta.cache.clear();
@@ -501,7 +502,7 @@
     $('intro').hidden = true;
     $('summary').hidden = true;
     running = true;
-    toast('Entrada do Bastião Submerso');
+    toast(Iso&&Iso.title?Iso.title:'Entrada do Bastião Submerso');
   }
 
   function finish(won) {
@@ -512,6 +513,7 @@
     $('summaryText').textContent = won
       ? 'O altar devolveu você à superfície com tudo o que carregava.'
       : 'Os ecos tomaram o que estava na mochila. Volte mais preparado.';
+    if(Iso&&Iso.isTrial){$('summaryTitle').textContent='O vigia caiu';$('summaryText').textContent='Recomece a câmara para tentar de novo.';}
     const list = $('summaryItems');
     list.replaceChildren();
     const shown = won ? items : [];
@@ -542,15 +544,16 @@
   $('play').addEventListener('click', () => { if (touch) $('fullscreen').click(); });
 
   // Ponto de inspeção para testes automatizados.
-  window.auroraDungeon = { world: null, start, openMenu, menu: Menu, get running() { return running; }, view, setReduced(v) { reduced = v; } };
+  window.auroraDungeon = { world: null, start, openMenu, menu: Menu, get running() { return running; }, view, setReduced(v) { reduced = v; if(Iso)Iso.reduced=v; } };
 
   document.fonts && document.fonts.load('8px Pixelify').catch(() => {});
   Promise.all([R.load('../santuario/assets/'), window.AuroraCripta ? window.AuroraCripta.load(new URL('../masmorra/assets/cripta/', location.href).href) : null,
     window.AuroraAtmosphere ? window.AuroraAtmosphere.load(new URL('../masmorra/assets/aurora/crypt-atlas.png?v=0.9.0', location.href).href) : null,
-    window.AuroraSurfaces ? window.AuroraSurfaces.load(new URL('../masmorra/assets/aurora/crypt-surfaces-pixel.png?v=0.10.0', location.href).href) : null])
+    window.AuroraSurfaces ? window.AuroraSurfaces.load(new URL('../masmorra/assets/aurora/crypt-surfaces-pixel.png?v=0.10.0', location.href).href) : null,
+    Iso&&Iso.load?Iso.load():null])
     .then(() => {
       $('play').disabled = false;
-      $('play').textContent = 'Entrar na masmorra';
+      $('play').textContent = Iso&&Iso.playLabel?Iso.playLabel:'Entrar na masmorra';
       requestAnimationFrame((t) => { last = t; frame(t); });
     })
     .catch((err) => { $('play').textContent = err.message; });

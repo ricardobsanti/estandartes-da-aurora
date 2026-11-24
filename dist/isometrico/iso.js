@@ -10,15 +10,14 @@
   const Decor = root.AuroraDecor;
   const { W, INNER, DOOR, DOOR_HALF } = D;
 
-  const K = 0.62; // escala da projeção
+  const K = 0.70; // sala de avaliação mais próxima
   const WALL = 62; // altura das paredes do fundo (px de tela)
-  const DEPTH = 30; // espessura visível da plataforma
+  const DEPTH = 22; // corte visível da alvenaria abaixo do piso
   const STUB = 34; // comprimento das passagens nas bordas da frente
 
 
   const proj = (x, y) => ({ x: (x - y) * K, y: ((x + y) * K) / 2 });
   const unproj = (sx, sy) => ({ x: (sx / K + (2 * sy) / K) / 2, y: ((2 * sy) / K - sx / K) / 2 });
-  const S2 = Math.SQRT1_2;
   // Área pré-desenhada calculada a partir do tamanho da sala.
   const BAKE = (() => {
     const left = proj(INNER.x0, INNER.y1 + STUB).x, right = proj(INNER.x1 + STUB, INNER.y0).x;
@@ -27,7 +26,7 @@
     return { w: Math.ceil(right - left + pad * 2), h: Math.ceil(bottom - top + pad * 2), ox: Math.ceil(-left + pad), oy: Math.ceil(-top + pad) };
   })();
   // Direções de tela → mundo (direita na tela = +x−y no mundo).
-  const screenToWorld = (d) => { const x = (d.x + d.y) * S2, y = (d.y - d.x) * S2; const m = Math.hypot(x, y) || 1; return { x: x / m, y: y / m }; };
+  const screenToWorld = (d) => { const x = d.x + 2*d.y, y = 2*d.y - d.x; const m = Math.hypot(x,y) || 1; return {x:x/m,y:y/m}; };
   const worldToScreen = (d) => { const p = { x: d.x - d.y, y: (d.x + d.y) / 2 }; const m = Math.hypot(p.x, p.y) || 1; return { x: p.x / m, y: p.y / m }; };
 
   // ---------- Ruído e cores ----------
@@ -38,14 +37,14 @@
     return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
   }
   const hex = (c) => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
-  const STONE = ['#3e4560', '#434b68', '#394058', '#474f6e'].map(hex);
-  const MORTAR = hex('#191b28');
-  const LIGHT = hex('#5e6788');
-  const SHADE = hex('#2a2f44');
-  const MOSS = ['#3f6e3a', '#2c4f30', '#5a8a44'].map(hex);
-  const WALL_N = ['#4b5474', '#465070', '#505a7c'].map(hex);
-  const WALL_W = ['#363d56', '#323950', '#3a425c'].map(hex);
-  const SIDE = ['#2b2a3a', '#272636', '#302e40'].map(hex);
+  const STONE = ['#334449', '#394b4e', '#304147', '#3d4e50'].map(hex);
+  const MORTAR = hex('#293940');
+  const LIGHT = hex('#647276');
+  const SHADE = hex('#263640');
+  const MOSS = ['#354f43', '#2d453c', '#486151'].map(hex);
+  const WALL_N = ['#4d585e', '#455159', '#525d62'].map(hex);
+  const WALL_W = ['#35434b', '#303d46', '#3c4950'].map(hex);
+  const SIDE = ['#25313a', '#202c36', '#2a353e'].map(hex);
   const VOID = hex('#07060c');
 
   function stubs(room) {
@@ -63,12 +62,12 @@
     let s = T, i = ti, j = tj;
     if (hash(ti, tj, seed) < 0.3) { s = 16; i = Math.floor(x / 16); j = Math.floor(y / 16); }
     const u = x - i * s, v = y - j * s;
-    if (u < 1.3 || v < 1.3) return MORTAR;
+    if (u < .8 || v < .8) return MORTAR;
     let c = STONE[Math.floor(hash(i, j, seed + 1) * STONE.length)];
     if (u < 2.6 || v < 2.6) c = LIGHT;
     else if (u > s - 2 || v > s - 2) c = SHADE;
     const n = hash(Math.floor(x), Math.floor(y), seed + 2);
-    if (n < 0.02) c = SHADE; else if (n > 0.996) c = LIGHT;
+    if (n < 0.004) c = SHADE; else if (n > 0.999) c = LIGHT;
     // Musgo perto das paredes do fundo.
     const edge = Math.min(x - INNER.x0, y - INNER.y0);
     if (edge < 20 && hash(Math.floor(x / 3), Math.floor(y / 3), seed + 3) < (20 - edge) / 40) c = MOSS[Math.floor(n * 3)];
@@ -159,14 +158,14 @@
         if (!col) {
           // Vazio com leve névoa azulada.
           const fog = Math.max(0, 1 - Math.hypot(sx - 60, sy - 150) / 330);
-          col = [7 + fog * 10, 6 + fog * 10, 12 + fog * 22].map(Math.round);
-          if (hash(px, py, seed) < 0.0015) col = [90, 90, 130];
+          col = [8 + fog * 4, 12 + fog * 6, 18 + fog * 8].map(Math.round);
         }
         const o = (py * BAKE.w + px) * 4;
         data[o] = col[0]; data[o + 1] = col[1]; data[o + 2] = col[2]; data[o + 3] = 255;
       }
     }
     g.putImageData(img, 0, 0);
+    architecture(g,{x:BAKE.ox,y:BAKE.oy},room);
 
     // ---------- Decoração por cima ----------
     const rand = D.rng(seed);
@@ -208,16 +207,16 @@
     const nSpots = [0.15, 0.38, 0.62, 0.85].map((f) => INNER.x0 + f * (INNER.x1 - INNER.x0)).filter((x) => !(room.doors.n && Math.abs(x - DOOR.n.x) < 50));
     const wSpots = [0.3, 0.72].map((f) => INNER.y0 + f * (INNER.y1 - INNER.y0)).filter((y) => !(room.doors.w && Math.abs(y - DOOR.w.y) < 50));
     nSpots.forEach((x, i) => {
-      if (i % 2 === 0) onNorth(x, WALL - 8, () => Decor.banner(g, -7, 0, room.type === 'start' || rand() < 0.5 ? '#7a2430' : '#1f5e58', '#d9a24e'));
+      if (i % 2 === 0) onNorth(x, WALL - 8, () => Decor.banner(g, -7, 0, '#394d4e', '#929887'));
       else {
-        onNorth(x, WALL - 14, () => g.drawImage(R.assets.tiles[10], -12, 0, 24, 24));
+        onNorth(x, WALL - 14, () => {g.fillStyle='#26323a';g.fillRect(-2,7,4,12);g.fillStyle='#7e8278';g.fillRect(-3,7,6,2);});
         const p = at(x, INNER.y0);
         room.isoLights.push({ x: p.x - BAKE.ox, y: p.y - BAKE.oy - WALL + 22, r: 80, color: '255,160,80', a: 0.9, flicker: 1 });
       }
     });
     wSpots.forEach((y, i) => {
       if (i === 0) {
-        onWest(y, WALL - 14, () => g.drawImage(R.assets.tiles[10], -12, 0, 24, 24));
+        onWest(y, WALL - 14, () => {g.fillStyle='#26323a';g.fillRect(-2,7,4,12);g.fillStyle='#7e8278';g.fillRect(-3,7,6,2);});
         const p = at(INNER.x0, y);
         room.isoLights.push({ x: p.x - BAKE.ox, y: p.y - BAKE.oy - WALL + 22, r: 80, color: '255,160,80', a: 0.9, flicker: 1 });
       } else onWest(y, WALL - 6, () => Decor.chain(g, 0, 0, 22 + Math.floor(rand() * 12)));
@@ -238,6 +237,7 @@
 
   const lightCanvas = document.createElement('canvas');
   const lg = lightCanvas.getContext('2d');
+  const camera={zoom:1,lastTime:0};
 
   // Posição de tela da sala (centralizada na área de jogo).
   function origin(view) {
@@ -247,6 +247,48 @@
   }
 
   const at = (o, x, y) => { const p = proj(x, y); return { x: p.x + o.x, y: p.y + o.y }; };
+
+  function box(g,o,x,y,w,d,h,z0=0){
+    const p=(a,b,z)=>{const q=at(o,a,b);return [Math.round(q.x),Math.round(q.y-z)];};
+    const shape=(points,color)=>{g.fillStyle=color;g.beginPath();points.forEach(([a,b],i)=>i?g.lineTo(a,b):g.moveTo(a,b));g.closePath();g.fill();};
+    shape([p(x+w,y,z0),p(x+w,y+d,z0),p(x+w,y+d,z0+h),p(x+w,y,z0+h)],'#3b4952');
+    shape([p(x,y+d,z0),p(x+w,y+d,z0),p(x+w,y+d,z0+h),p(x,y+d,z0+h)],'#505d64');
+    shape([p(x,y,z0+h),p(x+w,y,z0+h),p(x+w,y+d,z0+h),p(x,y+d,z0+h)],'#747d7c');
+    g.strokeStyle='#8b938d';g.lineWidth=1;g.beginPath();const a=p(x,y,z0+h),b=p(x+w,y,z0+h),c=p(x+w,y+d,z0+h);g.moveTo(...a);g.lineTo(...b);g.lineTo(...c);g.stroke();
+    for(let z=z0+12;z<z0+h-3;z+=14){
+      g.strokeStyle='#293944';g.beginPath();g.moveTo(...p(x,y+d,z));g.lineTo(...p(x+w,y+d,z));g.lineTo(...p(x+w,y,z));g.stroke();
+    }
+  }
+
+  function architecture(g,o,room){
+    // Cornices have horizontal top faces; piers stand outside the walkable floor.
+    box(g,o,INNER.x0-7,INNER.y0-8,INNER.x1-INNER.x0+14,8,8,WALL-5);
+    box(g,o,INNER.x0-8,INNER.y0-7,8,INNER.y1-INNER.y0+14,8,WALL-5);
+    const north=[INNER.x0+3,(INNER.x0+INNER.x1)/2,INNER.x1-3];
+    const west=[INNER.y0+3,(INNER.y0+INNER.y1)/2,INNER.y1-3];
+    for(const x of north){
+      if(room.doors.n&&Math.abs(x-DOOR.n.x)<DOOR_HALF+8)continue;
+      box(g,o,x-6,INNER.y0-9,12,9,WALL+3);box(g,o,x-8,INNER.y0-11,16,11,5,WALL+1);
+    }
+    for(const y of west){
+      if(room.doors.w&&Math.abs(y-DOOR.w.y)<DOOR_HALF+8)continue;
+      box(g,o,INNER.x0-9,y-6,9,12,WALL+3);box(g,o,INNER.x0-11,y-8,11,16,5,WALL+1);
+    }
+  }
+
+  function drawCutaway(g,world,o,time){
+    const r=world.room,h=world.hero;
+    g.save();g.globalAlpha=h.x>INNER.x1-26||h.y>INNER.y1-26?.32:.86;
+    for(let y=INNER.y0;y<INNER.y1;y+=32){
+      if(r.doors.e&&Math.abs(y+16-DOOR.e.y)<DOOR_HALF+14)continue;
+      box(g,o,INNER.x1,y,7,Math.min(30,INNER.y1-y),8);
+    }
+    for(let x=INNER.x0;x<INNER.x1;x+=32){
+      if(r.doors.s&&Math.abs(x+16-DOOR.s.x)<DOOR_HALF+14)continue;
+      box(g,o,x,INNER.y1,Math.min(30,INNER.x1-x),7,8);
+    }
+    g.restore();
+  }
 
   function drawDoorGates(g, room, o, anim, time) {
     if (anim >= 1) return;
@@ -271,6 +313,12 @@
   }
 
   function drawRoom(g, world, view, time) {
+    if(root.AuroraIso.onFrame)root.AuroraIso.onFrame(world);
+    const dt=camera.lastTime?Math.max(0,Math.min(.1,time-camera.lastTime)):1/60;
+    camera.lastTime=time;
+    const target=!root.AuroraIso.reduced&&world.enemies.some(e=>e.dying<0)?1.035:1;
+    camera.zoom+=(target-camera.zoom)*(1-Math.exp(-5*dt));
+    g.save();g.translate(view.w/2,view.h/2);g.scale(camera.zoom,camera.zoom);g.translate(-view.w/2,-view.h/2);
     const room = world.room;
     const o = origin(view);
     g.drawImage(bakeRoom(room, world.floor.seed), o.x - BAKE.ox, o.y - BAKE.oy);
@@ -279,7 +327,12 @@
     const now = world.time;
     const list = [];
     const depth = (x, y) => x + y;
-    for (const p of room.props) { const q = at(o, p.x, p.y); list.push({ d: depth(p.x, p.y), draw: () => R.drawProp(g, { ...p, x: q.x, y: q.y }, time) }); }
+    const heroScreen=at(o,world.hero.x,world.hero.y);
+    const heroOcclusion={...heroScreen,depth:depth(world.hero.x,world.hero.y)};
+    if(root.AuroraIsoArt)for(const p of room.props)root.AuroraIsoArt.shadow(g,p,at(o,p.x,p.y));
+    for (const p of room.props) { const q = at(o, p.x, p.y); list.push({ d: depth(p.x, p.y), draw: () => {
+      if(!root.AuroraIsoArt||!root.AuroraIsoArt.draw(g,p,q,time,heroOcclusion))R.drawProp(g, { ...p, x: q.x, y: q.y }, time);
+    } }); }
     for (const it of world.loot) { const q = at(o, it.x, it.y); list.push({ d: depth(it.x, it.y) - 1, draw: () => R.drawLoot(g, { ...it, x: q.x, y: q.y }, time) }); }
     for (const e of world.enemies) {
       const q = at(o, e.x, e.y);
@@ -289,18 +342,35 @@
     list.push({ d: depth(h.x, h.y), draw: () => R.drawHero(g, { ...h, x: hq.x, y: hq.y, attackDir: worldToScreen(h.attackDir) }, time) });
     list.sort((a, b) => a.d - b.d);
     for (const it of list) it.draw();
+    drawCutaway(g,world,o,time);
     for (const p of world.projectiles) { const q = at(o, p.x, p.y); const v = proj(p.vx, p.vy); R.drawProjectile(g, { ...p, x: q.x, y: q.y - 8, vx: v.x, vy: v.y }); }
     for (const e of world.enemies) { const q = at(o, e.x, e.y); R.drawEnemyBar(g, { ...e, x: q.x, y: q.y }); }
     ambient(g, room, o, time);
     lighting(g, world, room, o, view, time);
-    for (const f of world.fx) { const q = at(o, f.x, f.y); R.drawFx(g, { ...f, x: q.x, y: q.y }); }
+    for (const f of world.fx) R.drawFx(g,projectEffect(f,o));
+    g.restore();
+  }
+
+  function projectEffect(f,o){
+    // Legacy effects encode visual height as a y offset. Restore the ground
+    // anchor before projection so damage numbers don't drift sideways in iso.
+    const offsets={number:f.color==='hero'?30:34,heal:26,impact:10,puff:10,label:48,nova:10,cross:14,splash:12,shards:6,chestOpen:10,chestAppear:10};
+    const lift=offsets[f.kind]||0,q=at(o,f.x,f.y+lift),out={...f,x:q.x,y:q.y-lift};
+    if(f.angle!==undefined){const d=worldToScreen({x:Math.cos(f.angle),y:Math.sin(f.angle)});out.angle=Math.atan2(d.y,d.x);}
+    if(f.dx!==undefined&&f.dy!==undefined){const d=worldToScreen({x:f.dx,y:f.dy});out.dx=d.x;out.dy=d.y;}
+    if(f.kind==='pop')out.y-=8;
+    return out;
   }
 
   function ambient(g, room, o, time) {
     for (const l of room.isoLights || []) {
+      if(l.flicker&&!l.brazier){
+        const fire=R.assets.fire,f=((Math.floor(time*9+l.x)%8)+8)%8;
+        g.drawImage(fire,f%4*64,Math.floor(f/4)*64,64,64,Math.round(o.x+l.x-6),Math.round(o.y+l.y-9),12,14);
+      }
       const n = l.brazier ? 5 : 2;
       for (let i = 0; i < n; i++) {
-        const ph = ((time + i * 0.37 + l.x * 0.01) % 1.2) / 1.2;
+        const ph = (((time + i * 0.37 + l.x * 0.01) % 1.2 + 1.2) % 1.2) / 1.2;
         g.globalAlpha = 1 - ph;
         g.fillStyle = ph < 0.4 ? '#ffe08a' : '#ff8a3c';
         g.fillRect(Math.round(o.x + l.x + Math.sin(ph * 6 + i * 2) * 4 + (i - n / 2) * 2), Math.round(o.y + l.y - 6 - ph * (l.brazier ? 34 : 20)), 1, 1);
@@ -313,7 +383,7 @@
       else if (t < 0.85) { const k = (t - 0.5) / 0.35; g.globalAlpha = 1 - k; g.strokeStyle = '#9fd0ff'; g.beginPath(); g.ellipse(x + 0.5, y + 0.5, 2 + k * 7, 1 + k * 3, 0, 0, Math.PI * 2); g.stroke(); }
     }
     // Poeira e esporos subindo do vazio.
-    for (let i = 0; i < 26; i++) {
+    for (let i = 0; i < 10; i++) {
       const bx = (i * 83.7) % BAKE.w - BAKE.ox, by = (i * 47.3) % BAKE.h - BAKE.oy;
       const x = o.x + bx + Math.sin(time * 0.4 + i) * 10, y = o.y + by - ((time * 6 + i * 13) % 60);
       g.globalAlpha = 0.15 + 0.15 * Math.sin(time * 1.3 + i);
@@ -327,7 +397,7 @@
     if (lightCanvas.width !== view.w || lightCanvas.height !== view.h) { lightCanvas.width = view.w; lightCanvas.height = view.h; }
     lg.globalCompositeOperation = 'source-over';
     lg.clearRect(0, 0, view.w, view.h);
-    lg.fillStyle = 'rgba(8,6,18,.5)';
+    lg.fillStyle = 'rgba(6,12,20,.34)';
     lg.fillRect(0, 0, view.w, view.h);
     lg.globalCompositeOperation = 'destination-out';
     const hole = (x, y, r, a) => {
@@ -354,5 +424,6 @@
     g.restore();
   }
 
-  root.AuroraIso = { proj, unproj, screenToWorld, worldToScreen, bakeRoom, drawRoom, origin, cache };
+  root.AuroraIso = { proj, unproj, screenToWorld, worldToScreen, bakeRoom, drawRoom, origin, cache, camera, projectEffect,
+    load:()=>root.AuroraIsoArt.load(new URL('assets/crypt-props.png?v=0.12.0',location.href).href) };
 })(window);

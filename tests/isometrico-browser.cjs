@@ -10,7 +10,7 @@ const assert = require('node:assert/strict');
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-    await page.goto('http://127.0.0.1:4173/isometrico/');
+    await page.goto('http://127.0.0.1:4173/isometrico/?expedicao=1');
     await page.waitForFunction(() => !document.getElementById('play').disabled);
     await page.click('#play');
     await page.waitForTimeout(500);

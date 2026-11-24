@@ -1,6 +1,8 @@
 ﻿# Estandartes da Aurora
 
-RPG indie de fantasia em pixel art para navegador, com suporte a PC e celular em paisagem. Versão atual: **0.11.0**.
+RPG indie de fantasia em pixel art para navegador, com suporte a PC e celular em paisagem. Versão atual: **0.12.0**.
+
+A [Câmara da Vigília](docs/ISOMETRICO-0.12.md) é uma sala isométrica de avaliação em `/isometrico/`: explore livremente, use **Iniciar combate** para enfrentar três inimigos e **Recomeçar** para restaurar a sala. A visão anterior continua em `/masmorra/` e permanece como entrada principal enquanto a nova direção é avaliada.
 
 A [revisão 0.11](docs/CRIPTA-0.11.md) substitui a moldura reta das laterais e da parede inferior por alvenaria com faces, coroamento irregular e apoios de pedra. O piso e a paleta foram revistos para reduzir repetição e excesso de cores.
 

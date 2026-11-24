@@ -1,0 +1,7 @@
+#isoTrialBar{position:absolute;z-index:3;left:50%;top:8px;transform:translateX(-50%);display:flex;gap:10px;align-items:center;padding:7px 10px;background:rgba(9,18,23,.87);border-bottom:1px solid #687b76;white-space:nowrap;font:14px Pixelify,monospace;color:#c8d1c5}
+#isoTrialBar button,#isoTrialBar a{border:1px solid #4f676b;border-radius:2px;background:#23343b;color:#d7dfd1;padding:6px 9px;text-decoration:none;font:inherit;min-height:32px}
+#isoTrialBar button:hover,#isoTrialBar a:hover{background:#354b51}
+#isoTrialBar button:disabled{opacity:.4;cursor:default}
+#isoTrialBar #isoEncounter{border-color:#9f9d78}
+body:has(#intro:not([hidden])) #isoTrialBar,body:has(#summary:not([hidden])) #isoTrialBar,body:has(#menu:not([hidden])) #isoTrialBar{visibility:hidden}
+@media(max-height:600px),(pointer:coarse){#isoTrialBar{top:5px;gap:5px;padding:4px 6px;font-size:12px}#isoTrialStatus{display:none}#isoTrialBar button,#isoTrialBar a{padding:5px 7px;min-height:30px}}

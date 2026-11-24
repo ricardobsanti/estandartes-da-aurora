@@ -7,8 +7,9 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="icon" href="data:,">
-  <title>Bastião Submerso (isométrico) — Estandartes da Aurora</title>
-  <link rel="stylesheet" href="../masmorra/style.css?v=0.7.1">
+  <title>Câmara da Vigília — Estandartes da Aurora</title>
+  <link rel="stylesheet" href="../masmorra/style.css?v=0.12.0">
+  <link rel="stylesheet" href="trial.css?v=0.12.0">
 </head>
 <body>
   <!-- O palco gira 90° quando o celular está em retrato: o jogo sempre roda em paisagem. -->
@@ -49,44 +50,46 @@
     <div id="intro" class="veil">
       <section>
         <small>ESTANDARTES DA AURORA · PROTÓTIPO ISOMÉTRICO</small>
-        <h1>Bastião Submerso</h1>
-        <p>Desça pelas salas trancadas, derrote os ecos e as sentinelas e encontre o altar que leva de volta à superfície.</p>
+        <h1>Câmara da Vigília</h1>
+        <p>Explore a câmara em visão isométrica. Quando estiver pronto, use “Iniciar combate” para enfrentar os ecos e a sentinela. “Recomeçar” restaura a sala.</p>
         <ul class="controls">
           <li><kbd>WASD</kbd> mover · <kbd>J</kbd> atacar · <kbd>Espaço</kbd> rolar (segure: correr)</li><li><kbd>L</kbd> / botão direito defender (no tempo certo: aparar)</li>
           <li><kbd>E</kbd> tônico · <kbd>K</kbd> Alvorada (barra cheia) · <kbd>I</kbd> diário</li>
         </ul>
         <button id="play" disabled>Preparando…</button>
-        <p class="muted credit">Cenário da cripta: “Rogue Fantasy — Catacombs”, de Szadi art.</p>
-        <a href="../masmorra/">Ver a versão de cima (0.7)</a>
+        <p class="muted credit">Objetos isométricos originais da Aurora. Personagem e ações da base atual.</p>
+        <a href="../masmorra/">Comparar com a visão anterior</a>
       </section>
     </div>
 
     <div id="summary" class="veil" hidden>
       <section>
-        <small>FIM DA EXPEDIÇÃO</small>
+        <small>FIM DO COMBATE</small>
         <h1 id="summaryTitle"></h1>
         <p id="summaryText"></p>
         <ul id="summaryItems" class="items"></ul>
         <p id="summaryKills" class="muted"></p>
         <p id="summaryRooms" class="muted"></p>
-        <button id="again">Nova expedição</button>
+        <button id="again">Recomeçar câmara</button>
       </section>
     </div>
   </div>
 
-  <script src="../masmorra/tuning.js?v=0.7.1"></script>
-  <script>AuroraTuning.room = { cols: 12, rows: 11 }; // salas quase quadradas ficam melhores em isométrico</script>
-  <script src="../santuario/bag.js?v=0.7.1"></script>
-  <script src="../masmorra/items.js?v=0.7.4"></script>
-  <script src="../masmorra/icons.js?v=0.7.1"></script>
-  <script src="../masmorra/wind.js?v=0.8.1"></script>
-  <script src="../masmorra/decor.js?v=0.7.2"></script>
-  <script src="../masmorra/dungeon.js?v=0.7.1"></script>
-  <script src="../masmorra/cripta.js?v=0.7.4"></script>
-  <script src="../masmorra/combat.js?v=0.7.1"></script>
-  <script src="../masmorra/render.js?v=0.7.1"></script>
-  <script src="iso.js?v=0.8.0"></script>
-  <script src="../masmorra/menu.js?v=0.7.1"></script>
-  <script src="../masmorra/main.js?v=0.7.1"></script>
+  <script src="../masmorra/tuning.js?v=0.12.0"></script>
+  <script>AuroraTuning.room = { cols: 11, rows: 10 };</script>
+  <script src="../santuario/bag.js?v=0.12.0"></script>
+  <script src="../masmorra/items.js?v=0.12.0"></script>
+  <script src="../masmorra/icons.js?v=0.12.0"></script>
+  <script src="../masmorra/wind.js?v=0.12.0"></script>
+  <script src="../masmorra/decor.js?v=0.12.0"></script>
+  <script src="../masmorra/dungeon.js?v=0.12.0"></script>
+  <script src="../masmorra/cripta.js?v=0.12.0"></script>
+  <script src="../masmorra/combat.js?v=0.12.0"></script>
+  <script src="../masmorra/render.js?v=0.12.0"></script>
+  <script src="art.js?v=0.12.0"></script>
+  <script src="iso.js?v=0.12.0"></script>
+  <script src="trial.js?v=0.12.0"></script>
+  <script src="../masmorra/menu.js?v=0.12.0"></script>
+  <script src="../masmorra/main.js?v=0.12.0"></script>
 </body>
 </html>
