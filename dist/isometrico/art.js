@@ -29,6 +29,7 @@
     if(s.height>35){g.globalAlpha=.5;g.beginPath();g.ellipse(q.x+8,q.y+7,s.height*.28,s.width*.12,.55,0,Math.PI*2);g.fill();}g.restore();
   }
   function draw(g,p,q,time,hero){
+    if(p.pit)return true; // buracos são pintados no piso (ambiente.js)
     const n=index(p),s=sprites[n];if(!s)return false;
     const covered=hero&&occludes(p,q,hero),target=covered?.27:1;
     const dt=Math.max(0,Math.min(.1,time-(p.isoLastDraw??time-.016)));

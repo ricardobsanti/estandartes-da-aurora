@@ -1147,60 +1147,207 @@
 
   // ---------- HUD ----------
 
-  function drawHud(g, world, view, opts) {
-    const h = world.hero;
-    const x = 10, y = 10;
-    // Coração pulsa como batimento quando a vida está baixa.
-    const lowHp = h.hp > 0 && h.hp / h.maxHp < 0.3;
-    const beat = lowHp ? Math.max(0, Math.sin(performance.now() / 1000 * 7)) ** 6 : 0;
-    g.save();
-    g.translate(x + 9, y + 9); g.scale(1 + beat * 0.18, 1 + beat * 0.18); g.translate(-(x + 9), -(y + 9));
-    g.fillStyle = PALETTE.ink; g.beginPath(); g.arc(x + 9, y + 9, 10, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#e8d9b8'; g.beginPath(); g.arc(x + 9, y + 9, 9, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#d8403f';
-    g.beginPath(); g.moveTo(x + 9, y + 14); g.lineTo(x + 4, y + 8); g.arc(x + 6.5, y + 6.5, 2.6, Math.PI, 0); g.arc(x + 11.5, y + 6.5, 2.6, Math.PI, 0); g.lineTo(x + 9, y + 14); g.fill();
-    g.restore();
-    const bw = 84, bx = x + 22, by = y + 4;
-    g.fillStyle = PALETTE.ink; g.fillRect(bx - 1, by - 1, bw + 2, 9);
-    g.fillStyle = '#4a3a38'; g.fillRect(bx, by, bw, 7);
-    g.fillStyle = '#f4efe6'; g.fillRect(bx, by, Math.round((bw * h.chipHp) / h.maxHp), 7);
-    g.fillStyle = '#d8403f'; g.fillRect(bx, by, Math.round((bw * h.hp) / h.maxHp), 7);
-    g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(bx, by, Math.round((bw * h.hp) / h.maxHp), 2);
-    text(g, `${Math.ceil(h.hp)}/${h.maxHp}`, bx + bw, by + 15, '#f4efe6', 8, 'right');
-    // Barra de energia do golpe especial.
-    const S = TUNING.special;
-    const ey = by + 23, full = h.energy >= S.max;
-    g.fillStyle = PALETTE.ink; g.fillRect(bx - 1, ey - 1, 62, 5);
-    g.fillStyle = '#2a2236'; g.fillRect(bx, ey, 60, 3);
-    const pulse = full ? 0.6 + 0.4 * Math.sin(performance.now() / 120) : 1;
-    g.fillStyle = full ? `rgba(255,${Math.round(200 + 40 * pulse)},120,1)` : '#c9a24e';
-    g.fillRect(bx, ey, Math.round((60 * h.energy) / S.max), 3);
-    for (let i = 1; i < 4; i++) { g.fillStyle = PALETTE.ink; g.fillRect(bx + i * 15, ey, 1, 3); }
-    if (full) {
-      g.save(); g.globalCompositeOperation = 'lighter';
-      g.fillStyle = `rgba(255,200,110,${0.25 * pulse})`; g.fillRect(bx - 3, ey - 3, 66, 9);
-      g.restore();
-      if (!opts.touch) text(g, 'K · Alvorada!', bx + 66, ey + 1, '#ffe08a', 7, 'left');
-    }
-    const used = world.bag.slots.filter(Boolean).length;
-    const tonics = Bag.count(world.bag, 'tonic');
-    text(g, `Mochila ${used}/20`, x, y + 42, '#d9ccb0', 8, 'left');
-    text(g, `Tônicos ×${tonics}`, x, y + 53, tonics ? '#ffb3a8' : '#8a7d78', 8, 'left');
-    drawLootIcon(g, 'coin', x + 3, y + 68);
-    text(g, String(world.bag.gold), x + 10, y + 64, '#ffe08a', 8, 'left');
-    drawMinimap(g, world, 10, view.h - 48);
-    if (!opts.touch) {
-      const keys = [['J', 'Atacar'], ['Espaço', 'Rolar · segure: correr'], ['L', 'Defender'], ['E', 'Tônico'], ['I', 'Diário']];
-      let ky = 14;
-      for (const [k, label] of keys) {
-        const kw = k.length > 1 ? 30 : 11;
-        const kx = view.w - 12 - kw;
-        g.fillStyle = PALETTE.ink; g.fillRect(kx - 1, ky - 6, kw + 2, 13);
-        g.fillStyle = '#2b2636'; g.fillRect(kx, ky - 5, kw, 11);
-        text(g, k, kx + kw / 2, ky, '#f1e6cc', 7);
-        text(g, label, kx - 5, ky, '#d9ccb0', 8, 'right');
-        ky += 15;
+  // ================= HUD "old school" =================
+  // Inspiração: desenho animado dos anos 30 (traço que "ferve", tudo treme e reage) com
+  // corações de aventura clássica (quartos de coração). Arte toda em pixel, própria.
+  const HUD = { world: null, hp: null, energy: null, shake: 0, heal: 0, last: 0, hearts: [], cards: [], bits: [], pop: {} };
+  const jit = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
+  const HEART = [
+    '.xx...xx.',
+    'xhhx.xrrx',
+    'xhwrxrrrx',
+    'xrrrrrrrx',
+    'xrrrrrrrx',
+    '.xrrrrrx.',
+    '..xrrrx..',
+    '...xrx...',
+    '....x....',
+  ];
+  const HP_PER_HEART = 20;
+  // Ordem dos quartos (como uma torta): cima-esq., baixo-esq., baixo-dir., cima-dir.
+  const quarterOf = (x, y) => (x <= 4 ? (y <= 4 ? 0 : 1) : (y <= 4 ? 3 : 2));
+
+  function drawHeart(g, x, y, u, fill, flash) {
+    for (let r = 0; r < HEART.length; r++) for (let c = 0; c < HEART[r].length; c++) {
+      const ch = HEART[r][c];
+      if (ch === '.') continue;
+      let col;
+      if (ch === 'x') col = PALETTE.ink;
+      else {
+        const full = quarterOf(c, r) < fill;
+        if (flash) col = '#ffffff';
+        else if (!full) col = ch === 'w' ? '#5a3a48' : '#3a2430';
+        else col = ch === 'w' ? '#fff4e8' : ch === 'h' ? '#ff8a7a' : '#e0303a';
       }
+      g.fillStyle = col; g.fillRect(x + c * u, y + r * u, u, u);
+    }
+  }
+
+  // Ícone de 16×16 da interface (icons.js) desenhado direto no canvas, com contorno grosso.
+  function drawUiIcon(g, name, x, y, color) {
+    const map = root.AuroraIcons && root.AuroraIcons.UI[name];
+    if (!map) return;
+    g.fillStyle = PALETTE.ink;
+    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1]]) map.forEach((row, r) => { for (let c = 0; c < row.length; c++) if (row[c] === 'x') g.fillRect(x + c + dx, y + r + dy, 1, 1); });
+    g.fillStyle = color;
+    map.forEach((row, r) => { for (let c = 0; c < row.length; c++) if (row[c] === 'x') g.fillRect(x + c, y + r, 1, 1); });
+  }
+
+  // O HUD cresce em telas altas (o canvas lógico fica mais alto que 288).
+  function drawHud(g, world, view, opts) {
+    // HUD novo em camada de alta resolução (hud.js); o minimapa segue em pixel.
+    if (root.AuroraHud && view.logical) {
+      root.AuroraHud.draw(g, world, view, opts);
+      g.save(); g.imageSmoothingEnabled = false; g.scale(view.w / view.logical.w, view.h / view.logical.h);
+      drawMinimap(g, world, 10, view.logical.h - 48);
+      g.restore();
+      return;
+    }
+    const k = Math.max(1, Math.min(1.9, view.h / 400));
+    g.save(); g.scale(k, k);
+    hudBody(g, world, { w: view.w / k, h: view.h / k }, opts);
+    g.restore();
+  }
+
+  function hudBody(g, world, view, opts) {
+    const h = world.hero;
+    const now = performance.now() / 1000, dt = HUD.last ? Math.min(0.1, Math.max(0, now - HUD.last)) : 0;
+    HUD.last = now;
+    const boil = Math.floor(now * 12), fast = Math.floor(now * 30);
+    const nHearts = Math.ceil(h.maxHp / HP_PER_HEART);
+    const quarters = Math.ceil((Math.max(0, h.hp) / HP_PER_HEART) * 4); // quartos cheios
+    if (HUD.world !== world) { HUD.world = world; HUD.hp = h.hp; HUD.energy = h.energy; HUD.hearts = []; HUD.cards = []; HUD.bits = []; }
+    while (HUD.hearts.length < nHearts) HUD.hearts.push({ fill: 4, hit: 0, bounce: 0 });
+    const lowHp = h.hp > 0 && h.hp / h.maxHp < 0.3;
+    if (h.hp < HUD.hp - 0.01) HUD.shake = Math.min(1, HUD.shake + 0.6 + ((HUD.hp - h.hp) / h.maxHp) * 3);
+    else if (h.hp > HUD.hp + 0.5) HUD.heal = 1;
+    HUD.hp = h.hp;
+    HUD.shake = Math.max(0, HUD.shake - dt * 1.7); HUD.heal = Math.max(0, HUD.heal - dt * 1.6);
+
+    // ---------- Corações ----------
+    const u = 2, hx0 = 10, hy0 = 9, step = 21;
+    const amp = HUD.shake * HUD.shake * 6 + (lowHp ? 1 : 0);
+    const bx = Math.round((jit(1, fast) - 0.5) * 2 * amp), by = Math.round((jit(2, fast) - 0.5) * 2 * amp);
+    const current = Math.min(nHearts - 1, Math.max(0, Math.ceil(quarters / 4) - 1));
+    const beatRate = lowHp ? 9 : 4;
+    const beat = h.hp > 0 ? Math.max(0, Math.sin(now * beatRate)) ** 8 : 0;
+    for (let i = 0; i < nHearts; i++) {
+      const s = HUD.hearts[i], fill = Math.max(0, Math.min(4, quarters - i * 4));
+      if (fill < s.fill) {
+        s.hit = 1;
+        // cacos voando do coração que perdeu pedaços
+        for (let k = 0; k < 4 + (s.fill - fill) * 2; k++) HUD.bits.push({ x: hx0 + i * step + 9, y: hy0 + 9, vx: (Math.random() - 0.5) * 120, vy: -40 - Math.random() * 80, t: 0, c: Math.random() < 0.5 ? '#e0303a' : '#ffffff' });
+      } else if (fill > s.fill) s.bounce = 1;
+      s.fill = fill;
+      s.hit = Math.max(0, s.hit - dt * 2.4); s.bounce = Math.max(0, s.bounce - dt * 3);
+      // ferve (12 q/s), sacode forte ao perder pedaço, pula ao curar (em onda)
+      let ox = bx + Math.round((jit(10 + i, boil) - 0.5) * 1.4), oy = by + Math.round((jit(20 + i, boil) - 0.5) * 1.4);
+      if (s.hit > 0) { ox += Math.round((jit(30 + i, fast) - 0.5) * 8 * s.hit); oy += Math.round((jit(40 + i, fast) - 0.5) * 8 * s.hit); }
+      oy -= Math.round(Math.sin(s.bounce * Math.PI) * 4 + Math.max(0, Math.sin(HUD.heal * Math.PI * 2 - i * 0.6)) * 3 * HUD.heal);
+      const x = hx0 + i * step + ox, y = hy0 + oy;
+      const sc = i === current ? 1 + beat * 0.16 : 1;
+      g.save();
+      g.translate(x + 9, y + 9); g.scale(sc + s.hit * 0.15, sc - s.hit * 0.1); g.translate(-(x + 9), -(y + 9));
+      g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(x + 2, y + 17, 14, 2); // sombrinha
+      drawHeart(g, x, y, u, fill, s.hit > 0.6 && boil % 2 === 0);
+      if (lowHp && i === current && boil % 6 < 2) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.35; drawHeart(g, x, y, u, fill, false); }
+      g.restore();
+    }
+    for (const b of HUD.bits) { b.t += dt; b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 320 * dt; g.fillStyle = b.c; g.fillRect(Math.round(b.x), Math.round(b.y), 2, 2); }
+    HUD.bits = HUD.bits.filter((b) => b.t < 0.7);
+
+    // ---------- Cartas de energia (Alvorada) ----------
+    const S = TUNING.special, per = S.max / 4, full = h.energy >= S.max;
+    const cy0 = hy0 + 26;
+    while (HUD.cards.length < 4) HUD.cards.push({ flip: 0, done: false, pop: 0 });
+    for (let i = 0; i < 4; i++) {
+      const c = HUD.cards[i], k = Math.max(0, Math.min(1, (h.energy - i * per) / per));
+      if (k >= 1 && !c.done) { c.done = true; c.flip = 1; }
+      if (k < 1 && c.done) c.done = false;
+      if (h.energy > HUD.energy + 0.5 && k > 0 && k < 1) c.pop = 1;
+      c.flip = Math.max(0, c.flip - dt * 4); c.pop = Math.max(0, c.pop - dt * 5);
+      const cw = 12, ch = 16;
+      let ox = Math.round((jit(50 + i, boil) - 0.5) * 1.4), oy = Math.round((jit(60 + i, boil) - 0.5) * 1.4) - Math.round(c.pop * 2);
+      let rot = 0;
+      if (full) { oy = Math.round(Math.sin(now * 9 - i * 1.1) * 2.5); rot = Math.sin(now * 9 - i * 1.1) * 0.12; }
+      const x = hx0 + i * 15 + ox, y = cy0 + oy;
+      g.save();
+      g.translate(x + cw / 2, y + ch / 2); g.rotate(rot); g.scale(Math.max(0.08, Math.abs(Math.cos(c.flip * Math.PI))), 1); g.translate(-cw / 2, -ch / 2);
+      if (full) { g.fillStyle = `rgba(255,214,120,${0.55 + 0.35 * Math.sin(now * 10 - i)})`; g.fillRect(-3, -3, cw + 6, ch + 6); }
+      g.fillStyle = PALETTE.ink; g.fillRect(-1, -1, cw + 2, ch + 2);
+      const face = c.done && c.flip < 0.5;
+      if (face) {
+        g.fillStyle = full ? '#fff6d8' : '#f1e6cc'; g.fillRect(0, 0, cw, ch);
+        g.fillStyle = '#e8b84a'; // estrela da Alvorada
+        g.fillRect(5, 3, 2, 10); g.fillRect(2, 6, 8, 2); g.fillRect(4, 5, 4, 4);
+        g.fillStyle = '#fff1a8'; g.fillRect(5, 5, 1, 1);
+        g.fillStyle = '#c03a3a'; g.fillRect(1, 1, 1, 1); g.fillRect(cw - 2, ch - 2, 1, 1);
+      } else {
+        g.fillStyle = '#2f2342'; g.fillRect(0, 0, cw, ch);
+        g.fillStyle = '#3f3058'; for (let yy = 1; yy < ch - 1; yy += 3) g.fillRect(1 + (yy % 2), yy, cw - 2, 1);
+        const fh = Math.round((ch - 2) * k);
+        if (fh) { g.fillStyle = '#e8b84a'; g.fillRect(1, ch - 1 - fh, cw - 2, fh); g.fillStyle = '#ffe08a'; g.fillRect(1, ch - 1 - fh, cw - 2, 1); }
+      }
+      g.restore();
+    }
+    HUD.energy = h.energy;
+    if (full) {
+      text(g, opts.touch ? 'Alvorada!' : 'K · Alvorada!', hx0 + 64 + Math.round((jit(70, boil) - 0.5) * 2), cy0 + 8 + Math.round(Math.sin(now * 10)), '#ffe08a', 8, 'left');
+    }
+
+    // ---------- Recursos: ouro, tônicos, mochila ----------
+    const ry = cy0 + 24;
+    const used = world.bag.slots.filter(Boolean).length, tonics = Bag.count(world.bag, 'tonic');
+    const wob = (i) => Math.round((jit(80 + i, boil) - 0.5) * 1.4);
+    drawLootIcon(g, 'coin', hx0 + 4, ry + 9 + wob(1));
+    text(g, String(world.bag.gold), hx0 + 12, ry + 6, '#ffe08a', 8, 'left');
+    drawUiIcon(g, 'potion', hx0 + 40, ry - 2 + wob(2), tonics ? '#ff8a7a' : '#6a5d58');
+    text(g, `×${tonics}`, hx0 + 58, ry + 6, tonics ? '#ffb3a8' : '#8a7d78', 8, 'left');
+    drawUiIcon(g, 'bag', hx0 + 78, ry - 2 + wob(3), used >= 20 ? '#ff8a7a' : '#d9b77a');
+    text(g, `${used}/20`, hx0 + 96, ry + 6, '#d9ccb0', 8, 'left');
+    drawMinimap(g, world, 10, view.h - 48);
+
+    // ---------- Ações (PC): medalhões que tremem e reagem ----------
+    if (!opts.touch) {
+      const rollReady = !(h.rollCd > 0), state = h.state;
+      const acts = [
+        { icon: 'sword', key: 'J', color: '#e8e0c8', on: state === 'attack' },
+        { icon: 'roll', key: 'Espaço', color: '#9fd8ff', on: state === 'roll' || h.running, off: !rollReady },
+        { icon: 'shield', key: 'L', color: '#8fd0ff', on: state === 'guard' },
+        { icon: 'potion', key: 'E', color: '#ff8a7a', on: state === 'potion', off: !tonics },
+        { icon: 'star', key: 'K', color: full ? '#ffe08a' : '#8a7d6a', on: state === 'special', ready: full, off: !full },
+        { icon: 'bag', key: 'I', color: '#d9b77a' },
+      ];
+      const r = 12, gap = 30;
+      const column = view.w < 340; // tela estreita: medalhões em coluna à direita
+      let x0 = view.w - 16 - (column ? 0 : (acts.length - 1) * gap);
+      acts.forEach((a, i) => {
+        const p = (HUD.pop[a.icon] = Math.max(0, (HUD.pop[a.icon] || 0) - dt * 4));
+        if (a.on && p < 0.5) HUD.pop[a.icon] = 1;
+        const cx = x0 + (column ? 0 : i * gap) + Math.round((jit(90 + i, boil) - 0.5) * 1.6);
+        const cy = 21 + (column ? i * 38 : 0) + Math.round((jit(100 + i, boil) - 0.5) * 1.6) - Math.round(Math.sin(p * Math.PI) * 3) + (a.ready ? Math.round(Math.sin(now * 9) * 2) : 0);
+        const sc = 1 + Math.sin(p * Math.PI) * 0.22 + (a.ready ? 0.06 * Math.sin(now * 9) : 0);
+        const rot = (jit(110 + i, boil) - 0.5) * 0.14 + (a.ready ? Math.sin(now * 6) * 0.15 : 0);
+        g.save();
+        g.translate(cx, cy); g.rotate(rot); g.scale(sc, sc);
+        if (a.ready) { // raios girando atrás da estrela pronta
+          g.save(); g.rotate(now * 1.5); g.fillStyle = 'rgba(255,214,120,.55)';
+          for (let k = 0; k < 8; k++) { g.rotate(Math.PI / 4); g.fillRect(-1, -r - 6, 3, 6); }
+          g.restore();
+        }
+        g.fillStyle = PALETTE.ink; g.beginPath(); g.arc(0, 0, r + 2, 0, Math.PI * 2); g.fill();
+        g.fillStyle = p > 0.4 ? '#ffffff' : a.off ? '#5b5060' : '#efe2c2'; g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill();
+        g.fillStyle = a.off ? 'rgba(0,0,0,.15)' : 'rgba(180,140,90,.35)'; g.beginPath(); g.arc(1, 2, r - 2, 0.2, Math.PI - 0.2); g.fill(); // sombra interna
+        drawUiIcon(g, a.icon, -8, -8, a.off ? '#8a7d78' : a.on ? '#ffffff' : a.icon === 'sword' ? '#5a4a3a' : a.color);
+        if (a.icon === 'roll' && !rollReady) { // relógio de recarga
+          g.fillStyle = 'rgba(10,7,16,.45)'; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, h.rollCd / TUNING.roll.cooldown)); g.closePath(); g.fill();
+        }
+        g.restore();
+        const kw = a.key.length > 1 ? 28 : 10;
+        g.fillStyle = PALETTE.ink; g.fillRect(cx - kw / 2 - 1, cy + r + 2, kw + 2, 10);
+        g.fillStyle = '#2b2636'; g.fillRect(cx - kw / 2, cy + r + 3, kw, 8);
+        text(g, a.key, cx, cy + r + 7, '#f1e6cc', 7);
+      });
     }
   }
 

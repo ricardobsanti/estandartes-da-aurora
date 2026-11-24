@@ -493,5 +493,5 @@
     return `<svg viewBox="0 0 17 17" shape-rendering="crispEdges" aria-hidden="true">${shadow}${body}</svg>`;
   }
 
-  root.AuroraIcons = { item, ui, ITEMS };
+  root.AuroraIcons = { item, ui, ITEMS, UI };
 })(window);

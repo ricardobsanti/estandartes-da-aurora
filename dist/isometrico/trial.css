@@ -10,3 +10,16 @@ body:has(#intro:not([hidden])) #isoTrialBar,body:has(#summary:not([hidden])) #is
 #isoPlace{font-weight:400;color:#d2d9ca}
 #isoRoute{font-size:12px;max-width:430px;overflow:hidden;text-overflow:ellipsis}
 @media(max-height:600px),(pointer:coarse){#isoTrialBar.adventureBar{max-width:66vw;gap:5px;font-size:12px}#isoRoute{font-size:10px;max-width:260px}.adventureBar a{display:none}}
+
+/* Cartão da sala (expedição): entra balançando como letreiro de desenho animado e some. */
+#roomCard{position:absolute;z-index:3;left:50%;top:24%;transform:translate(-50%,-20px) rotate(-2deg);opacity:0;pointer-events:none;
+  display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 26px 12px;background:#efe2c2;color:#1a1220;
+  border:4px solid #0a0710;border-radius:10px;box-shadow:6px 6px 0 rgba(10,7,16,.6);font:16px Pixelify,monospace;text-align:center;transition:opacity .25s}
+#roomCard.show{opacity:1;animation:roomCardIn .55s cubic-bezier(.2,1.6,.4,1) both,roomCardBoil .25s steps(1) .55s infinite}
+#roomCard small{font-size:12px;letter-spacing:2px;color:#8a5a3a}
+#roomCard strong{font-size:24px;font-weight:400;color:#2a1a26}
+#roomCard span{font-size:13px;color:#4a3a48;max-width:60vw}
+@keyframes roomCardIn{0%{transform:translate(-50%,-60px) rotate(-8deg) scale(.6)}100%{transform:translate(-50%,0) rotate(-2deg) scale(1)}}
+@keyframes roomCardBoil{0%{transform:translate(-50%,0) rotate(-2deg)}33%{transform:translate(calc(-50% + 1px),1px) rotate(-1.6deg)}66%{transform:translate(calc(-50% - 1px),0) rotate(-2.3deg)}}
+body:has(#intro:not([hidden])) #roomCard,body:has(#menu:not([hidden])) #roomCard{visibility:hidden}
+@media(max-height:600px),(pointer:coarse){#roomCard{top:9%;padding:6px 16px 8px;border-width:3px}#roomCard strong{font-size:17px}#roomCard small,#roomCard span{font-size:10px}}

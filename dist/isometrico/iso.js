@@ -243,10 +243,50 @@
   const camera={zoom:1,lastTime:0};
 
   // Posição de tela da sala (centralizada na área de jogo).
-  function origin(view) {
+  // Sem foco: sala centralizada. Com foco: se a sala não couber na tela, a câmera segue o
+  // ponto (herói) e para nas bordas da sala.
+  function origin(view, focus) {
     const minX = proj(INNER.x0, INNER.y1).x, maxX = proj(INNER.x1 + STUB, INNER.y0).x;
     const minY = proj(INNER.x0, INNER.y0).y - WALL, maxY = proj(INNER.x1, INNER.y1).y + DEPTH;
-    return { x: Math.round(view.w / 2 - (minX + maxX) / 2), y: Math.round(view.h / 2 - (minY + maxY) / 2) + 6 };
+    let x = view.w / 2 - (minX + maxX) / 2, y = view.h / 2 - (minY + maxY) / 2 + 6;
+    if (focus) {
+      const p = proj(focus.x, focus.y);
+      const fit = (c, want, lo, hi, size, m0, m1) => (hi - lo + m0 + m1 <= size ? c : Math.max(size - m1 - hi, Math.min(m0 - lo, want)));
+      x = fit(x, view.w / 2 - p.x, minX, maxX, view.w, 14, 14);
+      y = fit(y, view.h / 2 - (p.y - 16), minY, maxY, view.h, 26, 10);
+    }
+    return { x: Math.round(x), y: Math.round(y) };
+  }
+  function follow(world, dt) {
+    const h = world.hero;
+    if (camera.room !== world.room || camera.fx === undefined) { camera.room = world.room; camera.fx = h.x; camera.fy = h.y; }
+    else { const k = 1 - Math.exp(-7 * dt); camera.fx += (h.x - camera.fx) * k; camera.fy += (h.y - camera.fy) * k; }
+    return { x: camera.fx, y: camera.fy };
+  }
+
+  // Névoa de profundidade ("nublado"): fora de um oval em volta do herói a cena fica
+  // desfocada e coberta por um véu frio, como uma lente de foco curto.
+  const fogSmall = document.createElement('canvas'), fsg = fogSmall.getContext('2d');
+  const fogBig = document.createElement('canvas'), fbg = fogBig.getContext('2d');
+  function depthFog(g, focus) {
+    if (root.AuroraIso.fog === false) return;
+    const c = g.canvas, W = c.width, H = c.height;
+    const p = g.getTransform().transformPoint(new DOMPoint(focus.x, focus.y - 14));
+    const sw = Math.max(1, Math.round(W / 3)), sh = Math.max(1, Math.round(H / 3));
+    if (fogSmall.width !== sw || fogSmall.height !== sh) { fogSmall.width = sw; fogSmall.height = sh; }
+    if (fogBig.width !== W || fogBig.height !== H) { fogBig.width = W; fogBig.height = H; }
+    fsg.imageSmoothingEnabled = true; fsg.clearRect(0, 0, sw, sh); fsg.drawImage(c, 0, 0, sw, sh);
+    fbg.globalCompositeOperation = 'source-over'; fbg.imageSmoothingEnabled = true;
+    fbg.clearRect(0, 0, W, H); fbg.drawImage(fogSmall, 0, 0, W, H);
+    fbg.fillStyle = 'rgba(30,44,56,.30)'; fbg.fillRect(0, 0, W, H);
+    fbg.globalCompositeOperation = 'destination-out';
+    const s = H / 288, r0 = 70 * s, r1 = 205 * s;
+    fbg.save(); fbg.translate(p.x, p.y); fbg.scale(1.6, 1);
+    const gr = fbg.createRadialGradient(0, 0, r0, 0, 0, r1);
+    gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.6, 'rgba(0,0,0,.45)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    fbg.fillStyle = gr; fbg.fillRect(-W * 2, -H * 2, W * 4, H * 4); fbg.restore();
+    fbg.globalCompositeOperation = 'source-over';
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.drawImage(fogBig, 0, 0); g.restore();
   }
 
   const at = (o, x, y) => { const p = proj(x, y); return { x: p.x + o.x, y: p.y + o.y }; };
@@ -321,9 +361,11 @@
     camera.lastTime=time;
     const target=!root.AuroraIso.reduced&&world.enemies.some(e=>e.dying<0)?1.035:1;
     camera.zoom+=(target-camera.zoom)*(1-Math.exp(-5*dt));
-    g.save();g.translate(view.w/2,view.h/2);g.scale(camera.zoom,camera.zoom);g.translate(-view.w/2,-view.h/2);
+    // Telas altas (janela estreita/retrato): aproxima a cena para ocupar a altura; a câmera segue o herói.
+    const z0=Math.max(1,Math.min(1.9,view.h/400));view={w:view.w/z0,h:view.h/z0};
+    g.save();g.scale(z0,z0);g.translate(view.w/2,view.h/2);g.scale(camera.zoom,camera.zoom);g.translate(-view.w/2,-view.h/2);
     const room = world.room;
-    const o = origin(view);
+    const o = origin(view, follow(world, dt));
     g.drawImage(bakeRoom(room, world.floor.seed), o.x - BAKE.ox, o.y - BAKE.oy);
     drawDoorGates(g, room, o, world.doorAnim, time);
     if (world.portal) { const p = at(o, world.portal.x, world.portal.y); R.drawPortal(g, { ...world.portal, x: p.x, y: p.y }, time); }
@@ -352,6 +394,8 @@
     ambient(g, room, o, time);
     if(root.AuroraIsoScenery)root.AuroraIsoScenery.ambient(g,world,room,o,time);
     lighting(g, world, room, o, view, time);
+    if(root.AuroraIsoScenery&&root.AuroraIsoScenery.glow)root.AuroraIsoScenery.glow(g,world,room,o,time);
+    depthFog(g, hq);
     if(root.AuroraIsoScenery)root.AuroraIsoScenery.directions(g,world,room,o,time);
     for (const f of world.fx) R.drawFx(g,projectEffect(f,o));
     g.restore();

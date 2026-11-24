@@ -17,6 +17,12 @@
   const stage = $('stage');
   const canvas = $('game');
   const g = canvas.getContext('2d');
+  // Camada do HUD em alta resolução (desenho cartoon liso, acima do pixel art).
+  const hudCanvas = document.createElement('canvas');
+  hudCanvas.id = 'hud';
+  canvas.after(hudCanvas);
+  const hg = hudCanvas.getContext('2d');
+  const hudView = { w: 960, h: 540, dpr: 1, logical: null };
   const view = { w: 480, h: TUNING.view.height };
   const touch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
   document.body.classList.toggle('touch', touch);
@@ -60,6 +66,8 @@
     if (view.w / view.h > aspect) view.h = Math.round(view.w / aspect);
     canvas.width = view.w;
     canvas.height = view.h;
+    hudView.dpr = Math.min(2, devicePixelRatio || 1); hudView.w = s.w; hudView.h = s.h; hudView.logical = view;
+    hudCanvas.width = Math.round(s.w * hudView.dpr); hudCanvas.height = Math.round(s.h * hudView.dpr);
     g.imageSmoothingEnabled = false;
     // Unidade do diário: livro com 86% da altura (ou da largura, se a tela for estreita).
     const bookH = Math.min(s.h * 0.84, (s.w * 0.84) / 1.5);
@@ -364,7 +372,9 @@
       cinematicOverlay(cam, hx, hy);
     }
     postFx();
-    R.drawHud(g, world, view, { touch });
+    hg.setTransform(1, 0, 0, 1, 0, 0); hg.clearRect(0, 0, hudCanvas.width, hudCanvas.height);
+    hg.setTransform(hudView.dpr, 0, 0, hudView.dpr, 0, 0);
+    R.drawHud(hg, world, hudView, { touch });
     // Avisos: no celular, no alto e ao centro (longe dos botões); no PC, à direita embaixo.
     let ty = touch ? (Iso ? 42 : 16) : view.h - 64;
     const stepY = touch ? 19 : -19;
@@ -502,7 +512,7 @@
     $('intro').hidden = true;
     $('summary').hidden = true;
     running = true;
-    toast(Iso&&Iso.title?Iso.title:'Entrada do Bastião Submerso');
+    if(!(Iso&&Iso.isAdventure))toast(Iso&&Iso.title?Iso.title:'Entrada do Bastião Submerso'); // a expedição usa o cartão da sala
   }
 
   function finish(won) {

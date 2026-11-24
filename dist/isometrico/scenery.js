@@ -4,6 +4,9 @@
   'use strict';
   const D=root.AuroraDungeon,{INNER,DOOR}=D;
   const TAU=Math.PI*2;
+  // As salas foram desenhadas em 288×224; M() leva as coordenadas para o tamanho atual.
+  const SX=(INNER.x1-INNER.x0)/288,SY=(INNER.y1-INNER.y0)/224;
+  const M=(x,y)=>[INNER.x0+(x-32)*SX,INNER.y0+(y-64)*SY];
   const point=(o,x,y)=>{const q=root.AuroraIso.proj(x,y);return {x:q.x+o.x,y:q.y+o.y};};
   function polygon(g,o,points,color){g.fillStyle=color;g.beginPath();points.forEach(([x,y],i)=>{const p=point(o,x,y);if(i)g.lineTo(Math.round(p.x),Math.round(p.y));else g.moveTo(Math.round(p.x),Math.round(p.y));});g.closePath();g.fill();}
   function patch(x,y,rx,ry){return [[x-rx,y-ry*.3],[x-rx*.6,y-ry],[x+rx*.3,y-ry*.8],[x+rx,y-ry*.2],[x+rx*.7,y+ry*.65],[x,y+ry],[x-rx*.7,y+ry*.7]];}
@@ -12,18 +15,19 @@
     g.save();g.translate(Math.round(q.x),Math.round(q.y-height));g.transform(1,side==='n'?.5:-.5,0,1,0,0);fn();g.restore();
   }
   function bake(g,room,seed,api){
+    if(root.AuroraIsoLife)root.AuroraIsoLife.bake(g,room,seed,{x:api.ox,y:api.oy});
     if(!room.isoTheme)return;
     const o={x:api.ox,y:api.oy},rand=D.rng(seed+813);
     const env={water:[],flags:[],fireflies:[],theme:room.isoTheme};
     if(room.isoTheme==='cistern'){
-      env.water=[{x:108,y:176,rx:51,ry:57,phase:.4},{x:251,y:207,rx:31,ry:41,phase:2.1}];
+      env.water=[[108,176,51,57,.4],[251,207,31,41,2.1]].map(([x,y,rx,ry,phase])=>{const [mx,my]=M(x,y);return {x:mx,y:my,rx:rx*SX,ry:ry*SY,phase};});
       for(const p of env.water){
         polygon(g,o,patch(p.x,p.y,p.rx+3,p.ry+3),'#263c41');
         polygon(g,o,patch(p.x,p.y,p.rx,p.ry),'#294951');
         polygon(g,o,patch(p.x+5,p.y+3,p.rx*.75,p.ry*.78),'#2b4e54');
       }
       // Flat worn paving between flooded areas, not a bridge with unmodelled height.
-      for(let y=INNER.y0+16;y<INNER.y1-8;y+=25)polygon(g,o,[[161,y],[185,y+2],[187,y+21],[159,y+22]],y%2?'#536163':'#46585c');
+      const px=(INNER.x0+INNER.x1)/2;for(let y=INNER.y0+16;y<INNER.y1-8;y+=25)polygon(g,o,[[px-15,y],[px+9,y+2],[px+11,y+21],[px-17,y+22]],y%2?'#536163':'#46585c');
       for(let i=0;i<20;i++){
         const side=i%2?INNER.x0+8:INNER.x1-12,wy=INNER.y0+12+rand()*(INNER.y1-INNER.y0-24),p=point(o,side,wy);
         g.fillStyle=i%3?'#3b5749':'#526b51';g.fillRect(Math.round(p.x),Math.round(p.y),2+Math.floor(rand()*3),1);
@@ -31,7 +35,7 @@
       for(let i=0;i<6;i++)env.fireflies.push({x:INNER.x0+28+rand()*(INNER.x1-INNER.x0-56),y:INNER.y0+30+rand()*(INNER.y1-INNER.y0-60),phase:rand()*6});
     }
     if(room.isoTheme==='sanctum'){
-      const cx=176,cy=176;
+      const cx=(INNER.x0+INNER.x1)/2,cy=(INNER.y0+INNER.y1)/2;
       for(const [r,c]of[[49,'#263a42'],[46,'#627070'],[43,'#394e54'],[34,'#516467'],[31,'#354c53']]){
         const points=[];for(let i=0;i<12;i++)points.push([cx+Math.cos(i*TAU/12)*r,cy+Math.sin(i*TAU/12)*r]);polygon(g,o,points,c);
       }
@@ -39,9 +43,9 @@
       for(let i=0;i<8;i++){const a=i*TAU/8,p=point(o,cx+Math.cos(a)*35,cy+Math.sin(a)*35),q=point(o,cx+Math.cos(a)*40,cy+Math.sin(a)*40);g.beginPath();g.moveTo(p.x,p.y);g.lineTo(q.x,q.y);g.stroke();}
     }
     if(room.isoTheme==='gallery'){
-      for(const x of [92,256])if(!room.doors.n||Math.abs(x-DOOR.n.x)>48)env.flags.push({side:'n',t:x,height:54,phase:x*.01});
+      for(const x of [92,256].map(v=>M(v,64)[0]))if(!room.doors.n||Math.abs(x-DOOR.n.x)>48)env.flags.push({side:'n',t:x,height:54,phase:x*.01});
       // Chains gathered along the base of a former portcullis.
-      const a=point(o,142,169),b=point(o,205,169);g.strokeStyle='#65716e';
+      const a=point(o,...M(142,169)),b=point(o,...M(205,169));g.strokeStyle='#65716e';
       for(let i=0;i<11;i++){const t=i/10,x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t+Math.sin(t*Math.PI)*2;g.beginPath();g.ellipse(x,y,1.7,1,0,0,TAU);g.stroke();}
     }
     if(room.isoTheme==='ossuary'){
@@ -64,7 +68,9 @@
     room.isoEnvironment=env;
   }
   function ground(g,world,room,o,time){
+    if(root.AuroraIsoLife)root.AuroraIsoLife.ground(g,world,room,o,time);
     const env=room.isoEnvironment;if(!env)return;
+    drawFlags(g,env,o,time);
     for(const water of env.water){
       g.save();g.beginPath();patch(water.x,water.y,water.rx,water.ry).forEach(([x,y],i)=>{const p=point(o,x,y);if(i)g.lineTo(p.x,p.y);else g.moveTo(p.x,p.y);});g.closePath();g.clip();
       const q=point(o,water.x,water.y);
@@ -80,13 +86,16 @@
       g.restore();
     }
   }
-  function ambient(g,world,room,o,time){
-    const env=room.isoEnvironment;if(!env)return;
+  function drawFlags(g,env,o,time){
     for(const flag of env.flags)onWall(g,o,flag.side,flag.t,flag.height,()=>{
       g.fillStyle='#777e77';g.fillRect(-8,-2,17,2);
       for(let y=0;y<24;y+=3){const sway=Math.round(Math.sin(time*1.6+flag.phase+y*.15)*y*.05);g.fillStyle=y%2?'#34494d':'#3e5152';g.fillRect(-7+sway,y,14,3);}
       g.fillStyle='#7c8781';g.fillRect(-1,6,3,9);g.fillRect(-4,9,9,2);
     });
+  }
+  function ambient(g,world,room,o,time){
+    if(root.AuroraIsoLife)root.AuroraIsoLife.ambient(g,world,room,o,time);
+    const env=room.isoEnvironment;if(!env)return;
     for(const fly of env.fireflies){const p=point(o,fly.x,fly.y),a=.15+.2*Math.sin(time*2+fly.phase);g.save();g.globalAlpha=Math.max(0,a);g.fillStyle='#aed2b9';g.fillRect(Math.round(p.x+Math.sin(time+fly.phase)*6),Math.round(p.y-5+Math.cos(time*.6+fly.phase)*5),1,1);g.restore();}
   }
   function directions(g,world,room,o,time){
@@ -100,5 +109,6 @@
       root.AuroraRender.text(g,text,p.x,p.y-19,'#c6d2c9',7);g.restore();
     }
   }
-  root.AuroraIsoScenery={bake,ground,ambient,directions};
+  function glow(g,world,room,o,time){if(root.AuroraIsoLife)root.AuroraIsoLife.glow(g,world,room,o,time);}
+  root.AuroraIsoScenery={bake,ground,ambient,glow,directions,map:M};
 })(window);
