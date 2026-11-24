@@ -1,0 +1,16 @@
+{
+  "tool": "image_gen.imagegen (built-in)",
+  "date": "2026-11-23",
+  "finalAsset": "dist/isometrico/assets/crypt-scenery.png",
+  "source": "exec-64b4f4eb-8e8b-4b3d-bbad-5af8b6a39e8e.png",
+  "styleReference": "dist/isometrico/assets/crypt-props.png",
+  "layout": {
+    "columns": 4,
+    "rows": 2
+  },
+  "prompt": "Create a NEW original isometric environment prop atlas MATCHING the attached game's existing art style, scale vocabulary and muted stone palette. The attached atlas is only a STYLE reference; create these 8 DIFFERENT props. Exact 4 columns x 2 rows, 8 isolated props, aspect ratio2:1, actual transparent RGBA background alpha0, no matte/checkerboard/labels or shadows outside objects. True 2:1 isometric camera, visible diamond tops, vertical walls, front-left darker than front-right, chunky clean 16-bit pixel clusters readable at 24-48 pixels per object. NO photorealism, no noisy tiny texture, no bright multicolor, NO gold trim, NO red. Restrained blue-gray slate, worn pale stone, muted moss and dark wood; just small amber lantern glows. Row1 left to right: [1] LOW old octagonal stone FOUNTAIN BASIN with shallow dark teal water, a small broken central spout and moss, about twice wider than tall; [2] a freestanding broken STONE ARCH with two piers and half the arched lintel still connected, carved stone, tall with clear opening, consistent isometric north-east orientation; [3] low cluster of FERNS, trailing IVY and tiny muted mint MUSHROOMS emerging between a few stones, floor decoration, wide low shape; [4] a small WROUGHT IRON LANTERN on a short square stone post, tiny warm amber light behind glass, no big halo. Row2 left to right: [5] a weathered wooden SCRIBE DESK with open parchment, two closed blue-gray books and one small candle, isometric NE axis, low wide silhouette; [6] a low FUNERARY STONE PLAQUE on an angled diamond plinth, engraved abstract original lines and crescent, NO readable text; [7] two broken STONE VAULT RIBS with old iron chains lying among fragments, low wide rubble heap; [8] a small stone LION WATER SPOUT mounted on a short freestanding wall segment, narrow dribble of pale turquoise water toward a tiny stone trough, isometric NE wall orientation. All eight fit fully inside their individual equal cells with generous transparent margins. Original authored designs for our indie RPG. Cohesive with reference, no borrowing any copyrighted game content.",
+  "notes": [
+    "Arte original; nenhum recurso proprietário de Moonlighter incorporado.",
+    "Transparência e integração em projeção 2:1 verificadas. Sprites normalizados por limites alpha durante carregamento."
+  ]
+}

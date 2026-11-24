@@ -1,12 +1,12 @@
 {
   "name": "estandartes-da-aurora",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "description": "Protótipo jogável de Estandartes da Aurora",
   "scripts": {
     "dev": "node tools/serve.cjs",
     "test": "node --test tests/core.test.cjs tests/animation.test.cjs tests/physics-camera.test.cjs tests/santuario.test.cjs tests/santuario-bag.test.cjs tests/masmorra.test.cjs",
     "test:browser": "node tests/browser.cjs",
-    "check": "node --check dist/game.js && node --check dist/animation.js && node --check dist/physics.js && node --check dist/camera.js && node --check dist/environment.js && node --check dist/santuario/scene.js && node --check dist/santuario/model.js && node --check dist/santuario/bag.js && node --check dist/santuario/journal.js && node --check dist/masmorra/tuning.js && node --check dist/masmorra/dungeon.js && node --check dist/masmorra/combat.js && node --check dist/masmorra/render.js && node --check dist/masmorra/main.js && node --check dist/masmorra/menu.js && node --check dist/masmorra/icons.js && node --check dist/masmorra/decor.js && node --check dist/isometrico/iso.js && node --check dist/masmorra/cripta.js && node --check dist/masmorra/items.js && node --check dist/masmorra/wind.js && node --check dist/masmorra/atmosphere.js && node --check dist/masmorra/surfaces.js && node --check dist/masmorra/masonry.js && node --check dist/isometrico/art.js && node --check dist/isometrico/trial.js",
+    "check": "node --check dist/game.js && node --check dist/animation.js && node --check dist/physics.js && node --check dist/camera.js && node --check dist/environment.js && node --check dist/santuario/scene.js && node --check dist/santuario/model.js && node --check dist/santuario/bag.js && node --check dist/santuario/journal.js && node --check dist/masmorra/tuning.js && node --check dist/masmorra/dungeon.js && node --check dist/masmorra/combat.js && node --check dist/masmorra/render.js && node --check dist/masmorra/main.js && node --check dist/masmorra/menu.js && node --check dist/masmorra/icons.js && node --check dist/masmorra/decor.js && node --check dist/isometrico/iso.js && node --check dist/masmorra/cripta.js && node --check dist/masmorra/items.js && node --check dist/masmorra/wind.js && node --check dist/masmorra/atmosphere.js && node --check dist/masmorra/surfaces.js && node --check dist/masmorra/masonry.js && node --check dist/isometrico/art.js && node --check dist/isometrico/trial.js && node --check dist/isometrico/scenery.js && node --check dist/isometrico/adventure.js",
     "test:movement": "node tests/movement.cjs",
     "test:review": "node tests/review.cjs",
     "test:scene": "node tests/santuario-browser.cjs",
@@ -16,7 +16,8 @@
     "test:dungeon": "node tests/masmorra-browser.cjs",
     "test:iso": "node tests/isometrico-browser.cjs",
     "test:crypt": "node tests/crypt-browser.cjs",
-    "test:iso-trial": "node tests/iso-trial-browser.cjs"
+    "test:iso-trial": "node tests/iso-trial-browser.cjs",
+    "test:iso-adventure": "node tests/iso-adventure-browser.cjs"
   },
   "keywords": [],
   "author": "",

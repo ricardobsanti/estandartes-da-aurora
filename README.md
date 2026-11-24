@@ -1,8 +1,8 @@
 ﻿# Estandartes da Aurora
 
-RPG indie de fantasia em pixel art para navegador, com suporte a PC e celular em paisagem. Versão atual: **0.12.0**.
+RPG indie de fantasia em pixel art para navegador, com suporte a PC e celular em paisagem. Versão atual: **0.13.0**.
 
-A [Câmara da Vigília](docs/ISOMETRICO-0.12.md) é uma sala isométrica de avaliação em `/isometrico/`: explore livremente, use **Iniciar combate** para enfrentar três inimigos e **Recomeçar** para restaurar a sala. A visão anterior continua em `/masmorra/` e permanece como entrada principal enquanto a nova direção é avaliada.
+A [expedição isométrica 0.13](docs/ISOMETRICO-0.13.md) é a entrada principal em `/isometrico/`, com cinco salas conectadas, água e vegetação animadas, arquitetura própria e três encontros de combate. A câmara anterior permanece em `/isometrico/?camara=1` e a versão vista de cima em `/masmorra/`.
 
 A [revisão 0.11](docs/CRIPTA-0.11.md) substitui a moldura reta das laterais e da parede inferior por alvenaria com faces, coroamento irregular e apoios de pedra. O piso e a paleta foram revistos para reduzir repetição e excesso de cores.
 
@@ -10,7 +10,7 @@ A [revisão anterior 0.10](docs/CRIPTA-0.10.md) introduziu revestimentos, infilt
 
 A cena atual é a masmorra **Bastião Submerso**, com salas, combate, defesa/aparo, corrida, loot e diário. A revisão 0.9 enriquece a cripta com arquitetura própria, lajes, luz ambiente, água e efeitos em pixel art. O servidor MMO e o progresso compartilhado ainda não estão implementados. O Santuário das Brasas permanece disponível como protótipo anterior.
 
-Abrir `http://127.0.0.1:4173/masmorra/`. Nesta cena: WASD move, J ataca, Espaço rola (segurar permite correr), L/botão direito defende/apara, E usa tônico, K usa Alvorada e I abre o diário. Celular usa joystick e botões. Consulte [a revisão visual 0.9](docs/CRIPTA-0.9.md).
+Na expedi??o isom?trica: WASD move, J ataca, Espaço rola (segurar permite correr), L/botão direito defende/apara, E usa tônico, K usa Alvorada e I abre o diário. Celular usa joystick e botões. Consulte [a revisão visual 0.9](docs/CRIPTA-0.9.md).
 
 ## Direção obrigatória
 
@@ -27,7 +27,7 @@ npm ci
 npm run dev
 ```
 
-Abrir http://127.0.0.1:4173/santuario/ . Não há dependências de produção nem etapa de compilação obrigatória: `dist/` contém o jogo estático.
+Abrir http://127.0.0.1:4173/isometrico/ . Não há dependências de produção nem etapa de compilação obrigatória: `dist/` contém o jogo estático.
 
 ## Controles
 

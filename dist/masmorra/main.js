@@ -366,7 +366,7 @@
     postFx();
     R.drawHud(g, world, view, { touch });
     // Avisos: no celular, no alto e ao centro (longe dos botões); no PC, à direita embaixo.
-    let ty = touch ? 16 : view.h - 64;
+    let ty = touch ? (Iso ? 42 : 16) : view.h - 64;
     const stepY = touch ? 19 : -19;
     for (const t of toasts.slice().reverse()) {
       const a = t.t < 0.15 ? t.t / 0.15 : t.t > 2.1 ? Math.max(0, (2.4 - t.t) / 0.3) : 1;

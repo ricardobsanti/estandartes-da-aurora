@@ -55,7 +55,7 @@
   }
   const inRect = (r, x, y) => x >= r.x0 && x < r.x1 && y >= r.y0 && y < r.y1;
 
-  function floorColor(x, y, seed) {
+  function floorColor(x, y, seed, theme) {
     const T = 32;
     // Lajes de 32 com algumas subdivididas em quatro de 16.
     const ti = Math.floor(x / T), tj = Math.floor(y / T);
@@ -71,6 +71,8 @@
     // Musgo perto das paredes do fundo.
     const edge = Math.min(x - INNER.x0, y - INNER.y0);
     if (edge < 20 && hash(Math.floor(x / 3), Math.floor(y / 3), seed + 3) < (20 - edge) / 40) c = MOSS[Math.floor(n * 3)];
+    if(theme==='cistern')c=[Math.max(0,c[0]-5),c[1]+3,c[2]+2];
+    else if(theme==='ossuary')c=[c[0]+2,c[1],c[2]+3];
     return c;
   }
 
@@ -112,7 +114,7 @@
         let col = null;
         // Piso (interior + passagens da frente)
         if ((w.x >= INNER.x0 && w.x < INNER.x1 && w.y >= INNER.y0 && w.y < INNER.y1) || st.some((r) => inRect(r, w.x, w.y))) {
-          col = floorColor(w.x, w.y, seed);
+          col = floorColor(w.x, w.y, seed,room.isoTheme);
         }
         if (!col) {
           // Parede norte (plano y = y0), à direita do canto do fundo.
@@ -229,6 +231,7 @@
       Decor.roots(g, rand, p.x, p.y + 2, 10 + Math.floor(rand() * 18));
     }
     for (const p of room.props) if (p.kind === 'brazier') { const q = proj(p.x, p.y); room.isoLights.push({ x: q.x, y: q.y - 20, r: 86, color: '255,150,70', a: 1, flicker: 1, brazier: true }); }
+    if(root.AuroraIsoScenery)root.AuroraIsoScenery.bake(g,room,seed,{ox:BAKE.ox,oy:BAKE.oy,proj,box});
     cache.set(room, c);
     return c;
   }
@@ -304,10 +307,10 @@
         g.fillStyle = '#15101c'; g.fillRect(Math.round(x) - 1, Math.round(y - h), 3, Math.round(h));
         g.fillStyle = '#7a6e8a'; g.fillRect(Math.round(x), Math.round(y - h), 1, Math.round(h));
       }
-      g.globalCompositeOperation = 'lighter';
-      g.fillStyle = `rgba(255,150,80,${0.3 * closed + Math.sin(time * 5) * 0.08 * closed})`;
-      g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.lineTo(b.x, b.y - h); g.lineTo(a.x, a.y - h); g.closePath(); g.fill();
-      g.globalCompositeOperation = 'source-over';
+      for(const f of [.25,.8]){
+        const y=h*f;g.fillStyle='#384852';g.beginPath();g.moveTo(a.x-1,a.y-y);g.lineTo(b.x+1,b.y-y);g.lineTo(b.x+1,b.y-y+2);g.lineTo(a.x-1,a.y-y+2);g.closePath();g.fill();
+        g.strokeStyle='#7d8986';g.beginPath();g.moveTo(a.x,a.y-y);g.lineTo(b.x,b.y-y);g.stroke();
+      }
     }
     g.restore();
   }
@@ -324,6 +327,7 @@
     g.drawImage(bakeRoom(room, world.floor.seed), o.x - BAKE.ox, o.y - BAKE.oy);
     drawDoorGates(g, room, o, world.doorAnim, time);
     if (world.portal) { const p = at(o, world.portal.x, world.portal.y); R.drawPortal(g, { ...world.portal, x: p.x, y: p.y }, time); }
+    if(root.AuroraIsoScenery)root.AuroraIsoScenery.ground(g,world,room,o,time);
     const now = world.time;
     const list = [];
     const depth = (x, y) => x + y;
@@ -346,7 +350,9 @@
     for (const p of world.projectiles) { const q = at(o, p.x, p.y); const v = proj(p.vx, p.vy); R.drawProjectile(g, { ...p, x: q.x, y: q.y - 8, vx: v.x, vy: v.y }); }
     for (const e of world.enemies) { const q = at(o, e.x, e.y); R.drawEnemyBar(g, { ...e, x: q.x, y: q.y }); }
     ambient(g, room, o, time);
+    if(root.AuroraIsoScenery)root.AuroraIsoScenery.ambient(g,world,room,o,time);
     lighting(g, world, room, o, view, time);
+    if(root.AuroraIsoScenery)root.AuroraIsoScenery.directions(g,world,room,o,time);
     for (const f of world.fx) R.drawFx(g,projectEffect(f,o));
     g.restore();
   }
@@ -364,11 +370,11 @@
 
   function ambient(g, room, o, time) {
     for (const l of room.isoLights || []) {
-      if(l.flicker&&!l.brazier){
+      if(l.flicker&&!l.brazier&&l.fixture!=='lantern'){
         const fire=R.assets.fire,f=((Math.floor(time*9+l.x)%8)+8)%8;
         g.drawImage(fire,f%4*64,Math.floor(f/4)*64,64,64,Math.round(o.x+l.x-6),Math.round(o.y+l.y-9),12,14);
       }
-      const n = l.brazier ? 5 : 2;
+      const n = l.fixture==='lantern'?0:l.brazier ? 5 : 2;
       for (let i = 0; i < n; i++) {
         const ph = (((time + i * 0.37 + l.x * 0.01) % 1.2 + 1.2) % 1.2) / 1.2;
         g.globalAlpha = 1 - ph;
@@ -425,5 +431,5 @@
   }
 
   root.AuroraIso = { proj, unproj, screenToWorld, worldToScreen, bakeRoom, drawRoom, origin, cache, camera, projectEffect,
-    load:()=>root.AuroraIsoArt.load(new URL('assets/crypt-props.png?v=0.12.0',location.href).href) };
+    load:async()=>{await root.AuroraIsoArt.load(new URL('assets/crypt-props.png?v=0.12.0',location.href).href);if(root.AuroraIso.isAdventure)await root.AuroraIsoArt.loadScenery(new URL('assets/crypt-scenery.png?v=0.13.0',location.href).href);} };
 })(window);

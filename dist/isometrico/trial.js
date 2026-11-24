@@ -2,7 +2,7 @@
 (function(root){
   'use strict';
   const I=root.AuroraIso,D=root.AuroraDungeon,C=root.AuroraCombat;
-  const trial=!new URLSearchParams(location.search).has('expedicao');
+  const trial=new URLSearchParams(location.search).has('camara');
   I.isTrial=trial;
   if(!trial)return;
   I.title='Câmara da Vigília';I.playLabel='Entrar na câmara';

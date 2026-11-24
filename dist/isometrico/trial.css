@@ -5,3 +5,8 @@
 #isoTrialBar #isoEncounter{border-color:#9f9d78}
 body:has(#intro:not([hidden])) #isoTrialBar,body:has(#summary:not([hidden])) #isoTrialBar,body:has(#menu:not([hidden])) #isoTrialBar{visibility:hidden}
 @media(max-height:600px),(pointer:coarse){#isoTrialBar{top:5px;gap:5px;padding:4px 6px;font-size:12px}#isoTrialStatus{display:none}#isoTrialBar button,#isoTrialBar a{padding:5px 7px;min-height:30px}}
+#isoTrialBar.adventureBar{max-width:70vw;gap:10px}
+.adventureBar>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+#isoPlace{font-weight:400;color:#d2d9ca}
+#isoRoute{font-size:12px;max-width:430px;overflow:hidden;text-overflow:ellipsis}
+@media(max-height:600px),(pointer:coarse){#isoTrialBar.adventureBar{max-width:66vw;gap:5px;font-size:12px}#isoRoute{font-size:10px;max-width:260px}.adventureBar a{display:none}}

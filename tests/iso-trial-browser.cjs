@@ -11,7 +11,7 @@ const shots=process.env.SHOTS||'art/iso-12';
   try{
     const page=await browser.newPage({viewport:{width:1440,height:864}});
     page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url());});
-    await page.goto('http://127.0.0.1:4173/isometrico/');await page.waitForFunction(()=>!document.getElementById('play').disabled);await page.click('#play');await page.waitForTimeout(250);
+    await page.goto('http://127.0.0.1:4173/isometrico/?camara=1');await page.waitForFunction(()=>!document.getElementById('play').disabled);await page.click('#play');await page.waitForTimeout(250);
     const report=await page.evaluate(()=>{
       const I=window.AuroraIso,D=window.AuroraDungeon,w=window.auroraDungeon.world;
       const vectors=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]];
@@ -60,7 +60,7 @@ const shots=process.env.SHOTS||'art/iso-12';
     // Real CDP touch events in a landscape mobile viewport; this is emulation.
     const mobile=await browser.newContext({viewport:{width:932,height:430},hasTouch:true,isMobile:true,deviceScaleFactor:1});
     const phone=await mobile.newPage();phone.on('pageerror',e=>errors.push(e.message));
-    await phone.goto('http://127.0.0.1:4173/isometrico/');await phone.waitForFunction(()=>!document.getElementById('play').disabled);await phone.click('#play');await phone.waitForTimeout(250);
+    await phone.goto('http://127.0.0.1:4173/isometrico/?camara=1');await phone.waitForFunction(()=>!document.getElementById('play').disabled);await phone.click('#play');await phone.waitForTimeout(250);
     const stick=await phone.locator('#joystick').boundingBox(),session=await mobile.newCDPSession(phone),x=stick.x+stick.width/2,y=stick.y+stick.height/2;
     const point=()=>phone.evaluate(()=>{const w=window.auroraDungeon.world;return window.AuroraIso.proj(w.hero.x,w.hero.y);});
     const a=await point();
