@@ -1,0 +1,91 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const Bag=require('../dist/santuario/bag.js');
+require('../dist/masmorra/items.js');
+const C=require('../dist/masmorra/combat.js');
+const {create}=require('../dist/kalandra/campaign.js');
+const memory=(data={})=>({getItem:k=>data[k]??null,setItem:(k,v)=>{data[k]=v;},data});
+const KEY='estandartes-kalandra:v1';
+function campaign(state){const s=memory();if(state)s.setItem(KEY,JSON.stringify({version:1,prologue:true,...state}));return create(s,Bag);}
+function chapter(c){const w=C.createWorld(3);w.progression={phase:'explore',points:0,received:false};w.hero.learnedSkills=[];c.enterChapter(w);return w;}
+function finish(w){w.room.cleared=true;w.progression.phase='mastered';}
+
+test('save antigo com Runa de Brasa booleana vira a runa de fogo',()=>{
+  const c=campaign({gear:{starter:{rank:2,rune:true}}});
+  assert.deepEqual(c.read().gear.starter,{rank:2,rune:'ember'});
+});
+test('incubadora começa vazia: ovos só chegam pelos capítulos',()=>{
+  const c=campaign({});
+  assert.deepEqual(c.read().eggs,[]);
+  assert.equal(c.incubate(),false);
+});
+test('ovo recolhido no capítulo vai para a incubadora no retorno, uma única vez',()=>{
+  const c=campaign({});
+  let w=chapter(c);assert.equal(w.campaignRun.eggOwned,false);
+  Bag.add(w.bag,'eggEmber',1);finish(w);
+  assert.ok(c.returnFromChapter(w));
+  assert.deepEqual(c.read().eggs,['emberling']);
+  assert.equal(Bag.count(c.read().bag,'eggEmber'),0);
+  w=chapter(c);assert.equal(w.campaignRun.eggOwned,true);
+  Bag.add(w.bag,'eggEmber',1);finish(w);c.returnFromChapter(w);
+  assert.deepEqual(c.read().eggs,['emberling']);
+});
+test('forja melhora arma e traje; traje forjado aumenta defesa e vida no capítulo',()=>{
+  const bag=C.createBag();bag.gold=100;bag.equipment.armor='coat';Bag.remove(bag,'coat',1);
+  const c=campaign({bag,supplies:{ore:20,ember:0}});
+  assert.ok(c.improve('forge','weapon'));
+  assert.ok(c.improve('forge','armor'));assert.ok(c.improve('forge','armor'));
+  const s=c.read();
+  assert.equal(s.gear.starter.rank,1);assert.equal(s.gear.coat.rank,2);
+  assert.equal(s.supplies.ore,20-2-2-3);assert.equal(s.bag.gold,100-8-8-13);
+  const w=chapter(c),plain=C.createWorld(3);
+  assert.equal(w.hero.maxHp,plain.hero.maxHp+20);assert.equal(w.hero.hp,w.hero.maxHp);
+  assert.equal(C.heroStats(w).defense,2+2);
+  assert.equal(C.heroStats(w).attack,C.heroStats(plain).attack+3);
+});
+test('sem traje equipado a forja do traje fica indisponível',()=>{
+  const c=campaign({bag:{...C.createBag(),gold:99},supplies:{ore:9,ember:9}});
+  assert.equal(c.equipment(c.read(),'armor').canForge,false);
+  assert.equal(c.improve('forge','armor'),false);
+});
+test('encantamento: um por equipamento, troca substitui e cobra de novo',()=>{
+  const bag={...C.createBag(),gold:20};
+  const c=campaign({bag,supplies:{ore:0,ember:3}});
+  assert.ok(c.improve('rune','weapon','ember'));
+  assert.equal(c.improve('rune','weapon','ember'),false);
+  assert.equal(c.improve('rune','weapon','vigil'),false); // runa de traje não vai na arma
+  assert.ok(c.improve('rune','weapon','frost'));
+  const s=c.read();assert.equal(s.gear.starter.rune,'frost');assert.equal(s.supplies.ember,1);assert.equal(s.bag.gold,10);
+});
+test('incubar, chocar e escolher o companheiro da jornada',()=>{
+  const c=campaign({eggs:['emberling']});
+  assert.ok(c.incubate());assert.equal(c.hatch(),false);
+  const s=c.read();
+  const st=memory();st.setItem(KEY,JSON.stringify({...s,incubating:{kind:'emberling',readyAt:1}}));
+  const d=create(st,Bag);
+  assert.ok(d.hatch());assert.deepEqual(d.read().pets,['emberling']);assert.equal(d.read().companion,'emberling');
+  assert.ok(d.setCompanion(null));assert.equal(d.read().companion,null);
+  assert.equal(d.setCompanion('dragão'),false);
+});
+
+/* Efeitos dos encantamentos no combate. */
+const idle=()=>({move:{x:0,y:0}});
+function arena(gear){const w=C.createWorld(7);w.room.props=[];w.room.cleared=true;w.doorsOpen=true;w.grace=0;w.gear=gear;
+  Object.assign(w.hero,{x:200,y:160,face:'right',attackDir:{x:1,y:0}});return w;}
+function eco(x,y){return {id:1,type:'eco',x,y,hp:300,maxHp:300,radius:9,state:'stagger',t:-99,hitAt:-9,chip:300,chipDelay:0,vx:0,vy:0,dir:{x:1,y:0},dying:-1};}
+function swing(w){C.step(w,{...idle(),attack:true},1/120);for(let i=0;i<40;i++)C.step(w,idle(),1/120);}
+test('Runa de Brasa queima o alvo depois do golpe',()=>{
+  const w=arena({starter:{rank:0,rune:'ember'}});w.enemies=[eco(222,168)];
+  swing(w);const hit=w.enemies[0].hp;assert.ok(hit<300);assert.ok(w.enemies[0].burn>0);
+  for(let i=0;i<300;i++)C.step(w,idle(),1/120);
+  assert.equal(hit-w.enemies[0].hp,12);
+});
+test('Runa de Geada deixa o alvo lento',()=>{
+  const w=arena({starter:{rank:0,rune:'frost'}});w.enemies=[eco(222,168)];
+  swing(w);assert.ok(w.enemies[0].chilled>1);
+});
+test('Runa da Maré acelera a Alvorada',()=>{
+  const a=arena({}),b=arena({coat:{rank:0,rune:'tide'}});b.bag.equipment.armor='coat';
+  C.gainEnergy(a,10);C.gainEnergy(b,10);
+  assert.equal(b.hero.energy,a.hero.energy*1.3);
+});

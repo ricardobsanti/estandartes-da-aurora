@@ -1,0 +1,7 @@
+#roomStudyBar{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:8px 12px;border:1px solid #627c79;border-radius:4px;background:rgba(13,27,36,.93);color:#d7d7b5;font:15px Pixelify,monospace;z-index:3}
+#roomStudyBar>div{display:flex;flex-direction:column;gap:2px;min-width:134px}
+#roomStudyBar strong{font-weight:400}#roomStudyBar small{color:#9eb8ae;font-size:12px}
+#roomStudyBar button{min-height:38px;border:1px solid #788574;border-radius:3px;background:#2d4248;color:#eee6c3;padding:6px 10px;font:inherit;white-space:nowrap}
+#roomStudyBar button:disabled{opacity:.45}
+body:has(#intro:not([hidden])) #roomStudyBar,body:has(#summary:not([hidden])) #roomStudyBar,body.menu-open #roomStudyBar{visibility:hidden}
+@media(max-height:600px){#roomStudyBar{top:7px;padding:4px 7px;gap:6px;font-size:12px}#roomStudyBar>div{min-width:105px}#roomStudyBar small{font-size:10px}#roomStudyBar button{min-height:32px;padding:4px 7px}}

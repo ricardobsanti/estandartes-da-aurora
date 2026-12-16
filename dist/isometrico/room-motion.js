@@ -1,0 +1,492 @@
+/* Animação e reações visuais do Arquivo das Marés, em coordenadas do piso. */
+(function (root) {
+  'use strict';
+  const M = root.AuroraRoomModel, R = root.AuroraRender, T = root.AuroraTuning;
+  const A = root.AuroraRoomArt;
+  const states = new WeakMap();
+  const clamp = n => Math.min(1, Math.max(0, n));
+  const tau = Math.PI * 2;
+  const puddles = [[114, 264, 11, 7], [145, 288, 9, 6], [77, 293, 8, 5]];
+  const wet = (x, y) => puddles.some(([px, py, rx, ry]) => ((x - px) / rx) ** 2 + ((y - py) / ry) ** 2 <= 1);
+  const ground = (o, x, y, lift = 0) => A.point(o, x, y, M.elevation(x, y) + lift);
+
+  function state(w) {
+    let s = states.get(w);
+    if (!s || s.room !== w.room) {
+      s = { room: w.room, effects: [], steps: 0, actors: new WeakMap(), seen: new WeakSet() };
+      states.set(w, s);
+    }
+    return s;
+  }
+
+  function emit(s, kind, x, y, opts = {}) {
+    s.effects.push({ kind, x, y, t: 0, life: .32, ...opts });
+    if (s.effects.length > 48) s.effects.shift();
+  }
+
+  function track(w, s, actor, reduced) {
+    const previous = s.actors.get(actor);
+    const pose = previous || { x: actor.x, y: actor.y, clock: 0, dir: actor.dir || actor.aimDir || { x: 1, y: 0 } };
+    const dx = actor.x - pose.x, dy = actor.y - pose.y, distance = Math.hypot(dx, dy);
+    pose.speed = distance < 24 ? distance : 0;
+    if (pose.speed > .03) {
+      pose.dir = { x: dx / distance, y: dy / distance };
+      pose.clock += distance;
+    }
+    if (actor === w.hero) {
+      const roll = actor.state === 'roll';
+      const landing = roll && pose.state === 'roll' && pose.t < T.roll.dive && actor.t >= T.roll.dive;
+      const walk = actor.state === 'move' || actor.state === 'guard';
+      if (walk) s.steps += pose.speed;
+      if (!reduced && (landing || roll && pose.state !== 'roll' || walk && s.steps >= (actor.running ? 12 : 16))) {
+        const { x: vx, y: vy } = roll ? actor.rollDir : pose.dir;
+        const onWater = wet(actor.x, actor.y);
+        emit(s, onWater ? 'water' : 'dust', actor.x, actor.y, {
+          vx: -vx, vy: -vy, life: onWater ? .48 : .33, strength: roll || actor.running ? 1 : .55
+        });
+        s.steps = 0;
+      }
+      if (!reduced && previous && pose.speed > .1 && roll && actor.t < T.roll.tuckEnd && (!s.lastGhost || actor.t - s.lastGhost >= .048 || pose.state !== 'roll')) {
+        const point = R.heroSprite(actor, w.time);
+        emit(s, 'afterimage', actor.x, actor.y, { life: .14, sprite: point, lift: actor.lift });
+        s.lastGhost = actor.t;
+      }
+    } else if (!reduced && previous && actor.type === 'eco' && actor.state === 'recover' && pose.state === 'lunge') {
+      emit(s, wet(actor.x, actor.y) ? 'water' : 'dust', actor.x, actor.y, {
+        vx: actor.dir.x, vy: actor.dir.y, strength: 1, life: .39
+      });
+    }
+    Object.assign(pose, { x: actor.x, y: actor.y, state: actor.state, t: actor.t });
+    s.actors.set(actor, pose);
+  }
+
+  function advance(w, dt, reduced) {
+    const s = state(w);
+    for (const f of s.effects) f.t += dt;
+    s.effects = s.effects.filter(f => f.t < f.life);
+    track(w, s, w.hero, reduced);
+    for (const e of w.enemies) track(w, s, e, reduced);
+    const h = w.hero, step = h.attackStep;
+    if (h.state === 'attack' && step && h.t >= step.windup && h.t <= step.windup + step.active && s.swing !== h.hits) {
+      s.swing = h.hits;
+      const d = h.attackDir, D = root.AuroraDungeon;
+      for (let r = 8; r <= step.reach; r += 2) {
+        const x = h.x + d.x * r, y = h.y + d.y * r;
+        if (!D.blockedLocal(w.room, x, y, 0, false)) continue;
+        // Props quebráveis e baús já recebem os efeitos do próprio contato.
+        if (D.blockedLocal({ doors: w.room.doors, props: [] }, x, y, 0, false) || D.solidAt(w.room, x, y, 0)) {
+          emit(s, 'stone', x, y, { vx: -d.x, vy: -d.y, life: .24, colors: ['#eac89c', '#bac6b6', '#788b89'] });
+        }
+        break;
+      }
+    }
+    for (const f of w.fx) {
+      if (s.seen.has(f)) continue;
+      s.seen.add(f);
+      if (f.kind === 'shards') {
+        const prop = w.room.props.find(p => p.broken && p.x === f.x && p.y === f.y + 6);
+        const colors = prop?.kind === 'box' ? ['#9b5e44', '#d7a66c', '#624638'] : ['#ad604f', '#da8b63', '#73444b'];
+        emit(s, 'debris', f.x, f.y + 6, { life: .67, vx: f.dx, vy: f.dy, colors });
+      }
+    }
+  }
+
+  function heroPose(w, h, reduced) {
+    const pose = state(w).actors.get(h);
+    const out = { x: 0, y: 0, lift: Math.round(h.lift), width: 0, height: 0, moving: pose ? pose.speed > .025 : h.moving };
+    if (h.state === 'attack') {
+      const step = h.attackStep || T.combo[h.combo];
+      const dir = M.worldToScreen(h.attackDir);
+      const windup = clamp(h.t / step.windup);
+      const release = clamp(1 - (h.t - step.windup) / (step.duration - step.windup));
+      const weight = h.t < step.windup ? -2 * windup : (step.heavy ? 6 : 4) * release;
+      out.x = Math.round(dir.x * weight);
+      out.y = Math.round(dir.y * weight / 2) - (step.heavy && h.t < step.windup ? 2 : 0);
+      out.height = h.t < step.windup && step.heavy ? 2 : 0;
+    } else if (h.state === 'hurt') {
+      const d = M.worldToScreen(h.knock);
+      out.x = Math.round(d.x * 4 * clamp(1 - h.t / T.hero.hurt.knock));
+      out.height = -3;
+      out.width = 2;
+    } else if (h.state === 'guard') {
+      const settle = clamp(1 - h.t / .14);
+      out.height = -Math.round(settle * 3);
+      out.width = Math.round(settle * 2);
+    } else if (!reduced && pose?.speed > .025 && h.state === 'move') {
+      const stride = Math.round(Math.sin(h.walk / T.hero.walkFrameDistance * Math.PI / 2) * (h.running ? 2 : 1));
+      out.y = -Math.abs(stride);
+      out.x = h.running ? Math.round(M.worldToScreen(pose.dir).x * 2) : 0;
+    } else if (!reduced && h.state === 'move') {
+      out.height = Math.round((1 + Math.sin(h.t * 3)) / 2);
+    }
+    return out;
+  }
+
+  function pixel(g, x, y, width, height, color) {
+    g.fillStyle = color;
+    g.fillRect(Math.round(x), Math.round(y), width, height);
+  }
+  function segment(g, x, y, xx, yy, color, size = 1) {
+    const steps = Math.max(1, Math.ceil(Math.max(Math.abs(xx - x), Math.abs(yy - y))));
+    for (let i = 0; i <= steps; i++) pixel(g, x + (xx - x) * i / steps, y + (yy - y) * i / steps, size, size, color);
+  }
+  function shape(g, points, color) {
+    g.fillStyle = color;
+    g.beginPath();
+    points.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](Math.round(x), Math.round(y)));
+    g.closePath();
+    g.fill();
+  }
+  function shadow(g, x, y, rx) {
+    g.fillStyle = 'rgba(4,13,24,.52)';
+    g.beginPath();
+    g.ellipse(x, y, rx, rx * .32, 0, 0, tau);
+    g.fill();
+  }
+
+  function echo(g, e, q, w, reduced) {
+    const cfg = T.enemies.eco, pose = state(w).actors.get(e);
+    const c = pose?.clock || 0;
+    const beat = reduced ? 0 : Math.sin(w.time * 7 + e.id * 2);
+    const d = M.worldToScreen(['windup', 'lunge', 'recover'].includes(e.state) ? e.dir : pose?.dir || e.dir);
+    const flash = w.time - e.hitAt < .09;
+    const death = e.dying < 0 ? 0 : clamp(e.dying / T.death.pale);
+    let row = 0, col = reduced ? 0 : Math.floor(c / 6 + w.time * 4 + e.id) % 4;
+    let stretch = 0, lift = Math.round(2 + beat * 2), offset = 0;
+    switch (e.state) {
+      case 'windup':
+        row = 1; col = Math.min(3, Math.floor(e.t / cfg.windup * 4));
+        lift = 0; stretch = -3; offset = -4 * clamp(e.t / cfg.windup); break;
+      case 'lunge':
+        row = 1; col = 2; lift = reduced ? 2 : 4 + 4 * Math.sin(clamp(e.t / cfg.lunge) * Math.PI);
+        stretch = 3; offset = 3; break;
+      case 'recover':
+        col = 2; lift = 0; stretch = -3 * (1 - clamp(e.t / cfg.recover)); break;
+      case 'stagger':
+        col = 0; lift = 2; stretch = -2; offset = -2; break;
+    }
+    const x = q.x + Math.round(d.x * offset), y = q.y - Math.round(lift);
+    const sprite = flash ? R.tinted(R.assets.echo, '#fff1cf') : e.chilled > 0 ? R.tinted(R.assets.echo, '#a5ddea') : R.assets.echo;
+    g.save();
+    g.globalAlpha = 1 - death;
+    shadow(g, q.x, q.y, 10 - lift * .2);
+    if (!reduced && !death && (e.state === 'lunge' || e.state === 'chase')) {
+      for (let i = 0; i < 5; i++) {
+        const trail = 7 + i * 3;
+        g.globalAlpha = .65 - i * .1;
+        pixel(g, x - d.x * trail, y - 9 - d.y * trail + ((i + Math.floor(c)) % 4), i < 2 ? 2 : 1, 1, '#82b6c4');
+      }
+      g.globalAlpha = 1;
+    }
+    g.translate(x, y + Math.round(death * 5));
+    if (d.x < -.04) g.scale(-1, 1);
+    const h = Math.round(48 + stretch - death * 12), width = Math.round(48 - stretch + death * 4);
+    g.drawImage(sprite, col * 48, row * 48, 48, 48, -Math.round(width / 2), 5 - h, width, h);
+    g.restore();
+  }
+
+  function stone(g, x, y, width, height, facing, bright) {
+    const r = Math.round(width / 2), cap = Math.max(2, Math.round(width / 5)), bevel = facing < 0 ? -cap : cap;
+    shape(g, [[x-r,y-cap],[x,y-cap*2],[x+r,y-cap],[x+r,y+height],[x,y+height+cap],[x-r,y+height]], '#172734');
+    shape(g, [[x-r+1,y-cap],[x,y-cap*2+1],[x+r-1,y-cap],[x+bevel,y+2],[x-r+1,y]], bright ? '#bcbba1' : '#829291');
+    shape(g, [[x-r+1,y],[x+bevel,y+2],[x+bevel,y+height+1],[x-r+1,y+height-1]], '#4c6473');
+    shape(g, [[x+bevel,y+2],[x+r-1,y-cap],[x+r-1,y+height-1],[x+bevel,y+height+1]], '#304956');
+    segment(g, x-r+2, y+height-3, x+bevel-1, y+height-2, '#243c4a');
+    pixel(g, x-r+3, y+1, 2, 1, '#a89e79');
+  }
+
+  function sentinel(g, e, q, w, reduced) {
+    const cfg = root.AuroraCombat.enemyTuning(e), charging = e.state === 'telegraph';
+    const power = charging ? clamp(e.t / cfg.telegraph) : 0;
+    const recoil = e.state === 'recover' ? clamp(1 - e.t / .20) : 0;
+    const aim = e.aim ? M.worldToScreen({ x: e.aim.x - e.x, y: e.aim.y - e.y + 22 }) : { x: 0, y: 1 };
+    const facing = aim.x < 0 ? -1 : 1;
+    const death = e.dying < 0 ? 0 : clamp(e.dying / T.death.pale);
+    const tremor = reduced ? 0 : Math.round(Math.sin(w.time * 5 + e.id));
+    const struck = w.time - e.hitAt < .09;
+    const raised = e.boss ? 8 : 0;
+    const coreY = q.y - 22 - raised - Math.round(power * 3) + Math.round(death * 11) + tremor;
+    const x = q.x - Math.round(aim.x * recoil * 5);
+    const spread = (e.boss ? 14 : 9) + Math.round(power * 5 + recoil * 3 + death * 7);
+    const width = e.boss ? 5 : 0;
+    g.save();
+    g.globalAlpha = 1 - death;
+    shadow(g, q.x, q.y, 13 + width);
+    stone(g, q.x, q.y - 4, 22 + width, 3, facing, false);
+    stone(g, x, q.y - 12, 14 + width, 6, facing, struck);
+    stone(g, x - spread, coreY - 1, 11 + width, 10 + width, -1, struck);
+    stone(g, x + spread, coreY - 3, 11 + width, 10 + width, 1, struck);
+    stone(g, x, coreY - 11, 18 + width, 5, facing, struck);
+    if (e.boss) {
+      shape(g, [[x-11,coreY-16],[x-10,coreY-23],[x-5,coreY-18],[x,coreY-26],
+        [x+5,coreY-18],[x+10,coreY-23],[x+11,coreY-16],[x,coreY-12]], '#a56c45');
+      segment(g, x-8,coreY-16,x,coreY-13,'#e7bc77');
+      segment(g, x,coreY-13,x+8,coreY-16,'#c78e57');
+    }
+    const irisX = x + Math.round(aim.x * 3), irisY = coreY + Math.round(aim.y * 2);
+    const radius = (e.boss ? 6 : 4) + Math.round(power * 3);
+    shape(g, [[irisX,irisY-radius-2],[irisX+radius+3,irisY],[irisX,irisY+radius+4],[irisX-radius-3,irisY]], '#152c38');
+    shape(g, [[irisX,irisY-radius],[irisX+radius,irisY],[irisX,irisY+radius+2],[irisX-radius,irisY]], e.boss ? '#d78bcc' : power > .7 ? '#e5e7aa' : '#58bfb7');
+    pixel(g, irisX-1, irisY-2, 3, 6, power > .7 ? '#fff1be' : '#c8f9dc');
+    pixel(g, irisX-3, irisY, 7, 1, '#e3f8c9');
+    if (charging && !reduced) {
+      for (let i = 0; i < 7; i++) {
+        const a = i * tau / 7 + w.time * 4;
+        const r = 20 - power * 9 + 2 * Math.sin(a * 3);
+        pixel(g, irisX + Math.cos(a) * r, irisY + Math.sin(a) * r * .6, 2, 1, i % 2 ? '#97eee0' : '#fff1ba');
+      }
+    }
+    if (e.state === 'recover' && e.t < .16 && !reduced) {
+      const k = e.t / .16, r = 4 + 10 * k;
+      const launchX = q.x, launchY = q.y - 22 - raised;
+      g.globalAlpha = (1 - k) * .7;
+      g.strokeStyle = shotColors(e)[1];
+      g.lineWidth = 1.4;
+      g.beginPath();
+      g.ellipse(launchX, launchY, r * .55, r, Math.atan2(aim.y, aim.x), 0, tau);
+      g.stroke();
+    }
+    g.restore();
+  }
+
+  function blade(g, w, o) {
+    const h = w.hero;
+    if (h.state !== 'attack') return;
+    const step = h.attackStep || T.combo[h.combo];
+    const t = h.t - step.windup;
+    if (t < 0 || t >= step.active + .085) return;
+    const angle = Math.atan2(h.attackDir.y, h.attackDir.x);
+    const alpha = 1 - clamp(t / (step.active + .085));
+    const prog = clamp((t + .02) / step.active);
+    const wide = step.arc * Math.PI / 180;
+    const sign = h.face === 'left' ? -1 : 1;
+    const thrust = step.name === 'estocada';
+    const z = step.heavy ? 18 - prog * 11 : 13;
+    g.save();
+    A.floorPath(g, o); g.clip();
+    if (thrust) {
+      const tip = 10 + step.reach * Math.min(1, prog + .28) * .82;
+      const dir = h.attackDir;
+      const back = ground(o, h.x + dir.x * 11, h.y + dir.y * 11, z);
+      const end = ground(o, h.x + dir.x * tip, h.y + dir.y * tip, z);
+      g.globalAlpha = alpha;
+      segment(g, back.x, back.y, end.x, end.y, '#fff6ce', 2);
+      segment(g, back.x-2, back.y+3, end.x-3, end.y+1, '#de9651');
+    } else {
+      for (let n = 0; n < 22; n++) {
+        const along = n / 21, sweep = prog - along * .66;
+        if (sweep < -.08) continue;
+        const a = angle + sign * (sweep - .48) * wide;
+        const r = step.reach * (.87 + Math.sin(along * Math.PI) * .14);
+        const q = ground(o, h.x + Math.cos(a) * r, h.y + Math.sin(a) * r, z + (step.heavy ? along * 9 : 0));
+        g.globalAlpha = alpha * (1 - along * .78);
+        pixel(g, q.x-1, q.y, 3, step.heavy ? 4 : 3, '#ec9a53');
+        pixel(g, q.x-1, q.y-1, 3, 1, '#fff3c4');
+      }
+    }
+    g.restore();
+  }
+
+  function ring(g, o, f, radius, color) {
+    const pts = [];
+    for (let i = 0; i <= 24; i++) {
+      const a = i * tau / 24, x = f.x + Math.cos(a) * radius, y = f.y + Math.sin(a) * radius;
+      pts.push([x, y, M.elevation(x, y) + .5]);
+    }
+    A.line(g, o, pts, color);
+  }
+
+  function effects(g, w, o, reduced, pass) {
+    g.save();
+    if (pass === 'floor') { A.floorPath(g, o); g.clip(); }
+    for (const f of state(w).effects) {
+      const k = clamp(f.t / f.life);
+      if (f.kind === 'afterimage') {
+        if (pass !== 'floor' || reduced) continue;
+        const q = ground(o, f.x, f.y, f.lift), sp = f.sprite;
+        g.save(); g.translate(q.x, q.y); if (sp.flip) g.scale(-1, 1);
+        g.globalAlpha = .23 * (1 - k);
+        g.drawImage(R.tinted(sp.img, '#6cafb8'), sp.sx, sp.sy, sp.size, sp.size, sp.ox, sp.oy, sp.size, sp.size);
+        g.restore();
+        continue;
+      }
+      if (f.kind === 'water' && pass === 'floor' && !reduced) {
+        g.globalAlpha = .67 * (1 - k);
+        ring(g, o, f, 2 + k * 11, '#9edcde');
+        if (k > .24) ring(g, o, f, 2 + (k - .24) * 9, '#579fbe');
+      }
+      if (f.kind === 'water' ? pass !== 'air' : pass !== (f.kind === 'dust' ? 'floor' : 'air')) continue;
+      if (reduced && f.kind !== 'debris') continue;
+      const debris = f.kind === 'debris' || f.kind === 'stone', water = f.kind === 'water';
+      const count = reduced ? 4 : debris ? 13 : 6;
+      const push = f.strength ?? 1;
+      for (let i = 0; i < count; i++) {
+        const a = i * 2.4 + f.y, speed = (3 + i % 4 * 4) * (debris ? 1.5 : push);
+        const x = f.x + k * (Math.cos(a) * speed + f.vx * 10);
+        const y = f.y + k * (Math.sin(a) * speed + f.vy * 10);
+        const rise = Math.max(0, Math.sin(k * Math.PI * 1.38));
+        const q = ground(o, x, y, (debris ? 18 : water ? 7 : 3) * rise * (.7 + i % 4 * .12));
+        g.globalAlpha = (1 - k ** 2) * (debris ? .95 : .73);
+        const colors = f.colors || (water ? ['#daf9e4', '#75c6d9'] : ['#81938e', '#b0a98c', '#586f76']);
+        pixel(g, q.x, q.y, debris && i % 3 === 0 ? 3 : 2, water && i % 2 === 0 ? 2 : 1, colors[i % colors.length]);
+        if (debris && i % 3 === 0) pixel(g, q.x, q.y+1, 2, 1, '#3e3540');
+      }
+    }
+    g.restore();
+  }
+
+  function burst(g, o, f, reduced) {
+    const styles = {
+      impact: [10, .18, '#fff6c7', '#ed9e61', 13],
+      block: [10, .25, '#d4f7fb', '#74a9dd', 11],
+      parry: [12, .45, '#fff4ca', '#f6b761', 22],
+      pop: [8, .25, '#defbf2', '#6bcfc1', 12],
+      puff: [16, .45, '#c8f0e8', '#6786a5', 15],
+      chestOpen: [18, .55, '#fff1b8', '#f3b15b', 19],
+      splash: [12, .5, '#a2e0d5', '#476e81', 15]
+    };
+    const [z, life, pale, tint, radius] = styles[f.kind];
+    const k = clamp(f.t / life);
+    if (k >= 1) return;
+    const q = ground(o, f.targetX ?? f.x, f.targetY ?? f.y + z * .65, f.targetZ ?? z);
+    const direction = f.angle ?? Math.atan2(f.dy || 0, f.dx || 1);
+    const d = M.worldToScreen({ x: Math.cos(direction), y: Math.sin(direction) });
+    const n = reduced ? 4 : 10;
+    g.save();
+    g.globalAlpha = 1 - k;
+    if (k < .36 && !['puff', 'splash'].includes(f.kind)) {
+      pixel(g, q.x-1, q.y-4, 3, 9, pale);
+      pixel(g, q.x-4, q.y-1, 9, 3, pale);
+      pixel(g, q.x-2, q.y-2, 5, 5, '#fff9dc');
+    }
+    for (let i = 0; i < n; i++) {
+      const a = i * tau / n + f.x;
+      const r = (3 + k * radius) * (.57 + (i % 4) * .16);
+      const side = f.kind === 'impact' || f.kind === 'splash' ? k * 7 : 0;
+      const x = q.x + Math.cos(a) * r + d.x * side, y = q.y + Math.sin(a) * r * .63 + d.y * side - k * (f.kind === 'chestOpen' ? 13 : 2);
+      const tail = (1 - k) * (i % 3 + 1);
+      segment(g, x - Math.cos(a) * tail, y - Math.sin(a) * tail, x, y, i % 3 ? tint : pale, i % 3 ? 1 : 2);
+    }
+    g.restore();
+  }
+
+  const shotColors = p => p.reflected ? ['#fff5cb', '#ffc779', '#ae5c37'] :
+    p.boss ? ['#fff0ef', '#ee9edf', '#775cc5'] : ['#edfff0', '#8cebd8', '#478cac'];
+
+  function shotHeight(age, p) {
+    const descent = clamp(1 - (age + (p.reflectedAt ?? 0)) / .25);
+    return 8 + (p.boss ? 22 : 14) * descent ** 2;
+  }
+
+  function shotPoint(o, p, back = 0) {
+    const x = p.x - p.vx * back, y = p.y - p.vy * back;
+    const lift = shotHeight(p.t - back, p);
+    // A altura visual acompanha a saída do núcleo. A trajetória de colisão fica no espaço do combate.
+    const q = M.project(x, y + lift, M.elevation(x, y + lift) + lift);
+    return { x: o.x + q.x, y: o.y + q.y };
+  }
+
+  function projectile(g, o, p, reduced) {
+    const [white, color, tail] = shotColors(p);
+    const q = shotPoint(o, p);
+    const prev = shotPoint(o, p, Math.min(.028, p.t));
+    const d = p.t > .006 ? { x:q.x-prev.x, y:q.y-prev.y } : M.project(p.vx,p.vy);
+    const angle = Math.atan2(d.y, d.x);
+    const phase = reduced ? 0 : p.t * 23;
+    const length = Math.min(p.t, reduced ? .09 : .30);
+    const radius = (p.boss ? 4.7 : 3.8) + Math.sin(phase) * .55;
+    g.save();
+    for (let band = 0; band < (reduced ? 1 : 2); band++) {
+      for (let i = 12; i > 0; i--) {
+        const a = i / 12, b = (i - 1) / 12;
+        const first = shotPoint(o, p, a * length), next = shotPoint(o, p, b * length);
+        const sway = s => reduced ? 0 : Math.sin(phase - s * 7 + band * Math.PI) * (2.4 + 2 * s);
+        g.beginPath();
+        g.moveTo(first.x - Math.sin(angle)*sway(a), first.y + Math.cos(angle)*sway(a));
+        g.lineTo(next.x - Math.sin(angle)*sway(b), next.y + Math.cos(angle)*sway(b));
+        g.globalAlpha = (1 - a) ** 1.4 * (band ? .78 : .67);
+        g.strokeStyle = band ? color : tail;
+        g.lineWidth = 1 + (1 - a) * (band ? 1.5 : 4.8);
+        g.lineCap = 'round';
+        g.stroke();
+      }
+    }
+    if (!reduced && length > .025) {
+      for (let i = 0; i < 5; i++) {
+        const k = (p.t * 4.6 + i * .2) % 1;
+        const mote = shotPoint(o, p, length * k);
+        const spread = Math.sin(i * 8.2 + phase * .35) * (3 + k * 7);
+        g.globalAlpha = (1 - k) * .75;
+        pixel(g, mote.x-Math.sin(angle)*spread, mote.y+Math.cos(angle)*spread, i % 2 ? 1 : 2, 1, i % 2 ? color : white);
+      }
+    }
+    g.globalAlpha = 1;
+    root.AuroraLumen.glow(g, q.x, q.y, radius * 3.4, color, .37);
+    g.translate(q.x,q.y);
+    g.rotate(angle);
+    g.fillStyle = tail;
+    g.beginPath();
+    g.moveTo(radius * 1.65,0);
+    g.quadraticCurveTo(radius * .2,-radius * 1.4,-radius * 1.8,-radius*.26);
+    g.quadraticCurveTo(-radius * .4,radius * 1.35,radius * 1.65,0);
+    g.fill();
+    g.fillStyle = color;
+    g.beginPath();
+    g.ellipse(.3,0,radius*1.18,radius*.77,0,0,tau);
+    g.fill();
+    g.fillStyle = white;
+    g.beginPath();
+    g.ellipse(radius*.39,-.55,radius*.62,radius*(.40+Math.cos(phase)*.07),0,0,tau);
+    g.fill();
+    g.restore();
+  }
+
+  function shotImpact(g, o, f, reduced) {
+    const p = f.shot, q = shotPoint(o, p), [white, color, tail] = shotColors(p);
+    const k = clamp(f.t / .25), d = M.worldToScreen({ x:p.vx, y:p.vy });
+    g.save();
+    g.globalAlpha = (1-k)*.85;
+    g.lineWidth = 1;
+    g.strokeStyle = color;
+    g.beginPath();
+    g.ellipse(q.x,q.y, 2+9*k,3+13*k,Math.atan2(d.y,d.x),0,tau);
+    g.stroke();
+    for (let n = 0; n < (reduced ? 4 : 10); n++) {
+      const a = n * 2.4, r = 3 + (9+n%3*4) * (1-(1-k)**2);
+      const x=q.x+Math.cos(a)*r-d.x*k*5, y=q.y+Math.sin(a)*r*.72+d.y*k*2;
+      pixel(g,x,y,n%2?1:2,1,[white,color,tail][n%3]);
+    }
+    g.restore();
+  }
+
+  function scroll(g, o, s, time, reduced) {
+    const floor = ground(o, s.x, s.y);
+    const k = reduced ? 0 : (time - s.born) * 3.2;
+    const q = { x: floor.x, y: floor.y - 9 - Math.round(Math.sin(k) * 2) };
+    shadow(g, floor.x, floor.y, 8);
+    root.AuroraLumen.glow(g, q.x, q.y, 19, '#e9ba72', .46);
+    shape(g, [[q.x-10,q.y],[q.x+3,q.y-8],[q.x+11,q.y-3],[q.x+10,q.y+2],[q.x-3,q.y+9],[q.x-11,q.y+4]], '#372833');
+    shape(g, [[q.x-9,q.y],[q.x+3,q.y-7],[q.x+9,q.y-3],[q.x-3,q.y+5]], '#f3dfaa');
+    shape(g, [[q.x-9,q.y],[q.x-3,q.y+5],[q.x+9,q.y-2],[q.x+9,q.y+1],[q.x-3,q.y+8],[q.x-9,q.y+3]], '#b58455');
+    segment(g,q.x-5,q.y+1,q.x+4,q.y-4,'#96704c');
+    pixel(g,q.x-1,q.y,4,3,'#a74d4e');
+    pixel(g,q.x,q.y,2,1,'#ec9971');
+    if (!reduced) {
+      for (let i = 0; i < 4; i++) {
+        const a = k + i * tau / 4;
+        pixel(g,q.x + Math.cos(a)*13,q.y-3 + Math.sin(a)*5,1,1,'#ffe9aa');
+      }
+    }
+  }
+
+  function foliage(w, x, y, reduced) {
+    if (reduced) return 0;
+    const pose = state(w).actors.get(w.hero);
+    if (!pose) return 0;
+    const d = Math.hypot(x - w.hero.x, y - w.hero.y);
+    const bend = clamp((27 - d) / 16) * (w.hero.state === 'roll' || w.hero.running ? 4 : 2.5);
+    return Math.round(M.worldToScreen(pose.dir).x * bend);
+  }
+
+  root.AuroraRoomMotion = { advance, heroPose, echo, sentinel, blade, burst, effects, puddles, foliage, projectile, shotHeight, shotImpact, scroll };
+})(window);

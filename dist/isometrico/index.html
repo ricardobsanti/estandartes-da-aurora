@@ -8,8 +8,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="icon" href="data:,">
   <title>Câmara da Vigília — Estandartes da Aurora</title>
-  <link rel="stylesheet" href="../masmorra/style.css?v=0.14.0">
-  <link rel="stylesheet" href="trial.css?v=0.14.0">
+  <link rel="stylesheet" href="../masmorra/style.css?v=0.25.1">
+  <link rel="stylesheet" href="trial.css?v=0.24.0">
+  <link rel="stylesheet" href="dusk.css?v=0.26.0">
 </head>
 <body>
   <!-- O palco gira 90° quando o celular está em retrato: o jogo sempre roda em paisagem. -->
@@ -49,15 +50,15 @@
 
     <div id="intro" class="veil">
       <section>
-        <small>ESTANDARTES DA AURORA · PROTÓTIPO ISOMÉTRICO</small>
+        <small>ESTANDARTES DA AURORA</small>
         <h1>Câmara da Vigília</h1>
         <p>Explore a câmara em visão isométrica. Quando estiver pronto, use “Iniciar combate” para enfrentar os ecos e a sentinela. “Recomeçar” restaura a sala.</p>
         <ul class="controls">
           <li><kbd>WASD</kbd> mover · <kbd>J</kbd> atacar · <kbd>Espaço</kbd> rolar (segure: correr)</li><li><kbd>L</kbd> / botão direito defender (no tempo certo: aparar)</li>
-          <li><kbd>E</kbd> tônico · <kbd>K</kbd> Alvorada (barra cheia) · <kbd>I</kbd> diário</li>
+          <li><kbd>F</kbd> ler livro · <kbd>Q</kbd> Giro da Brasa · <kbd>R</kbd> Sopro Boreal</li><li><kbd>E</kbd> tônico · <kbd>K</kbd> Alvorada (barra cheia) · <kbd>I</kbd> diário · <kbd>Esc</kbd> pausar</li>
         </ul>
         <button id="play" disabled>Preparando…</button>
-        <p class="muted credit">Objetos isométricos originais da Aurora. Personagem e ações da base atual.</p>
+        <p class="muted credit">Ruínas e vegetação por MRPI, com arte e animações da Aurora. <a href="../credits.html">Créditos</a></p>
         <a href="../masmorra/">Comparar com a visão anterior</a>
       </section>
     </div>
@@ -75,25 +76,32 @@
     </div>
   </div>
 
-  <script src="../masmorra/tuning.js?v=0.14.0"></script>
-  <script>AuroraTuning.room = { cols: 14, rows: 12 };</script>
-  <script src="../santuario/bag.js?v=0.14.0"></script>
-  <script src="../masmorra/items.js?v=0.14.0"></script>
-  <script src="../masmorra/icons.js?v=0.14.0"></script>
-  <script src="../masmorra/wind.js?v=0.14.0"></script>
-  <script src="../masmorra/decor.js?v=0.14.0"></script>
-  <script src="../masmorra/dungeon.js?v=0.14.0"></script>
-  <script src="../masmorra/cripta.js?v=0.14.0"></script>
-  <script src="../masmorra/combat.js?v=0.14.0"></script>
-  <script src="../masmorra/render.js?v=0.14.0"></script>
-  <script src="../masmorra/hud.js?v=0.14.0"></script>
-  <script src="art.js?v=0.14.0"></script>
-  <script src="iso.js?v=0.14.0"></script>
-  <script src="trial.js?v=0.14.0"></script>
-  <script src="ambiente.js?v=0.14.0"></script>
-  <script src="scenery.js?v=0.14.0"></script>
-  <script src="adventure.js?v=0.14.0"></script>
-  <script src="../masmorra/menu.js?v=0.14.0"></script>
-  <script src="../masmorra/main.js?v=0.14.0"></script>
+  <script src="../masmorra/tuning.js?v=0.24.0"></script>
+  <script>AuroraTuning.room = { cols: 16, rows: 10 }; AuroraTuning.view.height = 352; AuroraTuning.view.maxWidth = 960;</script>
+  <script src="../santuario/bag.js?v=0.24.0"></script>
+  <script src="../masmorra/items.js?v=0.24.0"></script>
+  <script src="../masmorra/icons.js?v=0.24.0"></script>
+  <script src="../masmorra/wind.js?v=0.24.0"></script>
+  <script src="../masmorra/decor.js?v=0.24.0"></script>
+  <script src="../masmorra/dungeon.js?v=0.25.1"></script>
+  <script src="../masmorra/cripta.js?v=0.24.0"></script>
+  <script src="../masmorra/combat.js?v=0.25.1"></script>
+  <script src="../masmorra/room-records.js?v=0.24.0"></script>
+  <script src="../masmorra/treasure.js?v=0.24.0"></script>
+  <script src="../masmorra/render.js?v=0.26.0"></script>
+  <script src="../masmorra/hud.js?v=0.26.0"></script>
+  <script src="ruins.js?v=0.24.0"></script>
+  <script src="art.js?v=0.24.0"></script>
+  <script src="iso.js?v=0.25.1"></script>
+  <script src="ambiente.js?v=0.24.0"></script>
+  <script src="dressing.js?v=0.24.0"></script>
+  <script src="scenery.js?v=0.24.0"></script>
+  <script src="adventure.js?v=0.24.0"></script>
+  <script src="moon-details.js?v=0.24.0"></script>
+  <script src="lumen.js?v=0.26.0"></script>
+  <script src="vespera-light.js?v=0.26.0"></script>
+  <script src="moon-scene.js?v=0.26.0"></script>
+  <script src="../masmorra/menu.js?v=0.25.1"></script>
+  <script src="../masmorra/main.js?v=0.26.0"></script>
 </body>
 </html>

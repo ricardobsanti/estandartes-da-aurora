@@ -204,6 +204,12 @@
     return floor.rooms.get(key(room.gx + dx, room.gy + dy)) || null;
   }
 
+  // Optional world-space rectangular bases for authored isometric furniture.
+  function footprintHit(p,x,y,pad=0){
+    const f=p.footprint,dx=Math.abs(x-p.x-(f.x||0))-f.w/2,dy=Math.abs(y-p.y-(f.y||0))-f.d/2;
+    return pad<0?dx<pad&&dy<pad:(dx<=0&&dy<=0)||Math.hypot(Math.max(0,dx),Math.max(0,dy))<pad;
+  }
+
   // Colisão local. "open" informa se as portas da sala estão abertas.
   function blockedLocal(room, x, y, r, open) {
     const out = { n: y - r < INNER.y0, s: y + r > INNER.y1, w: x - r < INNER.x0, e: x + r > INNER.x1 };
@@ -219,8 +225,10 @@
     }
     for (const p of room.props) {
       if (p.broken) continue;
-      if (p.blockers) { for (const [bx, by, br] of p.blockers) if (Math.hypot(x - (p.x + bx), (y - (p.y + by)) * 1.25) < br + r) return true; }
-      else if (p.r > 0 && Math.hypot(x - p.x, (y - p.y) * 1.25) < p.r + r) return true;
+      if(p.footprint){if(footprintHit(p,x,y,r))return true;continue;}
+      const scaleY=room.collisionScaleY??1.25;
+      if (p.blockers) { for (const [bx, by, br] of p.blockers) if (Math.hypot(x - (p.x + bx), (y - (p.y + by)) * scaleY) < br + r) return true; }
+      else if (p.r > 0 && Math.hypot(x - p.x, (y - p.y) * scaleY) < p.r + r) return true;
     }
     return false;
   }
@@ -262,8 +270,9 @@
   function solidAt(room, x, y, pad) {
     for (const p of room.props) {
       if (p.broken || p.floor || p.breakable || p.chest) continue;
+      if(p.footprint){if(footprintHit(p,x,y,pad))return true;continue;}
       const list = p.blockers || (p.r > 0 ? [[0, 0, p.r]] : []);
-      for (const [bx, by, br] of list) if (Math.hypot(x - (p.x + bx), (y - (p.y + by)) * 1.25) < br + pad) return true;
+      for (const [bx, by, br] of list) if (Math.hypot(x - (p.x + bx), (y - (p.y + by)) * (room.collisionScaleY??1.25)) < br + pad) return true;
     }
     return false;
   }
@@ -278,7 +287,38 @@
     return true;
   }
 
-  const api = { solidAt, KINDS, TEMPLATES, composeRoom, piece, W, H, T, INNER, DOOR, DOOR_HALF, STEP, OPPOSITE, rng, key, generateFloor, neighbor, blockedLocal, sweep, exitDirection, entryPoint, lineFree };
+  // Small cached navigation grid. Broken furniture invalidates it; no path crosses a solid base.
+  const navigation = new WeakMap();
+  function findPath(room, from, to, radius) {
+    const cell = 12, signature = radius + ':' + room.props.map(p => p.broken ? 1 : 0).join('');
+    let grid = navigation.get(room);
+    if (!grid || grid.signature !== signature) {
+      const cols = Math.floor((INNER.x1-INNER.x0)/cell), rows = Math.floor((INNER.y1-INNER.y0)/cell);
+      const nodes = Array.from({length:cols*rows}, (_,i) => ({x:INNER.x0+cell/2+(i%cols)*cell, y:INNER.y0+cell/2+Math.floor(i/cols)*cell}));
+      const free = nodes.map(p => !blockedLocal(room,p.x,p.y,radius + 1,false));
+      const edges = nodes.map((p,i) => {
+        if (!free[i]) return [];
+        return [i%cols ? i-1 : -1, i%cols<cols-1 ? i+1 : -1, i-cols, i+cols].filter(j => j>=0&&j<nodes.length&&free[j]&&!sweep(room,p.x,p.y,nodes[j].x-p.x,nodes[j].y-p.y,radius + 1,false).hit);
+      });
+      grid = { signature, nodes, free, edges }; navigation.set(room,grid);
+    }
+    const {nodes,free,edges} = grid;
+    function closest(p) {
+      const nearby = nodes.map((q,i)=>({i,d:Math.hypot(q.x-p.x,q.y-p.y)})).filter(n=>free[n.i]).sort((a,b)=>a.d-b.d);
+      return nearby.find(n=>!sweep(room,p.x,p.y,nodes[n.i].x-p.x,nodes[n.i].y-p.y,radius,false).hit)?.i;
+    }
+    const start=closest(from), goal=closest(to);
+    if(start===undefined||goal===undefined) return [];
+    const prev=new Map([[start,-1]]), queue=[start];
+    for(let head=0;head<queue.length&&!prev.has(goal);head++) for(const n of edges[queue[head]]) if(!prev.has(n)){prev.set(n,queue[head]);queue.push(n);}
+    if(!prev.has(goal))return [];
+    const path=[];for(let n=goal;n!==-1;n=prev.get(n))path.push(nodes[n]);path.reverse();path.push({x:to.x,y:to.y});
+    // Keep the farthest visible waypoint: smoother turns and fewer grid-shaped detours.
+    for(let i=path.length-1;i>0;i--)if(!sweep(room,from.x,from.y,path[i].x-from.x,path[i].y-from.y,radius,false).hit)return path.slice(i);
+    return path;
+  }
+
+  const api = { findPath, solidAt, KINDS, TEMPLATES, composeRoom, piece, W, H, T, INNER, DOOR, DOOR_HALF, STEP, OPPOSITE, rng, key, generateFloor, neighbor, blockedLocal, sweep, exitDirection, entryPoint, lineFree };
   root.AuroraDungeon = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window === 'undefined' ? globalThis : window);

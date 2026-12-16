@@ -1,0 +1,151 @@
+/* Árvore de técnicas no diário do Arquivo. */
+body:has(#roomStudyBar) .tab { top:calc(15% + var(--i) * 13%); }
+.page .technique-heading { padding-bottom:calc(var(--u) * 1.15); }
+.technique-heading .count {
+  padding:.14em .54em;
+  color:#4a3026;
+  background:#e6c08a;
+  box-shadow:inset 0 0 0 1px #9a714c;
+}
+.technique-tree {
+  --branch:#907052;
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  column-gap:calc(var(--u) * 2.3);
+  padding:calc(var(--u) * 1.9) calc(var(--u) * .8) 0;
+  text-align:center;
+}
+.technique-root {
+  grid-column:1 / -1;
+  justify-self:center;
+  display:flex;
+  align-items:center;
+  gap:calc(var(--u) * 1.15);
+  padding:calc(var(--u) * .65) calc(var(--u) * 1.65) calc(var(--u) * .65) calc(var(--u) * .85);
+  color:#f7deaa;
+  background:#313742;
+  border:2px solid #866746;
+  box-shadow:inset 0 0 0 1px #d4a769,0 2px #b08b5b66;
+  text-align:left;
+  line-height:1.04;
+}
+.technique-root strong { font-size:calc(var(--u) * 2.6);font-weight:400; }
+.technique-root img { width:calc(var(--u) * 7.2);height:auto;image-rendering:pixelated; }
+.technique-links {
+  grid-column:1 / -1;
+  justify-self:center;
+  width:calc(50% + var(--u) * 1.15);
+  height:calc(var(--u) * 6.2);
+  background:linear-gradient(var(--branch),var(--branch)) top center / 2px 46% no-repeat;
+  position:relative;
+}
+.technique-links::after {
+  content:"";
+  position:absolute;
+  inset:45% 0 -1px;
+  border:2px solid var(--branch);
+  border-bottom:0;
+}
+.technique-links i {
+  position:absolute;
+  z-index:1;
+  top:45%;
+  left:50%;
+  width:calc(var(--u) * 1.3);
+  aspect-ratio:1;
+  background:#f3cf91;
+  border:1px solid var(--branch);
+  transform:translate(-50%,-40%) rotate(45deg);
+}
+.technique-node,.technique-detail {
+  --school-ink:#52291f;
+  --school-dark:#3b252b;
+  --school-rim:#92634a;
+  --school-light:#e5a967;
+  --school-paper:#f1d6a3;
+}
+[data-technique="frost"],[data-school="frost"] {
+  --school-ink:#1f4148;
+  --school-dark:#243547;
+  --school-rim:#5c8185;
+  --school-light:#a8d2bc;
+  --school-paper:#d5ddc2;
+}
+.technique-node {
+  display:grid;
+  justify-items:center;
+  gap:calc(var(--u) * .55);
+  min-width:0;
+  padding:calc(var(--u) * 1.3) calc(var(--u) * .6) calc(var(--u) * 1.15);
+  border:2px solid var(--school-rim);
+  box-shadow:inset 0 0 0 1px #f6e6bd,inset 0 -3px #5d42351e,0 2px #6f4c3038;
+  background:var(--school-paper);
+  color:var(--school-ink);
+  font:inherit;
+}
+.technique-node:hover,.technique-node[aria-pressed="true"] { background:#fff1cd; }
+.technique-node[aria-pressed="true"] { border-color:var(--school-dark); }
+.technique-node[data-known="true"] small { color:#234a38;background:#afc29a; }
+.technique-node strong { font-size:calc(var(--u) * 3.05);font-weight:400; }
+.technique-node small {
+  font-size:calc(var(--u) * 2.25);
+  line-height:1.1;
+  padding:.13em .45em;
+  background:#6c4d3123;
+}
+.technique-emblem {
+  display:block;
+  width:min(94%,calc(var(--u) * 15.4));
+  aspect-ratio:1;
+  box-sizing:border-box;
+  border:2px solid var(--school-light);
+  outline:1px solid var(--school-dark);
+  padding:2px;
+  background:var(--school-dark);
+}
+.technique-emblem img,.technique-plate img { width:100%;height:100%;display:block;image-rendering:pixelated;object-fit:cover; }
+.technique-help,.technique-detail { font-size:calc(var(--u) * 3);line-height:1.18;color:#53392c;margin:0; }
+.technique-help { text-align:center;padding:0 calc(var(--u) * 1.3); }
+.technique-detail { display:grid;gap:calc(var(--u) * 1.7); }
+.technique-detail p { margin:0; }
+.technique-plate {
+  height:min(calc(var(--u) * 32),22cqh);
+  box-sizing:border-box;
+  border:2px solid var(--school-rim);
+  box-shadow:0 0 0 1px var(--school-dark);
+  padding:2px;
+  background:var(--school-dark);
+}
+.technique-meta { display:flex;flex-wrap:wrap;gap:calc(var(--u) * 1);font-size:calc(var(--u) * 2.5); }
+.technique-meta span { padding:.24em .63em;background:#8a604728;border-bottom:1px solid #996a48; }
+.technique-meta b,.technique-meta kbd { font:inherit;color:var(--school-ink);padding:0 0 0 .2em; }
+.technique-learn {
+  min-height:44px;width:100%;padding:calc(var(--u) * 1);
+  border:2px solid var(--school-rim);
+  background:var(--school-dark);
+  box-shadow:inset 0 0 0 1px var(--school-light),inset 0 -3px #0007;
+  color:#fff0d0;font:inherit;
+}
+.technique-learn:hover { filter:brightness(1.22); }
+.technique-status { padding:.4em .5em;border-left:2px solid var(--school-rim);background:var(--school-paper);color:var(--school-ink); }
+#roomBossBar {
+  position:absolute;
+  z-index:2;
+  top:78px;
+  left:50%;
+  transform:translateX(-50%);
+  width:min(380px,44cqw);
+  text-align:center;
+  color:#ffe3b1;
+  font:clamp(12px,1.5cqw,17px) Pixelify,monospace;
+  text-shadow:0 2px #140d19;
+}
+#roomBossBar meter { display:block;width:100%;height:14px;accent-color:#c57564; }
+#roomBossBar meter::-webkit-meter-bar { background:#271e33;border:2px solid #816b65;border-radius:1px; }
+#roomBossBar meter::-webkit-meter-optimum-value { background:#ce7764; }
+body.menu-open #roomBossBar,body.game-paused #roomBossBar,body:has(#summary:not([hidden])) #roomBossBar { display:none; }
+body.touch #touchActions .skill[hidden] { display:none; }
+@container (max-height:590px) {
+  #roomBossBar { top:54px; }
+  .technique-learn { min-height:36px; }
+}

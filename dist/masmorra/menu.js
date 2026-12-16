@@ -1,5 +1,5 @@
 /*
- * Diário da expedição: livro que sobe de baixo sem pausar o mundo.
+ * Diário da expedição: livro que pausa a ação durante a consulta.
  * Abas: Mochila, Bestiário, Mapa e Opções. Teclado, mouse, toque e arraste.
  */
 (function (root) {
@@ -9,12 +9,15 @@
   const D = root.AuroraDungeon;
   const C = root.AuroraCombat;
   const R = root.AuroraRender;
+  const Progression = root.AuroraRoomProgression;
   const $ = (id) => document.getElementById(id);
 
   const TABS = [
     { id: 'bag', label: 'Mochila', icon: 'bag' },
     { id: 'bestiary', label: 'Bestiário', icon: 'skull' },
     { id: 'map', label: 'Mapa', icon: 'map' },
+    ...(root.AuroraRoomRecords ? [{ id: 'records', label: 'Registros', icon: 'bag' }] : []),
+    ...(Progression ? [{ id: 'techniques', label: 'Habilidades', icon: 'star' }] : []),
     { id: 'options', label: 'Opções', icon: 'gear' },
   ];
   const TYPE_LABEL = { weapon: 'Arma', armor: 'Traje', charm: 'Talismã', use: 'Consumível', material: 'Material' };
@@ -64,7 +67,14 @@
 
   function open(world, tab) {
     state.world = world;
-    if (tab) state.tab = tab;
+    if (tab) {
+      state.tab = tab;
+      state.focus = 0;
+    }
+    if(state.tab==='records'){
+      const known=(world.recordCatalog||Object.values(root.AuroraRoomRecords?.entries||{})).filter(e=>(world.records||[]).includes(e.id));
+      state.focus=Math.max(0,known.findIndex(e=>e.id===world.activeRecord));
+    }
     state.open = true;
     state.closing = false;
     const m = $('menu');
@@ -440,13 +450,73 @@
     });
   }
 
+  function renderRecords(left,right){
+    const defs=state.world.recordCatalog||Object.values(root.AuroraRoomRecords?.entries||{}),known=state.world.records||[];
+    const entry=defs.find(e=>e.id===state.world.activeRecord&&known.includes(e.id))||defs.find(e=>known.includes(e.id));
+    left.innerHTML='<header><h2>Registros</h2><span class="count">'+known.length+'/'+defs.length+'</span></header><div class="record-list">'+defs.map(e=>'<button class="record-entry" data-record="'+e.id+'" '+(known.includes(e.id)?'':'disabled')+'>'+ (known.includes(e.id)?e.title:'Registro não encontrado')+'</button>').join('')+'</div><p class="record-help">Aproxime-se dos livros nas salas e use F ou toque em Ler registro.</p>';
+    right.innerHTML=entry?'<header><h2>'+entry.title+'</h2></header><article class="record-text"><small>'+entry.place+'</small><p>'+entry.text+'</p><h3>Nota do vigia</h3><p>'+entry.tip+'</p></article>':'<header><h2>Vozes de Véspera</h2></header><article class="record-text"><p>Os livros encontrados nas criptas guardam memórias e pistas para a jornada.</p><p>Depois de ler, você poderá consultar o registro aqui novamente.</p></article>';
+    left.querySelectorAll('.record-entry:not(:disabled)').forEach((b,i)=>b.addEventListener('click',()=>{state.world.activeRecord=b.dataset.record;state.focus=i;render();}));
+  }
+
+  function renderTechniques(left, right) {
+    const w = state.world, progress = w.progression;
+    const entries = Object.entries(Progression.SKILLS);
+    const selected = state.technique || entries[0][0];
+    const detail = Progression.SKILLS[selected], skill = root.AuroraTuning.skills[selected];
+    const learned = C.knowsSkill(w.hero, selected);
+    const pointText = progress.points === 1 ? '1 ponto' : progress.points + ' pontos';
+    const art = 'assets/study/';
+    left.innerHTML = `<header class="technique-heading"><h2>Habilidades</h2><span class="count">${pointText}</span></header>
+      <div class="technique-tree">
+        <div class="technique-root">
+          <img src="${art}seal-scroll.png" width="32" height="32" alt="">
+          <strong>Pergaminho<br>do Selo</strong>
+        </div>
+        <div class="technique-links" aria-hidden="true"><i></i></div>
+        ${entries.map(([id, node]) => {
+          const known = C.knowsSkill(w.hero, id);
+          return `<button class="technique-node" data-technique="${id}" aria-pressed="${id === selected}" data-known="${known}">
+            <span class="technique-emblem"><img src="${art}${id}.png" alt=""></span>
+            <strong>${node.school}</strong>
+            <small>${known ? 'Aprendida' : '1 ponto'}</small>
+          </button>`;
+        }).join('')}
+      </div>
+      <p class="technique-help">${progress.received ?
+        (progress.points > 0 ? 'Escolha uma técnica para estudar.' : 'Novos pergaminhos concedem pontos.') :
+        'Vença o Vigia do Selo para obter o pergaminho.'}</p>`;
+    const learn = !learned && progress.points > 0;
+    right.innerHTML = `<header class="technique-heading"><h2>${skill.name}</h2></header>
+      <article class="technique-detail" data-school="${selected}">
+        <div class="technique-plate"><img src="${art}${selected}.png" alt=""></div>
+        <p>${detail.description}</p>
+        <div class="technique-meta">
+          <span>Recarga <b>${skill.cooldown} s</b></span>
+          ${learned ? `<span>Tecla <kbd>${skill.key}</kbd></span>` : ''}
+        </div>
+        ${learn ? `<button class="technique-learn" data-learn="${selected}">Aprender por 1 ponto</button>` :
+          `<p class="technique-status">${learned ? 'Técnica aprendida' : 'Requer 1 ponto de habilidade'}</p>`}
+      </article>`;
+    left.querySelectorAll('[data-technique]').forEach((button, index) => button.addEventListener('click', () => {
+      state.technique = button.dataset.technique;
+      state.focus = index;
+      render();
+    }));
+    right.querySelector('[data-learn]')?.addEventListener('click', () => {
+      if (!Progression.learn(w, selected)) return;
+      state.focus = entries.findIndex(([id]) => id === selected);
+      render();
+      flash(skill.name + ' aprendida', true);
+    });
+  }
+
   // ---------- Renderização e foco ----------
 
   function render(flip) {
     if (!state.world) return;
     document.querySelectorAll('#menuTabs .tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === state.tab));
     const left = $('pageLeft'), right = $('pageRight');
-    ({ bag: renderBag, bestiary: renderBestiary, map: renderMap, options: renderOptions })[state.tab](left, right);
+    ({ bag: renderBag, bestiary: renderBestiary, map: renderMap, records: renderRecords, techniques: renderTechniques, options: renderOptions })[state.tab](left, right);
     if (flip) {
       const pages = $('menuPages');
       pages.classList.remove('flip');
@@ -461,6 +531,8 @@
     if (state.tab === 'bag') return [...document.querySelectorAll('#bagGrid .slot'), ...document.querySelectorAll('#menuPages .equip .slot')];
     if (state.tab === 'bestiary') return [...document.querySelectorAll('#menuPages .beast')];
     if (state.tab === 'options') return [...document.querySelectorAll('#menuPages .opt')];
+    if (state.tab === 'techniques') return [...document.querySelectorAll('#menuPages .technique-node, #menuPages .technique-learn')];
+    if (state.tab === 'records') return [...document.querySelectorAll('#menuPages .record-entry:not(:disabled)')];
     return [];
   }
 
@@ -535,6 +607,7 @@
     } else {
       state.focus = Math.max(0, Math.min(list.length - 1, state.focus + dy + dx));
       if (state.tab === 'bestiary') { state.bestiary = list[state.focus].dataset.b; render(); return; }
+      if (state.tab === 'records') { state.world.activeRecord=list[state.focus].dataset.record;render();return; }
     }
     updateFocus();
   }

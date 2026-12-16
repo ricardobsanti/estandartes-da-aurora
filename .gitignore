@@ -6,3 +6,7 @@ art/
 *.tar.gz
 .env*
 !.env.example
+# Recursos extraídos de jogos de terceiros (uso local de estudo; reproduzíveis com tools/import-*.py).
+# Não versionar nem publicar.
+dist/isometrico/assets/moonlighter/
+dist/isometrico/assets/otherworld/

@@ -4,30 +4,63 @@
   'use strict';
   const D=root.AuroraDungeon,{INNER,DOOR}=D;
   const TAU=Math.PI*2;
+  const labels=[];
   // As salas foram desenhadas em 288×224; M() leva as coordenadas para o tamanho atual.
   const SX=(INNER.x1-INNER.x0)/288,SY=(INNER.y1-INNER.y0)/224;
   const M=(x,y)=>[INNER.x0+(x-32)*SX,INNER.y0+(y-64)*SY];
   const point=(o,x,y)=>{const q=root.AuroraIso.proj(x,y);return {x:q.x+o.x,y:q.y+o.y};};
   function polygon(g,o,points,color){g.fillStyle=color;g.beginPath();points.forEach(([x,y],i)=>{const p=point(o,x,y);if(i)g.lineTo(Math.round(p.x),Math.round(p.y));else g.moveTo(Math.round(p.x),Math.round(p.y));});g.closePath();g.fill();}
   function patch(x,y,rx,ry){return [[x-rx,y-ry*.3],[x-rx*.6,y-ry],[x+rx*.3,y-ry*.8],[x+rx,y-ry*.2],[x+rx*.7,y+ry*.65],[x,y+ry],[x-rx*.7,y+ry*.7]];}
+  function waterOutline(w,k=1){
+    return Array.from({length:40},(_,i)=>{
+      const a=i*TAU/40,r=1+.15*Math.sin(a*3+w.phase)+.09*Math.cos(a*5-w.phase);
+      return [w.x+Math.cos(a)*w.rx*r*k,w.y+Math.sin(a)*w.ry*r*k];
+    });
+  }
+  function waterPath(g,o,w,k=1){g.beginPath();waterOutline(w,k).forEach(([x,y],i)=>{const p=point(o,x,y);g[i?'lineTo':'moveTo'](Math.round(p.x),Math.round(p.y));});g.closePath();}
+  function bakeWater(g,o,w,rand){
+    const q=point(o,w.x,w.y),width=(w.rx+w.ry)*.7,height=width*.55;
+    waterPath(g,o,w,1.08);g.fillStyle='rgba(17,39,40,.65)';g.fill();
+    waterPath(g,o,w,1.025);g.fillStyle='rgba(83,111,105,.4)';g.fill();
+    g.save();waterPath(g,o,w);g.clip();
+    const gr=g.createLinearGradient(q.x,q.y-height,q.x,q.y+height);
+    gr.addColorStop(0,'#2b444c');gr.addColorStop(.4,'#34565e');gr.addColorStop(.72,'#3e646a');gr.addColorStop(1,'#4d7372');
+    g.fillStyle=gr;g.fillRect(q.x-width-4,q.y-height-4,width*2+8,height*2+8);
+    // Submerged grit and broken tile silhouettes make the water feel translucent.
+    for(let i=0;i<65;i++){
+      const p=point(o,w.x+(rand()-.5)*w.rx*2,w.y+(rand()-.5)*w.ry*2);
+      g.fillStyle=i%3?'rgba(170,198,166,.13)':'rgba(15,44,49,.28)';g.fillRect(Math.round(p.x),Math.round(p.y),1+Math.floor(rand()*3),1);
+    }
+    const reflection=g.createRadialGradient(q.x-width*.2,q.y-height*.25,1,q.x,q.y,width*.85);
+    reflection.addColorStop(0,'rgba(164,207,202,.17)');reflection.addColorStop(1,'rgba(164,207,202,0)');
+    g.fillStyle=reflection;g.fillRect(q.x-width,q.y-height,width*2,height*2);
+    g.restore();
+    // A fine wet lip follows the shore, rather than a stack of solid polygons.
+    g.save();waterPath(g,o,w);g.strokeStyle='rgba(142,184,174,.25)';g.lineWidth=1;g.stroke();g.restore();
+  }
   function onWall(g,o,side,t,height,fn){
     const q=point(o,side==='n'?t:INNER.x0,side==='n'?INNER.y0:t);
     g.save();g.translate(Math.round(q.x),Math.round(q.y-height));g.transform(1,side==='n'?.5:-.5,0,1,0,0);fn();g.restore();
   }
   function bake(g,room,seed,api){
+    if(root.AuroraIsoRuins)root.AuroraIsoRuins.bake(g,room,seed,{x:api.ox,y:api.oy});
     if(root.AuroraIsoLife)root.AuroraIsoLife.bake(g,room,seed,{x:api.ox,y:api.oy});
     if(!room.isoTheme)return;
     const o={x:api.ox,y:api.oy},rand=D.rng(seed+813);
     const env={water:[],flags:[],fireflies:[],theme:room.isoTheme};
     if(room.isoTheme==='cistern'){
-      env.water=[[108,176,51,57,.4],[251,207,31,41,2.1]].map(([x,y,rx,ry,phase])=>{const [mx,my]=M(x,y);return {x:mx,y:my,rx:rx*SX,ry:ry*SY,phase};});
+      // Small separate seepage stains, deliberately outside furniture footprints.
+      env.water=[[154,160,13,9,.4],[112,210,17,10,2.1],[216,208,16,9,1.3],[251,160,12,8,2.7],[190,250,10,7,.8]].map(([x,y,rx,ry,phase])=>{const [mx,my]=M(x,y);return {x:mx,y:my,rx:rx*SX,ry:ry*SY,phase};});
       for(const p of env.water){
-        polygon(g,o,patch(p.x,p.y,p.rx+3,p.ry+3),'#263c41');
-        polygon(g,o,patch(p.x,p.y,p.rx,p.ry),'#294951');
-        polygon(g,o,patch(p.x+5,p.y+3,p.rx*.75,p.ry*.78),'#2b4e54');
+        bakeWater(g,o,p,rand);
       }
-      // Flat worn paving between flooded areas, not a bridge with unmodelled height.
-      const px=(INNER.x0+INNER.x1)/2;for(let y=INNER.y0+16;y<INNER.y1-8;y+=25)polygon(g,o,[[px-15,y],[px+9,y+2],[px+11,y+21],[px-17,y+22]],y%2?'#536163':'#46585c');
+      // The fountain rests on its own dry, inset stone paving.
+      const fountain=room.props.find(p=>p.kind==='fountain');
+      if(fountain){
+        const x=fountain.x,y=fountain.y;
+        polygon(g,o,[[x-24,y-22],[x+24,y-22],[x+24,y+22],[x-24,y+22]],'#293b3e');
+        for(const dx of [-22,0])for(const dy of [-20,0])polygon(g,o,[[x+dx,y+dy],[x+dx+20,y+dy],[x+dx+20,y+dy+18],[x+dx,y+dy+18]],dx===dy?'#596967':'#4c5c5d');
+      }
       for(let i=0;i<20;i++){
         const side=i%2?INNER.x0+8:INNER.x1-12,wy=INNER.y0+12+rand()*(INNER.y1-INNER.y0-24),p=point(o,side,wy);
         g.fillStyle=i%3?'#3b5749':'#526b51';g.fillRect(Math.round(p.x),Math.round(p.y),2+Math.floor(rand()*3),1);
@@ -65,6 +98,7 @@
       if(p.kind==='pedestal')room.isoLights.push({x:q.x,y:q.y-30,r:65,color:'113,203,200',a:.5,pulse:true});
       if(p.kind==='desk')room.isoLights.push({x:q.x-8,y:q.y-20,r:36,color:'241,185,107',a:.5,flicker:1,fixture:'lantern'});
     }
+    if(root.AuroraIsoDressing)root.AuroraIsoDressing.bake(g,room,seed,o);
     room.isoEnvironment=env;
   }
   function ground(g,world,room,o,time){
@@ -72,13 +106,20 @@
     const env=room.isoEnvironment;if(!env)return;
     drawFlags(g,env,o,time);
     for(const water of env.water){
-      g.save();g.beginPath();patch(water.x,water.y,water.rx,water.ry).forEach(([x,y],i)=>{const p=point(o,x,y);if(i)g.lineTo(p.x,p.y);else g.moveTo(p.x,p.y);});g.closePath();g.clip();
+      g.save();waterPath(g,o,water);g.clip();
       const q=point(o,water.x,water.y);
-      for(let i=0;i<4;i++){
-        const ph=(time*.25+i*.25+water.phase)%1;g.strokeStyle=`rgba(115,171,179,${Math.sin(ph*Math.PI)*.22})`;g.lineWidth=1;
-        g.beginPath();g.ellipse(q.x,q.y,4+ph*23,2+ph*11,0,0,TAU);g.stroke();
+      const width=(water.rx+water.ry)*.7,height=width*.5;
+      // Broken ribbons of reflected light drift across the whole surface.
+      for(let i=0;i<5;i++){
+        const y=q.y-height+(i+.5)*height*2/5,x=q.x+Math.sin(i*3.7+water.phase)*width*.65+Math.sin(time*.8+i)*1.5;
+        g.fillStyle=`rgba(187,225,216,${.12+.1*Math.sin(time*1.3+i)**2})`;
+        g.fillRect(Math.round(x),Math.round(y),2+(i*3)%5,1);
       }
-      for(let i=0;i<5;i++){g.fillStyle=`rgba(152,190,185,${.1+.06*Math.sin(time*2+i)})`;g.fillRect(Math.round(q.x+Math.sin(time*.6+i)*12-8),Math.round(q.y+(i-2)*4),5+i%3,1);}
+      for(let i=0;i<1;i++){
+        const ph=(time*.3+i*.33+water.phase)%1;g.strokeStyle=`rgba(172,217,211,${Math.sin(ph*Math.PI)*.38})`;g.lineWidth=1;
+        const x=q.x+Math.sin(i*4+water.phase)*width*.42,y=q.y+Math.cos(i*3)*height*.35;
+        g.beginPath();g.ellipse(x,y,1+ph*width*.4,.5+ph*height*.4,0,.15,TAU*.88);g.stroke();
+      }
       const h=world.hero;
       if(h.moving&&Math.abs(h.x-water.x)<water.rx&&Math.abs(h.y-water.y)<water.ry){
         const p=point(o,h.x,h.y),ph=(time*2)%1;g.globalAlpha=1-ph;g.strokeStyle='#a5c3c2';g.beginPath();g.ellipse(p.x,p.y,2+ph*13,1+ph*6,0,0,TAU);g.stroke();
@@ -99,16 +140,16 @@
     for(const fly of env.fireflies){const p=point(o,fly.x,fly.y),a=.15+.2*Math.sin(time*2+fly.phase);g.save();g.globalAlpha=Math.max(0,a);g.fillStyle='#aed2b9';g.fillRect(Math.round(p.x+Math.sin(time+fly.phase)*6),Math.round(p.y-5+Math.cos(time*.6+fly.phase)*5),1,1);g.restore();}
   }
   function directions(g,world,room,o,time){
+    labels.length=0;
     if(!world.adventure||!world.doorsOpen)return;
     const h=world.hero;
     for(const side of Object.keys(room.doors)){
       const d=DOOR[side];if(Math.hypot(h.x-d.x,h.y-d.y)>75)continue;
       const next=D.neighbor(world.floor,room,side);if(!next)continue;
-      const p=point(o,d.x,d.y),text=next.short,w=10+text.length*4;
-      g.save();g.fillStyle='rgba(10,21,28,.86)';g.fillRect(Math.round(p.x-w/2),Math.round(p.y-25),w,13);
-      root.AuroraRender.text(g,text,p.x,p.y-19,'#c6d2c9',7);g.restore();
+      const p=point(o,d.x,d.y),screen=g.getTransform().transformPoint(new DOMPoint(p.x,p.y-19));
+      labels.push({text:next.short,x:screen.x,y:screen.y});
     }
   }
   function glow(g,world,room,o,time){if(root.AuroraIsoLife)root.AuroraIsoLife.glow(g,world,room,o,time);}
-  root.AuroraIsoScenery={bake,ground,ambient,glow,directions,map:M};
+  root.AuroraIsoScenery={bake,ground,ambient,glow,directions,map:M,labels};
 })(window);

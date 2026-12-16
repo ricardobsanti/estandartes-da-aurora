@@ -19,28 +19,26 @@
     }
   }
   function index(p){return p.broken?7:mapping[p.kind];}
+  function sprite(p){return p.kind==='chest'&&root.AuroraTreasure?root.AuroraTreasure.chestSprite(!!p.opened):root.AuroraIsoRuins?.sprite(p)||sprites[index(p)];}
   function occludes(p,q,h){
-    const n=index(p),s=sprites[n];
+    const s=sprite(p);
     return !!s&&s.height>35&&p.x+p.y>h.depth&&Math.abs(q.x-h.x)<s.width*.5+3&&h.y-18>q.y-s.height&&h.y-18<q.y-3;
   }
   function shadow(g,p,q){
-    const s=sprites[index(p)];if(!s)return;
+    const s=sprite(p);if(!s)return;
     g.save();g.fillStyle='rgba(3,10,15,.35)';g.beginPath();g.ellipse(q.x+3,q.y+3,s.width*.42,Math.max(3,s.width*.14),0,0,Math.PI*2);g.fill();
     if(s.height>35){g.globalAlpha=.5;g.beginPath();g.ellipse(q.x+8,q.y+7,s.height*.28,s.width*.12,.55,0,Math.PI*2);g.fill();}g.restore();
   }
   function draw(g,p,q,time,hero){
     if(p.pit)return true; // buracos são pintados no piso (ambiente.js)
-    const n=index(p),s=sprites[n];if(!s)return false;
+    const s=sprite(p);if(!s)return false;
     const covered=hero&&occludes(p,q,hero),target=covered?.27:1;
     const dt=Math.max(0,Math.min(.1,time-(p.isoLastDraw??time-.016)));
     p.isoOpacity=(p.isoOpacity??1)+(target-(p.isoOpacity??1))*(1-Math.exp(-14*dt));p.isoLastDraw=time;
     g.save();g.globalAlpha=p.isoOpacity;
     const x=Math.round(q.x-s.width/2),y=Math.round(q.y-s.height);
-    if(p.kind==='chest'&&p.opened){
-      g.save();g.beginPath();g.rect(x,y+11,s.width,s.height-11);g.clip();g.drawImage(s,x,y);g.restore();
-      g.fillStyle='#11191e';g.beginPath();g.ellipse(q.x,q.y-14,10,4,-.3,0,Math.PI*2);g.fill();
-      g.fillStyle='#574a42';g.beginPath();g.moveTo(x+2,y+9);g.lineTo(x+18,y+1);g.lineTo(x+23,y+7);g.lineTo(x+8,y+16);g.closePath();g.fill();
-      g.strokeStyle='#80827c';g.lineWidth=1;g.stroke();
+    if(p.kind==='chest'&&root.AuroraTreasure){
+      root.AuroraTreasure.chest(g,p,q,time);
     }else if(p.kind==='fern'){
       g.drawImage(s,0,8,s.width,s.height-8,x,y+8,s.width,s.height-8);
       const sway=Math.round(Math.sin(time*1.5+p.x)*.8);g.drawImage(s,0,0,s.width,8,x+sway,y,s.width,8);

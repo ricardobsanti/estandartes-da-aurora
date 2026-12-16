@@ -88,42 +88,32 @@
   // Buraco: borda irregular de lajotas quebradas, parede interna visível no lado do fundo e abismo.
   function pit(g, o, rand, p) {
     const { rx, ry } = p.pit;
-    const hole = ragged(rand, p.x, p.y, rx, ry, 20, 0.86, 1.06);
-    const rim = scale(hole, p.x, p.y, 1.16);
-    shape(g, o, rim, '#1b2327');
-    // lajotas da borda partidas
-    for (let i = 0; i < hole.length; i += 2) {
-      const [hx, hy] = hole[i], a = Math.atan2(hy - p.y, hx - p.x);
-      looseTile(g, o, rand, hx + Math.cos(a) * 3 - 4, hy + Math.sin(a) * 3 - 3);
+    const hole=ragged(rand,p.x,p.y,rx,ry,20,.93,1.02),rim=scale(hole,p.x,p.y,1.2),c=P(o,p.x,p.y);
+    const inner=hole.map(([x,y])=>P(o,x,y)),outer=rim.map(([x,y])=>P(o,x,y));
+    const path=pts=>{g.beginPath();pts.forEach((q,i)=>g[i?'lineTo':'moveTo'](R(q.x),R(q.y)));g.closePath();};
+    // A continuous ring of fractured stone seals the opening on every side.
+    path(outer);g.fillStyle='#202c30';g.fill();
+    for(let i=0;i<inner.length;i++){
+      const j=(i+1)%inner.length,a=inner[i],b=inner[j],oa=outer[i],ob=outer[j];
+      path([oa,ob,b,a]);g.fillStyle=['#657471','#4c5c5d','#77817a','#536464'][i%4];g.fill();
+      g.strokeStyle='#263638';g.lineWidth=1;g.stroke();
+      g.strokeStyle='#8a9385';g.beginPath();g.moveTo(R(oa.x),R(oa.y));g.lineTo(R(ob.x),R(ob.y));g.stroke();
     }
-    g.save();
-    g.beginPath(); hole.forEach(([x, y], i) => { const q = P(o, x, y); if (i) g.lineTo(R(q.x), R(q.y)); else g.moveTo(R(q.x), R(q.y)); }); g.closePath(); g.clip();
-    shape(g, o, hole, '#3a474d');
-    // fiadas de pedra da parede interna (mais claras no alto, escurecendo para o fundo)
-    const top = P(o, p.x, p.y - ry * 1.1).y, c = P(o, p.x, p.y);
-    for (let y = R(top) - 4, row = 0; y < c.y + ry; y += 4, row++) {
-      g.fillStyle = row % 2 ? '#2c383e' : '#3b494f'; g.fillRect(R(c.x - rx * 2), y, R(rx * 4), 3);
-      g.fillStyle = '#161e22'; g.fillRect(R(c.x - rx * 2), y + 3, R(rx * 4), 1);
-      for (let x = R(c.x - rx * 2) + (row % 2) * 4; x < c.x + rx * 2; x += 8) g.fillRect(x, y, 1, 3);
+    g.save();path(inner);g.clip();
+    const top=Math.min(...inner.map(q=>q.y)),bottom=Math.max(...inner.map(q=>q.y));
+    const depth=g.createLinearGradient(0,top,0,bottom);depth.addColorStop(0,'#24373d');depth.addColorStop(.45,'#101e25');depth.addColorStop(1,'#03080e');
+    g.fillStyle=depth;g.fillRect(c.x-rx*2,top-1,rx*4,bottom-top+3);
+    // Inner masonry descends vertically in screen space; it never shifts sideways.
+    for(let i=0;i<inner.length;i++){
+      const a=inner[i],b=inner[(i+1)%inner.length];if((a.y+b.y)/2>c.y)continue;
+      path([a,b,{x:b.x,y:b.y+8},{x:a.x,y:a.y+8}]);g.fillStyle=i%2?'#304148':'#3b4c50';g.fill();
+      g.strokeStyle='#17272e';g.lineWidth=1;g.stroke();
+      g.beginPath();g.moveTo(R((a.x+b.x)/2),R((a.y+b.y)/2));g.lineTo(R((a.x+b.x)/2),R((a.y+b.y)/2+4));g.stroke();
     }
-    // abismo (deslocado para baixo: a parede aparece só no lado do fundo)
-    shape(g, o, hole.map(([x, y]) => [x + 10, y + 10]), '#11181c');
-    shape(g, o, scale(hole, p.x, p.y, 0.96).map(([x, y]) => [x + 16, y + 16]), '#070a0c');
-    shape(g, o, scale(hole, p.x, p.y, 0.8).map(([x, y]) => [x + 22, y + 22]), '#020304');
+    const shadow=g.createLinearGradient(0,top+3,0,bottom);shadow.addColorStop(0,'rgba(2,7,12,0)');shadow.addColorStop(.7,'rgba(2,7,12,.65)');shadow.addColorStop(1,'#02060b');g.fillStyle=shadow;g.fillRect(c.x-rx*2,top,rx*4,bottom-top+1);
+    for(let i=0;i<inner.length;i+=3){const q=inner[i];if(q.y>c.y)continue;g.fillStyle='#52654b';for(let k=0;k<5;k++)g.fillRect(R(q.x+Math.sin(k+i)),R(q.y+k),1,1);}
     g.restore();
-    for (let i = 0; i < hole.length; i++) {
-      const [ax, ay] = hole[i], [bx2, by2] = hole[(i + 1) % hole.length];
-      if (ay + by2 < 2 * p.y) continue;
-      const a = P(o, ax, ay), b = P(o, bx2, by2);
-      g.strokeStyle = '#7d8a88'; g.lineWidth = 1; g.beginPath(); g.moveTo(R(a.x), R(a.y) - 0.5); g.lineTo(R(b.x), R(b.y) - 0.5); g.stroke();
-    }
-    // raízes e musgo caindo na borda
-    for (let i = 0; i < 4; i++) {
-      const [hx, hy] = hole[Math.floor(rand() * hole.length)], q = P(o, hx, hy);
-      if (hy > p.y) continue; // só na borda do fundo (onde se vê a parede)
-      g.fillStyle = '#3e5f3b'; const len = 3 + Math.floor(rand() * 6);
-      for (let k = 0; k < len; k++) g.fillRect(R(q.x + Math.sin(k * 0.9 + i) * 1), R(q.y + k), 1, 1);
-    }
+    path(inner);g.strokeStyle='#121f24';g.lineWidth=1;g.stroke();
   }
 
   function bake(g, room, seed, o) {

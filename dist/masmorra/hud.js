@@ -73,6 +73,27 @@
 
   // ---------- Ícones das ações ----------
   const ICONS = {
+    whirlwind(g,s,lw) {
+      g.lineCap='round';g.lineJoin='round';
+      for(const [w,c]of [[.38,INK],[.22,'#e45624'],[.075,'#ffbf35']]){
+        g.strokeStyle=c;g.lineWidth=s*w;g.beginPath();
+        for(let i=0;i<=60;i++){
+          const a=i*.162-1.1,r=s*(.09+i*.0124);
+          g.lineTo(Math.cos(a)*r,Math.sin(a)*r);
+        }
+        g.stroke();
+      }
+    },
+    frost(g,s,lw) {
+      g.lineCap='round';g.lineJoin='round';
+      for(const [w,c]of [[.27,INK],[.145,'#279bd0'],[.05,'#cbffff']]){
+        g.strokeStyle=c;g.lineWidth=s*w;
+        for(let n=0;n<6;n++){
+          g.rotate(TAU/6);g.beginPath();g.moveTo(0,0);g.lineTo(0,-s*.87);
+          g.moveTo(-s*.22,-s*.7);g.lineTo(0,-s*.48);g.lineTo(s*.22,-s*.7);g.stroke();
+        }
+      }
+    },
     sword(g, s, lw, t) {
       g.rotate(-Math.PI / 4);
       // lâmina
@@ -170,6 +191,7 @@
     }
     g.save(); g.globalAlpha = a.off ? 0.6 : 1; ICONS[a.icon](g, r * 0.74, lw * 0.85, t, !a.off); g.restore();
     if (a.cool > 0) { g.fillStyle = 'rgba(18,10,22,.55)'; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, r, -Math.PI / 2, -Math.PI / 2 + TAU * a.cool); g.closePath(); g.fill(); }
+    if (a.seconds > 0) label(g,String(Math.ceil(a.seconds)),0,1,19*U,'#ffffff');
     if (a.count !== undefined) { // contador (tônicos)
       const bx = r * 0.72, by = -r * 0.72, br = 10 * U;
       g.beginPath(); g.arc(bx, by, br, 0, TAU); inked(g, a.count ? '#e8323c' : '#6f6577', lw * 0.8);
@@ -284,6 +306,7 @@
         { icon: 'roll', key: 'Espaço', on: st === 'roll' || h.running, cool: h.rollCd > 0 ? Math.min(1, h.rollCd / TUNING.roll.cooldown) : 0 },
         { icon: 'shield', key: 'L', on: st === 'guard' },
         { icon: 'potion', key: 'E', on: st === 'potion', off: !tonics, count: tonics },
+        ...Object.entries(TUNING.skills).filter(([id])=>root.AuroraCombat.knowsSkill(h,id)).map(([id,s])=>({icon:id,key:s.key,on:st==='skill'&&h.skill===id,off:h.cooldowns[id]>0,cool:h.cooldowns[id]/s.cooldown,seconds:h.cooldowns[id]})),
         { icon: 'star', key: 'K', on: st === 'special', ready: full, off: !full, ring: Math.min(1, h.energy / SP.max) },
         { icon: 'book', key: 'I', small: true },
       ];
@@ -303,5 +326,43 @@
     }
   }
 
-  root.AuroraHud = { draw };
+  function notifications(g,toasts,view,opts){
+    const U=Math.max(.85,Math.min(1.3,view.h/650)),font=Math.max(14,Math.round((opts.touch?14:16)*U)),pad=12*U;
+    const maxWidth=Math.min(opts.touch?view.w*.52:410*U,view.w-28),line=font*1.4;
+    let bottom=opts.touch?Math.min(view.h*.53,205*U):view.h-145*U;
+    g.save();g.font=`${font}px Pixelify, monospace`;g.textBaseline='middle';g.textAlign='left';
+    for(const t of toasts.slice(opts.touch?-1:-3).reverse()){
+      const icon=t.icon?34*U:0,limit=maxWidth-pad*2-icon,lines=[];let current='';
+      for(const word of t.message.split(/\s+/)){
+        const next=current?current+' '+word:word;
+        if(current&&g.measureText(next).width>limit){lines.push(current);current=word;}else current=next;
+      }
+      if(current)lines.push(current);
+      const width=Math.min(maxWidth,Math.max(160*U,...lines.map(s=>g.measureText(s).width+pad*2+icon)));
+      const height=Math.max(42*U,lines.length*line+pad*2),y=bottom-height;
+      if(y<(opts.touch?55:24))break;
+      const alpha=t.t<.15?t.t/.15:t.t>3.6?Math.max(0,(4.2-t.t)/.6):1;
+      const x=opts.touch?(view.w-width)/2:view.w-width-22*U;
+      g.globalAlpha=alpha;roundRect(g,x,y,width,height,8*U);g.fillStyle='rgba(12,20,29,.96)';g.fill();g.strokeStyle='#627471';g.lineWidth=U;g.stroke();
+      const color={Incomum:'#9ce7b2',Raro:'#a8d9ff'}[t.rarity]||(t.icon==='coin'?'#ffe49a':'#f8efd9');
+      g.fillStyle=color;g.fillRect(x,y+9*U,3*U,height-18*U);
+      if(t.icon&&root.AuroraTreasure)root.AuroraTreasure.drawIcon(g,t.icon,x+pad+14*U,y+height/2+6*U,30*U);
+      lines.forEach((s,i)=>label(g,s,Math.round(x+pad+icon),Math.round(y+height/2+(i-(lines.length-1)/2)*line),font,color,'left'));
+      bottom=y-7*U;
+    }
+    g.restore();
+  }
+  function places(g,labels,view){
+    const size=Math.max(16,Math.min(22,Math.round(view.h/40)));
+    g.save();g.font=`${size}px Pixelify, monospace`;
+    for(const p of labels){
+      const width=g.measureText(p.text).width+24,height=size+18;
+      const cx=Math.max(width/2+8,Math.min(view.w-width/2-8,p.x*view.w/view.logical.w));
+      const cy=Math.max(height/2+8,Math.min(view.h-height/2-8,p.y*view.h/view.logical.h));
+      roundRect(g,Math.round(cx-width/2),Math.round(cy-height/2),Math.ceil(width),height,4);g.fillStyle='rgba(12,20,29,.94)';g.fill();
+      label(g,p.text,Math.round(cx),Math.round(cy),size,'#f5e8c6');
+    }
+    g.restore();
+  }
+  root.AuroraHud = { draw, notifications, places };
 })(window);

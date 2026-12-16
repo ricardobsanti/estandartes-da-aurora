@@ -56,6 +56,12 @@
   const inRect = (r, x, y) => x >= r.x0 && x < r.x1 && y >= r.y0 && y < r.y1;
 
   function floorColor(x, y, seed, theme) {
+    if(root.AuroraIso.isAdventure){
+      // Earth, worn mortar and damp stone beneath the hand-drawn surviving slabs.
+      const n=hash(Math.floor(x/3),Math.floor(y/3),seed),wave=Math.sin(x*.035)+Math.cos(y*.047+x*.009);
+      const base=theme==='cistern'?[44,58,50]:theme==='ossuary'?[54,51,48]:[48,54,52];
+      return base.map((v,i)=>Math.round(v+wave*2+(n-.5)*7));
+    }
     const T = 32;
     // Lajes de 32 com algumas subdivididas em quatro de 16.
     const ti = Math.floor(x / T), tj = Math.floor(y / T);
@@ -76,8 +82,12 @@
     return c;
   }
 
-  function wallColor(u, z, pal, seed) {
-    if (z > WALL - 4) return z > WALL - 2 ? LIGHT : pal[0]; // topo da parede
+  function wallTop(u,seed){
+    if(!root.AuroraIso.isAdventure)return WALL;
+    return 54+Math.floor(hash(Math.floor(u/46),0,seed+901)*4)*5-Math.floor(hash(Math.floor(u/9),0,seed+902)*3);
+  }
+  function wallColor(u, z, pal, seed, top=WALL) {
+    if (z > top - 4) return z > top - 2 ? LIGHT : pal[0]; // topo da parede
     const row = Math.floor(z / 9), bz = z - row * 9;
     const off = row % 2 ? 9 : 0;
     const bi = Math.floor((u + off) / 18), bu = u + off - bi * 18;
@@ -120,8 +130,9 @@
           // Parede norte (plano y = y0), à direita do canto do fundo.
           const xn = sx / K + INNER.y0;
           const zn = proj(xn, INNER.y0).y - sy;
-          if (xn >= INNER.x0 && xn <= INNER.x1 + 4 && zn >= 0 && zn <= WALL) {
-            col = inArch(xn, zn, archN) ? null : wallColor(xn, zn, WALL_N, seed);
+          const top=wallTop(xn,seed);
+          if (xn >= INNER.x0 && xn <= INNER.x1 + 4 && zn >= 0 && zn <= top) {
+            col = inArch(xn, zn, archN) ? null : wallColor(xn, zn, WALL_N, seed,top);
             if (!col) col = [12, 10, 20];
           }
         }
@@ -129,8 +140,9 @@
           // Parede oeste (plano x = x0), à esquerda do canto do fundo.
           const yw = INNER.x0 - sx / K;
           const zw = proj(INNER.x0, yw).y - sy;
-          if (yw >= INNER.y0 && yw <= INNER.y1 + 4 && zw >= 0 && zw <= WALL) {
-            col = inArch(yw, zw, archW) ? [10, 8, 18] : wallColor(yw, zw, WALL_W, seed + 50);
+          const top=wallTop(yw,seed+50);
+          if (yw >= INNER.y0 && yw <= INNER.y1 + 4 && zw >= 0 && zw <= top) {
+            col = inArch(yw, zw, archW) ? [10, 8, 18] : wallColor(yw, zw, WALL_W, seed + 50,top);
           }
         }
         if (!col) {
@@ -167,7 +179,7 @@
       }
     }
     g.putImageData(img, 0, 0);
-    architecture(g,{x:BAKE.ox,y:BAKE.oy},room);
+    architecture(g,{x:BAKE.ox,y:BAKE.oy},room,seed);
 
     // ---------- Decoração por cima ----------
     const rand = D.rng(seed);
@@ -264,21 +276,15 @@
     return { x: camera.fx, y: camera.fy };
   }
 
-  // Névoa de profundidade ("nublado"): fora de um oval em volta do herói a cena fica
-  // desfocada e coberta por um véu frio, como uma lente de foco curto.
-  const fogSmall = document.createElement('canvas'), fsg = fogSmall.getContext('2d');
+  // Atmospheric colour veil only: sprite pixels are never downsampled or blurred.
   const fogBig = document.createElement('canvas'), fbg = fogBig.getContext('2d');
   function depthFog(g, focus) {
     if (root.AuroraIso.fog === false) return;
     const c = g.canvas, W = c.width, H = c.height;
     const p = g.getTransform().transformPoint(new DOMPoint(focus.x, focus.y - 14));
-    const sw = Math.max(1, Math.round(W / 3)), sh = Math.max(1, Math.round(H / 3));
-    if (fogSmall.width !== sw || fogSmall.height !== sh) { fogSmall.width = sw; fogSmall.height = sh; }
     if (fogBig.width !== W || fogBig.height !== H) { fogBig.width = W; fogBig.height = H; }
-    fsg.imageSmoothingEnabled = true; fsg.clearRect(0, 0, sw, sh); fsg.drawImage(c, 0, 0, sw, sh);
-    fbg.globalCompositeOperation = 'source-over'; fbg.imageSmoothingEnabled = true;
-    fbg.clearRect(0, 0, W, H); fbg.drawImage(fogSmall, 0, 0, W, H);
-    fbg.fillStyle = 'rgba(30,44,56,.30)'; fbg.fillRect(0, 0, W, H);
+    fbg.globalCompositeOperation = 'source-over';fbg.clearRect(0,0,W,H);
+    fbg.fillStyle = 'rgba(23,39,48,.20)'; fbg.fillRect(0, 0, W, H);
     fbg.globalCompositeOperation = 'destination-out';
     const s = H / 288, r0 = 70 * s, r1 = 205 * s;
     fbg.save(); fbg.translate(p.x, p.y); fbg.scale(1.6, 1);
@@ -303,10 +309,16 @@
     }
   }
 
-  function architecture(g,o,room){
+  function architecture(g,o,room,seed){
     // Cornices have horizontal top faces; piers stand outside the walkable floor.
-    box(g,o,INNER.x0-7,INNER.y0-8,INNER.x1-INNER.x0+14,8,8,WALL-5);
-    box(g,o,INNER.x0-8,INNER.y0-7,8,INNER.y1-INNER.y0+14,8,WALL-5);
+    if(root.AuroraIso.isAdventure){
+      // Broken capstones follow the irregular silhouette instead of framing a tray.
+      for(let x=INNER.x0;x<INNER.x1;x+=23)box(g,o,x,INNER.y0-8,21,8,5,wallTop(x+10,seed)-3);
+      for(let y=INNER.y0;y<INNER.y1;y+=23)box(g,o,INNER.x0-8,y,8,21,5,wallTop(y+10,seed+50)-3);
+    }else{
+      box(g,o,INNER.x0-7,INNER.y0-8,INNER.x1-INNER.x0+14,8,8,WALL-5);
+      box(g,o,INNER.x0-8,INNER.y0-7,8,INNER.y1-INNER.y0+14,8,WALL-5);
+    }
     const north=[INNER.x0+3,(INNER.x0+INNER.x1)/2,INNER.x1-3];
     const west=[INNER.y0+3,(INNER.y0+INNER.y1)/2,INNER.y1-3];
     for(const x of north){
@@ -322,6 +334,7 @@
   function drawCutaway(g,world,o,time){
     const r=world.room,h=world.hero;
     g.save();g.globalAlpha=h.x>INNER.x1-26||h.y>INNER.y1-26?.32:.86;
+    if(root.AuroraIso.isAdventure&&root.AuroraIsoRuins){root.AuroraIsoRuins.rim(g,r,o);g.restore();return;}
     for(let y=INNER.y0;y<INNER.y1;y+=32){
       if(r.doors.e&&Math.abs(y+16-DOOR.e.y)<DOOR_HALF+14)continue;
       box(g,o,INNER.x1,y,7,Math.min(30,INNER.y1-y),8);
@@ -372,6 +385,8 @@
     if(root.AuroraIsoScenery)root.AuroraIsoScenery.ground(g,world,room,o,time);
     const now = world.time;
     const list = [];
+    if(root.AuroraIsoRuins)root.AuroraIsoRuins.actors(list,g,world,o,time);
+    if(root.AuroraIsoDressing)root.AuroraIsoDressing.actors(list,g,world,o,time);
     const depth = (x, y) => x + y;
     const heroScreen=at(o,world.hero.x,world.hero.y);
     const heroOcclusion={...heroScreen,depth:depth(world.hero.x,world.hero.y)};
@@ -385,7 +400,7 @@
       list.push({ d: depth(e.x, e.y), draw: () => (e.type === 'eco' ? R.drawEco : R.drawSentinela)(g, { ...e, x: q.x, y: q.y }, time, now) });
     }
     const h = world.hero, hq = at(o, h.x, h.y);
-    list.push({ d: depth(h.x, h.y), draw: () => R.drawHero(g, { ...h, x: hq.x, y: hq.y, attackDir: worldToScreen(h.attackDir) }, time) });
+    list.push({ d: depth(h.x, h.y), draw: () => R.drawHero(g, { ...h, x: hq.x, y: hq.y, attackDir: worldToScreen(h.attackDir), aimDir: h.aimDir ? worldToScreen(h.aimDir) : null }, time) });
     list.sort((a, b) => a.d - b.d);
     for (const it of list) it.draw();
     drawCutaway(g,world,o,time);
@@ -474,6 +489,6 @@
     g.restore();
   }
 
-  root.AuroraIso = { proj, unproj, screenToWorld, worldToScreen, bakeRoom, drawRoom, origin, cache, camera, projectEffect,
-    load:async()=>{await root.AuroraIsoArt.load(new URL('assets/crypt-props.png?v=0.12.0',location.href).href);if(root.AuroraIso.isAdventure)await root.AuroraIsoArt.loadScenery(new URL('assets/crypt-scenery.png?v=0.13.0',location.href).href);} };
+  root.AuroraIso = { proj, unproj, screenToWorld, worldToScreen, bakeRoom, drawRoom, origin, cache, camera, projectEffect, depthFog,
+    load:async()=>{await root.AuroraTreasure.loadChests(new URL('assets/moonlighter/iron-chest-native.png',location.href).href);await root.AuroraIsoArt.load(new URL('assets/crypt-props.png?v=0.12.0',location.href).href);if(root.AuroraIso.isAdventure){await root.AuroraIsoArt.loadScenery(new URL('assets/crypt-scenery.png?v=0.13.0',location.href).href);await root.AuroraIsoRuins.load();}} };
 })(window);

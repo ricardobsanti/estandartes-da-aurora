@@ -388,11 +388,17 @@
   const pick = (seq, t) => { for (const [f, until] of seq) if (t < until) return f; return seq[seq.length - 1][0]; };
 
   function heroSprite(h, time) {
-    const view = VIEW[h.face];
-    const flip = h.face === 'left';
+    const spinning=h.state==='skill'&&h.skill==='whirlwind'&&h.skillReleased;
+    const face=spinning?['right','down','left','up'][Math.floor((h.t-TUNING.skills.whirlwind.windup)*12)%4]:h.face;
+    const view = VIEW[face];
+    const flip = face === 'left';
     if (h.state === 'attack') {
-      const frame = pick(SEQ[TUNING.combo[h.combo].name], h.t);
+      const frame = pick(SEQ[TUNING.combo[h.combo].name], h.t/(h.attackStep?.tempo || 1));
       return { img: assets.actions, sx: frame * 64, sy: view * 64, size: 64, ox: -32, oy: -58, flip };
+    }
+    if (h.state === 'skill') {
+      const s = TUNING.skills[h.skill], released = h.t >= s.windup;
+      return { img: assets.actions, sx: (released ? 3 : 2)*64, sy: view*64, size:64, ox:-32, oy:-58, flip };
     }
     if (h.state === 'special') {
       const S = TUNING.special;
@@ -405,7 +411,7 @@
     if (h.state === 'roll') {
       return { img: assets.actions, sx: pick(SEQ.rolamento, h.t) * 64, sy: (3 + view) * 64, size: 64, ox: -32, oy: -58, flip };
     }
-    if ((h.state === 'move' && !h.moving) || h.state === 'potion' || h.state === 'dead' || h.state === 'hurt') {
+    if ((h.state === 'move' && !(h.archivePose?.moving ?? h.moving)) || h.state === 'potion' || h.state === 'dead' || h.state === 'hurt') {
       const v = h.state === 'potion' ? 0 : view;
       const f = h.state === 'hurt' ? 0 : Math.floor(time * 4) % 4;
       return { img: assets.idle, sx: f * 48, sy: v * 48, size: 48, ox: -24, oy: -44, flip: h.state === 'potion' ? false : flip };
@@ -418,7 +424,8 @@
     g.save();
     g.translate(Math.round(h.x), Math.round(h.y));
     // Sombra fica no chão; encolhe quando o corpo sobe no rolamento.
-    const lift = h.state === 'roll' ? Math.round(Math.max(0, Math.sin(Math.min(1, h.t / 0.3) * Math.PI)) * 4) : h.state === 'special' ? Math.round(h.lift) : 0;
+    const pose = h.archivePose;
+    const lift = pose ? pose.lift : h.state === 'roll' ? Math.round(Math.max(0, Math.sin(Math.min(1, h.t / 0.3) * Math.PI)) * 4) : h.state === 'special' ? Math.round(h.lift) : 0;
     if (h.state === 'special' && h.t < TUNING.special.charge) drawAura(g, h, time);
     g.fillStyle = 'rgba(6,4,14,.5)';
     g.beginPath(); g.ellipse(0, 0, lift ? 8 : 10, 3.5, 0, 0, Math.PI * 2); g.fill();
@@ -431,11 +438,18 @@
     const img = h.state === 'hurt' && h.t < 0.08 ? tinted(s.img, '#ffffff') : s.img;
     if (blink) g.globalAlpha = 0.45;
     const lean = h.running ? 1 : 0; // corrida: corpo levemente à frente
-    g.drawImage(img, s.sx, s.sy, s.size, s.size, s.ox + knockX + lean, s.oy - lift + lean, s.size, s.size);
+    if (pose) {
+      const x = s.ox + (s.flip ? -pose.x : pose.x) - Math.round(pose.width / 2);
+      const y = s.oy - lift + pose.y - pose.height;
+      g.drawImage(img, s.sx, s.sy, s.size, s.size, x, y, s.size + pose.width, s.size + pose.height);
+    } else {
+      g.drawImage(img, s.sx, s.sy, s.size, s.size, s.ox + knockX + lean, s.oy - lift + lean, s.size, s.size);
+    }
     g.restore();
     if (h.state === 'guard') drawGuard(g, h, time);
+    if (h.state === 'skill' && !h.skillReleased && !h.groundProjection) drawSkillCharge(g,h);
     if (h.state === 'potion') drawPotion(g, h);
-    if (h.state === 'attack' && TUNING.combo[h.combo].name === 'estocada') drawThrust(g, h);
+    if (!pose && h.state === 'attack' && TUNING.combo[h.combo].name === 'estocada') drawThrust(g, h);
   }
 
   // Aura do especial: anel dourado no chão e partículas de luz convergindo para a lâmina.
@@ -461,7 +475,7 @@
 
   // Escudo de luz em arco na frente do herói; mais intenso durante a janela de aparar.
   function drawGuard(g, h, time) {
-    const dir = { down: [0, 1], up: [0, -1], left: [-1, 0], right: [1, 0] }[h.face];
+    const dir = h.aimDir ? [h.aimDir.x, h.aimDir.y] : { down: [0, 1], up: [0, -1], left: [-1, 0], right: [1, 0] }[h.face];
     const a = Math.atan2(dir[1], dir[0]);
     const parry = h.t < TUNING.guard.parryWindow;
     const cx = h.x + dir[0] * 12, cy = h.y - 12 + dir[1] * 8;
@@ -486,7 +500,7 @@
 
   // Estocada: traço de velocidade curto e nítido à frente da lâmina (o sprite não tem rastro próprio nessa pose).
   function drawThrust(g, h) {
-    const s = TUNING.combo[h.combo];
+    const s = h.attackStep || TUNING.combo[h.combo];
     const t = h.t - s.windup;
     if (t < 0 || t > s.active + 0.05) return;
     const k = t / (s.active + 0.05);
@@ -495,7 +509,14 @@
     const len = Math.round(10 + 10 * Math.min(1, t / 0.04));
     g.globalAlpha = 1 - k;
     g.fillStyle = '#fff4dc';
-    if (dx) {
+    if (Math.abs(dx) > .01 && Math.abs(dy) > .01) {
+      // Integer pixel trail follows the actual diagonal strike instead of a horizontal slash.
+      for(let i=0;i<len;i++) {
+        const x=Math.round(bx+dx*i), y=Math.round(by+dy*i);
+        g.fillStyle='#fff4dc';g.fillRect(x,y,2,2);
+        if(i>3&&i<len-3){g.fillStyle='#ffc46e';g.fillRect(Math.round(x-dy*3),Math.round(y+dx*3),1,1);}
+      }
+    } else if (dx) {
       g.fillRect(dx > 0 ? bx : bx - len, by, len, 2);
       g.fillStyle = '#ffc46e'; g.fillRect(dx > 0 ? bx + 3 : bx - len + 3, by + 3, len - 6, 1); g.fillRect(dx > 0 ? bx + 3 : bx - len + 3, by - 2, len - 8, 1);
     } else {
@@ -567,8 +588,12 @@
   }
 
   function drawEnemyBar(g, e) {
+    if (e.chilled > 0 && e.dying < 0) {
+      g.fillStyle='#b8f5ff';
+      for(let i=0;i<4;i++)g.fillRect(Math.round(e.x-6+i*4),Math.round(e.y+2+(i%2)),2,2);
+    }
     if (!e.showBar || e.dying >= 0) return;
-    const w = 24, x = Math.round(e.x - w / 2), y = Math.round(e.y - (e.type === 'sentinela' ? 64 : 46));
+    const w = 24, x = Math.round(e.x - w / 2), y = Math.round(e.y - (e.barLift ?? (e.type === 'sentinela' ? 64 : 46)));
     g.fillStyle = PALETTE.ink; g.fillRect(x - 1, y - 1, w + 2, 5);
     g.fillStyle = '#3a2430'; g.fillRect(x, y, w, 3);
     g.fillStyle = '#f4efe6'; g.fillRect(x, y, Math.round((w * e.chip) / e.maxHp), 3);
@@ -589,6 +614,7 @@
   }
 
   function drawLootIcon(g, id, x, y) {
+    if(root.AuroraTreasure){root.AuroraTreasure.drawIcon(g,id,x,y);return;}
     if (id === 'coin') {
       g.fillStyle = PALETTE.ink; g.fillRect(x - 3, y - 5, 7, 7);
       g.fillStyle = '#e0a83c'; g.fillRect(x - 2, y - 4, 5, 5);
@@ -628,13 +654,13 @@
       const color = { Comum: '230,220,190', Incomum: '127,240,168', Raro: '127,200,255' }[def.rarity] || '230,220,190';
       g.save(); g.globalCompositeOperation = 'lighter';
       const a = 0.3 + 0.12 * Math.sin(time * 5 + x);
-      const gr = g.createLinearGradient(0, y - 60, 0, y);
+      const gr = g.createLinearGradient(0, y - 30, 0, y);
       gr.addColorStop(0, `rgba(${color},0)`); gr.addColorStop(1, `rgba(${color},${a})`);
-      g.fillStyle = gr; g.fillRect(x - 3, y - 60, 7, 60);
+      g.fillStyle = gr; g.fillRect(x - 2, y - 30, 5, 30);
       g.fillStyle = `rgba(${color},${a * 0.6})`; g.beginPath(); g.ellipse(x, y, 9, 3, 0, 0, Math.PI * 2); g.fill();
       g.restore();
     }
-    g.fillStyle = 'rgba(6,4,14,.4)'; g.fillRect(x - 3, y, 7, 2);
+    g.fillStyle = 'rgba(6,4,14,.45)'; g.beginPath();g.ellipse(x,y+1,it.id==='coin'?4:7,2,0,0,Math.PI*2);g.fill();
     const bob = it.z > 0 ? it.z : Math.sin(time * 4 + it.x) * 1.2 + 1;
     drawLootIcon(g, it.id, x, Math.round(y - 2 - bob));
     if (Math.floor(time * 3 + it.x) % 5 === 0) { g.fillStyle = '#fff'; g.fillRect(x + 3, Math.round(y - 9 - bob), 1, 1); }
@@ -650,7 +676,52 @@
     g.fillText(str, Math.round(x), Math.round(y));
   }
 
+  function drawSkillCharge(g,h) {
+    const s=TUNING.skills[h.skill],k=Math.min(1,h.t/s.windup),facing=Math.atan2(h.attackDir.y,h.attackDir.x),arc=s.arc*Math.PI/180;
+    g.save();g.fillStyle=h.skill==='frost'?'#a8ebef':'#ffcd75';g.globalAlpha=.35+k*.55;
+    for(let i=0;i<=22;i++){
+      const a=facing-arc/2+arc*i/22,r=s.reach*(.9+.1*k);
+      g.fillRect(Math.round(h.x+Math.cos(a)*r),Math.round(h.y-8+Math.sin(a)*r),1,1);
+    }
+    g.restore();
+  }
+
+  function drawSkillBurst(g,f) {
+    const s=TUNING.skills[f.skill],k=Math.min(1,f.t/.4),facing=Math.atan2(f.dir.y,f.dir.x);
+    g.save();g.globalAlpha=1-k;
+    if(f.skill==='whirlwind'){
+      // Rasterized tapered crescents: a continuous blade trail rather than a dotted ring.
+      const radius=s.reach*(.65+.35*Math.min(1,f.t/.13)),head=facing+k*9;
+      for(let i=0;i<100;i++){
+        const u=i/99,a=head-u*3.8,width=(1-u)*7+1;
+        for(let n=0;n<width;n++){
+          const r=radius-n;
+          g.fillStyle=n<2?'#fff3ce':n<4?'#eebe75':'#aa643d';
+          g.fillRect(Math.round(f.x+Math.cos(a)*r),Math.round(f.y+Math.sin(a)*r),2,2);
+        }
+      }
+      for(let i=0;i<9;i++){
+        const a=head-i*.27,r=radius+4+(i%3)*3;
+        g.fillStyle=i%2?'#f5c778':'#fff3ce';g.fillRect(Math.round(f.x+Math.cos(a)*r),Math.round(f.y+Math.sin(a)*r),2,1);
+      }
+    }else{
+      const growth=Math.min(1,f.t/.15);
+      for(let i=0;i<13;i++){
+        const a=facing+(i/12-.5)*s.arc*Math.PI/180,length=s.reach*growth*(.74+(i*7%5)*.055);
+        for(let r=14;r<length;r+=2){
+          const width=r>length-14?1:r>length-25?3:2;
+          g.fillStyle=r>length-20?'#e4ffff':i%2?'#85d9e6':'#4c97b8';
+          g.fillRect(Math.round(f.x+Math.cos(a)*r),Math.round(f.y+Math.sin(a)*r),width,width);
+        }
+        const x=Math.round(f.x+Math.cos(a)*length),y=Math.round(f.y+Math.sin(a)*length);
+        g.fillStyle='#c8f9ff';g.fillRect(x,y,2,5);g.fillRect(x-1,y+1,4,2);
+      }
+    }
+    g.restore();
+  }
+
   function drawFx(g, f) {
+    if(f.kind==='skillBurst'){drawSkillBurst(g,f);return;}
     if (root.AuroraAtmosphere && root.AuroraAtmosphere.effect(g, f)) return;
     const p = f.t;
     if (f.kind === 'number') {
@@ -1355,7 +1426,7 @@
     const cell = { w: 11, h: 7, gap: 3 };
     const rooms = [...world.floor.rooms.values()];
     const known = rooms.filter((r) => r.visited || Object.keys(r.doors).some((d) => { const n = D.neighbor(world.floor, r, d); return n && n.visited; }));
-    if (!known.length) return;
+    if (rooms.length === 1 || !known.length) return;
     const minX = Math.min(...known.map((r) => r.gx)), maxY = Math.max(...known.map((r) => r.gy));
     g.save();
     for (const r of known) {
@@ -1376,5 +1447,5 @@
 
   root.AuroraLighting = root.AuroraLighting || { darkness: 0.5 };
   try { const saved = parseFloat(localStorage.getItem('aurora-darkness')); if ([0.35, 0.5, 0.62].includes(saved)) root.AuroraLighting.darkness = saved; } catch { /* sem armazenamento */ }
-  root.AuroraRender = { MATERIAL, ghosts, load, assets, bakeRoom, drawRoom, drawHud, text, drawLootIcon, roomCache, SEQ, drawHero, drawEco, drawSentinela, drawEnemyBar, drawProp, drawLoot, drawProjectile, drawFx, drawPortal, tinted };
+  root.AuroraRender = { MATERIAL, ghosts, load, assets, bakeRoom, drawRoom, drawHud, text, drawLootIcon, roomCache, SEQ, heroSprite, drawHero, drawEco, drawSentinela, drawEnemyBar, drawProp, drawLoot, drawProjectile, drawFx, drawPortal, tinted };
 })(window);

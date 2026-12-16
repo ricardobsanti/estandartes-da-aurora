@@ -57,6 +57,18 @@
     run: { mult: 1.65, dustEvery: 12 },
     attack: { base: 25, buffer: 0.35, rollCancelAfterActive: true },
 
+    // Adaptação própria do estudo de Nonstop 2; segundos e pixels do Aurora.
+    weapons: {
+      starter: { tempo: 1, reach: 1, knock: 1, label: 'Ágil' },
+      blade: { tempo: 1.1, reach: 1.05, knock: 1.1, label: 'Equilibrada' },
+      ironsword: { tempo: 1.4, reach: 1.2, knock: 1.35, label: 'Pesada' },
+      runeblade: { tempo: .9, reach: 1.1, knock: 1, label: 'Veloz' },
+    },
+    skills: {
+      whirlwind: { name: 'Giro da Brasa', key: 'Q', windup: .22, recover: .38, cooldown: 6, reach: 54, arc: 360, mult: 1.25, knock: 110 },
+      frost: { name: 'Sopro Boreal', key: 'R', windup: .32, recover: .3, cooldown: 8, reach: 92, arc: 75, mult: .8, knock: 45, slow: 3, slowFactor: .55 },
+    },
+
     hitstop: 0.065,
     flash: { red: 0.05, white: 0.05 },
     numbers: { life: 0.8, rise: 12 },
@@ -64,6 +76,10 @@
     death: { pale: 0.32, puff: 0.15, dust: 0.42 },
     loot: { bounce: 0.45, pickupDelay: 0.75, pickupRadius: 12, magnetRadius: 18 },
 
+    sentinelBoss: {
+      hp: 170, radius: 14, idle: .92, telegraph: .58, recover: .62,
+      projectileSpeed: 130, projectileRadius: 4, damage: 13, range: 285, knockResist: 1,
+    },
     enemies: {
       eco: {
         hp: 60, radius: 9, speed: 38, sight: 170,

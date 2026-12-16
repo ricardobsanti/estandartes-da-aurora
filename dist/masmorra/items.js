@@ -14,11 +14,15 @@
     runeblade: { name: 'Lâmina Rúnica', type: 'weapon', icon: 'sword', rarity: 'Raro', attack: 28, description: 'As runas brilham a cada golpe certeiro.' },
     cryptmail: { name: 'Cota da Cripta', type: 'armor', icon: 'hero', rarity: 'Incomum', defense: 4, description: 'Malha de anéis escurecida pelo tempo. Reduz o dano recebido em 4.' },
     wardencloak: { name: 'Manto do Guardião', type: 'armor', icon: 'hero', rarity: 'Raro', defense: 6, description: 'Tecido rúnico dos antigos guardiões. Reduz o dano recebido em 6.' },
+    eggEmber: { name: 'Ovo de brasa', type: 'material', icon: 'egg', rarity: 'Raro', description: 'Morno ao toque, guardado pelo Vigia do Selo. Leve-o à Incubadora do Pátio de Kalandra.' },
     moonamulet: { name: 'Amuleto Lunar', type: 'charm', icon: 'magic', rarity: 'Raro', energy: 4, description: 'Enche a barra da Alvorada mais rápido (+4 por golpe).' },
   };
   for (const [id, def] of Object.entries(NEW_ITEMS)) if (!Bag.items[id]) Bag.items[id] = def;
   // Descrições alinhadas aos valores mostrados no diário.
   if (Bag.items.blade) Bag.items.blade.description = 'Cobre temperado com uma centelha do santuário. Golpes mais fortes que o sabre inicial.';
+  Bag.items.blade.description += ' Ritmo equilibrado, um pouco mais lento que o sabre.';
+  Bag.items.ironsword.description += ' Maior alcance e impacto, com preparação e recuperação mais longas.';
+  Bag.items.runeblade.description += ' Ritmo veloz e alcance ampliado.';
   if (Bag.items.coat) Bag.items.coat.description = 'Tecido reforçado para a estrada. Reduz o dano recebido em 2.';
   // O Selo da Brasa também passa a acelerar a Alvorada.
   if (Bag.items.charm) Bag.items.charm.description = 'Uma pequena luz guardada em cobre. Enche a barra da Alvorada mais rápido (+2 por golpe).';

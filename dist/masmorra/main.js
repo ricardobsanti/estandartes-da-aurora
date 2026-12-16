@@ -26,7 +26,7 @@
   const view = { w: 480, h: TUNING.view.height };
   const touch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
   document.body.classList.toggle('touch', touch);
-  let world = null;
+  let world = null, preview = null;
   let running = false;
   let last = 0;
   let time = 0;
@@ -35,6 +35,7 @@
   let reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   if(Iso)Iso.reduced=reduced;
   let menuPotion = false;
+  let paused = false, deathTimer = null;
   // Pós-processamento: desfoque radial, clarão, coice de câmera e borda vermelha.
   const post = { blur: 0, flash: 0, hurt: 0, chroma: 0, title: 0, punch: { x: 0, y: 0 } };
   const postCanvas = document.createElement('canvas');
@@ -98,9 +99,11 @@
   const stick = { x: 0, y: 0, id: null };
   const KEYMAP = {
     KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right',
-    KeyJ: 'attack', KeyK: 'special', KeyQ: 'special', Space: 'roll', ShiftLeft: 'roll', KeyE: 'potion', KeyL: 'block',
+    KeyJ: 'attack', KeyK: 'special', KeyQ: 'whirlwind', KeyR: 'frost', KeyF: 'interact', Space: 'roll', ShiftLeft: 'roll', KeyE: 'potion', KeyL: 'block',
   };
   addEventListener('keydown', (e) => {
+    if (e.code === 'Escape' && running && (paused || !Menu.state.open)) { e.preventDefault(); if (!e.repeat) setPaused(!paused); return; }
+    if (paused || !running) return;
     if (running && Menu.isOpen) {
       if (Menu.key(e.code)) e.preventDefault();
       keys.clear();
@@ -118,11 +121,34 @@
     keys.add(k);
   });
   addEventListener('keyup', (e) => { const k = KEYMAP[e.code]; if (k) keys.delete(k); });
-  addEventListener('blur', () => { keys.clear(); stick.x = stick.y = 0; });
+  addEventListener('blur', () => setPaused(true));
+  document.addEventListener('visibilitychange', () => { if (document.hidden) setPaused(true); });
   // Botões que valem enquanto seguros (defender e correr), vindos de mouse, toque e controle.
   const held = { mouseBlock: false, touchBlock: false, touchRoll: false, padBlock: false, padRoll: false };
+  const pausePanel = document.createElement('div');
+  pausePanel.id = 'pausePanel'; pausePanel.className = 'veil'; pausePanel.hidden = true;
+  pausePanel.setAttribute('role', 'dialog'); pausePanel.setAttribute('aria-modal', 'true'); pausePanel.setAttribute('aria-labelledby', 'pauseTitle');
+  pausePanel.innerHTML = '<section><small>ESTANDARTES DA AURORA</small><h1 id="pauseTitle">Jogo pausado</h1><p>Respire. A expedição espera por você.</p><button id="resumeGame">Retomar jogo</button><p class="muted">Esc para pausar ou continuar</p></section>';
+  stage.append(pausePanel);
+  const pauseButton = document.createElement('button'); pauseButton.id='btnPause'; pauseButton.className='act tiny'; pauseButton.textContent='Ⅱ'; pauseButton.title='Pausar (Esc)'; pauseButton.setAttribute('aria-label','Pausar jogo'); $('topActions').append(pauseButton);
+  function resetInput() {
+    keys.clear(); pressed.clear(); stick.x = stick.y = 0; stick.id = null;
+    knob.style.transform = ''; joy.classList.remove('active');
+    for (const flag of Object.keys(held)) held[flag] = false;
+    if(world) { world.hero.attackBuffer=world.hero.rollBuffer=0; world.hero.skillBuffer=null; world.hero.skillBufferTime=0; world.hero.runReady=false; }
+  }
+  function setPaused(value) {
+    resetInput();
+    paused = !!value && running && world?.hero.state !== 'dead';
+    pausePanel.hidden = !paused; document.body.classList.toggle('game-paused', paused);
+    if (paused) $('resumeGame').focus();
+    else canvas.focus({preventScroll:true});
+  }
+  canvas.tabIndex = -1;
+  pauseButton.onclick = () => setPaused(true);
+  $('resumeGame').onclick = () => setPaused(false);
   canvas.addEventListener('mousedown', (e) => {
-    if (!running || Menu.isOpen) return;
+    if (!running || paused || Menu.state.open) return;
     if (e.button === 0) pressed.add('attack');
     if (e.button === 2) held.mouseBlock = true;
   });
@@ -141,11 +167,12 @@
     stick.x = dx / max; stick.y = dy / max;
     knob.style.transform = `translate(${dx}px,${dy}px)`;
   }
-  joy.addEventListener('pointerdown', (e) => { stick.id = e.pointerId; joy.setPointerCapture(e.pointerId); joy.classList.add('active'); joyMove(e); });
+  joy.addEventListener('pointerdown', (e) => { if(!running || paused || Menu.state.open || stick.id !== null) return; stick.id = e.pointerId; joy.setPointerCapture(e.pointerId); joy.classList.add('active'); joyMove(e); });
   joy.addEventListener('pointermove', (e) => { if (e.pointerId === stick.id) joyMove(e); });
   const joyEnd = (e) => { if (e.pointerId !== stick.id) return; stick.id = null; stick.x = stick.y = 0; knob.style.transform = ''; joy.classList.remove('active'); };
   joy.addEventListener('pointerup', joyEnd);
   joy.addEventListener('pointercancel', joyEnd);
+  joy.addEventListener('lostpointercapture', joyEnd);
   // Escudo (segurar) e rolar (segurar para correr) no celular.
   for (const [id, flag] of [['btnBlock', 'touchBlock'], ['btnRoll', 'touchRoll']]) {
     const el = $(id);
@@ -157,16 +184,26 @@
     $(id).addEventListener('pointerdown', (e) => { e.preventDefault(); pressFx($(id)); if (running && !Menu.isOpen) pressed.add(action); });
   }
   $('btnBag').addEventListener('pointerdown', (e) => { e.preventDefault(); pressFx($('btnBag')); if (running) (Menu.isOpen ? Menu.close() : openMenu()); });
+  const readButton=document.createElement('button');readButton.id='btnRead';readButton.className='read-record';readButton.hidden=true;readButton.textContent='Ler registro';readButton.setAttribute('aria-label','Ler o livro próximo');stage.append(readButton);
+  readButton.addEventListener('pointerdown',e=>{e.preventDefault();if(running&&!Menu.isOpen)pressed.add('interact');});
+  for (const id of ['whirlwind','frost']) {
+    const el = document.createElement('button'), s = TUNING.skills[id];
+    el.id='btnSkill-'+id;el.className='act small skill '+id;el.setAttribute('aria-label',s.name);
+    const path=id==='frost'?'M7 1h2v4l3-3 2 2-3 3h4v2h-4l3 3-2 2-3-3v4H7v-4l-3 3-2-2 3-3H1V7h4L2 4l2-2 3 3z':'M3 2h9v2H3v7h8V7H7v2H5V5h8v8H1V4h2z';
+    el.innerHTML='<span class="coolmask"></span><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path d="'+path+'" fill="currentColor"/></svg><b></b><small>'+(id==='frost'?'Sopro':'Giro')+'</small>';
+    $('touchActions').appendChild(el);
+    el.addEventListener('pointerdown',e=>{e.preventDefault();pressFx(el);if(running&&!Menu.isOpen)pressed.add(id);});
+  }
 
   // Controle: A rola, X ataca, B usa tônico, Select/Y abre o diário.
   const padPrev = {};
   function readPad() {
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
     const pad = pads && [...pads].find(Boolean);
-    if (!pad) return { x: 0, y: 0 };
+    if (!pad) { held.padBlock = held.padRoll = false; for(const k of Object.keys(padPrev)) delete padPrev[k]; return { x: 0, y: 0 }; }
     held.padBlock = !!(pad.buttons[4] && pad.buttons[4].pressed) || !!(pad.buttons[6] && pad.buttons[6].pressed);
     held.padRoll = !!(pad.buttons[0] && pad.buttons[0].pressed);
-    for (const [i, action] of [[0, 'roll'], [2, 'attack'], [1, 'potion'], [3, 'menu'], [8, 'menu'], [5, 'special'], [7, 'special']]) {
+    for (const [i, action] of [[0, 'roll'], [2, 'attack'], [1, 'potion'], [3, 'menu'], [8, 'menu'], [5, 'special'], [7, 'whirlwind'], [9, 'frost'], [10, 'interact']]) {
       const down = pad.buttons[i] && pad.buttons[i].pressed;
       if (down && !padPrev[i]) {
         if (action === 'menu') (Menu.isOpen ? Menu.close() : openMenu());
@@ -185,7 +222,7 @@
     if (stick.id !== null) { x = stick.x; y = stick.y; }
     const pad = readPad();
     if (pad.x || pad.y) { x = pad.x; y = pad.y; }
-    // Com o diário aberto o mundo segue, mas o herói fica parado (só bebe tônico pelo diário).
+    // O diário pausa o mundo; uma poção escolhida nele começa após fechar o livro.
     if (Menu.isOpen) {
       const input = { move: { x: 0, y: 0 }, attack: false, roll: false, potion: menuPotion };
       menuPotion = false;
@@ -193,7 +230,9 @@
       return input;
     }
     const input = {
-      move: { x, y }, attack: pressed.has('attack'), roll: pressed.has('roll'), potion: pressed.has('potion'), special: pressed.has('special'),
+      move: { x, y }, attack: pressed.has('attack'), roll: pressed.has('roll'), potion: pressed.has('potion') || menuPotion, special: pressed.has('special'),
+      skill: pressed.has('whirlwind') ? 'whirlwind' : pressed.has('frost') ? 'frost' : null,
+      interact: pressed.has('interact'),
       block: keys.has('block') || held.mouseBlock || held.touchBlock || held.padBlock,
       rollHeld: keys.has('roll') || held.touchRoll || held.padRoll,
     };
@@ -204,6 +243,7 @@
       input.move = { x: w.x * m, y: w.y * m };
       input.faceMove = { x, y };
     }
+    menuPotion = false;
     pressed.clear();
     return input;
   }
@@ -212,12 +252,12 @@
 
   function openMenu(tab) {
     if (!running || world.hero.state === 'dead') return;
-    keys.clear();
+    resetInput();
     Menu.open(world, tab);
   }
-  Menu.onUse = (id) => { if (id === 'tonic') menuPotion = true; };
+  Menu.onUse = (id) => { if (id === 'tonic') { menuPotion = true; Menu.close(); } };
   Menu.onRestart = () => start();
-  Menu.onOption = (o) => { reduced = o.reduced; };
+  Menu.onOption = (o) => { reduced = o.reduced; if(Iso)Iso.reduced=reduced; };
 
   // ---------- Avisos ----------
 
@@ -236,12 +276,19 @@
 
   function handleEvents(events) {
     for (const ev of events) {
-      if (ev.type === 'pickup') toast(ev.name, ev.id, ev.rarity);
+      if (ev.type === 'bossChallenge') toast('O selo se abriu. Desafie o Vigia.');
+      else if (ev.type === 'bossScroll') toast('Pergaminho do Selo · Aproxime-se para recolher');
+      else if (ev.type === 'eggFound') toast('O Vigia guardava um Ovo de brasa!');
+      else if (ev.type === 'pickup') toast(ev.name, ev.id, ev.rarity);
       else if (ev.type === 'coin') coinToast(ev.qty);
       else if (ev.type === 'chestAppeared') toast('Um baú surgiu!  Golpeie para abrir');
       else if (ev.type === 'chestOpened') shake = Math.max(shake, 0.1);
       else if (ev.type === 'denied') toast(ev.reason);
-      else if (ev.type === 'roomCleared') toast(world.room.type === 'exit' ? 'O altar despertou. Atravesse a luz.' : 'Sala liberada');
+      else if (ev.type === 'roomCleared') {
+        if (!['challenge','reward'].includes(world.progression?.phase)) {
+          toast(world.room.type === 'exit' ? 'O altar despertou. Atravesse a luz.' : 'Sala liberada');
+        }
+      }
       else if (ev.type === 'heroHurt') { shake = Math.max(shake, 0.18); post.hurt = 0.45; post.blur = Math.max(post.blur, 0.45); }
       else if (ev.type === 'enemyHit') {
         // Coice de câmera na direção do golpe (mais forte no golpe pesado).
@@ -250,12 +297,13 @@
         if (ev.heavy) { post.flash = 1; post.blur = 1; }
       }
       else if (ev.type === 'heavy') shake = Math.max(shake, 0.16);
+      else if (ev.type === 'skillRelease') shake = Math.max(shake, ev.skill === 'whirlwind' ? .1 : .05);
       else if (ev.type === 'parry') { post.flash = Math.max(post.flash, 0.35); shake = Math.max(shake, 0.12); }
       else if (ev.type === 'block') shake = Math.max(shake, 0.06);
       else if (ev.type === 'specialReady') toast('Alvorada pronta!  ' + (touch ? 'Toque na estrela' : 'Aperte K'));
       else if (ev.type === 'specialRelease') { post.flash = 0.9; post.blur = 0.9; post.chroma = 1; post.title = 1; shake = Math.max(shake, 0.3); }
       else if (ev.type === 'potBroken') shake = Math.max(shake, 0.05);
-      else if (ev.type === 'heroDied') { Menu.close(); setTimeout(() => finish(false), 1100); }
+      else if (ev.type === 'heroDied') { Menu.close(); const deadWorld=world; clearTimeout(deathTimer); deathTimer=setTimeout(() => { if(world===deadWorld && world.hero.state==='dead')finish(false); }, 1100); }
       else if (ev.type === 'floorComplete') { Menu.close(); finish(true); }
     }
   }
@@ -266,7 +314,7 @@
     requestAnimationFrame(frame);
     const dt = Math.min(0.05, (now - last) / 1000 || 0);
     last = now;
-    time += dt;
+    if (!paused && !Menu.state.open) time += dt;
     try {
       if (running) update(dt);
       render();
@@ -278,6 +326,8 @@
   }
 
   function update(dt) {
+    if (paused || document.hidden) return;
+    if (Menu.state.open) { readPad(); pressed.clear(); return; }
     shake = Math.max(0, shake - dt);
     post.blur = Math.max(0, post.blur - dt * 4);
     post.flash = Math.max(0, post.flash - dt * 14);
@@ -287,7 +337,7 @@
     const decay = Math.exp(-18 * dt);
     post.punch.x *= decay; post.punch.y *= decay;
     for (const t of toasts) t.t += dt;
-    while (toasts.length && toasts[0].t > 2.4) toasts.shift();
+    while (toasts.length && toasts[0].t > 4.2) toasts.shift();
     if (transition && Iso) {
       // Isométrico: escurece, troca de sala no meio e clareia.
       transition.t += dt / TUNING.roomTransition;
@@ -312,7 +362,19 @@
       return;
     }
     if (world.finished) return;
-    const exit = C.step(world, readInput(), dt);
+    let input=readInput();
+    if(Menu.state.open)return;
+    if (input.interact && Iso?.collect?.(world)) {
+      openMenu('techniques');
+      return;
+    }
+    if(input.interact&&window.AuroraRoomRecords){
+      const result=AuroraRoomRecords.read(world);
+      if(result.entry){openMenu('records');return;}
+      else toast(result.reason);
+    }
+    const exit = C.step(world, input, dt);
+    Iso?.afterStep?.(world, dt);
     handleEvents(world.events);
     if (exit) {
       const next = D.neighbor(world.floor, world.room, exit);
@@ -322,9 +384,29 @@
 
   let lastCombo = -1, lastTonics = -1;
   function updateButtons() {
+    const scroll = Iso?.scrollTarget?.(world);
+    const interaction = scroll ? 'Recolher pergaminho' : 'Ler registro';
+    readButton.hidden = !world || !running || paused || !touch || Menu.state.open
+      || !(scroll || window.AuroraRoomRecords?.target(world)) || !world.doorsOpen || !['move', 'guard'].includes(world.hero.state);
+    if (readButton.textContent !== interaction) {
+      readButton.textContent = interaction;
+      readButton.setAttribute('aria-label', interaction);
+    }
+    pauseButton.hidden = !running;
     if (!world || !touch) return;
     const h = world.hero;
     const combo = h.state === 'attack' ? h.combo : -1;
+    for (const id of ['whirlwind','frost']) {
+      const el = document.getElementById('btnSkill-'+id);
+      if (!el) continue;
+      el.hidden = !C.knowsSkill(h, id);
+      if (el.hidden) continue;
+      const cd = h.cooldowns[id];
+      el.classList.toggle('cooling',cd>0);
+      el.style.setProperty('--cool',cd/TUNING.skills[id].cooldown*100+'%');
+      el.querySelector('b').textContent = cd>0 ? Math.ceil(cd) : '';
+      el.setAttribute('aria-label',TUNING.skills[id].name+(cd>0?' — recarga '+Math.ceil(cd)+' segundos':' — pronta'));
+    }
     if (combo !== lastCombo) {
       document.querySelectorAll('#btnAttack .pips i').forEach((p, i) => p.classList.toggle('on', i <= combo));
       lastCombo = combo;
@@ -344,7 +426,15 @@
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.fillStyle = '#07060c';
     g.fillRect(0, 0, view.w, view.h);
-    if (!world) return;
+    if (!world) {
+      if(preview){
+        g.save();
+        g.translate(Math.round(view.w*(Iso.isTrial ? .155 : .22)),0);
+        Iso.drawRoom(g,preview,view,time);
+        g.restore();
+      }
+      return;
+    }
     const ox = Math.round((view.w - D.W) / 2), oy = Math.round((view.h - D.H) / 2);
     let sx = 0, sy = 0;
     if (shake > 0 && !reduced) { sx = Math.round((Math.random() - 0.5) * 3); sy = Math.round((Math.random() - 0.5) * 3); }
@@ -375,22 +465,8 @@
     hg.setTransform(1, 0, 0, 1, 0, 0); hg.clearRect(0, 0, hudCanvas.width, hudCanvas.height);
     hg.setTransform(hudView.dpr, 0, 0, hudView.dpr, 0, 0);
     R.drawHud(hg, world, hudView, { touch });
-    // Avisos: no celular, no alto e ao centro (longe dos botões); no PC, à direita embaixo.
-    let ty = touch ? (Iso ? 42 : 16) : view.h - 64;
-    const stepY = touch ? 19 : -19;
-    for (const t of toasts.slice().reverse()) {
-      const a = t.t < 0.15 ? t.t / 0.15 : t.t > 2.1 ? Math.max(0, (2.4 - t.t) / 0.3) : 1;
-      g.globalAlpha = a;
-      const w = 12 + t.message.length * 5 + (t.icon ? 14 : 0);
-      const x = touch ? Math.round((view.w - w) / 2) : view.w - w - 10 + Math.round((1 - Math.min(1, t.t / 0.15)) * 20);
-      g.fillStyle = 'rgba(10,7,16,.85)'; g.fillRect(x, ty - 8, w, 16);
-      g.fillStyle = '#d9a24e'; g.fillRect(x, ty - 8, 2, 16);
-      if (t.icon) R.drawLootIcon(g, t.icon, x + 10, ty + 3);
-      const rc = { Incomum: '#7ff0a8', Raro: '#7fc8ff' }[t.rarity] || (t.icon === 'coin' ? '#ffe08a' : '#f1e6cc');
-      R.text(g, t.message, x + (t.icon ? 20 : 8), ty, rc, 8, 'left');
-      ty += stepY;
-    }
-    g.globalAlpha = 1;
+    if(Iso&&window.AuroraIsoScenery)window.AuroraHud?.places?.(hg,window.AuroraIsoScenery.labels,hudView);
+    window.AuroraHud?.notifications?.(hg,toasts,hudView,{touch});
   }
 
   // Estado da câmera durante o golpe especial: zoom de aproximação, esmaecimento e faixas de cinema.
@@ -445,7 +521,7 @@
 
   function postFx() {
     // Desfoque radial (zoom) a partir do centro da tela.
-    if (post.blur > 0.02 && !reduced) {
+    if (post.blur > 0.02 && !reduced && !Iso?.crispEffects) {
       if (postCanvas.width !== view.w || postCanvas.height !== view.h) { postCanvas.width = view.w; postCanvas.height = view.h; }
       pg.clearRect(0, 0, view.w, view.h);
       pg.drawImage(canvas, 0, 0);
@@ -457,7 +533,7 @@
       g.globalAlpha = 1;
     }
     // Separação de cores (aberração cromática) no instante da liberação.
-    if (post.chroma > 0.02 && !reduced) {
+    if (post.chroma > 0.02 && !reduced && !Iso?.crispEffects) {
       if (postCanvas.width !== view.w || postCanvas.height !== view.h) { postCanvas.width = view.w; postCanvas.height = view.h; }
       const o = Math.round(3 * post.chroma);
       for (const [color, dx] of [['#ff3030', -o], ['#30c8ff', o]]) {
@@ -502,6 +578,10 @@
   // ---------- Telas ----------
 
   function start() {
+    clearTimeout(deathTimer); deathTimer=null; resetInput(); Menu.close(); menuPotion=false;
+    paused=false; pausePanel.hidden=true; document.body.classList.remove('game-paused');
+    toasts.length=0; shake=0; Object.assign(post,{blur:0,flash:0,hurt:0,chroma:0,title:0,punch:{x:0,y:0}});
+    preview = null;
     world = C.createWorld(Math.floor(Math.random() * 1e6));
     if (Iso) { world.dirToWorld = Iso.screenToWorld; Iso.cache.clear(); if(Iso.prepareWorld)Iso.prepareWorld(world); }
     window.auroraDungeon.world = world;
@@ -554,7 +634,7 @@
   $('play').addEventListener('click', () => { if (touch) $('fullscreen').click(); });
 
   // Ponto de inspeção para testes automatizados.
-  window.auroraDungeon = { world: null, start, openMenu, menu: Menu, get running() { return running; }, view, setReduced(v) { reduced = v; if(Iso)Iso.reduced=v; } };
+  window.auroraDungeon = { world: null, start, openMenu, menu: Menu, get running() { return running; }, get paused() { return paused; }, setPaused, view, setReduced(v) { reduced = v; if(Iso)Iso.reduced=v; } };
 
   document.fonts && document.fonts.load('8px Pixelify').catch(() => {});
   Promise.all([R.load('../santuario/assets/'), window.AuroraCripta ? window.AuroraCripta.load(new URL('../masmorra/assets/cripta/', location.href).href) : null,
@@ -562,6 +642,9 @@
     window.AuroraSurfaces ? window.AuroraSurfaces.load(new URL('../masmorra/assets/aurora/crypt-surfaces-pixel.png?v=0.10.0', location.href).href) : null,
     Iso&&Iso.load?Iso.load():null])
     .then(() => {
+      if (window.AuroraLumen && Iso?.prepareWorld) {
+        preview=C.createWorld(261);preview.preview=true;Iso.prepareWorld(preview);
+      }
       $('play').disabled = false;
       $('play').textContent = Iso&&Iso.playLabel?Iso.playLabel:'Entrar na masmorra';
       requestAnimationFrame((t) => { last = t; frame(t); });

@@ -29,9 +29,9 @@ const EDGE='C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',SHOTS=
     return {title:r.title,key:D.key(r.gx,r.gy),arrivalsFree:arrivals.every(p=>!D.blockedLocal(r,p.x,p.y,6,true)),routesFree:arrivals.every(a=>arrivals.every(b=>reachable(r,a,b))),blockedSpawns,reciprocal:Object.keys(r.doors).every(d=>D.neighbor(w.floor,r,d)?.doors[D.OPPOSITE[d]])};
    });
    const arch=rooms.flatMap(r=>r.props.map(p=>({r,p}))).find(({p})=>p.kind==='arch');
-   return {rooms:rooms.length,connected:connected.size,art:window.AuroraIsoArt.count,layout,archOpeningFree:!D.blockedLocal(arch.r,arch.p.x,arch.p.y,6,true)};
+   return {rooms:rooms.length,connected:connected.size,art:window.AuroraMoonScene.count,layout,archOpeningFree:!D.blockedLocal(arch.r,arch.p.x,arch.p.y,6,true)};
   });
-  assert.equal(report.rooms,5);assert.equal(report.connected,5);assert.equal(report.art,16);assert.equal(report.archOpeningFree,true);
+  assert.equal(report.rooms,5);assert.equal(report.connected,5);assert.equal(report.art,44);assert.equal(report.archOpeningFree,true);
   for(const r of report.layout){assert.equal(r.arrivalsFree,true,'blocked arrival '+r.title);assert.equal(r.routesFree,true,'disconnected exits '+r.title);assert.deepEqual(r.blockedSpawns,[],'blocked spawn '+r.title);assert.equal(r.reciprocal,true);}
   await page.screenshot({path:path.join(SHOTS,'01-entry.png')});
   // Actual keyboard navigation through the first door; no direct room switch.
@@ -49,7 +49,7 @@ const EDGE='C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',SHOTS=
   const frames=await page.evaluate(()=>{
    const I=window.AuroraIso,w=window.auroraDungeon.world,c=document.createElement('canvas');c.width=480;c.height=288;const g=c.getContext('2d');
    const render=t=>{g.clearRect(0,0,480,288);I.drawRoom(g,w,{w:480,h:288},t);return g.getImageData(0,0,480,288).data;};const a=render(1),b=render(2);let changed=0;for(let i=0;i<a.length;i+=4)if(a[i]!==b[i]||a[i+1]!==b[i+1]||a[i+2]!==b[i+2])changed++;return {water:w.room.isoEnvironment.water.length,changed};
-  });assert.equal(frames.water,2);assert.ok(frames.changed>100);report.animation=frames;
+  });assert.equal(frames.water,5);assert.ok(frames.changed>100);report.animation=frames;
   // Controlled room setups inspect every composition and apply real damage through
   // the combat API. This validates room state/loot/portal flow, not a manual campaign.
   report.encounters=[];

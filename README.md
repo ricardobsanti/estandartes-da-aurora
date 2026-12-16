@@ -1,8 +1,38 @@
-﻿# Estandartes da Aurora
+# Estandartes da Aurora
 
-RPG indie de fantasia em pixel art para navegador, com suporte a PC e celular em paisagem. Versão atual: **0.13.0**.
+RPG indie de fantasia em pixel art para navegador, com suporte a PC e celular em paisagem. Versão atual: **0.30.0**.
 
-A [expedição isométrica 0.13](docs/ISOMETRICO-0.13.md) é a entrada principal em `/isometrico/`, com cinco salas conectadas, água e vegetação animadas, arquitetura própria e três encontros de combate. A câmara anterior permanece em `/isometrico/?camara=1` e a versão vista de cima em `/masmorra/`.
+A entrada do jogo apresenta Aurora, estudante do ensino médio na Terra, numa introdução cinematográfica em tela cheia (quadrinho animado com câmera, balões, onomatopeias, partículas e som próprio; toque avança, segurar pula), seguindo o [design da Introdução e do Lobby](docs/INTRO-E-LOBBY.md). No fim, a imagem se quebra em pixels e Aurora se levanta no centro do Pátio da Travessia, o Lobby de Kalandra, já jogável e com trilha própria. No Pátio ficam a Forja (arma e traje), a Mesa de Encantamentos (runas de fogo, gelo e passivas) e a Incubadora (ovos encontrados nos capítulos). Ao concluir um capítulo, Aurora volta sozinha ao Pátio. A jornada é salva no navegador.
+
+No Arquivo das Marés, derrotar os primeiros guardiões libera o desafio do Vigia do Selo. Recolha o pergaminho do chefe para ganhar um ponto e escolha Giro da Brasa ou Sopro Boreal no diário. O ponto e a técnica aprendida acompanham a jornada atual.
+
+A entrada do jogo abre o [Arquivo das Marés](dist/isometrico/sala.html) em projeção isométrica. O herói ganha novas poses e rastros em combate. Os Ecos armam o bote, saltam e aterrissam, enquanto a Sentinela articula as placas de pedra ao carregar e disparar. Passos levantam pó, poças respondem com ondulações e a vegetação se inclina à passagem.
+
+A revisão visual 0.26 traz vitrais, luz, vegetação, mobiliário, arcadas e inscrições em pixel art ao [Arquivo das Marés](dist/isometrico/sala.html). A [expedição](dist/isometrico/index.html) mantém suas cinco salas e ganha pisos, estandartes e objetos próprios de cada ambiente. As duas entradas exibem o cenário animado na abertura. Para jogar, use o servidor local com `npm run dev` e abra [a sala](http://127.0.0.1:4173/isometrico/sala.html) ou [as criptas](http://127.0.0.1:4173/isometrico/).
+
+O [polimento de gameplay 0.25.1](docs/GAMEPLAY-0.25.1.md) melhora a direção dos golpes, a resposta das habilidades, a perseguição dos inimigos e as pausas. A sala isométrica mostra avisos de ataque no chão. O diário pausa a ação; Esc ou o botão de pausa permite interromper e retomar o jogo.
+
+A [sala de avaliação isométrica 0.25](docs/SALA-ISOMETRICA-0.25.md) está em `/isometrico/sala.html`: Arquivo das Marés, com arquitetura, pisos, luzes, sombras, baú e livro preparados para uma única projeção 2:1. A expedição de cinco salas continua em `/isometrico/`. A sala serve para avaliar o acabamento antes de converter a expedição inteira; não há botão para alternar a câmera.
+
+A [revisão 0.24](docs/RETORNO-E-REGISTROS-0.24.md) restaura o visual da 0.22 e retira a roupagem da 0.23 da execução. Preserva o piso, as paredes e o enquadramento anterior, com mais luz, partículas e detalhes. Enfeites reconhecíveis do Moonlighter foram substituídos por desenhos próprios; os livros agora podem ser lidos com F ou pelo botão de toque e guardam registros no diário da expedição.
+
+A [revisão 0.23](docs/CENARIOS-OTHERWORLD-0.23.md), baseada no estudo de Otherworld Legends, foi rejeitada pelo usuário e retirada do jogo na 0.24. O estudo e os arquivos permanecem como histórico; `vespera-scene.js` não é carregado.
+
+A [revisão 0.22](docs/COMBATE-NONSTOP2-0.22.md) adapta o estudo de combate do Nonstop 2: Q usa Giro da Brasa, R usa Sopro Boreal e K mantém Alvorada. Armas têm ritmos próprios, as habilidades mostram recarga e a névoa foi restaurada na cena nativa.
+
+A [revisão 0.21](docs/POLIMENTO-0.21.md) remove os seis buracos e suas colisões, termina as passagens com piso e alvenaria, ajusta o apoio dos objetos no chão e reduz detalhes soltos. Mantém a câmera fixa e os recursos em pixel art da revisão 0.20.
+
+A [revisão 0.20](docs/CENARIO-MOONLIGHTER-0.20.md) retira Entre-Véus e a alternância de câmera. A cena principal passa a usar 33 recursos nativos do Moonlighter instalado, numa vista fixa em três quartos: piso contínuo, paredes, portas, fontes, rochas, vegetação e objetos. A simulação, inventário e progressão continuam no código de Estandartes da Aurora. Entrada: `/isometrico/` (URL mantida para compatibilidade).
+
+A [revisão visual 0.15](docs/ISOMETRICO-0.15.md) registra a antiga expedição isométrica com arte de MRPI. A entrada principal em `/isometrico/` tem cinco salas conectadas e três encontros de combate. Desde a revisão 0.20, os parâmetros antigos `camara` e `expedicao` também carregam a cena atual. A versão anterior vista de cima permanece em `/masmorra/`.
+
+A [revisão 0.16](docs/ACABAMENTO-0.16.md) refaz os buracos, poças, desenhos dos loots e os estados do baú, além de mover as mensagens de coleta para a interface em alta resolução.
+
+A [revisão 0.17](docs/COMPOSICAO-0.17.md) reduz a água a cinco pequenas poças fora da base dos móveis, coloca a fonte sobre piso seco, integra nova arte do baú e unifica avisos e nomes das passagens com a fonte pixelada dos controles.
+
+A [revisão 0.18](docs/PIXEL-ART-0.18.md) substitui o baú gerado pelos sprites nativos do baú de ferro do Moonlighter instalado, conforme pedido explícito, com seis quadros e sem reamostragem. Acrescenta detalhes em pixel art às cinco salas e remove o desfoque do cenário.
+
+O [estudo Entre-Véus 0.19](docs/ESTUDO-HIBRIDO-0.19.md) foi rejeitado e removido da execução na 0.20. A tecla V e o parâmetro `hibrido` não ativam outro modo.
 
 A [revisão 0.11](docs/CRIPTA-0.11.md) substitui a moldura reta das laterais e da parede inferior por alvenaria com faces, coroamento irregular e apoios de pedra. O piso e a paleta foram revistos para reduzir repetição e excesso de cores.
 
@@ -10,13 +40,17 @@ A [revisão anterior 0.10](docs/CRIPTA-0.10.md) introduziu revestimentos, infilt
 
 A cena atual é a masmorra **Bastião Submerso**, com salas, combate, defesa/aparo, corrida, loot e diário. A revisão 0.9 enriquece a cripta com arquitetura própria, lajes, luz ambiente, água e efeitos em pixel art. O servidor MMO e o progresso compartilhado ainda não estão implementados. O Santuário das Brasas permanece disponível como protótipo anterior.
 
-Na expedi??o isom?trica: WASD move, J ataca, Espaço rola (segurar permite correr), L/botão direito defende/apara, E usa tônico, K usa Alvorada e I abre o diário. Celular usa joystick e botões. Consulte [a revisão visual 0.9](docs/CRIPTA-0.9.md).
+Na expedição isométrica: WASD move, J ataca, Espaço rola (segurar permite correr), L/botão direito defende/apara, E usa tônico, K usa Alvorada e I abre o diário. Celular usa joystick e botões. Consulte [a revisão visual 0.9](docs/CRIPTA-0.9.md).
 
 ## Direção obrigatória
 
 **Moonlighter, instalado no notebook de desenvolvimento, é a referência prática principal para mecânicas, movimentação, animações, combate, esquiva e menus. Uma semelhança apenas visual não satisfaz o requisito.** Os comportamentos e tempos de ação devem ser estudados e reimplementados com recursos próprios, adaptando-os ao MMO. Esse requisito ainda não está concluído.
 
 GUIDUS ONE é referência complementar de ação e pixel art; ARCMMO e Ragnarok orientam os sistemas sociais, classes e progressão. Manter teclado/mouse no PC e joystick virtual no celular, ambos em paisagem.
+
+## Jogar online
+
+A cada envio para `main`, o GitHub Actions testa e publica `dist/` no GitHub Pages (`.github/workflows/pages.yml`). Recursos extraídos de jogos de terceiros (`dist/isometrico/assets/moonlighter/` e `otherworld/`) não são versionados nem publicados; por isso a expedição antiga em `/isometrico/` só funciona localmente. A jornada principal (prólogo → Pátio → Arquivo das Marés) não depende deles.
 
 ## Executar
 
@@ -27,11 +61,11 @@ npm ci
 npm run dev
 ```
 
-Abrir http://127.0.0.1:4173/isometrico/ . Não há dependências de produção nem etapa de compilação obrigatória: `dist/` contém o jogo estático.
+Abrir http://127.0.0.1:4173/ . Não há dependências de produção nem etapa de compilação obrigatória: `dist/` contém o jogo estático.
 
 ## Controles
 
-WASD/setas movem; mouse mira; Espaço ataca; 1 usa Clarão; 2/Shift esquiva; 3 usa poção; E interage. B/I abre mochila, C personagem, J jornada e Esc fecha o diário. No celular, usar joystick e botões de ação.
+Na expedição: WASD/setas movem em relação à tela; J ataca; Espaço rola (segurar permite correr); L/botão direito defende/apara; E usa tônico; Q usa Giro da Brasa; R usa Sopro Boreal; K usa Alvorada; I abre o diário. No celular, usar joystick e botões de ação, com recarga indicada nos botões Giro e Sopro.
 
 ## Verificação
 
@@ -63,6 +97,8 @@ npm run test:rendering
 
 ## Arte e referências
 
+A expedição isométrica 0.15 inclui arte de MRPI / MrPi19. Fontes, seleção e condições originais estão em `dist/isometrico/assets/mrpi/`, com créditos também em `/credits.html`.
+
 A cena atual utiliza arte gerada/preparada para o projeto. Recursos LPC/Wild Boar das revisões anteriores mantêm créditos e licenças junto aos arquivos. Fontes incluem licenças OFL. Consultar `dist/credits.html`, `dist/santuario/credits.html` e os arquivos de atribuição dos recursos.
 
-APKs, arquivos extraídos e referências privadas de Moonlighter/GUIDUS ONE não compõem este repositório. Os estudos locais separados não são necessários para executar o protótipo.
+Os sprites do baú de ferro do Moonlighter foram incorporados por pedido explícito na revisão 0.18; sua origem está registrada em `dist/isometrico/assets/moonlighter/`. APKs, pacotes completos e demais referências privadas de Moonlighter/GUIDUS ONE ficam fora deste projeto. Os estudos locais separados não são necessários para executar o protótipo.

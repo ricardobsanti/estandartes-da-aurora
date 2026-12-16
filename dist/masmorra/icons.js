@@ -477,6 +477,24 @@
     return out;
   }
 
+  ITEMS.eggEmber = {
+    pal: { k: INK, e: '#e8c48f', l: '#fff0c8', d: '#a8623a', r: '#ff8a3c' },
+    map: [
+      '............',
+      '.....kk.....',
+      '....kllk....',
+      '...kelrek...',
+      '...keeeek...',
+      '..kerreeek..',
+      '..keeerrek..',
+      '..kdeeeedk..',
+      '..kddrrddk..',
+      '...kddddk...',
+      '....kkkk....',
+      '............',
+    ],
+  };
+
   function item(id) {
     const def = ITEMS[id];
     if (!def) return '';
