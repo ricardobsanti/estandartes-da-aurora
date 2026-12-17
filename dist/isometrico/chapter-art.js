@@ -351,6 +351,10 @@
   }
   // Sprites em pixel art nativa (creatures.js); aqui só escolhemos o quadro e os efeitos por cima.
   const SP = () => root.AuroraCreatures.build();
+  function sprite(g,type,img,x,y,flip,fx){
+    const [ax,ay]=root.AuroraCreatures.anchors[type];
+    root.AuroraCreatures.blit(g,img,x,y,ax,ay,flip,fx);
+  }
   const fxOf = c => c('#000000') === '#fff1cf' ? 'flash' : c('#000000') !== '#000000' ? 'cold' : null;
   function cascudo(g, e, q, time, reduced, c) {
     const S = SP().cascudo, f = M.worldToScreen(e.face || { x: 0, y: 1 }), flip = f.x < 0, st = e.state;
@@ -358,40 +362,62 @@
     shadow(g, q.x, q.y, 15);
     let img = S.walk[0], dx = 0;
     if (st === 'tuck') { img = S.tuck; dx = reduced ? 0 : Math.round(Math.sin(time * 60) * clamp(e.t / cfg.tuck) * 1.5); }
-    else if (st === 'roll') img = S.roll[Math.floor(Math.abs(e.spin || time * 14)) % 4];
+    else if (st === 'roll') img = S.roll[reduced ? 0 : Math.floor(Math.abs(e.spin || 0) / 6) % S.roll.length];
     else if (st === 'windup') img = S.raise;
     else if (st === 'snap') img = S.snap;
     else if (st === 'dizzy') img = S.dizzy;
     else if (st === 'stagger' && e.t < 0) img = S.broken;
     else if (st === 'walk' && !reduced) img = S.walk[Math.floor(time * 9 + e.id) % 4];
     else if (!reduced) img = S.walk[Math.floor(time * 2 + e.id) % 2 ? 0 : 2];
-    root.AuroraCreatures.blit(g, img, q.x + dx, q.y + 1, 19, 29, flip, fx);
+    sprite(g,'cascudo',img,q.x+dx,q.y+1,flip,fx);
     if (st === 'tuck') glow(g, q.x, q.y - 10, 18, '#ff9a4a', .35 * clamp(e.t / cfg.tuck));
     if (st === 'dizzy' && !reduced) for (let i = 0; i < 3; i++) { const a = time * 5 + i * tau / 3; dot(g, q.x + Math.cos(a) * 10, q.y - 26 + Math.sin(a) * 3, '#ffe08a', 2, 2); }
   }
+  function mothPose(e,q,time,reduced){
+    const diving=e.state==='dive', tele=e.state==='telegraph', dir=M.worldToScreen(e.dir || {x:1,y:0});
+    const bob=reduced?0:Math.round(Math.sin(time*4+e.id)*2);
+    return {x:q.x,y:q.y-Math.round(e.fly??20)-8+bob,diving,tele,dir,flip:diving&&dir.x<0};
+  }
+  function mothEyes(g,e,q,time,reduced) {
+    const p=mothPose(e,q,time,reduced), flip=p.flip?-1:1, shift=p.diving?5:0;
+    const color=p.tele||p.diving?'#ff9d5f':'#ffcf72';
+    glow(g,p.x+shift*flip,p.y-3,8,color,.36);
+    for(const dx of [-3,2]){
+      const x=p.x+(dx+shift)*flip+(p.flip?-1:0);
+      dot(g,x,p.y-3,color,2,2);dot(g,x+(p.flip?1:0),p.y-3,'#fff1b4',1,1);
+    }
+  }
   function mariposa(g, e, q, time, reduced, c) {
-    const S = SP().mariposa, fly = Math.round(e.fly ?? 20), bob = reduced ? 0 : Math.round(Math.sin(time * 4 + e.id) * 2);
-    const cx = q.x, cy = q.y - fly - 8 + bob, tele = e.state === 'telegraph' ? clamp(e.t / root.AuroraTuning.enemies.mariposa.telegraph) : 0;
-    shadow(g, q.x, q.y, 8);
-    if (e.state === 'dive' && !reduced) { const d = M.worldToScreen(e.dir); for (let i = 1; i < 6; i++) { g.globalAlpha = .7 - i * .12; dot(g, cx - d.x * i * 5, cy - d.y * i * 3, '#c9b6e0', 2, 1); } g.globalAlpha = 1; }
-    if (tele) glow(g, cx, cy - 2, 16, '#ff8a4a', .5 * tele);
-    const img = tele ? S.tele : reduced ? S.flap[1] : S.flap[Math.floor((e.flap ?? time * 14) * 4 / tau) % 4];
-    root.AuroraCreatures.blit(g, img, cx, cy, 22, 17, false, fxOf(c));
-    glow(g, cx, cy - 4, 7, tele ? '#ff7a3a' : '#ffc45a', .35);
-    if (e.burn > 0 && !reduced) for (let i = 0; i < 3; i++) dot(g, cx - 4 + i * 4, cy - 10 - ((time * 20 + i * 5) % 8), '#ffb347', 1, 2);
+    const S=SP().mariposa, p=mothPose(e,q,time,reduced);
+    shadow(g,q.x,q.y,8);
+    if(p.diving&&!reduced){
+      g.save();
+      for(let i=1;i<6;i++){
+        g.globalAlpha*=1-i*.12;
+        dot(g,p.x-p.dir.x*i*5,p.y-p.dir.y*i*3,'#c9b6e0',2,1);
+      }
+      g.restore();
+    }
+    if(p.tele)glow(g,p.x,p.y-2,16,'#ff8a4a',.5*clamp(e.t/root.AuroraTuning.enemies.mariposa.telegraph));
+    const flap=Math.floor((e.flap??time*14)*4/tau)%S.flap.length;
+    const img=p.tele?S.tele:p.diving?S.dive:S.flap[reduced?1:flap];
+    sprite(g,'mariposa',img,p.x,p.y,p.flip,fxOf(c));
+    if(e.burn>0&&!reduced)for(let i=0;i<3;i++)dot(g,p.x-4+i*4,p.y-10-((time*20+i*5)%8),'#ffb347',1,2);
   }
   function ninho(g, e, q, time, reduced, c) {
-    const S = SP().ninho, pulse = e.state === 'pulse' ? clamp(e.t / root.AuroraTuning.enemies.ninho.pulse) : 0;
-    shadow(g, q.x, q.y, 18);
-    const img = pulse ? S.pulse[pulse > .5 ? 1 : 0] : S.idle[reduced ? 0 : Math.floor(time * 1.6 + e.id) % 2];
-    root.AuroraCreatures.blit(g, img, q.x, q.y + 2, 22, 41, false, fxOf(c));
-    glow(g, q.x, q.y - 14, 20 + pulse * 10, '#ff7ac0', .18 + pulse * .4);
+    const S=SP().ninho, pulsing=e.state==='pulse';
+    const pulse=pulsing?clamp(e.t/root.AuroraTuning.enemies.ninho.pulse):0;
+    shadow(g,q.x,q.y,18);
+    const stage=reduced?S.pulse.length-1:Math.min(S.pulse.length-1,Math.floor(pulse*S.pulse.length));
+    const img=pulsing?S.pulse[stage]:S.idle[reduced?0:Math.floor(time*1.6+e.id)%S.idle.length];
+    sprite(g,'ninho',img,q.x,q.y+2,false,fxOf(c));
+    glow(g,q.x,q.y-17,20+pulse*10,'#ff7ac0',.16+pulse*.34);
   }
   function larva(g, e, q, time, reduced, c) {
-    const S = SP().larva, d = M.worldToScreen(e.dir || { x: 1, y: 0 });
-    shadow(g, q.x, q.y, 7);
-    const img = e.state === 'windup' ? S.rear : S.crawl[reduced ? 0 : Math.floor(time * 10 + e.id) % 2];
-    root.AuroraCreatures.blit(g, img, q.x, q.y + 1, 12, 15, d.x < 0, fxOf(c));
+    const S=SP().larva, d=M.worldToScreen(e.dir||{x:1,y:0});
+    shadow(g,q.x,q.y,7);
+    const img=e.state==='windup'?S.rear:e.state==='lunge'?S.lunge:S.crawl[reduced?0:Math.floor(time*12+e.id)%S.crawl.length];
+    sprite(g,'larva',img,q.x,q.y+1,d.x<0,fxOf(c));
   }
   function seg(g, x, y, xx, yy, col) {
     const n = Math.max(1, Math.ceil(Math.max(Math.abs(xx - x), Math.abs(yy - y))));
@@ -429,17 +455,20 @@
     }
   }
 
-  /* Retratos para o bestiário do diário. */
-  function portrait(g, type, size) {
-    const e = { type, id: 1, state: type === 'mariposa' ? 'circle' : 'walk', t: 0, face: { x: .6, y: .8 }, dir: { x: 1, y: 0 }, fly: 10, flap: 1.2, hitAt: -9, dying: -1 };
-    if (type === 'larva') e.state = 'chase';
-    const fn = { cascudo, mariposa, ninho, larva }[type];
-    if (!fn) return false;
-    g.save(); g.imageSmoothingEnabled = false; const s = Math.max(1, Math.floor(size / 46)); g.translate(size / 2, 0); g.scale(s, s);
-    fn(g, e, { x: 0, y: type === 'mariposa' ? 40 : type === 'larva' ? 30 : 42 }, 1.3, true, c => c);
+  // Usa o quadro real da criatura, ajustado à área do diário.
+  function portrait(g,type,size){
+    const sheets=SP();
+    const img={cascudo:sheets.cascudo.walk[0],mariposa:sheets.mariposa.flap[1],
+      ninho:sheets.ninho.idle[0],larva:sheets.larva.crawl[0]}[type];
+    if(!img)return false;
+    const [x,y,w,h]=root.AuroraCreatures.bounds(img), scale=Math.min(1.25,(size-5)/w,(size-5)/h);
+    const width=Math.round(w*scale),height=Math.round(h*scale);
+    g.save();
+    g.imageSmoothingEnabled=false;
+    g.drawImage(img,x,y,w,h,Math.floor((size-width)/2),Math.floor((size-height)/2),width,height);
     g.restore();
     return true;
   }
 
-  root.AuroraChapterArt = { THEMES, bake, stubs, prop, floorFx, spikes, doorSeals, enemy, threats, portal, portrait };
+  root.AuroraChapterArt = { THEMES, bake, stubs, prop, floorFx, spikes, doorSeals, enemy, mothEyes, threats, portal, portrait };
 })(window);

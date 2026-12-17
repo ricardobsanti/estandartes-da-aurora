@@ -60,9 +60,7 @@
     // Olhos das mariposas brilham mesmo fora da luz.
     for(const e of w.enemies){
       if(e.type!=='mariposa'||e.dying>=0)continue;
-      const q=point(o,e.x,e.y,M.elevation(e.x,e.y)),cy=q.y-Math.round(e.fly??20)-8+(I.reduced?0:Math.round(Math.sin(w.time*4+e.id)*2));
-      const c=e.state==='telegraph'?'#ff6a3a':'#ffc45a';
-      root.AuroraLumen.glow(g,q.x,cy-4,8,c,.45);g.fillStyle=c;g.fillRect(q.x-3,cy-5,2,2);g.fillRect(q.x+2,cy-5,2,2);
+      CA.mothEyes(g,e,point(o,e.x,e.y,M.elevation(e.x,e.y)),w.time,I.reduced);
     }
   }
   function lighting(g,w,o,view,time){
@@ -206,7 +204,7 @@
     for(const e of w.enemies){
       if(e.boss)continue;
       const q=point(o,e.x,e.y,M.elevation(e.x,e.y));
-      R.drawEnemyBar(g,{...e,x:q.x,y:q.y,barLift:{sentinela:51,cascudo:36,mariposa:52,ninho:40,larva:20}[e.type]||46});
+      R.drawEnemyBar(g,{...e,x:q.x,y:q.y,barLift:{sentinela:51,cascudo:39,mariposa:54,ninho:43,larva:22}[e.type]||46});
     }
     for(const f of w.fx)effect(g,w,o,f);
     const labels=root.AuroraIsoScenery.labels;labels.length=0;const book=root.AuroraRoomRecords.target(w);

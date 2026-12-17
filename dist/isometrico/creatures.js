@@ -1,16 +1,13 @@
-/*
- * Criaturas do Capítulo I em pixel art nativa (1 pixel do sprite = 1 pixel do jogo).
- * Cada quadro é esculpido pixel a pixel: volumes com rampa de 5 tons e luz de cima à esquerda,
- * contorno seletivo escuro (como o Eco e a Aurora), brilhos e olhos colocados à mão.
- * Os quadros são montados uma vez em canvases pequenos e só copiados durante o jogo.
- */
+/* Sprites originais do Capítulo I. Quadros nativos com luz e contornos pintados por camada. */
 (function (root) {
   'use strict';
   const OUT = [26, 16, 38];
-  const L = (() => { const v = [-0.55, -0.7, 0.45], m = Math.hypot(...v); return v.map(n => n / m); })();
-  const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const colors = new Map();
+  function hex(value) {
+    if (!colors.has(value)) colors.set(value, [1, 3, 5].map(i => parseInt(value.slice(i, i + 2), 16)));
+    return colors.get(value);
+  }
   const mixc = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k));
-  const BAYER = [[0, 2], [3, 1]];
 
   /* ---------- Tela de pixels ---------- */
   function Canvas(w, h) {
@@ -26,20 +23,6 @@
         let e = dx + dy;
         for (;;) { api.set(x0, y0, c); if (x0 === x1 && y0 === y1) break; const e2 = 2 * e; if (e2 >= dy) { e += dy; x0 += sx; } if (e2 <= dx) { e += dx; y0 += sy; } }
       },
-      // Volume elipsoide sombreado por rampa (escuro → claro), com pontilhado só na transição.
-      blob(cx, cy, rx, ry, ramp, o = {}) {
-        const R = ramp.map(c => typeof c === 'string' ? hex(c) : c), clip = o.clip || (() => true);
-        for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
-          const nx = (x + .5 - cx) / rx, ny = (y + .5 - cy) / ry, d = nx * nx + ny * ny;
-          if (d > 1 || !clip(x, y)) continue;
-          const nz = Math.sqrt(Math.max(0, 1 - d));
-          let k = (nx * L[0] + ny * L[1] + nz * L[2]) * .5 + .5;
-          k = k * (o.gain ?? 1) + (o.bias ?? 0);
-          const dither = (BAYER[y & 1][x & 1] - 1.5) * (o.dither ?? .022);
-          const i = Math.max(0, Math.min(R.length - 1, Math.floor((k + dither) * R.length)));
-          api.set(x, y, R[i]);
-        }
-      },
       poly(pts, fill) {
         const ys = pts.map(p => p[1]), y0 = Math.floor(Math.min(...ys)), y1 = Math.ceil(Math.max(...ys));
         for (let y = y0; y <= y1; y++) {
@@ -49,7 +32,7 @@
             if ((ay <= y + .5 && by > y + .5) || (by <= y + .5 && ay > y + .5)) xs.push(ax + (y + .5 - ay) / (by - ay) * (bx - ax));
           }
           xs.sort((a, b) => a - b);
-          for (let i = 0; i + 1 < xs.length; i += 2) for (let x = Math.round(xs[i]); x < Math.round(xs[i + 1]); x++) api.set(x, y, typeof fill === 'function' ? fill(x, y) : fill);
+          for (let i = 0; i + 1 < xs.length; i += 2) for (let x = Math.round(xs[i]); x < Math.round(xs[i + 1]); x++) api.set(x, y, fill);
         }
       },
       // Contorno seletivo: escuro embaixo/à direita, levemente colorido em cima/à esquerda.
@@ -74,183 +57,307 @@
     };
     return api;
   }
-  const eye = (c, x, y, big, glow = '#f8f4e3', pupil = '#1a1226', dir = 1) => {
-    if (big) { c.rect(x, y, 3, 3, glow); c.rect(x + (dir > 0 ? 1 : 0), y + 1, 2, 2, pupil); c.set(x + (dir > 0 ? 1 : 0), y + 1, '#ffffff'); }
-    else { c.rect(x, y, 2, 2, glow); c.set(x + (dir > 0 ? 1 : 0), y + 1, pupil); }
-  };
+  // O contorno e os recortes de luz usam a mesma escala de pixels do Eco.
+  const shellInk = '#131e2b', shellDark = '#223841', shellMid = '#2c5861';
+  const jade = '#367a7f', jadeLight = '#68afa1', jadeShine = '#a8dcc0';
+  const brass = '#ad7549', gold = '#f0bf76', shine = '#fce3a6';
+  const clayDark = '#593040', clay = '#a14c45', clayLight = '#dc7851', coralOrange = '#fcb06c';
+  const aubergine = '#261b36';
 
-  /* ---------- Cascudo: caranguejo-ermitão de casco turquesa com aro dourado ---------- */
-  const SHELL = ['#173640', '#235560', '#33797a', '#4f9e92', '#86cbb2'];
-  const CLAW = ['#5c2119', '#93402a', '#cc6a3d', '#ef9a5e', '#ffd19b'];
-  const RIM = ['#7a4a1c', '#c08a3a', '#f0cf78'];
-  function crabBody(c, o) {
-    const cx = 19, cy = 18 + (o.bob || 0);
-    // Pernas (três de cada lado), atrás do casco.
-    if (!o.noLegs) for (let i = 0; i < 3; i++) for (const s of [-1, 1]) {
-      const ph = o.legs ? Math.round(Math.sin(o.legs + i * 2.1 + (s > 0 ? Math.PI : 0)) * 1.5) : 0;
-      const bx = cx + s * (5 + i * 3), by = cy + 4;
-      const kx = bx + s * 4, ky = by + 2 + ph, fx = kx + s * 2, fy = by + 7;
-      c.line(bx, by, kx, ky, CLAW[1]); c.line(kx, ky, fx, fy, CLAW[2]); c.set(fx, fy, CLAW[3]);
-    }
-    // Ventre
-    c.blob(cx, cy + 3, 10, 4, CLAW.slice(0, 4));
-    // Casco em cúpula com sulcos
-    c.blob(cx - 1, cy - 2, 12, 10.5, SHELL, { clip: (x, y) => y <= cy + 3 });
-    // Placas da carapaça: arcos com sombra embaixo e brilho em cima
-    for (const [r, k] of [[7.5, .62], [4, .3]]) for (let a = Math.PI * 1.08; a <= Math.PI * 1.95; a += .045) {
-      const x = cx - 1 + Math.cos(a) * 12 * k * 1.6, y = cy + 2 + Math.sin(a) * r * 1.25;
-      c.set(x, y, SHELL[1]); c.set(x, y - 1, SHELL[3]);
-    }
-    c.set(cx - 7, cy - 9, SHELL[4]); c.set(cx - 6, cy - 10, SHELL[4]); c.set(cx - 5, cy - 10, SHELL[4]); c.set(cx - 8, cy - 8, SHELL[4]);
-    // Aro dourado em duas linhas
-    for (let x = cx - 12; x <= cx + 10; x++) { const t = (x - cx + 1) / 12, y = Math.round(cy + 3 - (1 - t * t) * 1.5); c.set(x, y, RIM[0]); c.set(x, y - 1, x < cx + 2 ? RIM[2] : RIM[1]); }
-    // Cracas
-    for (const [x, y] of [[cx + 3, cy - 6], [cx - 4, cy - 2]]) { c.rect(x, y, 2, 2, '#ece4c6'); c.set(x + 1, y + 1, '#9d957a'); c.set(x, y - 1, '#9d957a'); }
-    if (o.cracked) { c.line(cx - 3, cy - 8, cx, cy - 3, '#16252c'); c.line(cx, cy - 3, cx - 2, cy + 1, '#16252c'); c.line(cx, cy - 3, cx + 3, cy - 1, '#16252c'); }
+  function panel(c, pts, color, edge) {
+    c.poly(pts, color);
+    if (!edge) return;
+    for (let i = 0; i < pts.length; i++) c.line(...pts[i], ...pts[(i + 1) % pts.length], edge);
   }
-  function crabFront(c, o) {
-    const cx = 19, cy = 18 + (o.bob || 0);
-    // Olhos em pedúnculos, do lado da frente (direita)
-    if (!o.tuck) {
-      for (const [sx, h] of [[cx + 6, 6], [cx + 10, 5]]) { c.line(sx, cy - 5, sx + 1, cy - 5 - h, CLAW[1]); }
-      if (o.dizzy) { for (const sx of [cx + 6, cx + 10]) { c.rect(sx - 0, cy - 13 + (sx > cx + 8 ? 1 : 0), 3, 3, '#f8f4e3'); c.set(sx + 1, cy - 12 + (sx > cx + 8 ? 1 : 0), '#e07a45'); } }
-      else { eye(c, cx + 6, cy - 14, true); eye(c, cx + 10, cy - 13, true); }
-    } else { eye(c, cx + 7, cy - 2, false); eye(c, cx + 10, cy - 2, false); }
-    if (o.tuck) return;
-    c.set(cx + 8, cy + 3, '#3a1210'); c.set(cx + 9, cy + 4, '#3a1210');
-    // Pinças
-    const raise = o.claw === 'raise' ? -5 : o.claw === 'snap' ? -1 : 0, reach = o.claw === 'snap' ? 4 : o.claw === 'raise' ? -1 : 0;
-    const open = o.claw === 'raise' ? 3 : o.claw === 'snap' ? 0 : 1;
-    for (const [dy, size] of [[2, 1], [-1, 0]]) {
-      const ax = cx + 9, ay = cy + 2 + dy, hx = cx + 15 + reach + size, hy = cy + dy + raise;
-      c.line(ax, ay, hx - 2, hy + 1, CLAW[1]); c.line(ax, ay - 1, hx - 2, hy, CLAW[2]);
-      c.blob(hx, hy, 4 + size * .8, 3.2 + size * .5, CLAW);
-      // Dedos grossos (2 px) com a abertura e brilho
-      for (const t of [0, 1]) { c.line(hx + 2, hy - 2 + t, hx + 6, hy - 2 - open + t, CLAW[t ? 2 : 3]); c.line(hx + 2, hy + 1 + t, hx + 5, hy + 1 + Math.max(0, open - 1) + t, CLAW[t ? 1 : 2]); }
-      if (open) c.line(hx + 3, hy, hx + 6, hy - Math.round(open / 2), '#3a1210');
-      c.set(hx + 6, hy - 3 - open, CLAW[4]); c.set(hx - 1, hy - 2, CLAW[4]); c.set(hx, hy - 2, CLAW[4]);
-    }
+  function path(c, pts, color) {
+    for (let i = 1; i < pts.length; i++) c.line(...pts[i - 1], ...pts[i], color);
   }
-  function crabRoll(c, k) {
-    const cx = 19, cy = 17;
-    c.blob(cx, cy, 11, 10.5, SHELL);
-    const a0 = k * Math.PI / 2;
-    for (let i = 0; i < 3; i++) {
-      const a = a0 + i * Math.PI * 2 / 3;
-      for (let r = 3; r <= 10; r++) c.set(cx + Math.cos(a) * r, cy + Math.sin(a) * r * .95, r > 8 ? SHELL[1] : SHELL[0]);
-    }
-    for (let i = 0; i < 24; i++) { const a = a0 * .5 + i / 24 * Math.PI * 2; c.set(cx + Math.cos(a) * 7, cy + Math.sin(a) * 2.2 + Math.sin(a0) * 2, i % 2 ? RIM[1] : RIM[2]); }
-    c.set(cx - 5, cy - 6, SHELL[4]); c.set(cx - 4, cy - 7, SHELL[4]); c.set(cx - 6, cy - 5, SHELL[4]);
+  function dots(c, positions, color) {
+    positions.forEach(([x, y]) => c.set(x, y, color));
   }
+  const move = (pts, dx, dy) => pts.map(([x, y]) => [x + dx, y + dy]);
 
-  /* ---------- Mariposa: lunar, felpuda, olhos de âmbar e ocelos alaranjados ---------- */
-  const WING = ['#24183a', '#45305f', '#6c4c92', '#9a78c0', '#cdb4ea'];
-  const HIND = ['#3a1f3a', '#6a3a5e', '#9e5d84', '#d08fae'];
-  const FUR = ['#7a6a5a', '#b9a78e', '#e6d8bf', '#fff6e6'];
-  function moth(c, o) {
-    const cx = 22, cy = 17, f = o.flap; // f: -1 asas no alto, 0 meio, 1 embaixo
-    const tipY = [-12, -5, 3][f + 1], span = [17, 20, 15][f + 1], hindY = [5, 7, 9][f + 1];
-    const wing = (s, top) => {
-      const pts = top ? [[cx + s * 1, cy - 3], [cx + s * span, cy + tipY], [cx + s * (span + 1), cy + tipY + 5], [cx + s * (span * .55), cy + 3], [cx + s * 1, cy + 1]]
-        : [[cx + s * 1, cy + 1], [cx + s * (span * .6), cy + hindY - 2], [cx + s * (span * .48), cy + hindY + 4], [cx + s * 1, cy + 5]];
-      const ramp = (top ? WING : HIND).map(hex), xs = pts.map(p => p[0]), far = Math.max(...xs.map(x => Math.abs(x - cx)));
-      c.poly(pts.map(([x, y]) => [s < 0 ? x + 1 : x, y]), (x, y) => {
-        const d = Math.abs(x - cx) / far, i = Math.min(ramp.length - 1, Math.floor((top ? .35 + d * .75 : .3 + d * .8) * ramp.length - ((y < cy + tipY + 4 && top) ? 0 : 1) * .3 + (BAYER[y & 1][x & 1] - 1.5) * .12));
-        return ramp[Math.max(0, i)];
+  // Casco de bronze oxidado, seis patas e pinças de tamanhos diferentes.
+  function crabClaw(c, x, y, gap, near) {
+    const part = (pts, color, edge) => panel(c, move(pts, x, y), color, edge);
+    const palm = near ? clayLight : clay;
+    const trim = near ? coralOrange : '#cf795e';
+    part([[-7,3],[-6,0],[-2,-2],[1,0],[-2,5],[-5,6]],clayDark,shellInk);
+    part([[-4,1],[-1,-4],[4,-5],[9,-4-gap],[11,-5-gap],[11,-2-gap],[8,-gap],
+      [5,1],[8,2+gap],[11,1+gap],[10,4+gap],[6,6],[1,6],[-3,4]],palm,shellInk);
+    part([[-2,2],[1,1],[4,1],[5,3],[8,3+gap],[5,5],[1,5],[-2,4]],clay);
+    path(c,move([[-1,-1],[1,-3],[4,-3],[8,-2-gap],[10,-4-gap]],x,y),trim);
+    path(c,move([[1,4],[4,5],[6,4],[9,3+gap]],x,y),clayDark);
+    dots(c,move([[1,-2],[2,-2],[9,-3-gap]],x,y),shine);
+  }
+  function shell(c, y, cracked) {
+    const p = (pts, color, edge) => panel(c, move(pts, 0, y),color,edge);
+    const s = (pts, color) => path(c,move(pts,0,y),color);
+    p([[8,25],[8,18],[11,12],[16,7],[23,5],[30,6],[35,10],[38,16],[40,23],[37,27],[26,30],[15,29]],shellDark,shellInk);
+    p([[9,20],[13,12],[17,8],[24,7],[31,8],[36,13],[38,18],[36,22],[28,24],[17,23]],jade);
+    p([[15,15],[18,10],[24,8],[29,9],[31,12],[26,15],[20,16]],jadeLight);
+    p([[13,17],[17,18],[19,22],[17,24],[10,22]],shellMid);
+    p([[30,13],[34,11],[36,14],[38,18],[35,21],[29,22],[28,18]],shellMid);
+    p([[19,18],[26,16],[29,15],[28,20],[24,23],[19,22]],'#4e8f89');
+    // Placas curvas com bordas chanfradas e duas cracas de calcário.
+    s([[13,15],[16,17],[22,18],[29,16],[34,13]],shellDark);
+    s([[15,14],[17,15],[23,16],[28,14]],jadeShine);
+    s([[12,20],[18,22],[26,22],[34,20],[37,18]],shellDark);
+    s([[12,19],[18,21],[24,21]],jadeLight);
+    s([[18,9],[22,7],[27,7],[31,8]],jadeShine);
+    s([[9,23],[14,25],[22,26],[30,25],[36,23],[39,21]],gold);
+    s([[9,24],[14,26],[23,27],[31,26],[38,23]],brass);
+    dots(c,move([[11,23],[17,25],[23,25],[34,23]],0,y),shine);
+    p([[28,12],[29,10],[31,10],[32,12],[31,13],[29,13]],'#87958b');
+    p([[19,21],[20,19],[23,19],[23,21],[22,22],[20,22]],'#7f9e8d');
+    dots(c,move([[29,10],[30,10],[20,19],[21,19],[18,12],[19,11]],0,y),'#e1e5ba');
+    if (cracked) {
+      const crack = [[27,7],[26,10],[28,13],[25,17],[26,21],[23,25]];
+      s(move(crack,1,1),'#e1ba72');
+      s(crack,shellInk);
+      s([[25,17],[22,16],[20,17],[18,16]],shellInk);
+      s([[26,21],[28,21],[31,19]],shellInk);
+    }
+  }
+  function crab(c, pose) {
+    const { step = 0, bob = 0, mode = 'walk' } = pose;
+    const folded = mode === 'tuck';
+    if (!folded) {
+      const rail = [[15,24,8,27,5,33],[20,25,14,29,11,35],[26,27,22,30,19,36],[33,26,30,30,29,36]];
+      rail.forEach(([x,y,kx,ky,fx,fy], i) => {
+        const stride = (step+i)%4, offset = [-2,-1,1,2][stride];
+        const pts = [[x,y+bob],[kx+offset,ky+bob],[fx+offset,fy-Math.abs(offset)/2]];
+        path(c,move(pts,0,1),shellInk);
+        path(c,pts,clay);
+        path(c,[pts[1],pts[2]],i>1?coralOrange:clayLight);
+        c.set(pts[2][0]-1,pts[2][1],gold);
       });
-      if (top) {
-        // Bordo de ataque claro, nervuras e ocelo.
-        c.line(cx + s * 2, cy - 3, cx + s * span, cy + tipY, WING[4]);
-        c.line(cx + s * 3, cy, cx + s * (span - 2), cy + tipY + 3, WING[1]);
-        c.line(cx + s * Math.round(span * .55), cy + 3, cx + s * (span + 1), cy + tipY + 5, WING[0]);
-        const ox = Math.round(cx + s * span * .6), oy = Math.round(cy + (tipY + 3) * .45);
-        c.rect(ox - 2, oy - 1, 5, 3, '#2a1426'); c.rect(ox - 1, oy - 2, 3, 5, '#2a1426');
-        c.rect(ox - 1, oy - 1, 3, 3, o.tele ? '#ff6a3a' : '#f0923a'); c.set(ox, oy, '#2a1426'); c.set(ox - s, oy - 1, '#ffe2a8');
-      } else c.set(cx + s * Math.round(span * .45), cy + hindY + 1, '#f3b6c8');
-    };
-    for (const s of [-1, 1]) { wing(s, false); wing(s, true); }
-    // Corpo: tórax felpudo e abdome listrado
-    c.blob(cx, cy + 4, 2.6, 5, FUR.slice(0, 3));
-    for (let y = cy + 2; y <= cy + 8; y += 2) { c.set(cx - 1, y, FUR[0]); c.set(cx + 1, y, FUR[0]); }
-    c.blob(cx, cy - 1, 4, 3.4, FUR);
-    c.blob(cx, cy - 4, 3, 2.6, FUR.slice(1));
-    // Antenas plumosas
-    for (const s of [-1, 1]) {
-      c.line(cx + s, cy - 6, cx + s * 4, cy - 11, FUR[1]);
-      for (let i = 1; i < 4; i++) c.set(cx + s * (1 + i) + s, cy - 6 - i * 1.6, FUR[0]);
-      c.set(cx + s * 4, cy - 11, FUR[3]);
+      crabClaw(c, 34+(mode==='snap'?4:0), 19+bob+(mode==='raise'?-4:0), mode==='raise'?3:0, false);
     }
-    const glow = o.tele ? '#ff7a3a' : '#ffc45a';
-    c.rect(cx - 3, cy - 5, 2, 2, glow); c.rect(cx + 2, cy - 5, 2, 2, glow); c.set(cx - 3, cy - 5, '#fff3c4'); c.set(cx + 2, cy - 5, '#fff3c4');
-  }
-
-  /* ---------- Ninho: bolsa de coral translúcida com larvas dentro ---------- */
-  const SAC = ['#3a1033', '#682154', '#9c3a7b', '#cf62a2', '#f6a6cf'];
-  function nest(c, o) {
-    const cx = 22, base = 40, s = o.swell || 0;
-    // Ramos de coral atrás
-    const branch = (x, h, lean, col) => {
-      let px = x, py = base - 2;
-      for (let i = 0; i < h; i++) { const nx = x + Math.round(Math.sin(i * .5) * lean), ny = base - 3 - i; c.line(px, py, nx, ny, col[1]); c.set(nx + 1, ny, col[0]); px = nx; py = ny; }
-      c.rect(px - 1, py - 2, 3, 2, col[2]); c.set(px, py - 2, col[3]);
-      if (h > 7) { c.line(px, py + 4, px + lean * 2, py + 1, col[1]); c.set(px + lean * 2, py, col[3]); }
-    };
-    const teal = ['#1c4a4c', '#2f7a74', '#5fc0aa', '#b6f2dc'], pink = ['#4a1a3c', '#8a2f66', '#e07ab6', '#ffd0ea'];
-    branch(cx - 15, 12, -1, teal); branch(cx + 15, 13, 1, teal); branch(cx - 11, 17, -1, pink); branch(cx + 12, 16, 1, pink);
-    // Base rochosa
-    c.blob(cx, base - 2, 14, 3.5, ['#1d2a33', '#33454f', '#4f6670', '#71898d']);
-    // Bolsa
-    const rx = 11 + s, ry = 10 + s, cy = base - 13 - s;
-    c.blob(cx, cy, rx, ry, SAC, { bias: s * .04 });
-    // Ovos/larvas visíveis através da membrana
-    for (const [dx, dy, r] of [[-5, 2, 2.2], [3, 4, 2.4], [5, -3, 2], [-2, -5, 1.8]]) {
-      c.blob(cx + dx, cy + dy, r + s * .3, r * .8 + s * .2, o.glow ? ['#e88dc2', '#ffc2e3', '#fff1fa'] : ['#b04f8f', '#e88dc2', '#ffc2e3']);
-      c.set(cx + dx + 1, cy + dy, '#3a1033');
+    panel(c,move([[13,24],[23,19],[36,20],[42,24],[40,29],[36,32],[19,31],[13,28]],0,bob),
+      folded?'#433646':clayDark,shellInk);
+    if (!folded) {
+      panel(c,move([[28,24],[33,18],[39,18],[43,21],[42,26],[39,29],[31,28]],0,bob),clay,shellInk);
+      path(c,move([[35,24],[37,25],[40,24]],0,bob),shellInk);
+      dots(c,move([[36,25],[38,25]],0,bob),gold);
     }
-    // Abertura no topo
-    c.blob(cx, cy - ry + 2, 4, 1.6, ['#1a0816', '#2e0f29']);
-    c.line(cx - 4, cy - ry + 1, cx + 3, cy - ry + 1, SAC[4]);
-    for (const [dx, h, w] of [[-3, 4, -1], [0, 5, 0], [3, 4, 1]]) { const sw = (o.wave || 0) * (dx ? Math.sign(dx) : 1); c.line(cx + dx, cy - ry + 1, cx + dx + w + sw, cy - ry - h, '#e07ab6'); c.set(cx + dx + w + sw, cy - ry - h - 1, '#ffd0ea'); }
-    c.set(cx - 6, cy - 5, '#ffe3f2'); c.set(cx - 7, cy - 4, '#ffe3f2');
+    shell(c,bob,mode==='broken');
+    if (folded) {
+      path(c,move([[14,27],[20,29],[28,29],[37,26]],0,bob),'#ad7560');
+      return;
+    }
+    for (const [x,y] of [[34,15],[40,17]]) {
+      const drop = mode === 'dizzy' ? 2 : 0;
+      path(c,move([[x-1,y+6],[x-1,y+3],[x,y+1]],0,bob+drop),shellInk);
+      c.set(x,y+3+bob+drop,clayLight);
+      panel(c,move([[x-2,y],[x-1,y-2],[x+1,y-2],[x+2,y],[x+1,y+1],[x-1,y+1]],0,bob+drop),shine,shellInk);
+      c.set(x+1,y+bob+drop,mode==='dizzy'?clayLight:shellInk);
+      c.set(x-1,y-1+bob+drop,'#fff3ce');
+    }
+    const front = mode === 'raise' ? [39,19,4] : mode === 'snap' ? [44,25,0] : [40,27,1];
+    crabClaw(c,front[0],front[1]+bob,front[2],true);
+  }
+  function rolled(c,k) {
+    const cx=26,cy=23;
+    const outline=[[15,21],[17,15],[23,12],[31,12],[37,16],[40,22],[39,28],[34,33],[26,35],[20,33],[15,28]];
+    panel(c,outline,shellMid,shellInk);
+    panel(c,[[16,23],[19,17],[23,14],[29,14],[35,17],[37,22],[34,28],[28,30],[19,28]],jade);
+    panel(c,[[19,19],[23,15],[28,15],[32,17],[27,20],[22,23]],jadeLight);
+    for(let n=0;n<4;n++) {
+      const a=(k*.59+n*Math.PI/2),co=Math.cos(a),si=Math.sin(a);
+      const curve=[[3,0],[6,1.5],[9,.4],[11,-1]].map(([u,v])=>[cx+u*co-v*si,cy+u*si+v*co]);
+      path(c,curve,shellDark);
+      path(c,move(curve,0,-1),n%2?jadeLight:gold);
+    }
+    path(c,[[16,24],[19,28],[26,31],[34,29],[38,25]],brass);
+    dots(c,[[17,20],[21,16],[22,15],[24,14],[19,25],[31,30]],shine);
   }
 
-  /* ---------- Larva: lagarta rosada de três gomos ---------- */
-  const GRUB = ['#5a2140', '#9a3f6a', '#d97aa3', '#f6b9d2', '#fff0f6'];
-  function grub(c, o) {
-    const by = 11;
-    const segs = [[4, by - (o.wig ? 1 : 0), 2.6], [8, by - (o.wig ? 0 : 1), 3], [12.5, by - (o.wig ? 1 : 0), 3.2]];
-    for (const [x, y, r] of segs) { c.blob(x, y, r, r * .85, GRUB); c.set(x, y + Math.round(r * .85), GRUB[1]); }
-    const hx = 17, hy = by - 1 - (o.rear || 0);
-    c.blob(hx, hy, 3.6, 3.2, GRUB);
-    c.set(hx + 1, hy - 1, '#1a1226'); c.set(hx + 3, hy - 1, '#1a1226'); c.set(hx + 1, hy - 2, '#ffffff');
-    c.set(hx + 4, hy + 1, '#5a2140'); c.set(hx + 4, hy + 2, '#3a1033');
-    for (const [x] of segs) c.set(x, by + 3, GRUB[0]);
+  // Ocelos em âmbar, nervuras em cobre e pelo claro na cabeça.
+  const ashDeep = '#322647', ash = '#4f3c68', plum = '#765782', silk = '#a282ae';
+  const paleSilk = '#c7add0', fur = '#c4b497', furShade ='#7c6e77', ivory ='#f9e8bd';
+  const wingShapes = [
+    [[3,-2],[7,-9],[15,-15],[24,-19],[26,-16],[26,-10],[23,-4],[19,1],[16,4],[9,6]],
+    [[3,-3],[10,-9],[19,-11],[26,-12],[27,-9],[26,-5],[22,1],[16,6],[12,8],[7,5]],
+    [[3,-2],[10,-4],[17,-2],[24,1],[25,4],[23,8],[19,11],[13,13],[9,13],[5,6]],
+  ];
+  function mothWing(c, side, k, diving) {
+    const transform = ([x,y]) => [
+      30+side*x+(diving?Math.round(y*.22)-4:0),
+      24+y+(side===1&&x>3?1:0)
+    ];
+    const plate=(pts,color,edge)=>panel(c,pts.map(transform),color,edge);
+    const vein=(pts,color)=>path(c,pts.map(transform),color);
+    const base = wingShapes[k];
+    const bend = [-6,-2,4][k];
+    const dy = k===0?-11:k===1?-6:4;
+    plate([[2,0],[7,bend+7],[15,bend+4],[19,bend+6],[19,bend+11],[15,bend+14],
+      [12,bend+14],[10,bend+17],[6,bend+12],[4,8]],'#573553',aubergine);
+    plate([[5,3],[11,bend+7],[16,bend+7],[17,bend+10],[14,bend+12],[10,bend+12],[8,bend+10]],'#a26888');
+    vein([[7,bend+8],[11,bend+9],[14,bend+8]],'#d397b3');
+    plate(base,side===1?ash:plum,aubergine);
+    const tip = base[3];
+    plate([[4,-2],[base[1][0],base[1][1]],[tip[0]-1,tip[1]+1],[tip[0]-2,tip[1]+5],
+      [18,dy+4],[13,dy+3],[9,1]],side===1?plum:silk);
+    vein([[7,-3],base[1],[tip[0]-2,tip[1]+1]],paleSilk);
+    vein([[8,0],[12,dy+4],[17,dy+1],[tip[0]-3,tip[1]+4]],ashDeep);
+    vein([[9,3],[14,dy+6],[20,dy+7],[tip[0]-1,tip[1]+5]],ash);
+    // Cada mancha tem duas cores quentes, com o centro escuro.
+    plate([[13,dy],[16,dy-2],[20,dy],[21,dy+3],[18,dy+6],[15,dy+5],[12,dy+3]],ashDeep);
+    plate([[14,dy+1],[16,dy-1],[19,dy+1],[19,dy+3],[17,dy+4],[14,dy+3]],'#d18d65');
+    plate([[15,dy+1],[17,dy],[18,dy+2],[16,dy+3]],'#4b304f');
+    dots(c,[[15,dy],[19,dy+2],[23,dy+1],[22,dy+3]].map(transform),side===1?'#d6a8bb':ivory);
+  }
+  function moth(c,{ wing = 1, tele = false, dive = false } = {}) {
+    for(const side of [-1,1]) mothWing(c,side,wing,dive);
+    const shift=dive?5:0;
+    const part=(pts,color,edge)=>panel(c,move(pts,shift,0),color,edge);
+    const thread=(pts,color)=>path(c,move(pts,shift,0),color);
+    part([[26,23],[28,28],[35,27],[35,32],[32,36],[29,36],[26,32]],furShade,aubergine);
+    thread([[27,30],[31,31],[34,29]],'#997d84');
+    thread([[28,33],[31,34],[33,33]],fur);
+    for(const side of [-1,1]) {
+      const xx=30+shift;
+      path(c,[[xx+side,19],[xx+side*3,14],[xx+side*6,10],[xx+side*7,7]],aubergine);
+      path(c,[[xx+side*2,17],[xx+side*4,12],[xx+side*6,9]],'#c79881');
+      for(const i of [0,1,2]) {
+        const x=xx+side*(4+i),y=12-i*2;
+        path(c,[[x,y],[x+side*2,y],[x+side*2,y-1]],i===2?ivory:fur);
+      }
+    }
+    part([[24,24],[25,20],[28,16],[32,16],[35,18],[37,21],[36,26],[33,29],[31,28],[28,29],[25,27]],furShade,aubergine);
+    part([[25,22],[27,19],[30,17],[32,17],[35,19],[35,23],[33,25],[31,24],[29,26],[26,25]],fur);
+    thread([[26,21],[28,19],[30,19],[31,18],[33,18]],ivory);
+    part([[26,20],[28,18],[33,18],[35,20],[34,23],[31,24],[28,23]],'#604863',aubergine);
+    for(const x of [27,32]) {
+      c.rect(x+shift,20,2,2,tele?'#ff9d5f':'#ffcf72');
+      c.set(x+shift,20,'#fff1b4');
+    }
+    if (tele) {
+      thread([[28,23],[30,24],[32,23]],'#ef986a');
+      c.set(30,23,aubergine);
+    }
+    dots(c,move([[25,24],[27,26],[34,26],[35,24]],shift,0),ivory);
   }
 
-  /* ---------- Montagem dos quadros ---------- */
-  let SHEETS = null;
-  function frame(w, h, paint) { const c = Canvas(w, h); paint(c); c.outline(); return c.canvas(); }
+  // O berço de coral sustenta a bolsa, com raízes abertas perto do chão.
+  const coralDark='#4c294b', coral='#915073', pink='#cc7295', blush='#f29ab1', coralLight='#ffd3cf';
+  const rootDark='#284350', rootMid='#416878', sea='#69a6a0';
+  function branch(c, pts, front) {
+    path(c,move(pts,1,1),shellInk);
+    path(c,pts,front?coral:pink);
+    path(c,move(pts,-1,0),front?pink:coral);
+    path(c,move(pts,-2,0),front?blush:coralDark);
+    const tip=pts[pts.length-1];
+    c.set(tip[0]-1,tip[1],coralLight);
+  }
+  function nest(c,{ swell = 0, open = 0 } = {}) {
+    panel(c,[[6,43],[9,37],[14,34],[20,33],[29,33],[38,35],[43,39],[47,43],[44,47],[34,48],[23,47],[14,48],[6,46]],rootDark,shellInk);
+    panel(c,[[8,43],[12,39],[20,38],[27,39],[34,37],[42,40],[45,44],[38,46],[30,44],[23,45],[16,46]],rootMid);
+    path(c,[[10,42],[15,40],[22,41],[27,40],[35,40]],sea);
+    path(c,[[25,45],[32,45],[34,44],[42,45]],'#4c7b86');
+    const s=swell;
+    branch(c,[[13,42],[15,38],[13,32],[10,27],[11,22],[9,18]],true);
+    branch(c,[[13,31],[8,29],[7,25],[5,23]],false);
+    branch(c,[[18,36],[17,29],[16,21],[18,15],[17-s,11]],false);
+    branch(c,[[17,26],[13,23],[14,19]],false);
+    branch(c,[[35,39],[37,34],[37,28],[41,24],[42,19],[40+s,15]],false);
+    branch(c,[[40,27],[45,26],[46,22]],false);
+    branch(c,[[34,36],[34,28],[36,21],[35+s,16],[36+s,12]],true);
+
+    const cap=18-s;
+    panel(c,[[14-s,35],[15-s,26],[18-s,20],[21-s,cap],[28,cap-3],[33+s,cap],[36+s,23],
+      [38+s,30],[38+s,36],[34,42],[27,44],[20,42]],coralDark,aubergine);
+    panel(c,[[15-s,33],[16-s,27],[19,22-s],[23,20-s],[29,19-s],[34+s,23],[36+s,29],
+      [36,36],[32,40],[25,42],[19,38]],coral);
+    panel(c,[[17,28],[19,24-s],[22,22-s],[27,22-s],[32,24-s],[34,29],[32,35],[28,39],[22,37],[19,34]],
+      open?'#bb688f':'#85466f','#5e365a');
+    // Nódulos sob a membrana, com uma sombra lateral no lugar de brilho uniforme.
+    for(const [x,y,d] of [[22,27-s,2],[29,29,2],[25,34,2],[31,35,1]]) {
+      panel(c,[[x-d,y],[x-1,y-d],[x+1,y-d],[x+d,y],[x+1,y+d],[x-1,y+d]],open?blush:pink);
+      c.set(x-1,y-1,open?coralLight:blush);c.set(x+1,y+1,coralDark);
+    }
+    path(c,[[17-s,33],[16-s,29],[18-s,25],[19,23-s],[23,21-s]],blush);
+    path(c,[[18-s,28],[19-s,26],[20-s,25]],coralLight);
+    path(c,[[20,39],[24,41],[27,40],[30,40]],pink);
+
+    const mouth=17-s;
+    panel(c,[[19-s,mouth+4],[19-s,mouth+1],[22-s,mouth-1-open],[27,mouth-2-open],
+      [32+s,mouth-open],[34+s,mouth+2],[32,mouth+5],[27,mouth+6],[22,mouth+5]],pink,coralDark);
+    panel(c,[[21-s,mouth+2],[24,mouth-open],[29,mouth-open-1],[32+s,mouth+1],[29,mouth+3+open],[24,mouth+3+open]],
+      '#342238',aubergine);
+    path(c,[[20-s,mouth+1],[23,mouth-1-open],[27,mouth-2-open],[30,mouth-1-open]],coralLight);
+    if (open) path(c,[[24,mouth+3],[27,mouth+4],[29,mouth+3]],'#ffad88');
+    branch(c,[[7,44],[10,41],[12,37],[11,34]],true);
+    branch(c,[[39,45],[42,41],[41,38],[44,36],[45,32]],true);
+    dots(c,[[10,44],[13,45],[19,44],[35,45],[38,46]],sea);
+  }
+
+  // Pequenos anéis de quitina e patas curtas que se alternam no rastejo.
+  function grub(c,{ step = 0, rear = 0, lunge = false } = {}) {
+    const base=18, offsets = [0,-1,-2,-1];
+    const segments = lunge ? [4,8,13,18] : [6,9,13,17];
+    segments.forEach((x,i) => {
+      const y=base-3+offsets[(step+i)%4]-(rear&&i>1?rear-1:0), top=i===0?-2:-4;
+      panel(c,[[x-3,y],[x-2,y+top],[x+1,y+top-1],[x+4,y-2],[x+4,y+1],[x+2,y+3],[x-1,y+3]],
+        i===0?coral:pink,aubergine);
+      path(c,[[x-2,y+top+1],[x,y+top],[x+2,y+top+1]],i%2?coralLight:blush);
+      path(c,[[x-2,y+1],[x,y+2],[x+2,y+1]],coralDark);
+      c.set(x-1,base+(i+step)%2,clay);
+    });
+    const x=lunge?23:21, y=13-rear+(lunge?1:0);
+    panel(c,move([[-4,-1],[-3,-4],[0,-5],[3,-4],[6,-1],[6,2],[3,4],[-1,4],[-4,2]],x,y),clay,aubergine);
+    panel(c,move([[-3,-2],[-1,-4],[1,-4],[4,-3],[5,-1],[3,1],[0,2],[-2,0]],x,y),blush);
+    path(c,move([[-2,-2],[0,-3],[2,-3]],x,y),coralLight);
+    c.rect(x+2,y-1,2,2,'#41263d');c.set(x+2,y-1,shine);
+    path(c,move([[4,1],[5,2],[4,3]],x,y),aubergine);
+    c.set(x+5,y+2,ivory);
+    path(c,move([[2,-4],[3,-6],[4,-6]],x,y),coral);
+  }
+
+  const anchors = { cascudo:[26,35], mariposa:[30,23], ninho:[26,46], larva:[16,18] };
+  let sheets;
+  function frame(w, h, painter) {
+    const c=Canvas(w,h);
+    painter(c);
+    c.outline();
+    return c.canvas();
+  }
   function build() {
-    if (SHEETS) return SHEETS;
-    SHEETS = {
+    if (sheets) return sheets;
+    const crabFrame = opts => frame(58,42,c=>crab(c,opts));
+    const mothFrame = opts => frame(62,44,c=>moth(c,opts));
+    const nestFrame = opts => frame(52,52,c=>nest(c,opts));
+    const larvaFrame = opts => frame(34,24,c=>grub(c,opts));
+    sheets = {
       cascudo: {
-        walk: [0, 1, 2, 3].map(i => frame(40, 32, c => { const o = { legs: i * Math.PI / 2 + .3, bob: i % 2 ? 0 : -1 }; crabBody(c, o); crabFront(c, o); })),
-        raise: frame(40, 32, c => { const o = { claw: 'raise', bob: -1 }; crabBody(c, o); crabFront(c, o); }),
-        snap: frame(40, 32, c => { const o = { claw: 'snap' }; crabBody(c, o); crabFront(c, o); }),
-        dizzy: frame(40, 32, c => { const o = { dizzy: true, bob: 1 }; crabBody(c, o); crabFront(c, o); }),
-        broken: frame(40, 32, c => { const o = { cracked: true }; crabBody(c, o); crabFront(c, o); }),
-        tuck: frame(40, 32, c => { const o = { tuck: true, noLegs: true, bob: 3 }; crabBody(c, o); crabFront(c, o); }),
-        roll: [0, 1, 2, 3].map(k => frame(40, 32, c => crabRoll(c, k))),
+        walk: [0,1,2,3].map(step=>crabFrame({step,bob:step%2?-1:0})),
+        raise: crabFrame({mode:'raise',bob:-1}),
+        snap: crabFrame({mode:'snap'}),
+        dizzy: crabFrame({mode:'dizzy',bob:2}),
+        broken: crabFrame({mode:'broken',bob:1}),
+        tuck: crabFrame({mode:'tuck',bob:3}),
+        roll:[0,1,2,3].map(k=>frame(58,42,c=>rolled(c,k))),
       },
       mariposa: {
-        flap: [-1, 0, 1, 0].map(f => frame(46, 32, c => moth(c, { flap: f }))),
-        tele: frame(46, 32, c => moth(c, { flap: -1, tele: true })),
+        flap:[0,1,2,1].map(wing=>mothFrame({wing})),
+        tele:mothFrame({wing:0,tele:true}),
+        dive:mothFrame({wing:2,dive:true,tele:true}),
       },
-      ninho: { idle: [0, 1].map(s => frame(46, 44, c => nest(c, { swell: s * .6, wave: s ? 1 : -1 }))), pulse: [1.5, 2.5].map(s => frame(46, 44, c => nest(c, { swell: s, glow: true, wave: 1 }))) },
-      larva: { crawl: [0, 1].map(i => frame(24, 18, c => grub(c, { wig: i }))), rear: frame(24, 18, c => grub(c, { rear: 3 })) },
+      ninho: {
+        idle:[0,1].map(swell=>nestFrame({swell})),
+        pulse:[{swell:1,open:0},{swell:2,open:1},{swell:3,open:2}].map(nestFrame),
+      },
+      larva: {
+        crawl:[0,1,2,3].map(step=>larvaFrame({step})),
+        rear:larvaFrame({rear:3}),
+        lunge:larvaFrame({lunge:true}),
+      },
     };
-    return SHEETS;
+    return sheets;
   }
+
+
   const tintCache = new WeakMap();
   function tinted(img, color) {
     let m = tintCache.get(img); if (!m) tintCache.set(img, m = new Map());
@@ -267,5 +374,18 @@
     if (fx === 'cold') { g.globalAlpha *= .45; g.drawImage(tinted(img, '#a5ddea'), -ax, -ay); }
     g.restore();
   }
-  root.AuroraCreatures = { build, blit, tinted };
+  const frames = new WeakMap();
+  function bounds(img) {
+    if (frames.has(img)) return frames.get(img);
+    const {width,height}=img, data=img.getContext('2d').getImageData(0,0,width,height).data;
+    let left=width, right=0, top=height, bottom=0;
+    for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+      if(!data[(y*width+x)*4+3])continue;
+      left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);
+    }
+    const area=[left,top,right-left+1,bottom-top+1];
+    frames.set(img,area);
+    return area;
+  }
+  root.AuroraCreatures = { build, blit, anchors, bounds };
 })(window);

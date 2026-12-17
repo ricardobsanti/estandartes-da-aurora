@@ -1,6 +1,8 @@
 # Estandartes da Aurora
 
-RPG indie de fantasia em pixel art para navegador, com suporte a PC e celular em paisagem. Versão atual: **0.32.1**.
+RPG indie de fantasia em pixel art para navegador, com suporte a PC e celular em paisagem. Versão atual: **0.32.2**.
+
+O Cascudo, a Mariposa, o Ninho e a Larva ganharam sprites originais com novos contornos, materiais e poses de ataque. O diário usa os mesmos quadros do jogo.
 
 A entrada do jogo apresenta Aurora, estudante do ensino médio na Terra, numa introdução cinematográfica em tela cheia (quadrinho animado com câmera, balões, onomatopeias, partículas e som próprio; toque avança, segurar pula), seguindo o [design da Introdução e do Lobby](docs/INTRO-E-LOBBY.md). No fim, a imagem se quebra em pixels e Aurora se levanta no centro do Pátio da Travessia, o Lobby de Kalandra, já jogável e com trilha própria. O Pátio (0.31) é uma ilha flutuante em tela cheia, com HUD de jogo, objetivos, aurora boreal, partículas e som ambiente que acompanha Aurora; as estações abrem painéis que surgem da borda da tela. Ali ficam a Forja (arma e traje), a Mesa de Encantamentos (runas de fogo, gelo e passivas) e a Incubadora (ovos encontrados nos capítulos). Ao concluir um capítulo, Aurora volta sozinha ao Pátio. A jornada é salva no navegador.
 
