@@ -18,3 +18,43 @@ normalização de pico e, nos loops, crossfade de 1,5 s entre o fim e o começo.
 | encanto.mp3 | https://opengameart.org/content/fantasy-magic-spell | almitory | fantasy_magic_button_1.mp3 (primeiros 3,2 s) |
 | magia / gema / casca.mp3 | https://opengameart.org/content/80-cc0-rpg-sfx | rubberduck | spell_01 / item_gem_01 / item_stone_02.ogg |
 | portal.mp3 | https://opengameart.org/content/4-space-portal-sounds | écrivain | tts.zip → 1.mp3 (primeiros 4,6 s) |
+
+# Sons e música do Capítulo I — Arquivo das Marés (todos CC0)
+
+Baixados do OpenGameArt em 2026-12-16 e convertidos para MP3 mono 44,1 kHz (96 kbps) com corte de silêncio e
+normalização de pico. O ambiente da caverna é um trecho de 40 s (64 kbps) com crossfade de 3 s no laço. As músicas
+de exploração foram mantidas como no original; a do chefe foi normalizada (estéreo, 96 kbps).
+
+Pacotes (abreviados na tabela):
+- **RSP** — https://opengameart.org/content/rpg-sound-pack — artisticdude — `RPG Sound Pack/…`
+- **HIT** — https://opengameart.org/content/37-hitspunches — Independent.nu (enviado por qubodup) — `hits/…`
+- **R80** — https://opengameart.org/content/80-cc0-rpg-sfx — rubberduck
+- **KEN** — https://opengameart.org/content/50-rpg-sound-effects — Kenney
+
+| Arquivo | Pacote | Arquivo original |
+|---|---|---|
+| golpe-1..3.mp3 | RSP | battle/swing.wav, swing2.wav, swing3.wav |
+| impacto-1..3 / impacto-pesado / dano-heroi.mp3 | HIT | hit10 / hit14 / hit12 / hit21 / hit20 (.mp3.flac) |
+| corte-1..2.mp3 | KEN | knifeSlice.ogg, knifeSlice2.ogg |
+| impacto-pedra / casco-rola / casco-racha.mp3 | R80 | stones_04 / stones_03 / stones_02.ogg |
+| bloqueio / aparar / rolar.mp3 | RSP | inventory/metal-ringing.wav / battle/sword-unsheathe2.wav / inventory/cloth-heavy.wav |
+| morte-eco.mp3 | R80 | creature_die_01.ogg |
+| eco-ataque / eco-dor.mp3 | RSP | NPC/shade/shade3.wav / shade1.wav |
+| disparo.mp3 · projetil-estoura.mp3 | RSP · R80 | battle/magic1.wav · spell_02.ogg |
+| pinca.mp3 | RSP | NPC/beetle/bite-small.wav |
+| casco-bloqueio.mp3 | KEN | metalPot3.ogg |
+| mariposa-grito.mp3 · mariposa-morte.mp3 | R80 · RSP | creature_misc_06.ogg · NPC/slime/slime1.wav |
+| larva / larva-nasce.mp3 | RSP | NPC/slime/slime2.wav / slime8.wav |
+| ninho-pulso / ninho-morte.mp3 | R80 | creature_slime_01 / creature_slime_03.ogg |
+| vigia-rugido.mp3 · vigia-fase.mp3 | R80 · RSP | creature_roar_01.ogg · NPC/giant/giant2.wav |
+| porta-fecha / porta-abre / bau.mp3 | KEN | doorClose_3 / doorOpen_1 / creak1.ogg |
+| corrente / acender / lancas / giro-brasa / sopro-gelo.mp3 | R80 | chain_01 / spell_fire_06 / metal_01 / spell_fire_03 / metal_02.ogg |
+| tonico / bolhas / atordoa / moeda.mp3 | RSP | inventory/bottle / bubble2 / metal-small1 / coin3.wav |
+| alvorada.mp3 | RSP | battle/spell.wav (2,6 s com fade) |
+| selo.mp3 | RSP | world/door.wav |
+| ambiente-caverna.mp3 | https://opengameart.org/content/dark-cavern-ambient — Paul Wortmann | dark_cavern_ambient_001.ogg (20–60 s) |
+| musica-masmorra.mp3 | https://opengameart.org/content/crystal-cave-song18 — cynicmusic | song18_0.mp3 |
+| musica-sombra.mp3 | https://opengameart.org/content/mysterious-ambience-song21 — cynicmusic (multilicença; usada sob CC0) | song21_0.mp3 |
+| musica-chefe.mp3 | https://opengameart.org/content/battle-theme-a — cynicmusic | battleThemeA.mp3 |
+
+Água corrente, zumbido grave, gotas, sinos e camadas de impacto são sintetizados em código (Web Audio), em `masmorra/som.js`.

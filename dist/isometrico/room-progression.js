@@ -1,4 +1,5 @@
-/* Progressão do primeiro capítulo isométrico. */
+/* Progressão do Capítulo I: explorar as salas, vencer o Vigia do Selo no santuário,
+   recolher o pergaminho (uma técnica) e voltar a Kalandra pelo portal. */
 (function (root) {
   'use strict';
   const TITLE = 'Vigia do Selo';
@@ -14,37 +15,30 @@
 
   function afterStep(w) {
     const progress = w.progression;
-    if (!w.room.cleared) return;
-    if (progress.phase === 'guards') {
-      progress.phase = 'challenge';
-      w.events.push({ type: 'bossChallenge' });
-    } else if (progress.phase === 'boss') {
-      w.projectiles.length = 0;
-      const boss = w.room.spawns[0];
-      // Primeiro ovo da jornada: o Vigia guardava um Ovo de brasa (só uma vez por save).
-      if (w.campaignRun && !w.campaignRun.eggOwned && !w.campaignRun.eggDropped && root.AuroraCombat) {
-        w.campaignRun.eggDropped = true;
-        root.AuroraCombat.spawnLoot(w, boss.x, boss.y, [{ id: 'eggEmber', qty: 1 }], 0.6);
-        w.events.push({ type: 'eggFound' });
-      }
-      if (progress.received) {
-        progress.phase = 'mastered';
-        return;
-      }
-      progress.phase = 'reward';
-      const spots = [[0, 0], [0, 14], [14, 0], [-14, 0], [0, -14]];
-      const free = spots.map(([dx, dy]) => ({ x: boss.x + dx, y: boss.y + dy }))
-        .find(p => !root.AuroraDungeon.blockedLocal(w.room, p.x, p.y, 8, true));
-      progress.scroll = { ...(free || { x: w.hero.x, y: w.hero.y }), born: w.time };
-      w.events.push({ type: 'bossScroll' });
-    } else if (progress.phase === 'training') {
-      progress.phase = 'mastered';
+    if (!w.room.cleared || !w.room.boss || progress.phase !== 'boss') return;
+    w.projectiles.length = 0;
+    const spot = { x: 266, y: 188 };
+    // Primeiro ovo da jornada: o Vigia guardava um Ovo de brasa (só uma vez por save).
+    if (w.campaignRun && !w.campaignRun.eggOwned && !w.campaignRun.eggDropped && root.AuroraCombat) {
+      w.campaignRun.eggDropped = true;
+      root.AuroraCombat.spawnLoot(w, spot.x, spot.y, [{ id: 'eggEmber', qty: 1 }], 0.6);
+      w.events.push({ type: 'eggFound' });
     }
+    if (progress.received) {
+      progress.phase = 'mastered';
+      return;
+    }
+    progress.phase = 'reward';
+    const spots = [[0, 0], [0, 14], [14, 0], [-14, 0], [0, -14]];
+    const free = spots.map(([dx, dy]) => ({ x: spot.x + dx, y: spot.y + 24 + dy }))
+      .find(p => !root.AuroraDungeon.blockedLocal(w.room, p.x, p.y, 8, true));
+    progress.scroll = { ...(free || { x: w.hero.x, y: w.hero.y }), born: w.time, room: w.room };
+    w.events.push({ type: 'bossScroll' });
   }
 
   function target(w) {
     const scroll = w?.progression?.scroll;
-    if (!scroll || !w.doorsOpen || !['move', 'guard'].includes(w.hero.state)) return null;
+    if (!scroll || scroll.room && scroll.room !== w.room || !w.doorsOpen || !['move', 'guard'].includes(w.hero.state)) return null;
     return Math.hypot(w.hero.x - scroll.x, w.hero.y - scroll.y) <= 27 ? scroll : null;
   }
 

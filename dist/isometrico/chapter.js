@@ -1,0 +1,372 @@
+/*
+ * Capítulo I — Arquivo das Marés: sete salas ligadas por portas, cada uma com uma mecânica.
+ *
+ *   (1,-1) Salão das Lanternas ── (2,-1) Viveiro de Coral
+ *          │                             │
+ *   (0,0) Arquivo ── (1,0) Galeria Alagada   (2,0) Corredor das Lanças ── (3,0) Santuário do Selo
+ *                         │
+ *                    (1,1) Cofre da Maré
+ *
+ * Mecânicas: maré que sobe e desce (água atrasa Aurora e acelera os Cascudos), braseiros que
+ * precisam ser acesos para abrir o selo da sala escura (e queimam as mariposas), lanças que
+ * sobem em onda (ferem todos), fonte que cura uma vez e o Vigia do Selo em três fases, com
+ * ondas no chão que só se atravessam rolando.
+ */
+(function (root) {
+  'use strict';
+  const D = root.AuroraDungeon || require('../masmorra/dungeon.js');
+  const C = root.AuroraCombat || require('../masmorra/combat.js');
+  const T = root.AuroraTuning || require('../masmorra/tuning.js');
+  if (!root.AuroraBestiary && typeof require === 'function') require('../masmorra/bestiary.js');
+  const M = () => root.AuroraRoomModel;
+
+  T.sentinelBoss.hp = 260;
+
+  const FIRE = [243, 169, 88];
+  const records = {
+    vault: { id: 'vault', title: 'Inventário da maré', place: 'Cofre da Maré', text: 'Guardamos aqui o que a água devolveu: moedas, um baú de ferro e a fonte que ainda cura. Bebam dela uma vez só. A maré cobra o resto.', tip: 'A fonte restaura toda a vida uma única vez. O baú abre com um golpe.' },
+    lantern: { id: 'lantern', title: 'Sobre as mariposas de cinza', place: 'Salão das Lanternas', text: 'Elas comem luz. Quando apagamos os braseiros para economizar óleo, o salão virou ninho. Quem acender as quatro chamas verá o selo da porta ceder.', tip: 'Golpeie ou toque (F) os braseiros para acendê-los. Mariposas que rondam a chama se queimam.' },
+    sanctum: { id: 'sanctum', title: 'O Vigia do Selo', place: 'Santuário do Selo', text: 'O Vigia não dorme: ele espera. Quando fere o chão, a pedra devolve ondas de luz. Quem tentar correr delas cai; quem rolar através delas passa ileso.', tip: 'Role através das ondas do selo. Com metade da vida o Vigia chama ajuda; com um terço, dispara em leque.' },
+  };
+
+  const ROOMS = {
+    tide: {
+      gx: 1, gy: 0, title: 'Galeria Alagada', subtitle: 'A maré sobe e desce: a água atrasa seus passos', doors: ['w', 'n', 's'],
+      ambient: '#93b7d4', theme: 'tide',
+      pools: [[100, 104, 196, 150], [312, 96, 440, 138], [296, 226, 432, 284]],
+      props: [['column', 152, 236, { height: 68 }], ['column', 372, 186, { height: 68 }], ['urn', 70, 108], ['urnSmall', 86, 124], ['urn', 452, 252],
+        ['box', 204, 292, { variant: 1 }], ['coral', 126, 288], ['rubble', 210, 104], ['brazier', 90, 292], ['brazier', 456, 92]],
+      lights: [{ x: 148, y: 127, z: 4, radius: 95, color: [86, 176, 186] }, { x: 364, y: 255, z: 4, radius: 95, color: [86, 176, 186] }],
+      spawns: [['cascudo', 330, 160], ['cascudo', 214, 196], ['eco', 392, 252], ['eco', 300, 116]],
+    },
+    lantern: {
+      gx: 1, gy: -1, title: 'Salão das Lanternas', subtitle: 'Acenda os quatro braseiros para romper o selo', doors: ['s', 'e'],
+      ambient: '#35405e', theme: 'lantern', dark: true, sealed: true,
+      props: [['brazier', 110, 112, { lit: false }], ['brazier', 402, 112, { lit: false }], ['brazier', 112, 282, { lit: false }], ['brazier', 402, 284, { lit: false }],
+        ['sarc', 256, 128, { height: 22 }], ['column', 186, 196, { height: 68 }], ['column', 326, 196, { height: 68 }], ['urn', 64, 210], ['urnSmall', 70, 234],
+        ['box', 450, 118], ['box', 452, 296, { variant: 1 }], ['pedestal', 164, 112, { record: records.lantern }]],
+      lights: [],
+      spawns: [['mariposa', 180, 150], ['mariposa', 330, 150], ['mariposa', 186, 262], ['mariposa', 330, 262], ['eco', 380, 214]],
+    },
+    coral: {
+      gx: 2, gy: -1, title: 'Viveiro de Coral', subtitle: 'Destrua os ninhos antes que as larvas tomem a sala', doors: ['w', 's'],
+      ambient: '#9fb1d2', theme: 'coral',
+      props: [['coral', 100, 286], ['coral', 300, 178, { big: true }], ['coral', 446, 296], ['coral', 160, 214], ['urn', 448, 196], ['rubble', 116, 100], ['brazier', 214, 92], ['brazier', 452, 92]],
+      lights: [{ x: 300, y: 178, z: 10, radius: 120, color: [214, 110, 170] }, { x: 100, y: 286, z: 6, radius: 70, color: [90, 200, 190] }],
+      spawns: [['ninho', 176, 136], ['ninho', 392, 240], ['eco', 334, 116], ['sentinela', 428, 132]],
+    },
+    traps: {
+      gx: 2, gy: 0, title: 'Corredor das Lanças', subtitle: 'As lanças sobem em onda: espere a vez e avance', doors: ['n', 'e'],
+      ambient: '#9bb0d0', theme: 'traps',
+      traps: [0, 1, 2, 3, 4].map(i => ({ x: 136 + i * 64, y: 200, w: 46, d: 196, offset: i * 0.42 })),
+      props: [['column', 76, 120, { height: 68 }], ['column', 76, 270, { height: 68 }], ['brazier', 62, 196], ['brazier', 452, 290], ['urnSmall', 450, 110], ['box', 440, 128]],
+      lights: [],
+      spawns: [['sentinela', 444, 252], ['cascudo', 200, 270], ['eco', 330, 130]],
+    },
+    vault: {
+      gx: 1, gy: 1, title: 'Cofre da Maré', subtitle: 'Um refúgio: a fonte cura uma vez', doors: ['n'],
+      ambient: '#a3bad8', theme: 'vault', calm: true,
+      props: [['chest', 372, 150], ['fountain', 150, 250, { healing: true }], ['pedestal', 158, 132, { record: records.vault }], ['brazier', 100, 100], ['brazier', 430, 100],
+        ['urn', 430, 290], ['urnSmall', 452, 272], ['box', 380, 296], ['box', 404, 300, { variant: 1 }], ['column', 300, 230, { height: 68 }]],
+      lights: [{ x: 150, y: 250, z: 16, radius: 90, color: [92, 177, 181] }],
+      spawns: [],
+    },
+    sanctum: {
+      gx: 3, gy: 0, title: 'Santuário do Selo', subtitle: 'O Vigia desperta', doors: ['w'],
+      ambient: '#8ea2c8', theme: 'sanctum', boss: true,
+      props: [['obelisk', 160, 120], ['obelisk', 372, 120], ['obelisk', 160, 270], ['obelisk', 372, 270], ['brazier', 82, 96], ['brazier', 446, 96], ['brazier', 446, 296],
+        ['pedestal', 92, 290, { record: records.sanctum }]],
+      lights: [{ x: 266, y: 196, z: 2, radius: 150, color: [150, 120, 210] }],
+      spawns: [['sentinela', 280, 192, { boss: true }]],
+    },
+  };
+  const ORDER = ['archive', 'tide', 'lantern', 'coral', 'traps', 'sanctum', 'vault'];
+
+  function configure(p) {
+    const extra = { coral: [p.big ? 30 : 20, p.big ? 22 : 15], obelisk: [22, 22] };
+    M()?.configureProp?.(p);
+    if (extra[p.kind]) p.footprint = { w: extra[p.kind][0], d: extra[p.kind][1] };
+    if (p.kind === 'brazier' && p.lit === undefined) p.lit = true;
+  }
+  function makeRoom(id, def) {
+    const piece = ([kind, x, y, extra = {}]) => {
+      const r = { column: 12, sarc: 10, brazier: 8, urn: 7, urnSmall: 5, box: 7, rubble: 8, coral: extra.big ? 14 : 10, obelisk: 11, chest: 8, fountain: 9, pedestal: 10 }[kind] || 8;
+      const p = D.piece(kind, x, y, { blockers: [[0, 0, r]], r, height: { brazier: 37, urn: 20, urnSmall: 14, box: 14, coral: 26, obelisk: 64, chest: 19, fountain: 25, pedestal: 26, rubble: 8 }[kind] || 22, ...extra });
+      configure(p);
+      return p;
+    };
+    const room = {
+      id, gx: def.gx, gy: def.gy, title: def.title, short: def.title, subtitle: def.subtitle, theme: def.theme, isoTheme: def.theme, template: id,
+      doors: Object.fromEntries(def.doors.map(d => [d, true])), type: def.calm ? 'start' : 'combat', cleared: !!def.calm, visited: false,
+      collisionScaleY: 1, loot: [], props: def.props.map(piece), lights: def.lights.map(l => ({ ...l })), ambient: def.ambient,
+      spawns: def.spawns.map(([type, x, y, extra]) => ({ type, x, y, ...extra })), dark: !!def.dark, sealed: !!def.sealed,
+      pools: def.pools || null, traps: def.traps ? def.traps.map(t => ({ ...t, hit: -1, hitEnemies: new Set() })) : null, boss: !!def.boss,
+    };
+    return room;
+  }
+
+  /* Monta o andar do capítulo; a sala inicial (o Arquivo) vem do modelo da sala. */
+  function build(w, archive) {
+    Object.assign(archive, { id: 'archive', theme: 'archive', doors: { e: true }, subtitle: 'Leia o registro dos vigias e siga a passagem a leste', lights: archive.lights || [] });
+    const rooms = new Map([[D.key(0, 0), archive]]);
+    for (const [id, def] of Object.entries(ROOMS)) rooms.set(D.key(def.gx, def.gy), makeRoom(id, def));
+    const sanctum = rooms.get(D.key(3, 0));
+    w.floor = { seed: 2525, rooms, start: archive, exit: sanctum, label: 'Arquivo das Marés · Capítulo I', chapter: true };
+    w.recordCatalog = [archive.props.find(p => p.record)?.record, records.lantern, records.vault, records.sanctum].filter(Boolean);
+    w.hazards = [];
+    w.tide = { level: 0, phase: 'low', t: 0, wet: (x, y) => wet(w, x, y) };
+  }
+
+  /* ---------- Entrada nas salas ---------- */
+  // A troca de sala acontece fora do passo do combate: os eventos dela esperam o próximo quadro.
+  if (!C.enterRoom.chapter) {
+    const enter = C.enterRoom;
+    C.enterRoom = function (w, room, dir) {
+      const before = w.events.length;
+      enter(w, room, dir);
+      onEnter(w, room);
+      (w.pending || (w.pending = [])).push(...w.events.splice(before));
+    };
+    C.enterRoom.chapter = true;
+  }
+  function onEnter(w, room) {
+    if (!w.hazards) return;
+    const first = !room.seen;
+    room.seen = true;
+    w.hazards.length = 0;
+    w.bossState = null;
+    if (w.tide) Object.assign(w.tide, { level: 0, phase: 'low', t: 0 });
+    w.roomBanner = { room, t: 0 };
+    w.events.push({ type: 'roomEnter', room, first });
+    if (room.boss && !room.cleared) {
+      w.bossState = { phase: 1, cast: null, next: 3.2, summoned: 0 };
+      if (w.progression) w.progression.phase = 'boss';
+      w.events.push({ type: 'bossIntro' });
+    }
+    if (room.boss && room.cleared && w.progression?.phase === 'mastered') openPortal(w);
+  }
+
+  /* ---------- Maré ---------- */
+  const TIDE = { low: 5, rise: 1.6, high: 4.2, fall: 1.6 };
+  function updateTide(w, dt) {
+    const tide = w.tide, room = w.room;
+    if (!room.pools) { tide.level = 0; return; }
+    tide.t += dt;
+    const next = { low: 'rise', rise: 'high', high: 'fall', fall: 'low' };
+    if (tide.t >= TIDE[tide.phase]) {
+      tide.t = 0; tide.phase = next[tide.phase];
+      if (tide.phase === 'rise') w.events.push({ type: 'tideRise' });
+      if (tide.phase === 'fall') w.events.push({ type: 'tideFall' });
+      if (tide.phase === 'rise' && !w.tideWarned) { w.tideWarned = true; w.fx.push({ kind: 'label', x: w.hero.x, y: w.hero.y - 44, text: 'A maré está subindo!', color: '#bfeaf0', t: 0 }); }
+    }
+    const k = tide.t / TIDE[tide.phase];
+    tide.level = { low: 0, rise: k, high: 1, fall: 1 - k }[tide.phase];
+  }
+  function poolRect(room, i, level) {
+    const [x0, y0, x1, y1] = room.pools[i], g = 6 + 22 * level;
+    return [x0 - g, y0 - g * .7, x1 + g, y1 + g * .7];
+  }
+  function wet(w, x, y) {
+    const room = w.room;
+    if (!room?.pools) return false;
+    for (let i = 0; i < room.pools.length; i++) {
+      const [x0, y0, x1, y1] = poolRect(room, i, w.tide.level);
+      // Bordas arredondadas: o mesmo formato que a água desenhada.
+      const cx = Math.max(x0 + 10, Math.min(x1 - 10, x)), cy = Math.max(y0 + 8, Math.min(y1 - 8, y));
+      if (((x - cx) / 10) ** 2 + ((y - cy) / 8) ** 2 <= 1) return true;
+    }
+    return false;
+  }
+
+  /* ---------- Lanças ---------- */
+  const TRAP = { period: 2.9, warn: 0.75, up: 0.45, damage: 12 };
+  function trapState(w, trap) {
+    const k = ((w.time + trap.offset) % TRAP.period + TRAP.period) % TRAP.period, start = TRAP.period - TRAP.warn - TRAP.up;
+    if (k < start) return { state: 'down', k: 0, cycle: Math.floor((w.time + trap.offset) / TRAP.period) };
+    if (k < start + TRAP.warn) return { state: 'warn', k: (k - start) / TRAP.warn, cycle: Math.floor((w.time + trap.offset) / TRAP.period) };
+    return { state: 'up', k: (k - start - TRAP.warn) / TRAP.up, cycle: Math.floor((w.time + trap.offset) / TRAP.period) };
+  }
+  const inTrap = (t, x, y, pad = 0) => Math.abs(x - t.x) < t.w / 2 + pad && Math.abs(y - t.y) < t.d / 2 + pad;
+  function updateTraps(w) {
+    const room = w.room;
+    if (!room.traps || room.cleared && !w.enemies.length && room.trapsOff) return;
+    let struck = false, armed = false;
+    for (const t of room.traps) {
+      const s = trapState(w, t);
+      t.view = s;
+      if (s.state === 'warn' && t.armed !== s.cycle) { t.armed = s.cycle; armed = true; }
+      if (s.state !== 'up') continue;
+      if (t.struck !== s.cycle) { t.struck = s.cycle; struck = true; t.hitEnemies.clear(); }
+      const h = w.hero;
+      if (t.hit !== s.cycle && inTrap(t, h.x, h.y, -2) && h.lift < 3) {
+        const r = C.hurtHero(w, TRAP.damage, h.x, h.y + 1, null);
+        if (r) t.hit = s.cycle;
+      }
+      for (const e of w.enemies) {
+        if (e.dying >= 0 || e.type === 'mariposa' || e.boss || t.hitEnemies.has(e) || !inTrap(t, e.x, e.y)) continue;
+        t.hitEnemies.add(e);
+        C.damageEnemy(w, e, 22, 40, { x: 0, y: -1 });
+      }
+    }
+    if (armed) w.events.push({ type: 'trapArm' });
+    if (struck) w.events.push({ type: 'trapStrike' });
+  }
+
+  /* ---------- Braseiros e selo ---------- */
+  function lightBrazier(w, p) {
+    if (p.lit !== false) return false;
+    p.lit = true; p.litAt = w.time;
+    w.fx.push({ kind: 'chestOpen', x: p.x, y: p.y - 30, t: 0 });
+    w.events.push({ type: 'brazierLit' });
+    const left = w.room.props.filter(q => q.kind === 'brazier' && q.lit === false).length;
+    if (left) w.fx.push({ kind: 'label', x: p.x, y: p.y - 52, text: `Faltam ${left}`, color: '#ffd28a', t: 0 });
+    else if (w.room.sealed) {
+      w.room.sealed = false;
+      w.events.push({ type: 'sealOpen' });
+      w.fx.push({ kind: 'label', x: w.hero.x, y: w.hero.y - 50, text: 'O selo cedeu!', color: '#ffe08a', t: 0 });
+    }
+    return true;
+  }
+  function updateBraziers(w) {
+    const h = w.hero, step = h.attackStep;
+    if (h.state !== 'attack' || !step || h.t < step.windup || h.t > step.windup + step.active) return;
+    for (const p of w.room.props) {
+      if (p.kind !== 'brazier' || p.lit !== false) continue;
+      const d = Math.hypot(p.x - h.x, p.y - h.y);
+      const a = Math.atan2(p.y - h.y, p.x - h.x) - Math.atan2(h.attackDir.y, h.attackDir.x), diff = Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
+      if (d < step.reach + 12 && (d < 16 || diff < step.arc * Math.PI / 360)) lightBrazier(w, p);
+    }
+  }
+
+  /* ---------- Chefe: Vigia do Selo ---------- */
+  function boss(w) { return w.enemies.find(e => e.boss && e.dying < 0) || null; }
+  function summon(w, type, count) {
+    const spots = [[120, 120], [400, 120], [120, 270], [400, 270], [256, 110], [256, 290]];
+    let n = 0;
+    for (const [x, y] of spots.sort(() => Math.random() - .5)) {
+      if (n >= count || Math.hypot(x - w.hero.x, y - w.hero.y) < 70 || D.blockedLocal(w.room, x, y, 12, false)) continue;
+      const e = C.spawnEnemy({ type, x, y }, 2000 + (w.summonId = (w.summonId || 0) + 1));
+      e.state = type === 'eco' ? 'chase' : 'idle'; e.t = 0;
+      w.enemies.push(e); n++;
+      w.fx.push({ kind: 'puff', x, y: y - 10, t: 0 });
+    }
+    if (n) w.events.push({ type: 'summon' });
+  }
+  function updateBoss(w, dt) {
+    const st = w.bossState;
+    if (!st) return;
+    const e = boss(w);
+    if (!e) {
+      if (w.room.cleared && !st.down) { st.down = true; w.hazards.length = 0; w.events.push({ type: 'bossDown' }); }
+      return;
+    }
+    if (w.grace > 0) return;
+    const ratio = e.hp / e.maxHp;
+    if (st.phase === 1 && ratio <= 2 / 3) {
+      st.phase = 2; st.next = 1.2;
+      w.events.push({ type: 'bossPhase', phase: 2 });
+      w.fx.push({ kind: 'label', x: e.x, y: e.y - 70, text: 'O Vigia chama os ecos!', color: '#e7b8ff', t: 0 });
+      summon(w, 'eco', 2);
+    } else if (st.phase === 2 && ratio <= 1 / 3) {
+      st.phase = 3; st.next = 1;
+      w.events.push({ type: 'bossPhase', phase: 3 });
+      w.fx.push({ kind: 'label', x: e.x, y: e.y - 70, text: 'Fúria do Selo!', color: '#ffb0d8', t: 0 });
+      summon(w, 'mariposa', 2);
+    }
+    // Conjuração das ondas: o selo brilha sob o Vigia e então libera os anéis.
+    if (st.cast) {
+      st.cast.t += dt;
+      if (st.cast.t >= 0.85) {
+        const rings = st.phase === 3 ? 2 : 1;
+        for (let i = 0; i < rings; i++) w.hazards.push({ kind: 'ring', x: e.x, y: e.y, r: 10 - i * 46, speed: st.phase === 1 ? 118 : 134, width: 7, max: 330, damage: 14, hit: false });
+        w.events.push({ type: 'ringWave' });
+        st.cast = null;
+        st.next = { 1: 6.5, 2: 5.2, 3: 4.4 }[st.phase];
+      }
+    } else if ((st.next -= dt) <= 0 && ['idle', 'recover'].includes(e.state)) st.cast = { t: 0 };
+  }
+  function updateHazards(w, dt) {
+    const h = w.hero;
+    for (const z of w.hazards) {
+      if (z.kind !== 'ring') continue;
+      z.r += z.speed * dt;
+      if (z.r <= 0 || z.hit) continue;
+      const d = Math.hypot(h.x - z.x, (h.y - z.y));
+      if (Math.abs(d - z.r) < z.width && h.lift < 4) {
+        const res = C.hurtHero(w, z.damage, z.x, z.y, null);
+        if (res) z.hit = true;
+      }
+    }
+    w.hazards = w.hazards.filter(z => z.kind !== 'ring' || z.r < z.max);
+  }
+
+  /* ---------- Portal de retorno ---------- */
+  function openPortal(w) {
+    if (w.chapterPortal) return;
+    w.chapterPortal = { x: 262, y: 274, t: 0 };
+    w.events.push({ type: 'portalOpen' });
+  }
+  function updatePortal(w, dt) {
+    const p = w.chapterPortal;
+    if (!p || !w.room.boss) return;
+    p.t += dt;
+    const h = w.hero;
+    if (p.t > 1 && h.state === 'move' && Math.hypot(h.x - p.x, h.y - p.y) < 15) w.leaving = true;
+  }
+
+  /* ---------- Interação (F) ---------- */
+  function target(w) {
+    if (!w?.hazards || !['move', 'guard'].includes(w.hero.state)) return null;
+    const h = w.hero;
+    for (const p of w.room.props) {
+      const d = Math.hypot(p.x - h.x, p.y - h.y);
+      if (p.kind === 'brazier' && p.lit === false && d < 34) return { text: 'Acender braseiro', act: () => lightBrazier(w, p) };
+      if (p.healing && !p.used && d < 40) return { text: 'Beber da fonte', act: () => drink(w, p) };
+    }
+    return null;
+  }
+  function drink(w, p) {
+    const h = w.hero;
+    p.used = true;
+    const before = h.hp;
+    h.hp = h.chipHp = h.maxHp;
+    w.fx.push({ kind: 'heal', x: h.x, y: h.y - 26, value: h.maxHp - before, t: 0 });
+    w.fx.push({ kind: 'label', x: h.x, y: h.y - 52, text: 'Vida restaurada', color: '#9ff0e0', t: 0 });
+    w.events.push({ type: 'fountain' });
+    return true;
+  }
+  function interact(w) { const t = target(w); return t ? (t.act(), true) : false; }
+
+  /* ---------- Quadro ---------- */
+  function update(w, dt) {
+    if (!w?.hazards) return;
+    if (w.pending?.length) { w.events.push(...w.pending); w.pending.length = 0; }
+    if (w.roomBanner) w.roomBanner.t += dt;
+    const sdt = dt * (w.timeScale ?? 1);
+    if (w.hitstop > 0 || w.hero.state === 'dead') { w.hero.slow = 1; return; }
+    updateTide(w, sdt);
+    w.hero.slow = wet(w, w.hero.x, w.hero.y) ? 0.58 : 1;
+    updateTraps(w);
+    updateBraziers(w);
+    updateBoss(w, sdt);
+    updateHazards(w, sdt);
+    updatePortal(w, sdt);
+    if (w.room.boss && w.room.cleared && w.progression?.phase === 'mastered' && !w.chapterPortal) { openPortal(w); w.events.push({ type: 'chapterDone' }); }
+  }
+
+  /* Luzes do quadro: as fixas da sala, os braseiros acesos e a lanterna de Aurora no escuro. */
+  function lights(w) {
+    const room = w.room, list = (room.lights || []).slice();
+    for (const p of room.props) if (p.kind === 'brazier' && p.lit !== false && !p.broken) {
+      const age = p.litAt !== undefined ? Math.min(1, (w.time - p.litAt) / .6) : 1;
+      list.push({ x: p.x, y: p.y, z: 38, radius: (p.radius || 152) * (.3 + .7 * age), color: FIRE, fire: true });
+    }
+    if (room.dark) list.push({ x: w.hero.x, y: w.hero.y, z: 22, radius: 92, color: [255, 214, 150], hero: true });
+    if (w.chapterPortal && room.boss) list.push({ x: w.chapterPortal.x, y: w.chapterPortal.y, z: 14, radius: 120, color: [150, 210, 255] });
+    return list;
+  }
+
+  const api = { ROOMS, ORDER, records, build, onEnter, update, lights, target, interact, wet, poolRect, trapState, TRAP, TIDE, lightBrazier, configure };
+  root.AuroraChapter = api;
+  if (typeof module !== 'undefined') module.exports = api;
+})(typeof window === 'undefined' ? globalThis : window);

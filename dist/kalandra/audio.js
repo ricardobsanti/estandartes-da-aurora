@@ -63,9 +63,16 @@
   }
   function unlock() { if (ensure()) { ctx.resume().catch(() => {}); load(); } }
   /* Baixa e decodifica as amostras uma vez; a música vem por último por ser a maior. */
+  const pending = {};
   function load() {
     if (loading || !ensure()) return loading;
-    const one = name => fetch(BASE + name + '.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status))
+    loading = loadSet(SAMPLES.filter(n => n !== 'musica-patio')).then(() => loadSet(['musica-patio']));
+    return loading;
+  }
+  /* Carrega um conjunto qualquer de amostras (o capítulo usa o seu). */
+  function loadSet(names) {
+    if (!ensure()) return Promise.resolve();
+    const one = name => pending[name] || (pending[name] = fetch(BASE + name + '.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status))
       .then(data => new Promise((ok, fail) => ctx.decodeAudioData(data, ok, fail)))
       .then(buffer => {
         sample[name] = buffer;
@@ -74,9 +81,8 @@
           for (let i = 0; i < a.length; i++) d[i] = a[a.length - 1 - i];
           sample['portal-rev'] = r;
         }
-      }).catch(() => { /* Sem a amostra, o efeito usa só a síntese. */ });
-    loading = Promise.all(SAMPLES.filter(n => n !== 'musica-patio').map(one)).then(() => one('musica-patio'));
-    return loading;
+      }).catch(() => { /* Sem a amostra, o efeito usa só a síntese. */ }));
+    return Promise.all(names.map(one));
   }
   /* Toca uma amostra; devolve false se ela ainda não estiver disponível. */
   function play(name, { dest = buses.sfx, v = .5, pan = 0, rate = 1, at = ctx.currentTime, offset = 0, loop = false } = {}) {
@@ -344,10 +350,10 @@
   /* Trilha principal: "A New Town" (harpa solo, cynicmusic, CC0). Toca, respira ~14 s com o ambiente e recomeça. */
   function track(m) {
     if (music !== m) return;
-    const src = play('musica-patio', { dest: m.out, v: .95 });
-    if (!src) return synth(m);
+    const src = play(m.name, { dest: m.out, v: m.level ?? .95, loop: m.gap < 0 });
+    if (!src) return m.name === 'musica-patio' ? synth(m) : null;
     m.sources.push(src);
-    m.timers.push(setTimeout(() => track(m), (sample['musica-patio'].duration + 14) * 1000));
+    if (m.gap >= 0) m.timers.push(setTimeout(() => track(m), (sample[m.name].duration + m.gap) * 1000));
   }
   function synth(m) {
     if (music !== m || m.timer) return;
@@ -355,20 +361,23 @@
     m.timer = setInterval(() => scheduleMusic(m), 90);
     scheduleMusic(m);
   }
-  function startMusic(fadeIn = 4) {
-    if (!ensure() || music) return;
+  /* name: faixa; gap: respiro em segundos entre repetições (negativo = laço contínuo). */
+  function startMusic(fadeIn = 4, name = 'musica-patio', gap = 14, level = .95) {
+    if (!ensure()) return;
+    if (music && music.name === name) return;
+    if (music) stopMusic(Math.min(1.6, fadeIn));
     const out = gainNode(0), tilt = filter('lowpass', 9000, .5);
     out.connect(tilt).connect(buses.music);
     ramp(out.gain, 1, ctx.currentTime + fadeIn);
-    music = { out, tilt, step: 0, next: 0, timer: 0, timers: [], sources: [] };
+    music = { out, tilt, step: 0, next: 0, timer: 0, timers: [], sources: [], name, gap, level };
     const m = music;
-    if (sample['musica-patio']) track(m);
-    else {
+    if (sample[name]) track(m);
+    else if (name === 'musica-patio') {
       // Espera a faixa por até 6 s; se não chegar (offline, formato não suportado), usa a trilha sintetizada.
       const fallback = setTimeout(() => synth(m), 6000);
       m.timers.push(fallback);
       load()?.then(() => { if (music === m && !m.timer && sample['musica-patio']) { clearTimeout(fallback); track(m); } });
-    }
+    } else loadSet([name]).then(() => { if (music === m && !m.sources.length) track(m); });
   }
   function stopMusic(fade = 1.2) {
     if (!music) return;
@@ -581,7 +590,13 @@
     get enabled() { return enabled; },
     get musicPlaying() { return !!music; },
     get volume() { return { ...volume }; },
-    unlock, load,
+    unlock, load, loadSet,
+    get musicName() { return music?.name || null; },
+    /* Ferramentas do motor para outros módulos de som (o capítulo da masmorra). */
+    engine: {
+      ensure, play, tone, burst, pluck, bell, noise, noiseBuffer, gainNode, filter, panner, ramp, echo, hz,
+      get ctx() { return ctx; }, get buses() { return buses; }, get live() { return live() && enabled; }, has: name => !!sample[name],
+    },
     setEnabled(on) {
       enabled = !!on;
       try { root.localStorage?.setItem(KEY, enabled ? '1' : '0'); } catch {}

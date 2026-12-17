@@ -55,15 +55,20 @@
     return world;
   }
 
-  const enemyTuning = e => e.boss ? TUNING.sentinelBoss : TUNING.enemies[e.type];
+  // Inimigos extras (bestiário) registram IA, reação a golpes e aparência de impacto.
+  const AI = {};
+  function registerEnemy(type, def) { AI[type] = def; }
+  const enemyTuning = e => e.boss ? (TUNING.bosses?.[e.type] || TUNING.sentinelBoss) : TUNING.enemies[e.type];
   const knowsSkill = (h, id) => Object.hasOwn(TUNING.skills, id) && (h.learnedSkills?.includes(id) ?? true);
 
   function spawnEnemy(s, i) {
     const cfg = enemyTuning(s);
-    return {
+    const e = {
       id: i, type: s.type, boss: !!s.boss, x: s.x, y: s.y, hp: cfg.hp, maxHp: cfg.hp, radius: cfg.radius, state: 'idle', t: Math.random() * 0.4,
       hitAt: -9, chip: cfg.hp, chipDelay: 0, showBar: false, vx: 0, vy: 0, dir: { x: 0, y: 1 }, dying: -1, dealt: false, glow: 0,
     };
+    AI[s.type]?.spawn?.(e, s);
+    return e;
   }
 
   function enterRoom(world, room, fromDir) {
@@ -218,6 +223,7 @@
             world.fx.push({ kind: 'label', x: h.x, y: h.y - 54, text: '+' + healed + ' vida', color: '#9ff0b0', t: 0 });
           }
           if (source && source.type === 'eco') { source.state = 'stagger'; source.t = -G.staggerOnParry; source.vx = (-vx / vm) * 120; source.vy = (-vy / vm) * 120; }
+          else if (source && AI[source.type]?.parried) AI[source.type].parried(world, source, { x: -vx / vm, y: -vy / vm });
           h.invul = 0.2;
           return 'parried';
         }
@@ -356,7 +362,7 @@
       const mv = input.move, m = Math.min(1, Math.hypot(mv.x, mv.y));
       if (m > 0.12) {
         const n = Math.hypot(mv.x, mv.y);
-        const sp = H.speed * TUNING.guard.speed * m * dt;
+        const sp = H.speed * TUNING.guard.speed * m * dt * (h.slow ?? 1);
         const before = { x: h.x, y: h.y };
         moveHero(world, (mv.x / n) * sp, (mv.y / n) * sp);
         h.walk += Math.hypot(h.x - before.x, h.y - before.y);
@@ -385,7 +391,7 @@
     const m = Math.min(1, Math.hypot(mv.x, mv.y));
     if (m > 0.12) {
       h.running = h.runReady && input.rollHeld;
-      const speed = H.speed * (h.running ? TUNING.run.mult : 1);
+      const speed = H.speed * (h.running ? TUNING.run.mult : 1) * (h.slow ?? 1);
       const dx = (mv.x / Math.hypot(mv.x, mv.y)) * m * speed * dt;
       const dy = (mv.y / Math.hypot(mv.x, mv.y)) * m * speed * dt;
       const before = { x: h.x, y: h.y };
@@ -576,6 +582,13 @@
   function damageEnemy(world, e, amount, knock, dir) {
     if (e.dying >= 0) return;
     const cfg = enemyTuning(e);
+    const ai = AI[e.type];
+    if (ai?.hit) {
+      // A criatura pode reduzir (casco) ou anular o golpe; devolve o dano final ou null.
+      const final = ai.hit(world, e, amount, knock, dir);
+      if (final === null) return;
+      amount = final;
+    }
     e.hp = Math.max(0, e.hp - amount);
     e.hitAt = world.time;
     e.showBar = true;
@@ -584,16 +597,17 @@
     e.vx = dir.x * k;
     e.vy = dir.y * k;
     world.hitstop = Math.max(world.hitstop, TUNING.hitstop);
-    world.fx.push({ kind: 'impact', x: (e.x + world.hero.x) / 2 + dir.x * 6, y: e.y - 10, targetX: e.x, targetY: e.y, targetZ: e.type === 'eco' ? 13 : 23, angle: Math.atan2(dir.y, dir.x), t: 0 });
+    world.fx.push({ kind: 'impact', x: (e.x + world.hero.x) / 2 + dir.x * 6, y: e.y - 10, targetX: e.x, targetY: e.y, targetZ: cfg.impactZ ?? (e.type === 'eco' ? 13 : 23), angle: Math.atan2(dir.y, dir.x), t: 0 });
     world.fx.push({ kind: 'number', x: e.x, y: e.y - 34, value: amount, color: 'enemy', t: 0 });
-    splatter(world, e.x, e.y, dir, e.type === 'eco' ? 'ichor' : 'stone', e.hp <= 0 ? 2 : 1);
+    splatter(world, e.x, e.y, dir, cfg.material || (e.type === 'eco' ? 'ichor' : 'stone'), e.hp <= 0 ? 2 : 1);
     world.events.push({ type: 'enemyHit', enemy: e.type, amount, dir: { ...dir }, heavy: knock >= 150 });
     if (e.hp <= 0) {
       e.dying = 0;
       e.state = 'dying';
       world.kills[e.type] = (world.kills[e.type] || 0) + 1;
       world.events.push({ type: 'enemyDied', enemy: e.type });
-    } else if (e.type === 'eco') {
+    } else if (ai?.hurt) ai.hurt(world, e, knock, dir);
+    else if (e.type === 'eco') {
       if (e.state === 'windup' || e.state === 'lunge') {
         world.fx.push({ kind: 'label', x: e.x, y: e.y - 48, text: 'Interrompido!', color: '#f1e6cc', t: 0 });
         world.events.push({ type: 'interrupt' });
@@ -632,7 +646,8 @@
       e.navCd = Math.max(0, (e.navCd || 0) - edt);
       if (world.grace > 0 || h.state === 'dead') continue;
       e.t += edt;
-      if (e.type === 'eco') updateEco(world, e, cfg, edt);
+      if (AI[e.type]) AI[e.type].update(world, e, cfg, edt);
+      else if (e.type === 'eco') updateEco(world, e, cfg, edt);
       else updateSentinela(world, e, cfg, dt);
     }
     world.enemies = world.enemies.filter((e) => !(e.dying >= TUNING.death.pale + 0.05));
@@ -697,7 +712,7 @@
 
   function sentinelVolley(e) {
     const angle = Math.atan2(e.aim.y - (e.y - 22), e.aim.x - e.x);
-    return (e.volley ? [-.30, 0, .30] : [0]).map(offset => ({
+    return (e.volley === 5 ? [-.56, -.28, 0, .28, .56] : e.volley ? [-.30, 0, .30] : [0]).map(offset => ({
       x: Math.cos(angle + offset), y: Math.sin(angle + offset)
     }));
   }
@@ -710,11 +725,12 @@
       case 'idle':
         e.glow = 0;
         const enraged = e.boss && e.hp <= e.maxHp / 2;
+        const fury = e.boss && e.hp <= e.maxHp / 3;
         if (e.t >= cfg.idle * (enraged ? .76 : 1) && sees) {
           e.state = 'telegraph';
           e.t = 0;
           e.aim = { x: h.x, y: h.y - 8 };
-          e.volley = enraged;
+          e.volley = fury ? 5 : enraged;
         }
         break;
       case 'telegraph':
@@ -782,6 +798,7 @@
   // ---------- Loot ----------
 
   function dropLoot(world, e) {
+    if (e.noLoot) return;
     spawnLoot(world, e.x, e.y, Items.roll(e.type), 1);
   }
 
@@ -828,7 +845,7 @@
 
   function updateRoom(world, dt) {
     if (world.grace > 0) world.grace -= dt;
-    if (!world.room.cleared && world.enemies.length === 0) {
+    if (!world.room.cleared && world.enemies.length === 0 && !world.room.sealed) {
       world.room.cleared = true;
       world.doorsOpen = true;
       world.events.push({ type: 'roomCleared' });
@@ -873,7 +890,7 @@
     return world.doorsOpen ? D.exitDirection(world.room, h.x, h.y) : null;
   }
 
-  const api = { spawnLoot, openChest, spawnRewardChest, timeScale, gainEnergy, knowsSkill, enemyTuning, sentinelVolley, createWorld, createHero, createBag, heroStats, enterRoom, step, hurtHero, damageEnemy, faceOf, FACE_VEC, rollSpeed };
+  const api = { registerEnemy, AI, updateEco, spawnEnemy, splatter, spawnLoot, openChest, spawnRewardChest, timeScale, gainEnergy, knowsSkill, enemyTuning, sentinelVolley, createWorld, createHero, createBag, heroStats, enterRoom, step, hurtHero, damageEnemy, faceOf, FACE_VEC, rollSpeed };
   root.AuroraCombat = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window === 'undefined' ? globalThis : window);

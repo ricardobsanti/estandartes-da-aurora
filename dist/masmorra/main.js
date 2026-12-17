@@ -102,6 +102,7 @@
     KeyJ: 'attack', KeyK: 'special', KeyQ: 'whirlwind', KeyR: 'frost', KeyF: 'interact', Space: 'roll', ShiftLeft: 'roll', KeyE: 'potion', KeyL: 'block',
   };
   addEventListener('keydown', (e) => {
+    if (e.code === 'Escape' && window.AuroraGameMenu?.sheetOpen) { e.preventDefault(); window.AuroraGameMenu.closeSheet(); return; }
     if (e.code === 'Escape' && running && (paused || !Menu.state.open)) { e.preventDefault(); if (!e.repeat) setPaused(!paused); return; }
     if (paused || !running) return;
     if (running && Menu.isOpen) {
@@ -128,7 +129,7 @@
   const pausePanel = document.createElement('div');
   pausePanel.id = 'pausePanel'; pausePanel.className = 'veil'; pausePanel.hidden = true;
   pausePanel.setAttribute('role', 'dialog'); pausePanel.setAttribute('aria-modal', 'true'); pausePanel.setAttribute('aria-labelledby', 'pauseTitle');
-  pausePanel.innerHTML = '<section><small>ESTANDARTES DA AURORA</small><h1 id="pauseTitle">Jogo pausado</h1><p>Respire. A expedição espera por você.</p><button id="resumeGame">Retomar jogo</button><p class="muted">Esc para pausar ou continuar</p></section>';
+  pausePanel.innerHTML = '<section class="pause-col"><small>ESTANDARTES DA AURORA</small><h1 id="pauseTitle">Pausa</h1><nav class="game-menu"><button id="resumeGame" class="primary">Continuar</button><button data-sheet="controls">Controles</button><button data-sheet="sound">Som</button><button id="pauseRestart">Recomeçar capítulo</button><a id="pauseQuit" href="../#patio">Voltar a Kalandra</a></nav><p class="muted">Esc para continuar</p></section>';
   stage.append(pausePanel);
   const pauseButton = document.createElement('button'); pauseButton.id='btnPause'; pauseButton.className='act tiny'; pauseButton.textContent='Ⅱ'; pauseButton.title='Pausar (Esc)'; pauseButton.setAttribute('aria-label','Pausar jogo'); $('topActions').append(pauseButton);
   function resetInput() {
@@ -139,14 +140,18 @@
   }
   function setPaused(value) {
     resetInput();
+    const was = paused;
     paused = !!value && running && world?.hero.state !== 'dead';
     pausePanel.hidden = !paused; document.body.classList.toggle('game-paused', paused);
+    if (was !== paused) { window.AuroraSound?.pause(paused); window.AuroraSound?.ui(paused ? 'open' : 'close'); }
+    if (!paused) window.AuroraGameMenu?.closeSheet();
     if (paused) $('resumeGame').focus();
     else canvas.focus({preventScroll:true});
   }
   canvas.tabIndex = -1;
   pauseButton.onclick = () => setPaused(true);
   $('resumeGame').onclick = () => setPaused(false);
+  $('pauseRestart').onclick = () => start();
   canvas.addEventListener('mousedown', (e) => {
     if (!running || paused || Menu.state.open) return;
     if (e.button === 0) pressed.add('attack');
@@ -368,6 +373,7 @@
       openMenu('techniques');
       return;
     }
+    if (input.interact && Iso?.interact?.(world)) input.interact = false;
     if(input.interact&&window.AuroraRoomRecords){
       const result=AuroraRoomRecords.read(world);
       if(result.entry){openMenu('records');return;}
@@ -376,6 +382,8 @@
     const exit = C.step(world, input, dt);
     Iso?.afterStep?.(world, dt);
     handleEvents(world.events);
+    window.AuroraSound?.events(world.events);
+    window.AuroraSound?.frame(world, dt);
     if (exit) {
       const next = D.neighbor(world.floor, world.room, exit);
       if (next) transition = { from: world.room, to: next, dir: exit, t: 0 };
@@ -466,6 +474,7 @@
     hg.setTransform(hudView.dpr, 0, 0, hudView.dpr, 0, 0);
     R.drawHud(hg, world, hudView, { touch });
     if(Iso&&window.AuroraIsoScenery)window.AuroraHud?.places?.(hg,window.AuroraIsoScenery.labels,hudView);
+    Iso?.drawHud?.(hg, world, hudView);
     window.AuroraHud?.notifications?.(hg,toasts,hudView,{touch});
   }
 
@@ -592,6 +601,7 @@
     $('intro').hidden = true;
     $('summary').hidden = true;
     running = true;
+    window.AuroraSound?.start(world);
     if(!(Iso&&Iso.isAdventure))toast(Iso&&Iso.title?Iso.title:'Entrada do Bastião Submerso'); // a expedição usa o cartão da sala
   }
 
@@ -603,7 +613,8 @@
     $('summaryText').textContent = won
       ? 'O altar devolveu você à superfície com tudo o que carregava.'
       : 'Os ecos tomaram o que estava na mochila. Volte mais preparado.';
-    if(Iso&&Iso.isTrial){$('summaryTitle').textContent='O vigia caiu';$('summaryText').textContent='Recomece a câmara para tentar de novo.';}
+    if(Iso&&Iso.isTrial){$('summaryTitle').textContent=won?'Capítulo concluído':'Aurora caiu';$('summaryText').textContent=won?'O Vigia do Selo foi vencido e o portal devolveu você à entrada.':'A maré levou o que estava na mochila. Recomece o capítulo para tentar de novo.';}
+    window.AuroraSound?.setMood(null);
     const list = $('summaryItems');
     list.replaceChildren();
     const shown = won ? items : [];
@@ -613,7 +624,7 @@
       li.innerHTML = `<span class="mini">${Icons.item(s.id)}</span>${Bag.items[s.id].name} ×${s.qty}`;
       list.append(li);
     }
-    $('summaryKills').textContent = Object.entries(world.kills).map(([k, n]) => `${k === 'eco' ? 'Ecos' : 'Sentinelas'} ×${n}`).join(' · ') || 'Nenhum inimigo derrotado';
+    $('summaryKills').textContent = Object.entries(world.kills).map(([k, n]) => `${TUNING.enemies[k]?.label || (k === 'eco' ? 'Ecos' : 'Sentinelas')} ×${n}`).join(' · ') || 'Nenhum inimigo derrotado';
     if (won && world.coinsRun) { const li = document.createElement('li'); li.innerHTML = `<span class="mini">🪙</span>${world.coinsRun} moedas`; list.prepend(li); }
     const visited = [...world.floor.rooms.values()].filter((r) => r.visited).length;
     $('summaryRooms').textContent = `Salas exploradas: ${visited}/${world.floor.rooms.size}`;

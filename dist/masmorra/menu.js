@@ -37,6 +37,26 @@
       text: 'Pilar desperto que guarda as passagens. Não se move, mas enxerga longe.',
       tip: 'A runa acende cada vez mais antes do disparo. Avance entre os tiros ou use os pilares como cobertura.',
     },
+    cascudo: {
+      name: 'Cascudo da Maré',
+      text: 'Caranguejo de casco grosso que patrulha as galerias alagadas. Na água, corre ainda mais.',
+      tip: 'A frente do casco anula golpes leves: ataque pelos lados ou use o golpe pesado para rachá-lo. Quando ele rola e bate na parede, fica tonto e recebe dano extra.',
+    },
+    mariposa: {
+      name: 'Mariposa de Cinza',
+      text: 'Come luz. Infesta os salões onde os braseiros se apagaram.',
+      tip: 'As asas brilham antes do mergulho em linha reta: role para o lado. Acenda os braseiros, pois as que rondam a chama se queimam.',
+    },
+    ninho: {
+      name: 'Ninho de Coral',
+      text: 'Coral vivo que pulsa e solta larvas famintas pela sala.',
+      tip: 'Ele incha antes de cada cria. Destrua o ninho primeiro: as larvas se desfazem com ele.',
+    },
+    larva: {
+      name: 'Larva de Coral',
+      text: 'Pequena, rápida e sempre em bando.',
+      tip: 'Dá botes curtos depois de recuar a cabeça. Um giro da lâmina resolve o bando.',
+    },
   };
 
   const state = {
@@ -363,7 +383,8 @@
       g.imageSmoothingEnabled = false;
       const k = cv.dataset.p;
       if (!seen.has(k)) { g.globalAlpha = 0.25; g.filter = 'brightness(0)'; }
-      if (k === 'eco') g.drawImage(R.assets.echo, 0, 0, 48, 48, 0, 0, cv.width, cv.height);
+      if (root.AuroraChapterArt?.portrait(g, k, cv.width)) {}
+      else if (k === 'eco') g.drawImage(R.assets.echo, 0, 0, 48, 48, 0, 0, cv.width, cv.height);
       else g.drawImage(R.assets.tiles[7], 8, 4, 48, 56, cv.width * 0.12, 0, cv.width * 0.76, cv.height);
     });
     document.querySelectorAll('#menuPages .beast').forEach((el) => {
@@ -377,18 +398,18 @@
     const w = state.world;
     const rooms = [...w.floor.rooms.values()];
     const visited = rooms.filter((r) => r.visited).length;
-    left.innerHTML = `<header><h2>Mapa</h2><span class="count">Bastião · 1º andar</span></header><canvas id="bigMap" width="240" height="190"></canvas>`;
+    left.innerHTML = `<header><h2>Mapa</h2><span class="count">${w.floor.label || 'Bastião · 1º andar'}</span></header><canvas id="bigMap" width="240" height="190"></canvas>`;
     const exitFound = w.floor.exit.visited;
     right.innerHTML = `<header><h2>Expedição</h2></header>
       <ul class="legend">
         <li><i class="lg here"></i>Você está aqui</li>
         <li><i class="lg seen"></i>Sala explorada</li>
         <li><i class="lg fog"></i>Passagem não explorada</li>
-        <li><i class="lg exit"></i>Altar da saída</li>
+        <li><i class="lg exit"></i>${w.floor.chapter ? 'Santuário do Vigia' : 'Altar da saída'}</li>
       </ul>
       <ul class="stats compact">
         <li><span>Salas exploradas</span><b>${visited}/${rooms.length}</b></li>
-        <li><span>Altar encontrado</span><b>${exitFound ? 'Sim' : 'Não'}</b></li>
+        <li><span>${w.floor.chapter ? 'Santuário encontrado' : 'Altar encontrado'}</span><b>${exitFound ? 'Sim' : 'Não'}</b></li>
         <li><span>Inimigos derrotados</span><b>${Object.values(w.kills).reduce((a, b) => a + b, 0)}</b></li>
       </ul>`;
     const cv = $('bigMap');
@@ -412,7 +433,7 @@
       g.fillStyle = r === w.room ? '#c9733a' : r.visited ? '#8a7560' : 'rgba(138,117,96,.3)';
       g.fillRect(x, y, cw - 10, ch - 10);
       g.strokeStyle = '#3a2a22'; g.lineWidth = 2; g.strokeRect(x, y, cw - 10, ch - 10);
-      if (r.type === 'exit' && r.visited) { g.fillStyle = '#ffe08a'; g.beginPath(); g.arc(x + (cw - 10) / 2, y + (ch - 10) / 2, 4, 0, Math.PI * 2); g.fill(); }
+      if ((r.type === 'exit' || r.boss) && r.visited) { g.fillStyle = '#ffe08a'; g.beginPath(); g.arc(x + (cw - 10) / 2, y + (ch - 10) / 2, 4, 0, Math.PI * 2); g.fill(); }
       if (r === w.room) { g.fillStyle = '#fff4dc'; g.fillRect(x + (cw - 10) / 2 - 2, y + (ch - 10) / 2 - 2, 4, 4); }
     }
   }

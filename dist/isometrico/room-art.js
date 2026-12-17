@@ -218,12 +218,23 @@
     polygon(g,o,inside,'#3f3036','#6e4e3a');
     const coal=ring(6.4,30);
     polygon(g,o,coal,'#513638');
+    const lit=p.lit!==false;
     for(const [dx,dy,c] of [[-4,1,'#dc7e37'],[4,-1,'#ec9e48'],[1,3,'#9b5139'],[-1,-4,'#ffbd55']]){
       const q=P(o,x+dx,y+dy,z+30.7);
-      L.dot(g,q.x,q.y,c,2);
+      L.dot(g,q.x,q.y,lit?c:['#4a4448','#5a5355','#3c3639','#6b6262'][Math.abs(dx)%4],2);
     }
     const flame=P(o,x,y,z+31);
-    L.ember(g,flame.x,flame.y,time);
+    if(lit){
+      // Recém-aceso: a chama cresce e estala em fagulhas.
+      const age=p.litAt!==undefined?time-p.litAt:9;
+      if(age<.6){g.save();g.globalAlpha=Math.min(1,age/.25);}
+      L.ember(g,flame.x,flame.y,time);
+      if(age<.6)g.restore();
+    }else{
+      // Apagado: brasas frias e um fio de fumaça.
+      for(let i=0;i<5;i++){const k=(time*.35+i*.2)%1;g.globalAlpha=(1-k)*.35;L.dot(g,flame.x+Math.sin(time*1.7+i*2)*2*k,flame.y-3-k*16,'#8c8f99',1+(i%2),1);}
+      g.globalAlpha=1;
+    }
     for(const i of [2,3,4,5]){
       const j=(i+1)%8;
       polygon(g,o,[rim[i],rim[j],inside[j],inside[i]],i===4?'#d0a679':'#a87b53');
@@ -252,6 +263,7 @@
     box(g,o,x+12,y-6,3,3,5,z+24,['#ebd9a2','#bfad7f','#8e8d6a']);
   }
   function prop(g,o,p,time){
+    if(root.AuroraChapterArt?.prop(g,o,p,time))return;
     const z=M.elevation(p.x,p.y),q=P(o,p.x,p.y,z);
     if(p.broken){native(g,'gravel',q,5);return;}
     if(p.chest){chest(g,o,p,time);return;}
@@ -274,13 +286,14 @@
     for(let i=0;i<positions.length;i++){const [x,y]=positions[i],q=P(o,x,y,M.elevation(x,y)),im=images.plant,sway=reduced?0:Math.round(Math.sin(time*1.8+i))+bend(x,y);g.drawImage(im,0,6,13,4,q.x-6,q.y-3,13,4);g.drawImage(im,0,0,13,6,q.x-6+sway,q.y-9,13,6);}
   }
   function rim(g,w,o){
+    const doors=w.room.doors||{},gap=(c,d)=>doors[d]&&Math.abs(c-(d==='s'?256:192))<34;
     for(let i=0;i<15;i++){
-      const x=64+i*28;if(x>B.x1-10)continue;
+      const x=64+i*28;if(x>B.x1-10||gap(x+12,'s')||gap(x,'s'))continue;
       g.save();g.globalAlpha=w.hero.y>B.y1-25?.25:.85;
       if(i%4!==1)box(g,o,x,B.y1,24,7,[7,3,10,6][i%4]);
       if(i%3===0)native(g,'gravel',P(o,x+9,B.y1-4),5);g.restore();
     }
-    for(let i=0;i<7;i++){g.save();g.globalAlpha=w.hero.x>B.x1-25?.25:.85;box(g,o,B.x1,92+i*30,7,24,i%3===0?11:5);g.restore();}
+    for(let i=0;i<7;i++){if(gap(92+i*30,'e'))continue;g.save();g.globalAlpha=w.hero.x>B.x1-25?.25:.85;box(g,o,B.x1,92+i*30,7,24,i%3===0?11:5);g.restore();}
   }
-  root.AuroraRoomArt={load,bake,prop,rim,vegetation,polygon,line,floorPath,point:P,box,get count(){return Object.keys(images).length;}};
+  root.AuroraRoomArt={kit:{images,box,wall,native,hash,alcove,brazier,chest},load,bake,prop,rim,vegetation,polygon,line,floorPath,point:P,box,get count(){return Object.keys(images).length;}};
 })(window);

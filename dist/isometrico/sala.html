@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="room-study.css?v=0.25.0">
   <link rel="stylesheet" href="dusk.css?v=0.26.0">
   <link rel="stylesheet" href="room-progression.css?v=0.27.1">
+  <link rel="stylesheet" href="chapter-menu.css?v=0.32.0">
 </head>
 <body>
   <!-- O palco gira 90° quando o celular está em retrato: o jogo sempre roda em paisagem. -->
@@ -51,16 +52,8 @@
 
     <div id="intro" class="veil">
       <section>
-        <small>ESTANDARTES DA AURORA</small>
-        <h1>Câmara da Vigília</h1>
-        <p>Explore a câmara em visão isométrica. Quando estiver pronto, use “Iniciar combate” para enfrentar os ecos e a sentinela. “Recomeçar” restaura a sala.</p>
-        <ul class="controls">
-          <li><kbd>WASD</kbd> mover · <kbd>J</kbd> atacar · <kbd>Espaço</kbd> rolar (segure: correr)</li><li><kbd>L</kbd> / botão direito defender (no tempo certo: aparar)</li>
-          <li><kbd>F</kbd> ler livro ou recolher pergaminho</li><li><kbd>E</kbd> tônico · <kbd>K</kbd> Alvorada (barra cheia) · <kbd>I</kbd> diário · <kbd>Esc</kbd> pausar</li>
-        </ul>
+        <h1>Arquivo das Marés</h1>
         <button id="play" disabled>Preparando…</button>
-        <p class="muted credit">Ruínas e vegetação por MRPI, com arte e animações da Aurora. <a href="../credits.html">Créditos</a></p>
-        <a href="../masmorra/">Comparar com a visão anterior</a>
       </section>
     </div>
 
@@ -72,7 +65,7 @@
         <ul id="summaryItems" class="items"></ul>
         <p id="summaryKills" class="muted"></p>
         <p id="summaryRooms" class="muted"></p>
-        <button id="again">Recomeçar câmara</button>
+        <button id="again">Recomeçar capítulo</button>
       </section>
     </div>
   </div>
@@ -87,19 +80,26 @@
   <script src="../masmorra/decor.js?v=0.25.0"></script>
   <script src="../masmorra/dungeon.js?v=0.25.1"></script>
   <script src="../masmorra/cripta.js?v=0.25.0"></script>
-  <script src="../masmorra/combat.js?v=0.29.0"></script>
+  <script src="../masmorra/combat.js?v=0.32.0"></script>
+  <script src="../masmorra/bestiary.js?v=0.32.0"></script>
   <script src="../masmorra/room-records.js?v=0.25.0"></script>
   <script src="../masmorra/treasure.js?v=0.29.0"></script>
-  <script src="../masmorra/render.js?v=0.26.1"></script>
+  <script src="../masmorra/render.js?v=0.32.0"></script>
   <script src="../masmorra/hud.js?v=0.27.0"></script>
-  <script src="room-progression.js?v=0.29.0"></script>
-  <script src="room-model.js?v=0.28.0"></script>
+  <script src="room-progression.js?v=0.32.0"></script>
+  <script src="room-model.js?v=0.32.0"></script>
   <script src="lumen.js?v=0.26.0"></script>
   <script src="tides.js?v=0.26.0"></script>
-  <script src="room-art.js?v=0.27.1-lock"></script>
+  <script src="room-art.js?v=0.32.0"></script>
   <script src="room-motion.js?v=0.27.0"></script>
-  <script src="room-scene.js?v=0.29.0"></script>
-  <script src="../masmorra/menu.js?v=0.27.1"></script>
-  <script src="../masmorra/main.js?v=0.29.0"></script>
+  <script src="chapter.js?v=0.32.0"></script>
+  <script src="chapter-art.js?v=0.32.0"></script>
+  <script src="chapter-hud.js?v=0.32.0"></script>
+  <script src="room-scene.js?v=0.32.0"></script>
+  <script src="../masmorra/menu.js?v=0.32.0"></script>
+  <script src="../kalandra/audio.js?v=0.32.0"></script>
+  <script src="../masmorra/som.js?v=0.32.0"></script>
+  <script src="chapter-menu.js?v=0.32.0"></script>
+  <script src="../masmorra/main.js?v=0.32.0"></script>
 </body>
 </html>

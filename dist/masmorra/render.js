@@ -1270,7 +1270,7 @@
     if (root.AuroraHud && view.logical) {
       root.AuroraHud.draw(g, world, view, opts);
       g.save(); g.imageSmoothingEnabled = false; g.scale(view.w / view.logical.w, view.h / view.logical.h);
-      drawMinimap(g, world, 10, view.logical.h - 48);
+      if (!world.floor?.chapter) drawMinimap(g, world, 10, view.logical.h - 48);
       g.restore();
       return;
     }

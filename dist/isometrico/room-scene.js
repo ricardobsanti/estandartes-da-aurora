@@ -1,13 +1,14 @@
-/* Single-room isometric assessment. No camera switch and no change to the five-room expedition. */
+/* Cena isométrica do Capítulo I: sete salas, mecânicas e criaturas novas, luz por sala. */
 (function(root){
   'use strict';
-  const M=root.AuroraRoomModel,A=root.AuroraRoomArt,D=root.AuroraDungeon,R=root.AuroraRender,B=M.B,V=root.AuroraRoomMotion,C=root.AuroraCombat,P=root.AuroraRoomProgression;
+  const M=root.AuroraRoomModel,A=root.AuroraRoomArt,D=root.AuroraDungeon,R=root.AuroraRender,B=M.B,V=root.AuroraRoomMotion,C=root.AuroraCombat,P=root.AuroraRoomProgression,Ch=root.AuroraChapter,CA=root.AuroraChapterArt;
   Object.assign(D.INNER,B);Object.assign(D.DOOR.n,{x:256,y:B.y0});Object.assign(D.DOOR.s,{x:256,y:B.y1});Object.assign(D.DOOR.w,{x:B.x0,y:192});Object.assign(D.DOOR.e,{x:B.x1,y:192});
   const cache=new Map(),lightCanvas=document.createElement('canvas');
   const I={proj:M.project,unproj:M.unproject,screenToWorld:M.screenToWorld,worldToScreen:M.worldToScreen,cache,isAdventure:true,isTrial:true,crispEffects:true,title:'Arquivo das Marés',playLabel:'Entrar no arquivo',fog:true,load:A.load};
   root.AuroraIso=I;root.AuroraIsoScenery={labels:[]};
-  I.afterStep=(w,dt)=>{V.advance(w,dt,I.reduced);P.afterStep(w);};
+  I.afterStep=(w,dt)=>{V.advance(w,dt,I.reduced);Ch.update(w,dt);P.afterStep(w);if(w.leaving&&!w.left){w.left=true;leave(w);}};
   I.collect=P.collect;
+  I.interact=Ch.interact;
   I.scrollTarget=P.target;
   const Campaign=root.AuroraCampaign, fromKalandra=new URLSearchParams(location.search).get('jornada')==='kalandra';
   I.prepareWorld=w=>{
@@ -26,13 +27,13 @@
     for(const p of w.room.props){if(p.broken)continue;const q=point(o,p.x,p.y,M.elevation(p.x,p.y));
       g.fillStyle='rgba(4,18,27,.45)';g.beginPath();g.ellipse(q.x,q.y,p.r*.94,Math.max(2,p.r*.47),0,0,Math.PI*2);g.fill();
       if(p.kind==='brazier'||p.kind==='fountain')continue;
-      const l=w.studyLights.slice(0,2).sort((a,b)=>Math.hypot(p.x-a.x,p.y-a.y)-Math.hypot(p.x-b.x,p.y-b.y))[0];
-      A.polygon(g,o,M.shadow(p,l).map(([x,y])=>[x,y,M.elevation(x,y)]),'rgba(6,20,30,.32)');
+      const l=w.studyLights.filter(l=>l.fire||l.hero).sort((a,b)=>Math.hypot(p.x-a.x,p.y-a.y)-Math.hypot(p.x-b.x,p.y-b.y))[0];
+      if(l)A.polygon(g,o,M.shadow(p,l).map(([x,y])=>[x,y,M.elevation(x,y)]),'rgba(6,20,30,.32)');
     }
     g.restore();
   }
   function lighting(g,w,o,view,time){
-    g.save();g.globalCompositeOperation='multiply';g.fillStyle='#9bb5da';g.fillRect(0,0,view.w,view.h);g.restore();
+    g.save();g.globalCompositeOperation='multiply';g.fillStyle=w.room.ambient||'#9bb5da';g.fillRect(0,0,view.w,view.h);g.restore();
     if(lightCanvas.width!==view.w||lightCanvas.height!==view.h){lightCanvas.width=view.w;lightCanvas.height=view.h;}
     const lg=lightCanvas.getContext('2d');lg.imageSmoothingEnabled=false;
     for(const l of w.studyLights){
@@ -42,10 +43,10 @@
       gr.addColorStop(0,'rgba('+l.color.join(',')+',.32)');gr.addColorStop(.45,'rgba('+l.color.join(',')+',.10)');gr.addColorStop(1,'rgba('+l.color.join(',')+',0)');lg.fillStyle=gr;lg.fillRect(-r,-r,r*2,r*2);lg.restore();
       // Each light loses its own cast shadows, so other lights can still fill them.
       lg.globalCompositeOperation='destination-out';
-      for(const p of w.room.props){if(p.broken||p.kind==='brazier'||p.kind==='fountain')continue;A.polygon(lg,o,M.shadow(p,l).map(([x,y])=>[x,y,M.elevation(x,y)]),'rgba(0,0,0,.8)');}
+      if(l.fire||l.hero)for(const p of w.room.props){if(p.broken||p.kind==='brazier'||p.kind==='fountain')continue;if(Math.hypot(p.x-l.x,p.y-l.y)<4)continue;A.polygon(lg,o,M.shadow(p,l).map(([x,y])=>[x,y,M.elevation(x,y)]),'rgba(0,0,0,.8)');}
       lg.globalCompositeOperation='source-over';const halo=lg.createRadialGradient(top.x,top.y,1,top.x,top.y,29);halo.addColorStop(0,'rgba('+l.color.join(',')+',.42)');halo.addColorStop(1,'rgba('+l.color.join(',')+',0)');lg.fillStyle=halo;lg.fillRect(top.x-29,top.y-29,58,58);
       g.save();g.globalCompositeOperation='screen';g.drawImage(lightCanvas,0,0);g.restore();
-      if(l.z>30)root.AuroraLumen.glow(g,top.x,top.y+3,17,'#ff8621',.24);
+      if(l.fire)root.AuroraLumen.glow(g,top.x,top.y+3,17,'#ff8621',.24);
     }
   }
   function atmosphere(g,w,o,time){
@@ -55,11 +56,11 @@
       const x=B.x0+20+((i*69+t*1.6)%(B.x1-B.x0-40)),y=B.y0+20+((i*43)%(B.y1-B.y0-40)),q=point(o,x,y),far=Math.hypot(x-w.hero.x,y-w.hero.y)>100;
       g.save();g.translate(q.x,q.y);g.scale(1,.45);const gr=g.createRadialGradient(0,0,5,0,0,68);gr.addColorStop(0,far?'rgba(135,177,188,.13)':'rgba(135,177,188,.035)');gr.addColorStop(1,'rgba(135,177,188,0)');g.fillStyle=gr;g.fillRect(-68,-68,136,136);g.restore();
     }
-    for(const [x,y,rx,ry]of V.puddles){
+    if(w.room.id==='archive')for(const [x,y,rx,ry]of V.puddles){
       const k=(t*.38+x*.03)%1,pts=[];for(let i=0;i<22;i++){const a=i*Math.PI/11;pts.push([x+Math.cos(a)*rx*k,y+Math.sin(a)*ry*k,.2]);}g.globalAlpha=(1-k)*.45;A.line(g,o,pts,'#92bbb2');
     }
     g.globalAlpha=1;g.restore();
-    for(const l of w.studyLights.slice(0,2))for(let n=0;n<4;n++){const k=(t*.37+n*.24)%1,q=point(o,l.x+Math.sin(n+t)*3,l.y,M.elevation(l.x,l.y)+l.z+3+k*15);g.globalAlpha=(1-k)*.75;g.fillStyle=n%2?'#e4c38a':'#e89e67';g.fillRect(q.x,q.y,1,1);}g.globalAlpha=1;
+    for(const l of w.studyLights.filter(l=>l.fire))for(let n=0;n<4;n++){const k=(t*.37+n*.24)%1,q=point(o,l.x+Math.sin(n+t)*3,l.y,M.elevation(l.x,l.y)+l.z+3+k*15);g.globalAlpha=(1-k)*.75;g.fillStyle=n%2?'#e4c38a':'#e89e67';g.fillRect(q.x,q.y,1,1);}g.globalAlpha=1;
     for(let i=0;i<12;i++){const x=B.x0+20+(i*77)%390,y=B.y0+15+(i*39)%200,q=point(o,x+Math.sin(t*.2+i)*4,y,8+Math.sin(t+i)*4);g.globalAlpha=.2+.2*Math.sin(t+i)**2;g.fillStyle='#c4c8ab';g.fillRect(q.x,q.y,1,1);}g.globalAlpha=1;
   }
   function arc(g,o,x,y,r,angle,span,color,z=1){
@@ -128,13 +129,18 @@
   function draw(g,w,view,time){
     g.imageSmoothingEnabled=false;g.filter='none';
     const o=origin(view);I.lastOrigin=o;
-    root.AuroraTides.backdrop(g,view,o,I.reduced?0:time);
-    if(!cache.has(w.room))cache.set(w.room,A.bake());const b=cache.get(w.room);g.drawImage(b.canvas,o.x-b.origin.x,o.y-b.origin.y);
+    M.setRoom(w.room);w.studyLights=Ch.lights(w);
+    const archive=w.room.id==='archive',t=I.reduced?0:time;
+    root.AuroraTides.backdrop(g,view,o,t);
+    if(!cache.has(w.room))cache.set(w.room,archive?bakeArchive(w.room):CA.bake(w.room));const b=cache.get(w.room);g.drawImage(b.canvas,o.x-b.origin.x,o.y-b.origin.y);
     shadows(g,w,o);
+    CA.floorFx(g,w,o,time,I.reduced);
     V.effects(g,w,o,I.reduced,'floor');
-    A.vegetation(g,o,time,I.reduced,(x,y)=>V.foliage(w,x,y,I.reduced));
-    root.AuroraTides.beams(g,o,I.reduced?0:time);
+    if(archive){A.vegetation(g,o,time,I.reduced,(x,y)=>V.foliage(w,x,y,I.reduced));root.AuroraTides.beams(g,o,t);}
+    CA.doorSeals(g,w,o,t,'back');
     threats(g,w,o);
+    g.save();A.floorPath(g,o);g.clip();CA.threats(g,w,o);g.restore();
+    if(w.room.traps)for(const tr of w.room.traps)CA.spikes(g,w,o,tr,t);
     if(w.hero.state==='skill'&&!w.hero.skillReleased){const h=w.hero,s=root.AuroraTuning.skills[h.skill];g.save();A.floorPath(g,o);g.clip();arc(g,o,h.x,h.y,s.reach,Math.atan2(h.attackDir.y,h.attackDir.x),s.arc*Math.PI/180,h.skill==='frost'?'#a9ded8':'#d6bd83');g.restore();}
     const hero={...w.hero,screen:point(o,w.hero.x,w.hero.y,M.elevation(w.hero.x,w.hero.y))},list=[];
     const actors=[hero,...w.enemies.filter(e=>e.dying<0).map(e=>({...e,screen:point(o,e.x,e.y,M.elevation(e.x,e.y))}))];
@@ -150,13 +156,14 @@
     for(const it of w.loot){const q=point(o,it.x,it.y,M.elevation(it.x,it.y));list.push({depth:it.x+it.y,draw:()=>R.drawLoot(g,{...it,x:q.x,y:q.y},time)});}
     for (const e of w.enemies) {
       const q=point(o,e.x,e.y,M.elevation(e.x,e.y));
-      list.push({depth:e.x+e.y,draw:()=>V[e.type==='eco'?'echo':'sentinel'](g,e,q,w,I.reduced)});
+      list.push({depth:e.x+e.y,draw:()=>CA.enemy(g,e,q,w,I.reduced)||V[e.type==='eco'?'echo':'sentinel'](g,e,q,w,I.reduced)});
     }
+    if(w.chapterPortal&&w.room.boss)list.push({depth:w.chapterPortal.x+w.chapterPortal.y,draw:()=>CA.portal(g,w,o,t)});
     const scroll=w.progression.scroll;
-    if(scroll)list.push({depth:scroll.x+scroll.y,draw:()=>V.scroll(g,o,scroll,w.time,I.reduced)});
+    if(scroll&&(!scroll.room||scroll.room===w.room))list.push({depth:scroll.x+scroll.y,draw:()=>V.scroll(g,o,scroll,w.time,I.reduced)});
     list.push({depth:w.hero.x+w.hero.y,draw:()=>R.drawHero(g,{...w.hero,x:hero.screen.x,y:hero.screen.y,attackDir:M.worldToScreen(w.hero.attackDir),aimDir:w.hero.aimDir?M.worldToScreen(w.hero.aimDir):null,groundProjection:true,archivePose:V.heroPose(w,w.hero,I.reduced)},I.reduced?w.time:time)});
     list.sort((a,b)=>a.depth-b.depth);for(const it of list)it.draw();
-    A.rim(g,w,o);lighting(g,w,o,view,time);atmosphere(g,w,o,time);
+    A.rim(g,w,o);CA.doorSeals(g,w,o,t,'front');lighting(g,w,o,view,time);atmosphere(g,w,o,time);
     // A gentle warm rim keeps the explorer readable in the blue ambient pass.
     root.AuroraLumen.glow(g,hero.screen.x,hero.screen.y-19,24,'#ffd790',.12);
     V.blade(g,w,o);
@@ -165,14 +172,18 @@
     for(const e of w.enemies){
       if(e.boss)continue;
       const q=point(o,e.x,e.y,M.elevation(e.x,e.y));
-      R.drawEnemyBar(g,{...e,x:q.x,y:q.y,barLift:e.type==='sentinela'?51:46});
+      R.drawEnemyBar(g,{...e,x:q.x,y:q.y,barLift:{sentinela:51,cascudo:36,mariposa:52,ninho:40,larva:20}[e.type]||46});
     }
     for(const f of w.fx)effect(g,w,o,f);
     const labels=root.AuroraIsoScenery.labels;labels.length=0;const book=root.AuroraRoomRecords.target(w);
-    if(book&&w.doorsOpen&&['move','guard'].includes(w.hero.state)){const q=point(o,book.x,book.y,M.elevation(book.x,book.y));labels.push({text:document.body.classList.contains('touch')?'Ler registro':'F · Ler registro',x:q.x,y:q.y+14});}
+    const touch=document.body.classList.contains('touch');
+    if(book&&w.doorsOpen&&['move','guard'].includes(w.hero.state)){const q=point(o,book.x,book.y,M.elevation(book.x,book.y));labels.push({text:touch?'Ler registro':'F · Ler registro',x:q.x,y:q.y+14});}
+    const spot=Ch.target(w);
+    if(spot){const q=point(o,w.hero.x,w.hero.y);labels.push({text:touch?spot.text:'F · '+spot.text,x:q.x,y:q.y+16});}
+    if(w.chapterPortal&&w.room.boss){const q=point(o,w.chapterPortal.x,w.chapterPortal.y);labels.push({text:'Portal para Kalandra',x:q.x,y:q.y+14});}
     if(scroll){
       const q=point(o,scroll.x,scroll.y,M.elevation(scroll.x,scroll.y));
-      const near=P.target(w),touch=document.body.classList.contains('touch');
+      const near=P.target(w);
       labels.push({text:near&&!touch?'F · Recolher pergaminho':'Pergaminho do Selo',x:q.x,y:q.y+12});
     }
     const boss=w.enemies.find(e=>e.boss&&e.dying<0);
@@ -181,54 +192,50 @@
       bossMeter.max=boss.maxHp;
       bossMeter.value=boss.hp;
     }
-    const phase=w.progression.phase, count=actors.length-1;
-    const status={
-      explore:'Explore o arquivo',guards:count+' guardiões',challenge:'O selo se abriu',
-      boss:'O selo despertou',reward:'Recolha o pergaminho',mastered:w.campaignRun?'Capítulo concluído':'Sala liberada',training:'Treino em curso',
-    }[phase];
-    const action=Campaign.canReturn(w)?'Voltar a Kalandra':{explore:'Iniciar combate',challenge:'Desafiar o Vigia',mastered:'Treinar combate'}[phase];
-    let text=w.campaignRun?.conflict?'O progresso mudou em outra aba':status;
-    // Ao concluir o capítulo, Aurora volta sozinha ao Lobby de Kalandra (o diário e a pausa seguram a contagem).
-    if(Campaign.canReturn(w)&&!w.campaignRun.conflict){
-      const now=performance.now(),busy=document.body.classList.contains('game-paused')||root.AuroraMenu?.isOpen;
-      if(!autoReturn||autoReturn.world!==w)autoReturn={world:w,left:AUTO_RETURN,last:now};
-      else if(!busy)autoReturn.left-=(now-autoReturn.last)/1000;
-      autoReturn.last=now;
-      if(autoReturn.left<=0){autoReturn=null;goHome(w);}
-      else text=`Capítulo concluído · ${w.progression.points>0?'I: escolher técnica · ':''}volta a Kalandra em ${Math.ceil(autoReturn.left)}`;
-    }else autoReturn=null;
+    const phase=w.progression.phase,count=actors.length-1,room=w.room;
+    let text;
+    if(w.campaignRun?.conflict)text='O progresso mudou em outra aba';
+    else if(phase==='reward')text='Recolha o pergaminho do Selo';
+    else if(phase==='mastered'&&room.boss)text='Capítulo concluído · entre no portal';
+    else if(room.sealed&&!count)text='Acenda os braseiros para abrir o selo';
+    else if(count&&room.boss)text='Derrote o Vigia do Selo';
+    else if(count)text=count===1?'1 inimigo na sala':count+' inimigos na sala';
+    else text=room.subtitle||'Explore';
     if(statusLine.textContent!==text)statusLine.textContent=text;
-    fight.disabled=!action||w.enemies.length>0||w.hero.hp<=0;
-    if(action&&fight.textContent!==action)fight.textContent=action;
+    if(roomTitle.textContent!==room.title)roomTitle.textContent=room.title;
+    const back=Campaign.canReturn(w);
+    fight.hidden=!back;fight.disabled=!back;
+    if(back&&fight.textContent!=='Voltar a Kalandra')fight.textContent='Voltar a Kalandra';
   }
   I.drawRoom=draw;
-  document.title='Arquivo das Marés — Estandartes da Aurora';document.querySelector('#intro h1').textContent='Arquivo das Marés';document.querySelector('#intro section > p').textContent='Leia o registro dos vigias e procure o baú entre as ruínas. Quando estiver pronto, enfrente os guardiões para abrir o selo do Vigia.';
-  document.querySelector('#intro .credit').innerHTML='Pedras e ruínas: MRPI. Arquitetura, móveis e composição: Aurora. <a href="../credits.html">Créditos</a>';document.querySelector('#intro section > a')?.remove();document.getElementById('again').textContent='Recomeçar sala';
-  const bar=document.createElement('div');bar.id='roomStudyBar';bar.innerHTML='<div><strong>Arquivo das Marés</strong><small id="roomState">Explore o arquivo</small></div><button id="roomFight">Iniciar combate</button><button id="roomReset">Recomeçar sala</button>';document.getElementById('stage').append(bar);
-  const statusLine=document.getElementById('roomState'),fight=document.getElementById('roomFight');
+  document.title='Arquivo das Marés — Estandartes da Aurora';document.getElementById('again').textContent='Recomeçar capítulo';
+  const bar=document.createElement('div');bar.id='roomStudyBar';bar.innerHTML='<div><strong id="roomTitle">Arquivo das Marés</strong><small id="roomState">Explore o arquivo</small></div><button id="roomFight" hidden>Voltar a Kalandra</button>';document.getElementById('stage').append(bar);
+  const statusLine=document.getElementById('roomState'),fight=document.getElementById('roomFight'),roomTitle=document.getElementById('roomTitle');
   const bossBar=document.createElement('div');
   bossBar.id='roomBossBar';
   bossBar.hidden=true;
   bossBar.innerHTML=`<span id="roomBossTitle">${P.TITLE}</span><meter aria-labelledby="roomBossTitle" min="0"></meter>`;
   document.getElementById('stage').append(bossBar);
   const bossMeter=bossBar.querySelector('meter');
-  const AUTO_RETURN=8;let autoReturn=null;
   // Itens ainda no chão (inclusive o ovo) vão para a mochila antes do retorno.
   function goHome(w){
     for(const it of w.loot.splice(0)){if(it.id==='coin')w.bag.gold+=it.qty;else root.SanctuaryBag.add(w.bag,it.id,it.qty);}
     if(Campaign.returnFromChapter(w))location.assign('../#retorno');
     else if(w.campaignRun)w.campaignRun.conflict=true;
   }
-  fight.onclick=()=>{
-    const w=root.auroraDungeon.world;
-    if(Campaign.canReturn(w))goHome(w);
-    else M.encounter(w);
-  };
-  document.getElementById('roomReset').onclick=()=>root.auroraDungeon.start();
+  fight.onclick=()=>{const w=root.auroraDungeon.world;if(Campaign.canReturn(w))goHome(w);};
+  // Portal do santuário: com a jornada de Kalandra volta ao Pátio; sem ela, encerra a expedição.
+  function leave(w){
+    if(Campaign.canReturn(w)){root.AuroraSound?.events([{type:'portalOpen'}]);setTimeout(()=>goHome(w),350);}
+    else w.events.push({type:'floorComplete'});
+  }
+  // O Arquivo assado pelo módulo antigo ganha a escada da porta leste.
+  function bakeArchive(room){const b=A.bake();const g=b.canvas.getContext('2d');CA.stubs(g,b.origin,room,true);CA.stubs(g,b.origin,room,false);return b;}
   if(fromKalandra){
     const back=document.createElement('a');
     back.href='../#patio';back.textContent='Voltar a Kalandra';
     document.getElementById('again').after(back);
   }
+  I.drawHud=(hg,w,hud)=>root.AuroraChapterHud?.draw(hg,w,hud);
   root.AuroraIsometricRoom={model:M,art:A,draw,origin,effect,threats,cache};
 })(window);
