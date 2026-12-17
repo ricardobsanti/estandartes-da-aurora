@@ -349,96 +349,49 @@
     g.restore();
     return true;
   }
+  // Sprites em pixel art nativa (creatures.js); aqui só escolhemos o quadro e os efeitos por cima.
+  const SP = () => root.AuroraCreatures.build();
+  const fxOf = c => c('#000000') === '#fff1cf' ? 'flash' : c('#000000') !== '#000000' ? 'cold' : null;
   function cascudo(g, e, q, time, reduced, c) {
-    const f = M.worldToScreen(e.face || { x: 0, y: 1 }), fx = f.x, fy = f.y, side = fx < 0 ? -1 : 1;
-    const st = e.state, cfg = root.AuroraTuning.enemies.cascudo;
-    const walk = !reduced && st === 'walk' ? time * 10 + e.id : 0;
+    const S = SP().cascudo, f = M.worldToScreen(e.face || { x: 0, y: 1 }), flip = f.x < 0, st = e.state;
+    const cfg = root.AuroraTuning.enemies.cascudo, fx = fxOf(c);
     shadow(g, q.x, q.y, 15);
-    if (st === 'roll' || st === 'tuck') {
-      const k = st === 'tuck' ? clamp(e.t / cfg.tuck) : 1, shake = st === 'tuck' && !reduced ? Math.round(Math.sin(time * 60) * k * 1.5) : 0;
-      const spin = (e.spin || 0) * .25, cx = q.x + shake, cy = q.y - 11;
-      g.fillStyle = c('#1c2a33'); g.beginPath(); g.ellipse(cx, cy, 14, 11, 0, 0, tau); g.fill();
-      g.fillStyle = c('#4d7f86'); g.beginPath(); g.ellipse(cx, cy - 1, 12.5, 9.5, 0, 0, tau); g.fill();
-      for (let i = 0; i < 5; i++) { const a = spin + i * tau / 5, x = cx + Math.cos(a) * 9, y = cy + Math.sin(a) * 6; dot(g, x - 1, y - 1, c('#2d5359'), 3, 3); dot(g, x, y - 1, c('#9fd0c8'), 1, 1); }
-      g.strokeStyle = c('#e8964f'); g.globalAlpha *= .4 + .6 * k; g.lineWidth = 1; g.beginPath(); g.ellipse(cx, cy, 13, 10, 0, 0, tau); g.stroke();
-      if (st === 'tuck') glow(g, cx, cy, 18, '#ff9a4a', .35 * k);
-      return;
-    }
-    const lift = st === 'windup' ? -2 : 0, cx = q.x, cy = q.y - 10 + lift;
-    // Pernas
-    for (const s of [-1, 1]) for (let i = 0; i < 3; i++) {
-      const ph = Math.sin(walk + i * 2 + (s > 0 ? Math.PI : 0)) * 2;
-      const bx = cx + s * (6 + i * 3), by = cy + 5 + i;
-      seg(g, bx, by, bx + s * 6, by + 4 + ph, c('#1f2c34')); seg(g, bx + s * 6, by + 4 + ph, bx + s * 8, by + 9, c('#c56a3f'));
-    }
-    // Pinças à frente (direção da tela)
-    const open = st === 'windup' ? clamp(e.t / cfg.windup) : st === 'snap' ? 0 : .25;
-    const reach = st === 'snap' ? 9 : st === 'windup' ? -2 : 3;
-    for (const s of [-1, 1]) {
-      const px = cx + fx * (12 + reach) + -fy * s * 8, py = cy + 2 + fy * (6 + reach * .5) + fx * s * 3;
-      seg(g, cx + -fy * s * 6, cy + 3, px, py, c('#a5512f'));
-      g.fillStyle = c('#e07a45'); g.beginPath(); g.ellipse(px, py, 4, 3, 0, 0, tau); g.fill();
-      const a = Math.atan2(fy, fx) + s * (.3 + open * .7);
-      seg(g, px, py, px + Math.cos(a) * 5, py + Math.sin(a) * 3, c('#ffb27a'));
-    }
-    // Casco
-    g.fillStyle = c('#17222b'); g.beginPath(); g.ellipse(cx, cy, 15, 10, 0, 0, tau); g.fill();
-    g.fillStyle = c('#3f6d74'); g.beginPath(); g.ellipse(cx, cy - 1, 13.5, 8.5, 0, 0, tau); g.fill();
-    g.fillStyle = c('#5f9a98'); g.beginPath(); g.ellipse(cx - side * 2, cy - 3, 9, 5, 0, 0, tau); g.fill();
-    for (const [dx, dy] of [[-6, -1], [4, -4], [7, 1], [-2, 2]]) { dot(g, cx + dx, cy + dy, c('#cfe3d4'), 2, 2); dot(g, cx + dx, cy + dy + 2, c('#2c4b51'), 2, 1); }
-    dot(g, cx - 13, cy + 2, c('#e8964f'), 26, 1);
-    if (e.state === 'stagger' && e.t < 0) for (let i = 0; i < 4; i++) dot(g, cx - 6 + i * 4, cy - 6 + (i % 2) * 3, '#ffe08a', 2, 1);
-    // Olhos nos pedúnculos, do lado da frente
-    for (const s of [-1, 1]) { const ex = cx + fx * 7 + -fy * s * 3, ey = cy - 7 + fy * 2; dot(g, ex, ey, c('#1f2c34'), 1, 4); dot(g, ex - 1, ey - 2, c('#f4f0cf'), 3, 2); dot(g, ex, ey - 2, '#111', 1, 1); }
-    if (st === 'dizzy' && !reduced) for (let i = 0; i < 3; i++) { const a = time * 5 + i * tau / 3; dot(g, cx + Math.cos(a) * 10, cy - 16 + Math.sin(a) * 3, '#ffe08a', 2, 2); }
+    let img = S.walk[0], dx = 0;
+    if (st === 'tuck') { img = S.tuck; dx = reduced ? 0 : Math.round(Math.sin(time * 60) * clamp(e.t / cfg.tuck) * 1.5); }
+    else if (st === 'roll') img = S.roll[Math.floor(Math.abs(e.spin || time * 14)) % 4];
+    else if (st === 'windup') img = S.raise;
+    else if (st === 'snap') img = S.snap;
+    else if (st === 'dizzy') img = S.dizzy;
+    else if (st === 'stagger' && e.t < 0) img = S.broken;
+    else if (st === 'walk' && !reduced) img = S.walk[Math.floor(time * 9 + e.id) % 4];
+    else if (!reduced) img = S.walk[Math.floor(time * 2 + e.id) % 2 ? 0 : 2];
+    root.AuroraCreatures.blit(g, img, q.x + dx, q.y + 1, 19, 29, flip, fx);
+    if (st === 'tuck') glow(g, q.x, q.y - 10, 18, '#ff9a4a', .35 * clamp(e.t / cfg.tuck));
+    if (st === 'dizzy' && !reduced) for (let i = 0; i < 3; i++) { const a = time * 5 + i * tau / 3; dot(g, q.x + Math.cos(a) * 10, q.y - 26 + Math.sin(a) * 3, '#ffe08a', 2, 2); }
   }
   function mariposa(g, e, q, time, reduced, c) {
-    const fly = Math.round(e.fly ?? 20), bob = reduced ? 0 : Math.sin(time * 4 + e.id) * 2;
-    const cx = q.x, cy = q.y - fly - 8 + bob, flap = reduced ? .5 : (Math.sin(e.flap || time * 14) + 1) / 2;
+    const S = SP().mariposa, fly = Math.round(e.fly ?? 20), bob = reduced ? 0 : Math.round(Math.sin(time * 4 + e.id) * 2);
+    const cx = q.x, cy = q.y - fly - 8 + bob, tele = e.state === 'telegraph' ? clamp(e.t / root.AuroraTuning.enemies.mariposa.telegraph) : 0;
     shadow(g, q.x, q.y, 8);
-    const tele = e.state === 'telegraph' ? clamp(e.t / root.AuroraTuning.enemies.mariposa.telegraph) : 0;
-    if (e.state === 'dive' && !reduced) for (let i = 1; i < 6; i++) { g.globalAlpha *= .8; const d = M.worldToScreen(e.dir); dot(g, cx - d.x * i * 5, cy - d.y * i * 3, '#b8aea0', 2, 1); }
-    const span = 6 + flap * 8, wing = (s, top) => {
-      const tipX = cx + s * span, tipY = cy + (top ? -7 - flap * 3 : 4);
-      g.fillStyle = c(top ? '#cfc6b6' : '#a99f90');
-      g.beginPath(); g.moveTo(cx, cy + (top ? -1 : 1)); g.lineTo(tipX, tipY); g.lineTo(cx + s * span * .55, cy + (top ? 1 : 7)); g.closePath(); g.fill();
-      if (top) { const ex = cx + s * span * .55, ey = cy - 3 - flap; dot(g, ex - 1, ey - 1, c(tele > .3 ? '#ff7a3a' : '#e8964f'), 3, 3); dot(g, ex, ey, '#2b1d1a'); }
-    };
-    for (const s of [-1, 1]) { wing(s, false); wing(s, true); }
-    dot(g, cx - 1, cy - 5, c('#5c5149'), 3, 10); dot(g, cx, cy - 4, c('#8a7d70'), 1, 7);
-    dot(g, cx - 2, cy - 7, c('#3a302b'), 1, 3); dot(g, cx + 2, cy - 7, c('#3a302b'), 1, 3);
-    dot(g, cx - 2, cy - 8, '#ffd9a0'); dot(g, cx + 2, cy - 8, '#ffd9a0');
-    if (tele) glow(g, cx, cy - 2, 14, '#ff8a4a', .5 * tele);
+    if (e.state === 'dive' && !reduced) { const d = M.worldToScreen(e.dir); for (let i = 1; i < 6; i++) { g.globalAlpha = .7 - i * .12; dot(g, cx - d.x * i * 5, cy - d.y * i * 3, '#c9b6e0', 2, 1); } g.globalAlpha = 1; }
+    if (tele) glow(g, cx, cy - 2, 16, '#ff8a4a', .5 * tele);
+    const img = tele ? S.tele : reduced ? S.flap[1] : S.flap[Math.floor((e.flap ?? time * 14) * 4 / tau) % 4];
+    root.AuroraCreatures.blit(g, img, cx, cy, 22, 17, false, fxOf(c));
+    glow(g, cx, cy - 4, 7, tele ? '#ff7a3a' : '#ffc45a', .35);
     if (e.burn > 0 && !reduced) for (let i = 0; i < 3; i++) dot(g, cx - 4 + i * 4, cy - 10 - ((time * 20 + i * 5) % 8), '#ffb347', 1, 2);
   }
   function ninho(g, e, q, time, reduced, c) {
-    const pulse = e.state === 'pulse' ? clamp(e.t / root.AuroraTuning.enemies.ninho.pulse) : 0;
-    const breath = reduced ? 0 : Math.sin(time * 2 + e.id) * .8, swell = 1 + pulse * .25 + breath * .03;
+    const S = SP().ninho, pulse = e.state === 'pulse' ? clamp(e.t / root.AuroraTuning.enemies.ninho.pulse) : 0;
     shadow(g, q.x, q.y, 18);
-    const cx = q.x, cy = q.y - 12;
-    // Base de coral com ramos
-    for (let b = 0; b < 7; b++) {
-      const k = b / 6 - .5, bx = cx + k * 30, h = 8 + (b * 5) % 9;
-      for (let y = 0; y < h; y++) dot(g, bx - 1 + Math.sin(y * .5 + b) , q.y - 2 - y, c(b % 2 ? '#7a2e5f' : '#3f8f8a'), 2, 1);
-      dot(g, bx - 1, q.y - 3 - h, c(b % 2 ? '#e07ab6' : '#8ff0de'), 3, 2);
-    }
-    // Bolsa pulsante
-    g.fillStyle = c('#2a1426'); g.beginPath(); g.ellipse(cx, cy, 14 * swell, 11 * swell, 0, 0, tau); g.fill();
-    g.fillStyle = c('#8d3b6e'); g.beginPath(); g.ellipse(cx, cy - 1, 12.5 * swell, 9.5 * swell, 0, 0, tau); g.fill();
-    g.fillStyle = c('#c5609c'); g.beginPath(); g.ellipse(cx - 3, cy - 4, 6 * swell, 4 * swell, 0, 0, tau); g.fill();
-    for (const [dx, dy] of [[-6, 2], [5, -3], [7, 4], [-1, 5], [1, -6]]) { dot(g, cx + dx * swell, cy + dy * swell, c('#2a1426'), 2, 2); dot(g, cx + dx * swell, cy + dy * swell, c('#ffb6e0')); }
-    glow(g, cx, cy, 20 + pulse * 10, '#ff7ac0', .25 + pulse * .45);
+    const img = pulse ? S.pulse[pulse > .5 ? 1 : 0] : S.idle[reduced ? 0 : Math.floor(time * 1.6 + e.id) % 2];
+    root.AuroraCreatures.blit(g, img, q.x, q.y + 2, 22, 41, false, fxOf(c));
+    glow(g, q.x, q.y - 14, 20 + pulse * 10, '#ff7ac0', .18 + pulse * .4);
   }
   function larva(g, e, q, time, reduced, c) {
-    const wig = reduced ? 0 : Math.sin(time * 16 + e.id * 3);
-    const d = M.worldToScreen(e.dir || { x: 1, y: 0 }), up = e.state === 'windup' ? 3 : e.state === 'lunge' ? 2 : 0;
+    const S = SP().larva, d = M.worldToScreen(e.dir || { x: 1, y: 0 });
     shadow(g, q.x, q.y, 7);
-    for (let i = 3; i >= 0; i--) {
-      const x = q.x - d.x * i * 3 + (i % 2 ? wig : -wig) * .8, y = q.y - 4 - d.y * i * 1.5 - (i === 0 ? up : 0);
-      g.fillStyle = c(i ? '#d895b4' : '#f2c2d6'); g.beginPath(); g.ellipse(x, y, 4 - i * .5, 3 - i * .3, 0, 0, tau); g.fill();
-      dot(g, x - 1, y - 2, c('#fff0f6'));
-    }
-    dot(g, q.x + d.x * 3 - 1, q.y - 6 - up, '#3a1028', 1, 1); dot(g, q.x + d.x * 3 + 1, q.y - 6 - up, '#3a1028', 1, 1);
+    const img = e.state === 'windup' ? S.rear : S.crawl[reduced ? 0 : Math.floor(time * 10 + e.id) % 2];
+    root.AuroraCreatures.blit(g, img, q.x, q.y + 1, 12, 15, d.x < 0, fxOf(c));
   }
   function seg(g, x, y, xx, yy, col) {
     const n = Math.max(1, Math.ceil(Math.max(Math.abs(xx - x), Math.abs(yy - y))));
@@ -482,8 +435,8 @@
     if (type === 'larva') e.state = 'chase';
     const fn = { cascudo, mariposa, ninho, larva }[type];
     if (!fn) return false;
-    g.save(); const s = size / 40; g.scale(s, s);
-    fn(g, e, { x: 20, y: type === 'mariposa' ? 36 : 32 }, 1.3, true, c => c);
+    g.save(); g.imageSmoothingEnabled = false; const s = Math.max(1, Math.floor(size / 46)); g.translate(size / 2, 0); g.scale(s, s);
+    fn(g, e, { x: 0, y: type === 'mariposa' ? 40 : type === 'larva' ? 30 : 42 }, 1.3, true, c => c);
     g.restore();
     return true;
   }

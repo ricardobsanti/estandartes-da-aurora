@@ -32,7 +32,41 @@
     }
     g.restore();
   }
+  // Sala escura: máscara de escuridão nítida, com a luz caindo em faixas de pixel (sem véu leitoso).
+  function darkness(g,w,o,view,time){
+    g.save();g.globalCompositeOperation='multiply';g.fillStyle='#9aa3bf';g.fillRect(0,0,view.w,view.h);g.restore();
+    if(lightCanvas.width!==view.w||lightCanvas.height!==view.h){lightCanvas.width=view.w;lightCanvas.height=view.h;}
+    const lg=lightCanvas.getContext('2d');lg.imageSmoothingEnabled=false;
+    lg.globalCompositeOperation='source-over';lg.clearRect(0,0,view.w,view.h);lg.fillStyle='rgba(6,8,20,.8)';lg.fillRect(0,0,view.w,view.h);
+    lg.globalCompositeOperation='destination-out';
+    const step=I.reduced?0:Math.floor(time*6);
+    for(const l of w.studyLights){
+      const q=point(o,l.x,l.y),flick=l.fire&&!I.reduced?((step+Math.round(l.x))%3)*1.5:0,r=Math.round(l.radius*M.K*1.3+flick);
+      for(const [k,a] of [[1,.14],[.88,.18],[.77,.24],[.66,.32],[.55,.45],[.44,1]]){lg.globalAlpha=a;lg.beginPath();lg.ellipse(q.x,q.y-10,Math.round(r*k),Math.round(r*k*.66),0,0,Math.PI*2);lg.fill();}
+      if(l.fire){const top=point(o,l.x,l.y,M.elevation(l.x,l.y)+l.z);lg.globalAlpha=1;lg.beginPath();lg.arc(top.x,top.y,14,0,Math.PI*2);lg.fill();}
+    }
+    lg.globalAlpha=1;lg.globalCompositeOperation='source-over';
+    g.drawImage(lightCanvas,0,0);
+    for(const l of w.studyLights.filter(l=>l.fire)){const top=point(o,l.x,l.y,M.elevation(l.x,l.y)+l.z);root.AuroraLumen.glow(g,top.x,top.y+3,20,'#ff8621',.3);}
+    // Braseiros apagados pulsam no escuro para guiar o jogador.
+    const pulse=I.reduced?.6:.45+.35*Math.sin(time*3.2);
+    for(const p of w.room.props){
+      if(p.kind!=='brazier'||p.lit!==false)continue;
+      const top=point(o,p.x,p.y,M.elevation(p.x,p.y)+36);
+      root.AuroraLumen.glow(g,top.x,top.y,16,'#ff7a2a',.25*pulse+.1);
+      g.fillStyle='#ff9a3c';g.globalAlpha=.55+.45*pulse;g.fillRect(top.x-2,top.y,2,1);g.fillRect(top.x+1,top.y-1,1,1);g.fillStyle='#ffd27a';g.fillRect(top.x,top.y-1,1,1);
+      g.globalAlpha=.35+.35*pulse;g.strokeStyle='#ffb35a';g.lineWidth=1;g.setLineDash([2,3]);const f=point(o,p.x,p.y,M.elevation(p.x,p.y));g.beginPath();g.ellipse(f.x,f.y,16,8,0,0,Math.PI*2);g.stroke();g.setLineDash([]);g.globalAlpha=1;
+    }
+    // Olhos das mariposas brilham mesmo fora da luz.
+    for(const e of w.enemies){
+      if(e.type!=='mariposa'||e.dying>=0)continue;
+      const q=point(o,e.x,e.y,M.elevation(e.x,e.y)),cy=q.y-Math.round(e.fly??20)-8+(I.reduced?0:Math.round(Math.sin(w.time*4+e.id)*2));
+      const c=e.state==='telegraph'?'#ff6a3a':'#ffc45a';
+      root.AuroraLumen.glow(g,q.x,cy-4,8,c,.45);g.fillStyle=c;g.fillRect(q.x-3,cy-5,2,2);g.fillRect(q.x+2,cy-5,2,2);
+    }
+  }
   function lighting(g,w,o,view,time){
+    if(w.room.dark)return darkness(g,w,o,view,time);
     g.save();g.globalCompositeOperation='multiply';g.fillStyle=w.room.ambient||'#9bb5da';g.fillRect(0,0,view.w,view.h);g.restore();
     if(lightCanvas.width!==view.w||lightCanvas.height!==view.h){lightCanvas.width=view.w;lightCanvas.height=view.h;}
     const lg=lightCanvas.getContext('2d');lg.imageSmoothingEnabled=false;
@@ -52,7 +86,7 @@
   function atmosphere(g,w,o,time){
     const t=I.reduced?0:time;
     g.save();A.floorPath(g,o);g.clip();
-    if(I.fog)for(let i=0;i<6;i++){
+    if(I.fog&&!w.room.dark)for(let i=0;i<6;i++){
       const x=B.x0+20+((i*69+t*1.6)%(B.x1-B.x0-40)),y=B.y0+20+((i*43)%(B.y1-B.y0-40)),q=point(o,x,y),far=Math.hypot(x-w.hero.x,y-w.hero.y)>100;
       g.save();g.translate(q.x,q.y);g.scale(1,.45);const gr=g.createRadialGradient(0,0,5,0,0,68);gr.addColorStop(0,far?'rgba(135,177,188,.13)':'rgba(135,177,188,.035)');gr.addColorStop(1,'rgba(135,177,188,0)');g.fillStyle=gr;g.fillRect(-68,-68,136,136);g.restore();
     }
@@ -200,7 +234,7 @@
     else if(room.sealed&&!count)text='Acenda os braseiros para abrir o selo';
     else if(count&&room.boss)text='Derrote o Vigia do Selo';
     else if(count)text=count===1?'1 inimigo na sala':count+' inimigos na sala';
-    else text=room.subtitle||'Explore';
+    else text=room.dark&&!room.sealed?'O selo cedeu: o caminho está livre':room.subtitle||'Explore';
     if(statusLine.textContent!==text)statusLine.textContent=text;
     if(roomTitle.textContent!==room.title)roomTitle.textContent=room.title;
     const back=Campaign.canReturn(w);

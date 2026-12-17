@@ -47,3 +47,8 @@ Vencido, deixa o Ovo de brasa (primeira vez na jornada) e o pergaminho da técni
 ## Som
 
 `masmorra/som.js` liga cada evento do combate e do capítulo a amostras CC0 (ver `kalandra/sons/ORIGEM.md`), com camadas sintetizadas, ambiente de caverna, fogo que aumenta perto dos braseiros, água, gotas e passos molhados. A música troca entre exploração, sala escura e chefe.
+
+## 0.32.1 — revisão visual
+
+- **Criaturas em pixel art nativa** (`isometrico/creatures.js`): Cascudo, Mariposa, Ninho e Larva deixaram de ser desenhados com formas vetoriais e passaram a ser sprites pixel a pixel, no mesmo estilo do Eco e da Aurora — volumes com rampa de 5 tons e luz de cima à esquerda, contorno seletivo escuro, brilhos e olhos à mão. Cada criatura tem quadros próprios (andar, pinça erguida, bote, casco recolhido, rolagem, tontura, casco rachado; bater de asas e aviso de mergulho; respiração e pulso do ninho; rastejar e bote da larva).
+- **Salão das Lanternas legível**: a escuridão virou uma máscara nítida (a cena não é mais escurecida por multiplicação nem lavada por luz difusa). A estrutura da sala aparece em penumbra, a luz cai em faixas de pixel ao redor da lanterna e dos braseiros acesos, braseiros apagados pulsam com brasa e anel tracejado, e os olhos das mariposas brilham no escuro.
