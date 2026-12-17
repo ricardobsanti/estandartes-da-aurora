@@ -1,20 +1,49 @@
+/* Menu principal, prólogo e o Pátio da Travessia (lobby) com HUD de jogo, estações, objetivos e pausa. */
 (function (root) {
   'use strict';
-  const C = root.AuroraCampaign, map = root.KalandraCourtyard, S = root.KalandraAudio, Intro = root.KalandraIntro;
+  const C = root.AuroraCampaign, World = root.KalandraCourtyard, S = root.KalandraAudio, Intro = root.KalandraIntro;
   const $ = id => document.getElementById(id);
-  const title = $('main-menu'), cine = $('intro-cine'), hub = $('hub');
-  const courtyard = map.create($('courtyard'), selectStation);
-  const tabs = document.querySelector('.hub-tabs');
-  let activeStation = 'gate', noticeTimer, cardTimer;
+  const title = $('main-menu'), hub = $('hub'), veil = $('station-veil'), pause = $('pause'), prompt = $('hud-prompt');
+  const ORDER = ['gate', 'forge', 'rune', 'nest'];
+  const INFO = {
+    gate:  { icon: 'portal', verb: 'Atravessar o portal', kicker: 'Expedições · Capítulo 1', title: 'Arquivo das Marés' },
+    forge: { icon: 'anvil',  verb: 'Usar a Forja', kicker: 'Forja', title: 'Aprimorar equipamento' },
+    rune:  { icon: 'rune',   verb: 'Usar a Mesa de encantos', kicker: 'Mesa de encantamentos', title: 'Gravar runas' },
+    nest:  { icon: 'egg',    verb: 'Abrir a Incubadora', kicker: 'Incubadora', title: 'Berço dos companheiros' },
+  };
+  const SLOT = { weapon: { name: 'Arma', icon: 'sword' }, armor: { name: 'Traje', icon: 'armor' } };
+  const RUNE_ICON = { ember: 'flame', frost: 'frost', vigil: 'shield', tide: 'drop' };
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const icon = (name, cls = '') => `<i class="px i-${name}${cls ? ' ' + cls : ''}" aria-hidden="true"></i>`;
+  const mmss = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
+  /* Etiquetas flutuantes das estações (botões: levam Aurora até a estação). */
+  const markers = {};
+  for (const id of ORDER) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'map-station'; b.dataset.station = id;
+    b.innerHTML = `<em class="quest-mark" aria-hidden="true">!</em>${icon(INFO[id].icon)}<span>${World.stations[id].label}</span><kbd aria-hidden="true">F</kbd>`;
+    b.setAttribute('aria-label', `${World.stations[id].label}: ir até a estação`);
+    b.onclick = () => { S.sfx('click'); courtyard.walkTo(id, () => openStation(id)); };
+    $('station-map').append(b);
+    markers[id] = b;
+  }
+  const courtyard = World.create($('courtyard'), {
+    markers, onInteract: id => openId === id ? closeStation() : openStation(id), onNear,
+    onStep: () => S.sfx('step'), onListen: m => S.listen(m),
+  });
+  let openId = null, near = null, gearSlot = 'weapon', noticeTimer, cardTimer, questText = '', purse = null;
+
+  /* ---------- Telas ---------- */
   function switchView(active) {
     for (const screen of [title, hub]) screen.hidden = screen !== active;
-    if (active !== hub) { courtyard.stop(); S.stopMusic(.6); }
+    if (active !== hub) {
+      courtyard.stop(); S.stopMusic(.6); S.stopAmbience(.6);
+      closeStation(true); setPause(false, true);
+    }
     window.scrollTo(0, 0);
   }
-  function route(hash) {
-    history.replaceState(null, '', location.pathname + location.search + hash);
-  }
+  function route(hash) { history.replaceState(null, '', location.pathname + location.search + hash); }
   function showTitle() {
     switchView(title);
     route('');
@@ -27,6 +56,7 @@
     if (Intro.running) return;
     S.unlock();
     title.hidden = true;
+    if (!hub.hidden) switchView(null);
     route('#prologo');
     Intro.play({
       onReveal() {
@@ -41,153 +71,324 @@
     const card = $('location-card');
     clearTimeout(cardTimer);
     card.hidden = true; void card.offsetWidth; card.hidden = false;
+    setTimeout(() => S.sfx('sting'), 250);
     cardTimer = setTimeout(() => { card.hidden = true; }, 4300);
-  }
-  $('start-story').onclick = () => { S.unlock(); C.read().prologue ? showHub() : playStory(); };
-  $('replay-story').onclick = playStory;
-  $('sound-hub').onclick = () => { S.setEnabled(!S.enabled); S.unlock(); syncSound(); };
-  function syncSound() {
-    const b = $('sound-hub');
-    b.setAttribute('aria-pressed', S.enabled);
-    b.textContent = S.enabled ? 'Música' : 'Sem música';
-  }
-  syncSound();
-  Intro.load();
-  // Áudio bloqueado até o primeiro gesto (ex.: ao voltar de um capítulo direto para o Pátio).
-  const wake = () => { S.unlock(); if (!hub.hidden) S.startMusic(); };
-  addEventListener('pointerdown', wake, { once: true });
-  addEventListener('keydown', wake, { once: true });
-
-  const order = ['gate','forge','rune','nest'];
-  for (const id of order) {
-    const s = map.stations[id];
-    const button = document.createElement('button');
-    button.type = 'button'; button.dataset.station = id; button.textContent = s.label;
-    button.setAttribute('aria-pressed','false'); button.onclick = () => selectStation(id);
-    tabs.append(button);
-    const marker = button.cloneNode(true), [x,y] = map.point(s.x,s.y,s.height);
-    marker.removeAttribute('aria-pressed'); marker.className = 'map-station';
-    marker.style.left = x/600*100+'%'; marker.style.top = Math.max(y,20)/365*100+'%';
-    marker.onclick = () => selectStation(id);
-    $('station-map').append(marker);
-  }
-  function textNotice(message) {
-    const line = $('hub-message');
-    clearTimeout(noticeTimer);
-    line.textContent = message; line.hidden = !message;
-    if(message)noticeTimer = setTimeout(()=>{line.hidden=true;},3500);
-  }
-  function selectStation(id) {
-    if (!order.includes(id)) return;
-    activeStation = id;
-    textNotice('');
-    renderStation();
   }
   function showHub(arrival = false, returned = false, fromIntro = false) {
     switchView(hub);
-    hub.classList.toggle('arriving', fromIntro);
-    if (fromIntro || !returned) locationCard();
+    S.load();
     route('#patio');
-    activeStation = 'gate';
-    renderStation();
-    courtyard.start(arrival);
+    questText = '';
+    renderHud(true);
+    courtyard.start(returned ? 'portal' : arrival);
+    requestAnimationFrame(() => courtyard.setInset({ top: hudTop() * (narrow() ? 1 : .5) }));
     S.startMusic(fromIntro ? 3 : 1.5);
+    S.startAmbience();
     if (returned) {
+      setTimeout(() => S.sfx('arrive'), 50);
       const st = C.read();
-      textNotice(st.eggs.length && !st.incubating ? 'Aurora voltou ao Pátio. Há um ovo esperando na Incubadora!' : 'Aurora voltou ao Pátio. Os recursos da expedição foram guardados.');
+      notice(st.eggs.length && !st.incubating ? 'Aurora voltou ao Pátio. Há um ovo esperando na Incubadora!' : 'Aurora voltou ao Pátio. Os recursos da expedição foram guardados.', 'portal', 2600);
+    } else locationCard();
+  }
+
+  $('start-story').onclick = () => { S.unlock(); S.sfx('click'); C.read().prologue ? showHub() : playStory(); };
+  $('replay-story').onclick = () => { S.sfx('click'); playStory(); };
+  Intro.load();
+  // Áudio bloqueado até o primeiro gesto (ex.: ao voltar de um capítulo direto para o Pátio).
+  const wake = () => { S.unlock(); if (!hub.hidden) { S.startMusic(); S.startAmbience(); } };
+  addEventListener('pointerdown', wake, { once: true });
+  addEventListener('keydown', wake, { once: true });
+  // Som de foco nos elementos interativos (menu, HUD, painéis).
+  let hovered = null;
+  document.addEventListener('pointerover', e => {
+    const el = e.target.closest?.('button:not([hidden]),a[href],input[type=range]');
+    if (el !== hovered) { hovered = el; if (el && !el.closest('.intro-cine')) S.sfx('hover'); }
+  });
+
+  /* ---------- HUD ---------- */
+  function syncSound() {
+    const b = $('sound-hub');
+    b.setAttribute('aria-pressed', S.enabled);
+    b.setAttribute('aria-label', S.enabled ? 'Som ligado' : 'Som desligado');
+    b.innerHTML = icon(S.enabled ? 'note' : 'mute');
+  }
+  $('sound-hub').onclick = () => { S.setEnabled(!S.enabled); S.unlock(); syncSound(); S.sfx('click'); };
+  syncSound();
+  function quest(state) {
+    if (!state.completed.includes('archive')) return { text: 'Atravesse o portal das Expedições', station: 'gate' };
+    if (state.incubating) {
+      const left = state.incubating.readyAt - Date.now();
+      return left > 0 ? { text: `O ovo está aquecendo… ${mmss(left)}`, station: null, timer: true } : { text: 'O ovo está rachando! Vá à Incubadora', station: 'nest' };
     }
+    if (state.eggs.length) return { text: 'Leve o ovo à Incubadora', station: 'nest' };
+    const w = C.equipment(state, 'weapon'), a = C.equipment(state, 'armor');
+    if (w.canForge || a.canForge) return { text: 'Aprimore seu equipamento na Forja', station: 'forge' };
+    if ([w, a].some(info => Object.keys(info.runes).some(r => info.canEnchant(r)))) return { text: 'Grave uma runa na Mesa de encantos', station: 'rune' };
+    return { text: 'Revisite o Arquivo das Marés por mais materiais', station: 'gate' };
   }
-  $('back-menu').onclick = showTitle;
-  let gearSlot = 'weapon';
-  const SLOT_NAME = { weapon: 'Arma', armor: 'Traje' };
-  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]);
+  function renderHud(first = false) {
+    const state = C.read(), q = quest(state);
+    const box = $('hud-quest');
+    if (q.text !== questText) {
+      const fresh = !first && questText && !q.timer && !questText.startsWith('O ovo está aquecendo');
+      questText = q.text;
+      box.innerHTML = `${icon('star')}<span>${esc(q.text)}</span>`;
+      if (fresh) { box.classList.remove('is-new'); void box.offsetWidth; box.classList.add('is-new'); S.sfx('quest'); }
+    }
+    for (const id of ORDER) markers[id].classList.toggle('is-quest', q.station === id);
+    courtyard.highlight(q.station);
+    const egg = state.incubating;
+    courtyard.setEgg(egg ? (Date.now() >= egg.readyAt ? 'ready' : 'warm') : null);
+    const now = { gold: state.bag?.gold || 0, ore: state.supplies.ore, ember: state.supplies.ember };
+    $('hub-purse').innerHTML = [['gold', 'coin', 'moedas'], ['ore', 'ore', 'cobre bruto'], ['ember', 'ember', 'fragmentos de eco']].map(([k, ic, label]) => {
+      const delta = purse && !first ? now[k] - purse[k] : 0;
+      return `<span class="purse-item${delta ? ' is-changed' : ''}" title="${label}">${icon(ic)}<b>${now[k]}</b><span class="sr-only"> ${label}</span>${delta ? `<em class="${delta < 0 ? 'minus' : 'plus'}">${delta > 0 ? '+' : ''}${delta}</em>` : ''}</span>`;
+    }).join('');
+    purse = now;
+  }
+  function notice(message, ic = 'star', delay = 0) {
+    const line = $('hub-message');
+    clearTimeout(noticeTimer);
+    noticeTimer = setTimeout(() => {
+      line.innerHTML = `${icon(ic)}<span>${esc(message)}</span>`;
+      line.hidden = false; line.classList.remove('is-on'); void line.offsetWidth; line.classList.add('is-on');
+      noticeTimer = setTimeout(() => { line.hidden = true; }, 3800);
+    }, delay);
+  }
+  function onNear(id) {
+    near = id;
+    for (const k of ORDER) markers[k].classList.toggle('is-near', k === id);
+    if (openId && id !== openId) closeStation();
+    syncPrompt();
+  }
+  function syncPrompt() {
+    const show = !!near && !openId && pause.hidden;
+    prompt.hidden = !show;
+    if (show) prompt.querySelector('span').textContent = INFO[near].verb;
+  }
+  prompt.onclick = () => { if (near) openStation(near); };
+
+  /* ---------- Estações ---------- */
+  const hudTop = () => document.querySelector('.hud-top').offsetHeight - 30;
+  const narrow = () => matchMedia('(max-width: 760px), (max-aspect-ratio: 4/5)').matches;
+  function openStation(id) {
+    if (!INFO[id] || !pause.hidden) return;
+    const was = openId;
+    openId = id;
+    veil.dataset.station = id;
+    $('sv-emblem').innerHTML = icon(INFO[id].icon);
+    $('sv-kicker').textContent = INFO[id].kicker;
+    $('sv-title').textContent = INFO[id].title;
+    veil.hidden = false;
+    if (was !== id) { veil.classList.remove('is-in'); void veil.offsetWidth; veil.classList.add('is-in'); S.sfx('open', id); }
+    renderStation();
+    S.duck(1);
+    syncPrompt();
+    requestAnimationFrame(() => {
+      courtyard.setInset(narrow() ? { bottom: veil.offsetHeight, top: hudTop() } : { right: veil.offsetWidth, top: hudTop() * .5 }, id);
+      if (was !== id) veil.querySelector('.banner-btn:not([aria-disabled="true"]), .sv-body button, .sv-back')?.focus({ preventScroll: true });
+    });
+  }
+  function closeStation(silent = false) {
+    if (!openId) return;
+    openId = null;
+    veil.hidden = true;
+    courtyard.setInset({ top: hudTop() * (narrow() ? 1 : .5) });
+    S.duck(0);
+    if (!silent) S.sfx('close');
+    syncPrompt();
+    $('courtyard').focus?.({ preventScroll: true });
+  }
+  $('sv-back').onclick = () => closeStation();
+  addEventListener('resize', () => {
+    if (hub.hidden) return;
+    requestAnimationFrame(() => courtyard.setInset(openId ? (narrow() ? { bottom: veil.offsetHeight, top: hudTop() } : { right: veil.offsetWidth, top: hudTop() * .5 })
+      : { top: hudTop() * (narrow() ? 1 : .5) }, openId));
+  });
+
   function slotPicker() {
-    return `<div class="hub-slots" role="group" aria-label="Equipamento">${['weapon','armor'].map(s =>
-      `<button type="button" class="quiet" data-slot="${s}" aria-pressed="${s === gearSlot}">${SLOT_NAME[s]}</button>`).join('')}</div>`;
+    return `<div class="sv-slots" role="group" aria-label="Equipamento">${['weapon', 'armor'].map(s =>
+      `<button type="button" class="slot-medal" data-slot="${s}" aria-pressed="${s === gearSlot}">${icon(SLOT[s].icon)}<span>${SLOT[s].name}</span></button>`).join('')}</div>`;
   }
-  function gearTitle(info) {
-    if (!info.definition) return `<p class="hub-empty">Nenhum traje equipado. Equipe um traje pela mochila durante um capítulo.</p>`;
-    const rune = info.gear.rune ? ' · ' + info.runes[info.gear.rune]?.name : '';
-    return `<p class="hub-item"><b>${esc(info.definition.name)}${info.gear.rank ? ' +' + info.gear.rank : ''}</b><small>${esc(rune)}</small></p>`;
+  function pips(rank) {
+    return `<span class="pips" aria-label="Nível ${rank} de ${C.MAX_RANK}">${Array.from({ length: C.MAX_RANK }, (_, i) => `<i class="${i < rank ? 'on' : ''}"></i>`).join('')}</span>`;
   }
-  function attributes(info) {
+  function itemCard(info) {
+    if (!info.definition) return `<p class="sv-empty">Nenhum traje equipado. Equipe um traje pela mochila durante um capítulo.</p>`;
+    const rune = info.gear.rune ? info.runes[info.gear.rune] : null;
+    return `<div class="sv-item rarity-${esc((info.definition.rarity || 'Comum').toLowerCase())}">
+      <span class="sv-item-icon">${icon(SLOT[info.slot].icon)}</span>
+      <div><b>${esc(info.definition.name)}${info.gear.rank ? ` <em>+${info.gear.rank}</em>` : ''}</b>
+      <small>${esc(info.definition.rarity || 'Comum')}${rune ? ` · ${icon(RUNE_ICON[info.gear.rune])} ${esc(rune.name)}` : ''}</small>${pips(info.gear.rank)}</div></div>`;
+  }
+  function stats(info) {
     if (!info.definition) return '';
-    const r = info.gear.rank, F = C.FORGE[info.slot];
+    const r = info.gear.rank, F = C.FORGE[info.slot], max = r >= C.MAX_RANK;
     const rows = info.slot === 'weapon'
-      ? [['Ataque', (info.definition.attack || 0) + r * F.attack, r < C.MAX_RANK ? '+' + F.attack : '']]
-      : [['Defesa', (info.definition.defense || 0) + r * F.defense, r < C.MAX_RANK ? '+' + F.defense : ''],
-         ['Vida máxima', '+' + r * F.vitality, r < C.MAX_RANK ? '+' + F.vitality : '']];
-    rows.push(['Nível', r + '/' + C.MAX_RANK, '']);
-    return `<dl class="hub-stats">${rows.map(([k, v, n]) => `<div><dt>${k}</dt><dd>${v}${n ? ` <em>${n}</em>` : ''}</dd></div>`).join('')}</dl>`;
+      ? [['Ataque', (info.definition.attack || 0) + r * F.attack, (info.definition.attack || 0) + (r + 1) * F.attack]]
+      : [['Defesa', (info.definition.defense || 0) + r * F.defense, (info.definition.defense || 0) + (r + 1) * F.defense],
+         ['Vida máxima', '+' + r * F.vitality, '+' + (r + 1) * F.vitality]];
+    return `<dl class="sv-stats">${rows.map(([k, v, n]) => `<div><dt>${k}</dt><dd>${v}${max ? '' : `<span class="arrow" aria-label="depois">▸</span><em>${n}</em>`}</dd></div>`).join('')}</dl>`;
+  }
+  function cost(list) {
+    return `<div class="sv-cost" aria-label="Custo">${list.map(([ic, need, have, label]) =>
+      `<span class="${have < need ? 'lack' : ''}">${icon(ic)}<b>${need}</b><small>${label} · você tem ${have}</small></span>`).join('')}</div>`;
+  }
+  function banner(label, action, ok, reason, extra = '') {
+    return `<button type="button" class="banner-btn" data-hub-action="${action}" ${extra} aria-disabled="${!ok}" ${ok ? '' : `data-reason="${esc(reason)}"`}><span>${label}</span><kbd>Enter</kbd></button>`;
+  }
+  function forgeReason(state, info) {
+    if (!state.bag) return 'Conclua o primeiro capítulo para trazer a mochila ao Pátio.';
+    if (!info.definition) return 'Nenhum traje equipado.';
+    if (info.gear.rank >= C.MAX_RANK) return 'Este equipamento já está no nível máximo.';
+    if (state.bag.gold < info.forgeCost.gold) return `Faltam ${info.forgeCost.gold - state.bag.gold} moedas.`;
+    return `Falta ${info.forgeCost.material - state.supplies.ore} de cobre bruto.`;
   }
   function renderStation() {
-    const state = C.read(), area = $('hub-detail');
-    tabs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed', b.dataset.station === activeStation));
-    $('station-map').querySelectorAll('button').forEach(b=>b.setAttribute('aria-current', b.dataset.station === activeStation));
-    $('hub-purse').innerHTML = `<span><b>${state.bag?.gold || 0}</b> moedas</span><span><b>${state.supplies.ore}</b> cobre bruto</span><span><b>${state.supplies.ember}</b> fragmentos de eco</span>`;
-    const cleared = state.completed.includes('archive');
-    const noBag = !state.bag ? '<p class="hub-empty">Conclua o primeiro capítulo para trazer a mochila e materiais ao Pátio.</p>' : '';
-    if (activeStation === 'gate') {
-      area.innerHTML = `<p class="overline">Capítulo 1</p><h2>Arquivo das Marés</h2>
-        <p class="chapter-letter">${cleared ? 'O Vigia do Selo caiu. Aurora pode revisitar o Arquivo para recuperar materiais.' :
-        '“Bem-vinda a Kalandra. Pegue este manto. Se quer saber de onde veio aquela luz, comece pelo Arquivo.”'}</p>
-        <p class="hub-note">Ao concluir, Aurora volta a este Pátio.</p>
-        <a class="primary chapter-link" href="isometrico/sala.html?jornada=kalandra">${cleared ? 'Revisitar o Arquivo' : 'Entrar no Arquivo'}</a>`;
-    } else if (activeStation === 'forge') {
-      const info = C.equipment(state, gearSlot), r = info.gear.rank;
-      area.innerHTML = `<p class="overline">Forja</p><h2>Aprimorar equipamento</h2>${slotPicker()}${noBag}${gearTitle(info)}${attributes(info)}
-        ${info.definition && r < C.MAX_RANK ? `<div class="hub-cost"><span>${info.forgeCost.gold} moedas</span><span>${info.forgeCost.material} cobre bruto</span></div>` : ''}
-        ${info.definition && r >= C.MAX_RANK ? '<p>Este equipamento atingiu o nível máximo da forja.</p>' : ''}
-        <button class="primary" data-hub-action="forge" ${info.canForge ? '' : 'disabled'}>Aprimorar ${SLOT_NAME[gearSlot].toLowerCase()}</button>`;
-    } else if (activeStation === 'rune') {
+    if (!openId) return;
+    const state = C.read(), area = $('hub-detail'), gold = state.bag?.gold || 0;
+    const noBag = !state.bag ? '<p class="sv-empty">Conclua o primeiro capítulo para trazer a mochila e os materiais ao Pátio.</p>' : '';
+    if (openId === 'gate') {
+      const cleared = state.completed.includes('archive'), egg = state.eggs.length || state.pets.length || state.incubating;
+      area.innerHTML = `<blockquote class="sv-letter">${cleared ? 'O Vigia do Selo caiu. As marés do Arquivo ainda guardam materiais para quem voltar.' :
+        '“Bem-vinda a Kalandra. Pegue este manto. Se quer saber de onde veio aquela luz, comece pelo Arquivo.”'}</blockquote>
+        <ul class="sv-facts">
+          <li>${icon('star')}<span>${cleared ? 'Concluído · pode ser revisitado' : 'Novo capítulo'}</span></li>
+          ${cleared ? `<li>${icon('ore')}<span>Cobre bruto e fragmentos de eco a cada expedição</span></li>` :
+            `<li>${icon('coin')}<span>Recompensa: 16 moedas, 2 cobre bruto e 1 fragmento de eco</span></li>`}
+          ${egg ? '' : `<li>${icon('egg')}<span>Dizem que algo raro dorme no fundo do Arquivo…</span></li>`}
+        </ul>
+        <p class="sv-note">Ao concluir, Aurora volta a este Pátio.</p>
+        ${banner(cleared ? 'Revisitar o Arquivo' : 'Atravessar o portal', 'enter', true)}`;
+    } else if (openId === 'forge') {
+      const info = C.equipment(state, gearSlot), max = info.gear.rank >= C.MAX_RANK;
+      area.innerHTML = `${slotPicker()}${noBag}${itemCard(info)}${stats(info)}
+        ${info.definition && !max ? cost([['coin', info.forgeCost.gold, gold, 'moedas'], ['ore', info.forgeCost.material, state.supplies.ore, 'cobre bruto']]) : ''}
+        ${max ? '<p class="sv-note">Este equipamento atingiu o nível máximo da forja.</p>' : ''}
+        ${banner(`Aprimorar ${SLOT[gearSlot].name.toLowerCase()}`, 'forge', info.canForge, forgeReason(state, info))}`;
+    } else if (openId === 'rune') {
       const info = C.equipment(state, gearSlot);
       const list = Object.entries(info.runes).map(([id, rune]) => {
-        const on = info.gear.rune === id;
-        return `<li class="hub-rune${on ? ' is-on' : ''}"><div><b>${rune.name}</b><small>${rune.element}</small><p>${rune.text}</p></div>
-          <button class="${on ? 'quiet' : 'primary'}" data-hub-action="rune" data-rune="${id}" ${!on && info.canEnchant(id) ? '' : 'disabled'}>${on ? 'Aplicada' : info.gear.rune ? 'Trocar' : 'Encantar'}</button></li>`;
+        const on = info.gear.rune === id, ok = !on && info.canEnchant(id);
+        const why = !state.bag ? 'Conclua o primeiro capítulo primeiro.' : gold < info.runeCost.gold ? `Faltam ${info.runeCost.gold - gold} moedas.` : 'Falta 1 fragmento de eco.';
+        return `<li class="sv-rune rune-${id}${on ? ' is-on' : ''}">
+          <span class="sv-glyph">${icon(RUNE_ICON[id])}</span>
+          <div><b>${esc(rune.name)}</b><small>${esc(rune.element)}</small><p>${esc(rune.text)}</p></div>
+          ${on ? '<span class="sv-tag">Gravada</span>' : `<button type="button" class="rune-btn" data-hub-action="rune" data-rune="${id}" aria-disabled="${!ok}" ${ok ? '' : `data-reason="${esc(why)}"`}>${info.gear.rune ? 'Trocar' : 'Gravar'}</button>`}
+        </li>`;
       }).join('');
-      area.innerHTML = `<p class="overline">Mesa de encantamentos</p><h2>Encantar equipamento</h2>${slotPicker()}${noBag}${gearTitle(info)}
-        ${info.definition ? `<ul class="hub-runes">${list}</ul><div class="hub-cost"><span>Cada runa: ${info.runeCost.gold} moedas</span><span>${info.runeCost.material} fragmento de eco</span></div>
-        <p class="hub-note">Um encantamento por equipamento. Trocar substitui o atual.</p>` : ''}`;
+      area.innerHTML = `${slotPicker()}${noBag}${itemCard(info)}
+        ${info.definition ? `<ul class="sv-runes">${list}</ul>${cost([['coin', info.runeCost.gold, gold, 'moedas'], ['ember', info.runeCost.material, state.supplies.ember, 'fragmento de eco']])}
+        <p class="sv-note">Uma runa por equipamento. Trocar substitui a atual.</p>` : ''}`;
     } else {
       const egg = state.incubating, ready = egg && Date.now() >= egg.readyAt;
-      const note = egg ? `${C.PETS[egg.kind].egg} ${ready ? 'pronto para eclodir.' : 'em incubação.'}` :
-        state.eggs.length ? C.PETS[state.eggs[0]].egg + ' pronto para incubar.' :
-        'O berço está vazio. Ovos são encontrados ou capturados durante os capítulos.';
+      const status = egg ? `${C.PETS[egg.kind].egg} ${ready ? 'está rachando!' : 'aquecendo no berço.'}` :
+        state.eggs.length ? `${C.PETS[state.eggs[0]].egg} pronto para incubar.` : 'O berço está vazio. Ovos são encontrados nos capítulos.';
       const pets = state.pets.map(id => {
         const on = state.companion === id;
-        return `<li class="hub-rune${on ? ' is-on' : ''}"><div><b>${C.PETS[id].pet}</b><p>${C.PETS[id].text}</p></div>
-          <button class="${on ? 'quiet' : 'primary'}" data-hub-action="companion" data-pet="${on ? '' : id}">${on ? 'Deixar no Pátio' : 'Levar na jornada'}</button></li>`;
+        return `<li class="sv-rune${on ? ' is-on' : ''}"><span class="sv-glyph">${icon('pet')}</span>
+          <div><b>${esc(C.PETS[id].pet)}</b><p>${esc(C.PETS[id].text)}</p></div>
+          <button type="button" class="rune-btn" data-hub-action="companion" data-pet="${on ? '' : id}">${on ? 'Deixar no Pátio' : 'Levar junto'}</button></li>`;
       }).join('');
-      area.innerHTML = `<p class="overline">Incubadora</p><h2>Berço dos companheiros</h2><p>${note}</p>
-        ${egg && !ready ? `<progress class="hub-progress" aria-label="Tempo de incubação" max="${C.INCUBATION_MS / 1000}" value="0"></progress>` : ''}
-        <button class="primary" data-hub-action="${egg ? 'hatch' : 'incubate'}" ${(egg ? ready : state.eggs.length) ? '' : 'disabled'}>${egg ? 'Recolher companheiro' : 'Incubar ovo'}</button>
-        ${pets ? `<h3 class="hub-sub">Companheiros</h3><ul class="hub-runes">${pets}</ul>` : ''}`;
+      area.innerHTML = `<div class="sv-egg${egg ? ready ? ' is-ready' : ' is-warm' : state.eggs.length ? '' : ' is-empty'}">${icon('egg')}</div>
+        <p class="sv-status">${esc(status)}</p>
+        ${egg && !ready ? `<div class="sv-bar" role="progressbar" aria-label="Incubação" aria-valuemin="0" aria-valuemax="100"><i></i></div><p class="sv-timer"></p>` : ''}
+        ${egg ? banner('Recolher companheiro', 'hatch', ready, 'O ovo ainda precisa de calor.') :
+          banner('Incubar ovo', 'incubate', state.eggs.length > 0, 'Nenhum ovo para incubar.')}
+        ${pets ? `<h3 class="sv-sub">Companheiros</h3><ul class="sv-runes">${pets}</ul>` : ''}`;
     }
-    area.querySelectorAll('[data-slot]').forEach(b => b.addEventListener('click', () => { gearSlot = b.dataset.slot; renderStation(); }));
-    area.querySelectorAll('[data-hub-action]').forEach(b => b.addEventListener('click', e => {
-      const t = e.currentTarget, kind = t.dataset.hubAction;
-      const done = kind === 'incubate' ? C.incubate() : kind === 'hatch' ? C.hatch() :
-        kind === 'companion' ? C.setCompanion(t.dataset.pet || null) :
-        kind === 'rune' ? C.improve('rune', gearSlot, t.dataset.rune) : C.improve(kind, gearSlot);
-      renderStation();
-      if (!done) return;
-      const message = { forge: SLOT_NAME[gearSlot] + ' aprimorada.', incubate:'Incubação iniciada.', hatch:'Um companheiro nasceu!',
-        companion: t.dataset.pet ? 'Companheiro pronto para a próxima jornada.' : 'O companheiro ficará no Pátio.',
-        rune: (C.RUNES[gearSlot][t.dataset.rune]?.name || 'Runa') + ' aplicada.' };
-      textNotice(message[kind]);
+    area.querySelectorAll('[data-slot]').forEach(b => b.addEventListener('click', () => {
+      if (gearSlot === b.dataset.slot) return;
+      gearSlot = b.dataset.slot; S.sfx('tab'); renderStation();
+      area.querySelector(`[data-slot="${gearSlot}"]`)?.focus({ preventScroll: true });
     }));
+    area.querySelectorAll('[data-hub-action]').forEach(b => b.addEventListener('click', act));
     refreshIncubator(state);
   }
-  function refreshIncubator(state) {
-    if (hub.hidden || activeStation !== 'nest') return;
-    const gauge = $('hub-detail').querySelector('progress');
-    if (!gauge || !state.incubating) return;
-    const seconds = Math.max(0, (state.incubating.readyAt - Date.now()) / 1000);
-    gauge.value = C.INCUBATION_MS / 1000 - seconds;
-    if (!seconds) renderStation();
+  function act(e) {
+    const t = e.currentTarget, kind = t.dataset.hubAction;
+    if (t.getAttribute('aria-disabled') === 'true') {
+      e.preventDefault();
+      S.sfx('deny');
+      t.classList.remove('is-shaking'); void t.offsetWidth; t.classList.add('is-shaking');
+      if (t.dataset.reason) notice(t.dataset.reason, 'mute');
+      return;
+    }
+    if (kind === 'enter') return travel();
+    const done = kind === 'incubate' ? C.incubate() : kind === 'hatch' ? C.hatch() :
+      kind === 'companion' ? C.setCompanion(t.dataset.pet || null) :
+      kind === 'rune' ? C.improve('rune', gearSlot, t.dataset.rune) : C.improve(kind, gearSlot);
+    if (!done) { S.sfx('deny'); return renderStation(); }
+    const fx = { forge: ['forge', 'forge', 'forge'], rune: ['enchant', 'rune', 'rune'], incubate: ['incubate', 'nest', 'incubate'], hatch: ['hatch', 'nest', 'hatch'] }[kind];
+    if (fx) { S.sfx(fx[0]); courtyard.burst(fx[1], fx[2]); } else S.sfx('click');
+    const st = C.read(), info = C.equipment(st, gearSlot);
+    const message = {
+      forge: `${info.definition?.name || SLOT[gearSlot].name} chegou a +${info.gear.rank}!`,
+      rune: `${C.RUNES[gearSlot][t.dataset.rune]?.name || 'Runa'} gravada.`,
+      incubate: 'O ovo começou a aquecer no berço.', hatch: `${C.PETS[st.pets[st.pets.length - 1]]?.pet || 'Um companheiro'} nasceu!`,
+      companion: t.dataset.pet ? 'Companheiro pronto para a próxima jornada.' : 'O companheiro ficará no Pátio.',
+    };
+    notice(message[kind], { forge: 'anvil', rune: 'rune', incubate: 'egg', hatch: 'pet', companion: 'pet' }[kind], fx ? 1100 : 0);
+    renderStation(); renderHud();
   }
-  setInterval(()=>{if(!hub.hidden&&activeStation==='nest')refreshIncubator(C.read());},1000);
-  if (['#patio','#retorno'].includes(location.hash) && C.read().prologue) showHub(false, location.hash === '#retorno');
+  /* Travessia: o portal suga a luz, a tela some e o capítulo carrega. */
+  function travel() {
+    if (hub.classList.contains('is-leaving')) return;
+    hub.classList.add('is-leaving');
+    S.sfx('portal'); courtyard.burst('gate', 'portal');
+    S.stopMusic(1.4); S.stopAmbience(1.6);
+    courtyard.freeze(true);
+    const fade = $('portal-fade'); fade.hidden = false;
+    setTimeout(() => { location.href = 'isometrico/sala.html?jornada=kalandra'; }, 1900);
+  }
+  function refreshIncubator(state) {
+    if (hub.hidden) return;
+    const egg = state.incubating;
+    if (openId === 'nest' && egg) {
+      const left = egg.readyAt - Date.now(), bar = veil.querySelector('.sv-bar i'), timer = veil.querySelector('.sv-timer');
+      if (bar) { bar.style.width = (100 * (1 - Math.max(0, left) / C.INCUBATION_MS)).toFixed(1) + '%'; bar.parentElement.setAttribute('aria-valuenow', Math.round(100 * (1 - Math.max(0, left) / C.INCUBATION_MS))); }
+      if (timer) timer.textContent = `Eclode em ${mmss(left)}`;
+      if (left <= 0 && bar) renderStation();
+    }
+  }
+  setInterval(() => { if (!hub.hidden) { const st = C.read(); refreshIncubator(st); if (st.incubating) renderHud(); } }, 1000);
+
+  /* ---------- Pausa ---------- */
+  function setPause(on, silent = false) {
+    if (on === !pause.hidden) return;
+    pause.hidden = !on;
+    courtyard.freeze(on);
+    hub.classList.toggle('is-paused', on);
+    S.duck(on ? 2 : openId ? 1 : 0);
+    if (!silent) S.sfx(on ? 'pause' : 'resume');
+    if (on) {
+      $('vol-music').value = Math.round(S.volume.music * 100); $('vol-sfx').value = Math.round(S.volume.sfx * 100);
+      fill($('vol-music')); fill($('vol-sfx'));
+      pause.querySelector('button').focus({ preventScroll: true });
+    }
+    syncPrompt();
+  }
+  $('open-pause').onclick = () => setPause(true);
+  pause.addEventListener('click', e => {
+    const b = e.target.closest('[data-pause]');
+    if (!b) { if (e.target === pause) setPause(false); return; }
+    S.sfx('click');
+    ({ resume: () => setPause(false), prologue: () => { setPause(false, true); playStory(); }, title: showTitle })[b.dataset.pause]();
+  });
+  const fill = el => el.style.setProperty('--v', el.value);
+  $('vol-music').oninput = e => { S.setVolume('music', e.target.value / 100); fill(e.target); };
+  $('vol-sfx').oninput = e => { S.setVolume('sfx', e.target.value / 100); fill(e.target); };
+  $('vol-sfx').onchange = () => S.sfx('tab');
+  addEventListener('keydown', e => {
+    if (hub.hidden || Intro.running || e.repeat) return;
+    if (e.code === 'Escape') {
+      e.preventDefault();
+      if (!pause.hidden) setPause(false); else if (openId) closeStation(); else setPause(true);
+    } else if ((e.code === 'Enter' || e.code === 'NumpadEnter') && openId && pause.hidden && !e.target.closest?.('button,a,input')) {
+      e.preventDefault(); veil.querySelector('.banner-btn')?.click();
+    }
+  });
+
+  if (['#patio', '#retorno'].includes(location.hash) && C.read().prologue) showHub(false, location.hash === '#retorno');
   else showTitle();
 })(window);

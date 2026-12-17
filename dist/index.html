@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0a1420">
   <link rel="icon" href="data:,">
   <link rel="preload" as="image" href="kalandra/assets/capa.png">
-  <link rel="stylesheet" href="kalandra/style.css?v=0.30.0">
+  <link rel="stylesheet" href="kalandra/style.css?v=0.31.0">
   <title>Estandartes da Aurora</title>
 </head>
 <body>
@@ -31,27 +31,57 @@
   </section>
 
   <section id="hub" class="hub" aria-labelledby="hub-title" hidden>
-    <header class="hub-header">
-      <div><p class="overline">Kalandra</p><h1 id="hub-title">Pátio da Travessia</h1></div>
-      <div class="hub-header-actions">
-        <button type="button" class="quiet" id="sound-hub" aria-pressed="true">Música</button>
-        <button type="button" class="quiet" id="back-menu">Menu principal</button>
+    <canvas id="courtyard" aria-label="Pátio de Kalandra. Mova Aurora com WASD ou setas, ou toque no piso; F interage com a estação próxima."></canvas>
+    <nav id="station-map" class="station-map" aria-label="Estações do Pátio"></nav>
+
+    <header class="hud-top">
+      <div class="hud-place">
+        <span class="hud-crest" aria-hidden="true"><i class="px i-portal"></i></span>
+        <div>
+          <p class="hud-region">Kalandra</p>
+          <h1 id="hub-title">Pátio da Travessia</h1>
+          <p class="hud-quest" id="hud-quest" aria-live="polite"></p>
+        </div>
+      </div>
+      <div class="hud-right">
+        <div class="hud-purse" id="hub-purse" aria-label="Recursos da jornada"></div>
+        <button type="button" class="hud-medal" id="sound-hub" aria-pressed="true" aria-label="Som ligado"><i class="px i-note"></i></button>
+        <button type="button" class="hud-medal" id="open-pause" aria-label="Menu (Esc)"><i class="px i-menu"></i></button>
       </div>
     </header>
-    <div class="hub-body">
-      <div class="hub-stage" id="hub-stage">
-        <canvas id="courtyard" width="600" height="365" aria-label="Pátio isométrico de Kalandra. Use as teclas de movimento ou selecione um ponto do piso."></canvas>
-        <nav id="station-map" aria-label="Estações do Pátio"></nav>
-        <p class="stage-hint"><kbd>WASD</kbd> mover <span>·</span> <kbd>F</kbd> interagir</p>
-      </div>
-      <aside class="hub-side" aria-label="Informações do Pátio">
-        <nav class="hub-tabs" aria-label="Serviços do Pátio"></nav>
-        <section id="hub-detail" class="hub-detail"></section>
-      </aside>
-    </div>
-    <div class="hub-purse" id="hub-purse" aria-label="Recursos da jornada"></div>
-    <p id="hub-message" role="status" class="hub-message" hidden></p>
+
+    <button type="button" id="hud-prompt" class="hud-prompt" hidden><kbd>F</kbd><span></span></button>
+    <p class="hud-keys" aria-hidden="true"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> mover <b>·</b> <kbd>F</kbd> interagir <b>·</b> <kbd>Esc</kbd> menu</p>
+
+    <aside id="station-veil" class="station-veil" aria-labelledby="sv-title" hidden>
+      <button type="button" class="sv-back" id="sv-back"><span aria-hidden="true">◂</span> Voltar ao Pátio <kbd>Esc</kbd></button>
+      <header class="sv-head">
+        <span class="sv-emblem" id="sv-emblem" aria-hidden="true"><i class="px"></i></span>
+        <p class="sv-kicker" id="sv-kicker"></p>
+        <h2 id="sv-title"></h2>
+        <span class="sv-flourish" aria-hidden="true"></span>
+      </header>
+      <div id="hub-detail" class="sv-body"></div>
+    </aside>
+
+    <p id="hub-message" role="status" class="hud-toast" hidden></p>
     <div id="location-card" class="location-card" aria-hidden="true" hidden><small>Kalandra</small><strong>Pátio da Travessia</strong></div>
+
+    <div id="pause" class="pause" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
+      <div class="pause-col">
+        <p class="hud-region">Kalandra</p>
+        <h2 id="pause-title">Pausa</h2>
+        <span class="sv-flourish" aria-hidden="true"></span>
+        <nav class="pause-menu" aria-label="Opções">
+          <button type="button" data-pause="resume">Continuar</button>
+          <label class="pause-slider"><span>Música</span><input type="range" id="vol-music" min="0" max="100" step="5"></label>
+          <label class="pause-slider"><span>Efeitos e ambiente</span><input type="range" id="vol-sfx" min="0" max="100" step="5"></label>
+          <button type="button" data-pause="prologue">Rever o prólogo</button>
+          <button type="button" data-pause="title">Menu principal</button>
+        </nav>
+      </div>
+    </div>
+    <div id="portal-fade" class="portal-fade" hidden></div>
   </section>
 
   <script src="santuario/bag.js?v=0.30.0" defer></script>
@@ -61,9 +91,10 @@
   <script src="masmorra/tuning.js?v=0.30.0" defer></script>
   <script src="masmorra/dungeon.js?v=0.30.0" defer></script>
   <script src="isometrico/lumen.js?v=0.26.0" defer></script>
-  <script src="kalandra/audio.js?v=0.30.0" defer></script>
-  <script src="kalandra/intro.js?v=0.30.0" defer></script>
-  <script src="kalandra/courtyard.js?v=0.30.0" defer></script>
-  <script src="kalandra/home.js?v=0.30.0" defer></script>
+  <script src="kalandra/icons.js?v=0.31.0" defer></script>
+  <script src="kalandra/audio.js?v=0.31.0" defer></script>
+  <script src="kalandra/intro.js?v=0.31.0" defer></script>
+  <script src="kalandra/courtyard.js?v=0.31.0" defer></script>
+  <script src="kalandra/home.js?v=0.31.0" defer></script>
 </body>
 </html>

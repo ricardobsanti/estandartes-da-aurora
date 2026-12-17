@@ -98,3 +98,14 @@ Com `prefers-reduced-motion`, tremores e inclinação são desligados.
 **Pendente:** o companheiro escolhido ainda não aparece nem ajuda em combate dentro dos capítulos — o save já registra a escolha (`companion`).
 
 Testes: `tests/campaign.test.cjs` (save, forja, encantamentos, ovo, companheiro e efeitos das runas em combate).
+
+## Pátio 0.31 — apresentação de jogo e som profissional
+
+A tela do Pátio da 0.30 (título de página, canvas pequeno, painel lateral com abas) foi considerada "muito feia" pelo usuário. Na 0.31:
+
+- **Cena em tela cheia** (`kalandra/courtyard.js`): o Pátio vira uma ilha flutuante com rocha em cone, raízes e cristais pendurados sobre um mar de nuvens; céu com aurora boreal animada, estrelas cintilando, estrelas cadentes, luas com halo; vaga-lumes, brasas da forja, faíscas das runas, lampiões tremulando e luz quente em volta de Aurora. A câmera recentra a ilha quando um painel abre (com paralaxe no fundo).
+- **HUD sem caixas** (`kalandra/home.js`, `style.css`, ícones em `kalandra/icons.js`): local e **objetivo atual** no canto (com coluna de luz e "!" sobre a estação do objetivo), recursos com ícones em pixel art e números que pulam ao mudar, medalhões de som e menu. Etiquetas das estações flutuam sobre a cena; perto de uma estação aparece o aviso **F · Usar a Forja**. Clicar numa etiqueta ou na estação faz Aurora caminhar até ela.
+- **Painéis das estações**: véu escuro que nasce da borda direita (base da tela no celular em pé), com a cor da estação, emblema em losango, botões em forma de estandarte e tecla de atalho (Enter). Ação indisponível treme, toca som de negação e explica o motivo. Andar para longe fecha o painel; Esc volta.
+- **Pausa** (Esc ou ☰): lista de texto com ▸ ◂, volumes de Música e Efeitos, Rever o prólogo e Menu principal; a trilha fica abafada.
+- **Travessia**: o portal suga a luz, a tela se fecha em um círculo luminoso e o capítulo carrega; na volta, Aurora sai do portal com o som invertido.
+- **Som** (`kalandra/audio.js`, `kalandra/sons/`): música "A New Town" (harpa, cynicmusic, CC0) com respiros de ambiente entre repetições; passos, páginas, moedas, marteladas na bigorna, magia, casca rachando, portal e vinhetas de pizzicato (Kenney e outros, CC0). Reverb de convolução gerado em tempo real; ambiente posicional por estação; efeitos sintetizados como reserva. O menu principal também virou lista de jogo.

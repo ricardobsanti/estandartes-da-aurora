@@ -1,8 +1,8 @@
 # Estandartes da Aurora
 
-RPG indie de fantasia em pixel art para navegador, com suporte a PC e celular em paisagem. Versão atual: **0.30.0**.
+RPG indie de fantasia em pixel art para navegador, com suporte a PC e celular em paisagem. Versão atual: **0.31.0**.
 
-A entrada do jogo apresenta Aurora, estudante do ensino médio na Terra, numa introdução cinematográfica em tela cheia (quadrinho animado com câmera, balões, onomatopeias, partículas e som próprio; toque avança, segurar pula), seguindo o [design da Introdução e do Lobby](docs/INTRO-E-LOBBY.md). No fim, a imagem se quebra em pixels e Aurora se levanta no centro do Pátio da Travessia, o Lobby de Kalandra, já jogável e com trilha própria. No Pátio ficam a Forja (arma e traje), a Mesa de Encantamentos (runas de fogo, gelo e passivas) e a Incubadora (ovos encontrados nos capítulos). Ao concluir um capítulo, Aurora volta sozinha ao Pátio. A jornada é salva no navegador.
+A entrada do jogo apresenta Aurora, estudante do ensino médio na Terra, numa introdução cinematográfica em tela cheia (quadrinho animado com câmera, balões, onomatopeias, partículas e som próprio; toque avança, segurar pula), seguindo o [design da Introdução e do Lobby](docs/INTRO-E-LOBBY.md). No fim, a imagem se quebra em pixels e Aurora se levanta no centro do Pátio da Travessia, o Lobby de Kalandra, já jogável e com trilha própria. O Pátio (0.31) é uma ilha flutuante em tela cheia, com HUD de jogo, objetivos, aurora boreal, partículas e som ambiente que acompanha Aurora; as estações abrem painéis que surgem da borda da tela. Ali ficam a Forja (arma e traje), a Mesa de Encantamentos (runas de fogo, gelo e passivas) e a Incubadora (ovos encontrados nos capítulos). Ao concluir um capítulo, Aurora volta sozinha ao Pátio. A jornada é salva no navegador.
 
 No Arquivo das Marés, derrotar os primeiros guardiões libera o desafio do Vigia do Selo. Recolha o pergaminho do chefe para ganhar um ponto e escolha Giro da Brasa ou Sopro Boreal no diário. O ponto e a técnica aprendida acompanham a jornada atual.
 
@@ -47,6 +47,10 @@ Na expedição isométrica: WASD move, J ataca, Espaço rola (segurar permite co
 **Moonlighter, instalado no notebook de desenvolvimento, é a referência prática principal para mecânicas, movimentação, animações, combate, esquiva e menus. Uma semelhança apenas visual não satisfaz o requisito.** Os comportamentos e tempos de ação devem ser estudados e reimplementados com recursos próprios, adaptando-os ao MMO. Esse requisito ainda não está concluído.
 
 GUIDUS ONE é referência complementar de ação e pixel art; ARCMMO e Ragnarok orientam os sistemas sociais, classes e progressão. Manter teclado/mouse no PC e joystick virtual no celular, ambos em paisagem.
+
+## Som
+
+Música e efeitos do Pátio usam gravações CC0 do OpenGameArt (Kenney, cynicmusic e outros; veja [a origem dos sons](dist/kalandra/sons/ORIGEM.md) e os créditos no jogo), tocadas por Web Audio com reverb de convolução, volumes separados (Música / Efeitos e ambiente, no menu de pausa) e ambiente posicional: fogo da forja, zumbido do portal, cristais e borbulhas ficam mais altos e mudam de lado conforme Aurora anda. Se um arquivo não carregar, o efeito equivalente sintetizado assume.
 
 ## Jogar online
 
