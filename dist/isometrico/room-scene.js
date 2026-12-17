@@ -1,7 +1,7 @@
 /* Cena isométrica do Capítulo I: sete salas, mecânicas e criaturas novas, luz por sala. */
 (function(root){
   'use strict';
-  const M=root.AuroraRoomModel,A=root.AuroraRoomArt,D=root.AuroraDungeon,R=root.AuroraRender,B=M.B,V=root.AuroraRoomMotion,C=root.AuroraCombat,P=root.AuroraRoomProgression,Ch=root.AuroraChapter,CA=root.AuroraChapterArt;
+  const M=root.AuroraRoomModel,A=root.AuroraRoomArt,D=root.AuroraDungeon,R=root.AuroraRender,B=M.B,V=root.AuroraRoomMotion,C=root.AuroraCombat,P=root.AuroraRoomProgression,Ch=root.AuroraChapter,CA=root.AuroraChapterArt,Vigia=root.AuroraVigia;
   Object.assign(D.INNER,B);Object.assign(D.DOOR.n,{x:256,y:B.y0});Object.assign(D.DOOR.s,{x:256,y:B.y1});Object.assign(D.DOOR.w,{x:B.x0,y:192});Object.assign(D.DOOR.e,{x:B.x1,y:192});
   const cache=new Map(),lightCanvas=document.createElement('canvas');
   const I={proj:M.project,unproj:M.unproject,screenToWorld:M.screenToWorld,worldToScreen:M.worldToScreen,cache,isAdventure:true,isTrial:true,crispEffects:true,title:'Arquivo das Marés',playLabel:'Entrar no arquivo',fog:true,load:A.load};
@@ -141,16 +141,16 @@
       }
       if(e.type==='sentinela' && e.state==='telegraph' && e.aim){
         const k=Math.min(1,e.t/cfg.telegraph), end=k>.7;
+        const shot = e.boss ? { boss:true, bossPhase:w.bossState?.phase } : e;
         g.globalAlpha=.30+k*.58;
         for(const d of C.sentinelVolley(e)){
           for(let r=8;r<cfg.range;r+=4){
             const x=e.x+d.x*r,y=e.y-22+d.y*r;
             if(D.blockedLocal({doors:{},props:[]},x,y+8,0,false)||D.solidAt(w.room,x,y+8,0))break;
             if(!end&&r%8===0)continue;
-            const z=V.shotHeight(r/cfg.projectileSpeed,e);
-            const p=point(o,x,y+z,M.elevation(x,y+z)+z);
-            g.fillStyle=end?'#fff0c4':e.boss?'#c98ccc':'#84cabc';
-            g.fillRect(p.x,p.y,end&&r%8===0?2:1,1);
+            const p=V.shotPosition(o,x,y,r/cfg.projectileSpeed,shot);
+            g.fillStyle=end?'#fff0c4':e.boss?Vigia.palette(shot.bossPhase).light:'#84cabc';
+            g.fillRect(Math.round(p.x),Math.round(p.y),end&&r%8===0?2:1,1);
           }
         }
       }
@@ -188,7 +188,10 @@
     for(const it of w.loot){const q=point(o,it.x,it.y,M.elevation(it.x,it.y));list.push({depth:it.x+it.y,draw:()=>R.drawLoot(g,{...it,x:q.x,y:q.y},time)});}
     for (const e of w.enemies) {
       const q=point(o,e.x,e.y,M.elevation(e.x,e.y));
-      list.push({depth:e.x+e.y,draw:()=>CA.enemy(g,e,q,w,I.reduced)||V[e.type==='eco'?'echo':'sentinel'](g,e,q,w,I.reduced)});
+      list.push({depth:e.x+e.y,draw:()=>{
+        if(e.boss) Vigia.draw(g,e,q,w,I.reduced);
+        else if(!CA.enemy(g,e,q,w,I.reduced)) V[e.type==='eco'?'echo':'sentinel'](g,e,q,w,I.reduced);
+      }});
     }
     if(w.chapterPortal&&w.room.boss)list.push({depth:w.chapterPortal.x+w.chapterPortal.y,draw:()=>CA.portal(g,w,o,t)});
     const scroll=w.progression.scroll;
@@ -221,6 +224,9 @@
     const boss=w.enemies.find(e=>e.boss&&e.dying<0);
     bossBar.hidden=!boss;
     if(boss){
+      const p=Vigia.palette(w.bossState?.phase);
+      if(bossPhase.textContent!==p.name)bossPhase.textContent=p.name;
+      bossBar.style.setProperty('--boss-seal',p.light);
       bossMeter.max=boss.maxHp;
       bossMeter.value=boss.hp;
     }
@@ -246,9 +252,9 @@
   const bossBar=document.createElement('div');
   bossBar.id='roomBossBar';
   bossBar.hidden=true;
-  bossBar.innerHTML=`<span id="roomBossTitle">${P.TITLE}</span><meter aria-labelledby="roomBossTitle" min="0"></meter>`;
+  bossBar.innerHTML=`<span id="roomBossTitle">${P.TITLE}</span><small id="roomBossPhase"></small><meter aria-labelledby="roomBossTitle" min="0"></meter>`;
   document.getElementById('stage').append(bossBar);
-  const bossMeter=bossBar.querySelector('meter');
+  const bossMeter=bossBar.querySelector('meter'),bossPhase=bossBar.querySelector('#roomBossPhase');
   // Itens ainda no chão (inclusive o ovo) vão para a mochila antes do retorno.
   function goHome(w){
     for(const it of w.loot.splice(0)){if(it.id==='coin')w.bag.gold+=it.qty;else root.SanctuaryBag.add(w.bag,it.id,it.qty);}

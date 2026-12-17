@@ -370,20 +370,29 @@
     g.restore();
   }
 
-  const shotColors = p => p.reflected ? ['#fff5cb', '#ffc779', '#ae5c37'] :
-    p.boss ? ['#fff0ef', '#ee9edf', '#775cc5'] : ['#edfff0', '#8cebd8', '#478cac'];
+  const shotColors = p => {
+    if (p.reflected) return ['#fff5cb', '#ffc779', '#ae5c37'];
+    if (p.bossPhase && root.AuroraVigia) {
+      const tint = root.AuroraVigia.palette(p.bossPhase);
+      return [tint.white,tint.light,tint.shadow];
+    }
+    return p.boss ? ['#fff0ef', '#ee9edf', '#775cc5'] : ['#edfff0', '#8cebd8', '#478cac'];
+  };
 
   function shotHeight(age, p) {
     const descent = clamp(1 - (age + (p.reflectedAt ?? 0)) / .25);
-    return 8 + (p.boss ? 22 : 14) * descent ** 2;
+    return 8 + (p.bossPhase ? 31 + (p.bossPhase-1)*4 : p.boss ? 22 : 14) * descent ** 2;
   }
 
-  function shotPoint(o, p, back = 0) {
-    const x = p.x - p.vx * back, y = p.y - p.vy * back;
-    const lift = shotHeight(p.t - back, p);
-    // A altura visual acompanha a saída do núcleo. A trajetória de colisão fica no espaço do combate.
-    const q = M.project(x, y + lift, M.elevation(x, y + lift) + lift);
-    return { x: o.x + q.x, y: o.y + q.y };
+  function shotPosition(o,x,y,age,p) {
+    const lift=shotHeight(age,p);
+    // Compensa o deslocamento lateral da projeção junto ao núcleo.
+    const nudge=p.bossPhase?Math.max(0,lift-22)*M.K:0;
+    const q=M.project(x,y+lift,M.elevation(x,y+lift)+lift);
+    return {x:o.x+q.x+nudge,y:o.y+q.y};
+  }
+  function shotPoint(o,p,back=0) {
+    return shotPosition(o,p.x-p.vx*back,p.y-p.vy*back,p.t-back,p);
   }
 
   function projectile(g, o, p, reduced) {
@@ -488,5 +497,5 @@
     return Math.round(M.worldToScreen(pose.dir).x * bend);
   }
 
-  root.AuroraRoomMotion = { advance, heroPose, echo, sentinel, blade, burst, effects, puddles, foliage, projectile, shotHeight, shotImpact, scroll };
+  root.AuroraRoomMotion = { advance, heroPose, echo, sentinel, blade, burst, effects, puddles, foliage, projectile, shotHeight, shotPosition, shotImpact, scroll };
 })(window);

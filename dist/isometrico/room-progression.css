@@ -142,7 +142,8 @@ body:has(#roomStudyBar) .tab { top:calc(15% + var(--i) * 13%); }
 }
 #roomBossBar meter { display:block;width:100%;height:14px;accent-color:#c57564; }
 #roomBossBar meter::-webkit-meter-bar { background:#271e33;border:2px solid #816b65;border-radius:1px; }
-#roomBossBar meter::-webkit-meter-optimum-value { background:#ce7764; }
+#roomBossBar meter::-webkit-meter-optimum-value { background:var(--boss-seal,#ce7764); }
+#roomBossPhase { color:var(--boss-seal,#ce7764); display:block; margin-top:2px; font-size:.75em; }
 body.menu-open #roomBossBar,body.game-paused #roomBossBar,body:has(#summary:not([hidden])) #roomBossBar { display:none; }
 body.touch #touchActions .skill[hidden] { display:none; }
 @container (max-height:590px) {

@@ -1,6 +1,8 @@
 # Estandartes da Aurora
 
-RPG indie de fantasia em pixel art para navegador, com suporte a PC e celular em paisagem. Versão atual: **0.32.2**.
+RPG indie de fantasia em pixel art para navegador, com suporte a PC e celular em paisagem. Versão atual: **0.32.3**.
+
+O Vigia do Selo passa de guardião de bronze a ídolo cindido e, enfim, expõe o coração do Selo. Cada forma tem poses próprias de carga, impacto e transição. Os contornos das criaturas do Capítulo I foram suavizados na escala nativa do jogo.
 
 O Cascudo, a Mariposa, o Ninho e a Larva ganharam sprites originais com novos contornos, materiais e poses de ataque. O diário usa os mesmos quadros do jogo.
 

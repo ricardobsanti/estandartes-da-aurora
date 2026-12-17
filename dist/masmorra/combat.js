@@ -740,7 +740,7 @@
           for (const d of sentinelVolley(e)) {
             world.projectiles.push({
               x: src.x, y: src.y, vx: d.x * cfg.projectileSpeed, vy: d.y * cfg.projectileSpeed,
-              r: cfg.projectileRadius, damage: cfg.damage, t: 0, boss: e.boss
+              r: cfg.projectileRadius, damage: cfg.damage, t: 0, boss: e.boss, bossPhase: e.boss ? world.bossState?.phase : null
             });
           }
           world.events.push({ type: 'shot' });

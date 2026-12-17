@@ -263,12 +263,12 @@
     if (w.grace > 0) return;
     const ratio = e.hp / e.maxHp;
     if (st.phase === 1 && ratio <= 2 / 3) {
-      st.phase = 2; st.next = 1.2;
+      st.phase = 2; st.phaseAt = w.time; st.next = 1.2;
       w.events.push({ type: 'bossPhase', phase: 2 });
       w.fx.push({ kind: 'label', x: e.x, y: e.y - 70, text: 'O Vigia chama os ecos!', color: '#e7b8ff', t: 0 });
       summon(w, 'eco', 2);
     } else if (st.phase === 2 && ratio <= 1 / 3) {
-      st.phase = 3; st.next = 1;
+      st.phase = 3; st.phaseAt = w.time; st.next = 1;
       w.events.push({ type: 'bossPhase', phase: 3 });
       w.fx.push({ kind: 'label', x: e.x, y: e.y - 70, text: 'Fúria do Selo!', color: '#ffb0d8', t: 0 });
       summon(w, 'mariposa', 2);
@@ -278,7 +278,8 @@
       st.cast.t += dt;
       if (st.cast.t >= 0.85) {
         const rings = st.phase === 3 ? 2 : 1;
-        for (let i = 0; i < rings; i++) w.hazards.push({ kind: 'ring', x: e.x, y: e.y, r: 10 - i * 46, speed: st.phase === 1 ? 118 : 134, width: 7, max: 330, damage: 14, hit: false });
+        for (let i = 0; i < rings; i++) w.hazards.push({ kind: 'ring', phase: st.phase, x: e.x, y: e.y, r: 10 - i * 46, speed: st.phase === 1 ? 118 : 134, width: 7, max: 330, damage: 14, hit: false });
+        st.waveAt = w.time;
         w.events.push({ type: 'ringWave' });
         st.cast = null;
         st.next = { 1: 6.5, 2: 5.2, 3: 4.4 }[st.phase];

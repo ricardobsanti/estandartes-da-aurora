@@ -12,16 +12,23 @@
   /* ---------- Tela de pixels ---------- */
   function Canvas(w, h) {
     const px = new Array(w * h).fill(null);
+    const inked = new Uint8Array(w * h);
     const api = {
       w, h, px,
-      set(x, y, c) { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < w && y < h) px[y * w + x] = typeof c === 'string' ? hex(c) : c; },
+      set(x, y, c, ink = false) {
+        x = Math.round(x); y = Math.round(y);
+        if (x < 0 || y < 0 || x >= w || y >= h) return;
+        const i = y * w + x;
+        px[i] = typeof c === 'string' ? hex(c) : c;
+        inked[i] = ink;
+      },
       get(x, y) { return x >= 0 && y >= 0 && x < w && y < h ? px[y * w + x] : null; },
       rect(x, y, rw, rh, c) { for (let j = 0; j < rh; j++) for (let i = 0; i < rw; i++) api.set(x + i, y + j, c); },
-      line(x0, y0, x1, y1, c) {
+      line(x0, y0, x1, y1, c, ink = false) {
         x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
         const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
         let e = dx + dy;
-        for (;;) { api.set(x0, y0, c); if (x0 === x1 && y0 === y1) break; const e2 = 2 * e; if (e2 >= dy) { e += dy; x0 += sx; } if (e2 <= dx) { e += dx; y0 += sy; } }
+        for (;;) { api.set(x0, y0, c, ink); if (x0 === x1 && y0 === y1) break; const e2 = 2 * e; if (e2 >= dy) { e += dy; x0 += sx; } if (e2 <= dx) { e += dx; y0 += sy; } }
       },
       poly(pts, fill) {
         const ys = pts.map(p => p[1]), y0 = Math.floor(Math.min(...ys)), y1 = Math.ceil(Math.max(...ys));
@@ -40,10 +47,13 @@
         const add = [];
         for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
           if (px[y * w + x]) continue;
-          const n = [api.get(x - 1, y), api.get(x + 1, y), api.get(x, y - 1), api.get(x, y + 1)].find(Boolean);
+          const adjacent = [[x-1,y],[x+1,y],[x,y-1],[x,y+1]];
+          // A linha pintada já fecha a forma. Preencha só os trechos sem contorno.
+          if (adjacent.some(([a,b]) => a>=0 && a<w && b>=0 && b<h && inked[b*w+a])) continue;
+          const n = adjacent.map(([a,b]) => api.get(a,b)).find(Boolean);
           if (!n) continue;
           const lit = api.get(x + 1, y) || api.get(x, y + 1);
-          add.push([x, y, mixc(n, OUT, lit ? .72 : .86)]);
+          add.push([x, y, mixc(n, OUT, lit ? .49 : .66)]);
         }
         for (const [x, y, c] of add) px[y * w + x] = c;
       },
@@ -67,7 +77,7 @@
   function panel(c, pts, color, edge) {
     c.poly(pts, color);
     if (!edge) return;
-    for (let i = 0; i < pts.length; i++) c.line(...pts[i], ...pts[(i + 1) % pts.length], edge);
+    for (let i = 0; i < pts.length; i++) c.line(...pts[i], ...pts[(i + 1) % pts.length], edge, true);
   }
   function path(c, pts, color) {
     for (let i = 1; i < pts.length; i++) c.line(...pts[i - 1], ...pts[i], color);
@@ -93,7 +103,7 @@
   function shell(c, y, cracked) {
     const p = (pts, color, edge) => panel(c, move(pts, 0, y),color,edge);
     const s = (pts, color) => path(c,move(pts,0,y),color);
-    p([[8,25],[8,18],[11,12],[16,7],[23,5],[30,6],[35,10],[38,16],[40,23],[37,27],[26,30],[15,29]],shellDark,shellInk);
+    p([[8,25],[8,18],[11,12],[16,7],[23,5],[30,6],[35,10],[38,16],[40,23],[37,27],[26,30],[15,29]],shellDark,'#253641');
     p([[9,20],[13,12],[17,8],[24,7],[31,8],[36,13],[38,18],[36,22],[28,24],[17,23]],jade);
     p([[15,15],[18,10],[24,8],[29,9],[31,12],[26,15],[20,16]],jadeLight);
     p([[13,17],[17,18],[19,22],[17,24],[10,22]],shellMid);
@@ -195,7 +205,7 @@
       [12,bend+14],[10,bend+17],[6,bend+12],[4,8]],'#573553',aubergine);
     plate([[5,3],[11,bend+7],[16,bend+7],[17,bend+10],[14,bend+12],[10,bend+12],[8,bend+10]],'#a26888');
     vein([[7,bend+8],[11,bend+9],[14,bend+8]],'#d397b3');
-    plate(base,side===1?ash:plum,aubergine);
+    plate(base,side===1?ash:plum,'#372b49');
     const tip = base[3];
     plate([[4,-2],[base[1][0],base[1][1]],[tip[0]-1,tip[1]+1],[tip[0]-2,tip[1]+5],
       [18,dy+4],[13,dy+3],[9,1]],side===1?plum:silk);
@@ -387,5 +397,5 @@
     frames.set(img,area);
     return area;
   }
-  root.AuroraCreatures = { build, blit, anchors, bounds };
+  root.AuroraCreatures = { build, blit, anchors, bounds, pixels: { frame, panel, path, dots } };
 })(window);

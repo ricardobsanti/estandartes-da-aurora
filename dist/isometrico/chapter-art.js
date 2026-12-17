@@ -228,7 +228,11 @@
     for (const z of w.hazards || []) if (z.kind === 'ring' && z.r > 0) ring(g, o, z, t);
     if (w.bossState?.cast) {
       const e = w.enemies.find(e => e.boss && e.dying < 0);
-      if (e) { const k = clamp(w.bossState.cast.t / .85); ellipse(g, o, e.x, e.y, 14 + k * 30, `rgba(201,155,255,${.25 + k * .5})`, 2); ellipse(g, o, e.x, e.y, 6 + k * 10, `rgba(255,240,255,${k * .8})`, 1); }
+      if (e) {
+        const k = clamp(w.bossState.cast.t / .85), p = root.AuroraVigia.palette(w.bossState.phase);
+        g.globalAlpha = .25 + k * .5; ellipse(g,o,e.x,e.y,14+k*30,p.light,2);
+        g.globalAlpha = k*.8; ellipse(g,o,e.x,e.y,6+k*10,p.white,1); g.globalAlpha = 1;
+      }
     }
     if (w.chapterPortal && room.boss) portalBase(g, w, o, t);
     g.restore();
@@ -286,7 +290,9 @@
   }
   function ring(g, o, z, t) {
     const a = clamp(1 - z.r / z.max) * .9 + .1;
-    g.globalAlpha = a; ellipse(g, o, z.x, z.y, z.r, '#e8c8ff', 3); ellipse(g, o, z.x, z.y, z.r - 3, '#9b6fe0', 2); ellipse(g, o, z.x, z.y, z.r + 3, 'rgba(255,255,255,.6)', 1); g.globalAlpha = 1;
+    const p = root.AuroraVigia.palette(z.phase);
+    g.globalAlpha = a; ellipse(g,o,z.x,z.y,z.r,p.light,3);
+    ellipse(g,o,z.x,z.y,z.r-3,p.shadow,2); ellipse(g,o,z.x,z.y,z.r+3,p.white,1); g.globalAlpha = 1;
   }
   function portalBase(g, w, o, t) {
     const p = w.chapterPortal, k = clamp(p.t / 1.2);
