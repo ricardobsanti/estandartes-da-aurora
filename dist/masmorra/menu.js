@@ -525,7 +525,7 @@
         <p>${detail.description}</p>
         <div class="technique-meta">
           <span>Recarga <b>${skill.cooldown} s</b></span>
-          ${learned ? `<span>Tecla <kbd>${skill.key}</kbd></span>` : ''}
+          ${learned ? `<span>${root.AuroraGamepad?.active ? 'Controle' : 'Tecla'} <kbd>${root.AuroraGamepad?.active ? (selected === 'frost' ? 'RS' : 'RT') : skill.key}</kbd></span>` : ''}
         </div>
         ${learn ? `<button class="technique-learn" data-learn="${selected}">Aprender por 1 ponto</button>` :
           `<p class="technique-status">${learned ? 'Técnica aprendida' : 'Requer 1 ponto de habilidade'}</p>`}
@@ -602,12 +602,13 @@
   function renderCommands() {
     const touch = document.body.classList.contains('touch');
     const cmds = [];
+    const pad = root.AuroraGamepad?.active;
     if (state.tab === 'bag') {
       const a = actionLabel();
-      if (a) cmds.push(['J', a, 'act']);
-      cmds.push(['R', 'Organizar', 'sort']);
+      if (a) cmds.push([pad ? 'A' : 'J', a, 'act']);
+      cmds.push([pad ? 'X' : 'R', 'Organizar', 'sort']);
     }
-    cmds.push(['Q', 'Aba anterior', 'prev'], ['E', 'Próxima aba', 'next'], ['I', 'Fechar', 'close']);
+    cmds.push([pad ? 'LB' : 'Q', 'Aba anterior', 'prev'], [pad ? 'RB' : 'E', 'Próxima aba', 'next'], [pad ? 'B' : 'I', 'Fechar', 'close']);
     const bar = $('menuCommands');
     bar.innerHTML = cmds.map(([k, label, id]) => `<button class="cmd" data-c="${id}">${touch ? '' : `<kbd>${k}</kbd>`}<span>${label}</span></button>`).join('');
     bar.querySelectorAll('.cmd').forEach((b) => b.addEventListener('click', () => command(b.dataset.c)));

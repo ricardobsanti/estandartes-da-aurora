@@ -518,10 +518,12 @@
       if (!active) return;
       resize();
       const dt = Math.min(.04, (now - last) / 1000 || 0); last = now; time += dt; fall += dt; lastDt = dt;
-      let x = 0, y = 0, moving = false;
+      let x = 0, y = 0, moving = false, strength = 1;
       if (!frozen) for (const key of keys) { x += vectors[key][0]; y += vectors[key][1]; }
+      const pad = !frozen && opts.gamepad?.();
+      if (pad?.x || pad?.y) { ({x,y} = pad); strength = Math.min(1, Math.hypot(x,y)); }
       if ((x || y) && look < .5) x = y = 0;
-      if (x || y) { target = null; arrive = null; look = 99; ({ x, y } = M.screenToWorld({ x, y })); moving = walk(x, y, dt); }
+      if (x || y) { target = null; arrive = null; look = 99; ({ x, y } = M.screenToWorld({ x, y })); moving = walk(x * strength, y * strength, dt); }
       else if (target) {
         x = target.x - h.x; y = target.y - h.y; const d = Math.hypot(x, y);
         if (d < 3 || !(moving = walk(x / d, y / d, dt))) {

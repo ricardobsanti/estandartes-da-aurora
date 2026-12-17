@@ -129,7 +129,7 @@
   const pausePanel = document.createElement('div');
   pausePanel.id = 'pausePanel'; pausePanel.className = 'veil'; pausePanel.hidden = true;
   pausePanel.setAttribute('role', 'dialog'); pausePanel.setAttribute('aria-modal', 'true'); pausePanel.setAttribute('aria-labelledby', 'pauseTitle');
-  pausePanel.innerHTML = '<section class="pause-col"><small>ESTANDARTES DA AURORA</small><h1 id="pauseTitle">Pausa</h1><nav class="game-menu"><button id="resumeGame" class="primary">Continuar</button><button data-sheet="controls">Controles</button><button data-sheet="sound">Som</button><button id="pauseRestart">Recomeçar capítulo</button><a id="pauseQuit" href="../#patio">Voltar a Kalandra</a></nav><p class="muted">Esc para continuar</p></section>';
+  pausePanel.innerHTML = '<section class="pause-col"><small>ESTANDARTES DA AURORA</small><h1 id="pauseTitle">Pausa</h1><nav class="game-menu"><button id="resumeGame" class="primary">Continuar</button><button data-sheet="controls">Controles</button><button data-sheet="sound">Som</button><button id="pauseRestart">Recomeçar capítulo</button><a id="pauseQuit" href="../#patio">Voltar a Kalandra</a></nav><p class="muted" id="pauseHint">Esc para continuar</p></section>';
   stage.append(pausePanel);
   const pauseButton = document.createElement('button'); pauseButton.id='btnPause'; pauseButton.className='act tiny'; pauseButton.textContent='Ⅱ'; pauseButton.title='Pausar (Esc)'; pauseButton.setAttribute('aria-label','Pausar jogo'); $('topActions').append(pauseButton);
   function resetInput() {
@@ -200,24 +200,43 @@
     el.addEventListener('pointerdown',e=>{e.preventDefault();pressFx(el);if(running&&!Menu.isOpen)pressed.add(id);});
   }
 
-  // Controle: A rola, X ataca, B usa tônico, Select/Y abre o diário.
-  const padPrev = {};
-  function readPad() {
-    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
-    const pad = pads && [...pads].find(Boolean);
-    if (!pad) { held.padBlock = held.padRoll = false; for(const k of Object.keys(padPrev)) delete padPrev[k]; return { x: 0, y: 0 }; }
-    held.padBlock = !!(pad.buttons[4] && pad.buttons[4].pressed) || !!(pad.buttons[6] && pad.buttons[6].pressed);
-    held.padRoll = !!(pad.buttons[0] && pad.buttons[0].pressed);
-    for (const [i, action] of [[0, 'roll'], [2, 'attack'], [1, 'potion'], [3, 'menu'], [8, 'menu'], [5, 'special'], [7, 'whirlwind'], [9, 'frost'], [10, 'interact']]) {
-      const down = pad.buttons[i] && pad.buttons[i].pressed;
-      if (down && !padPrev[i]) {
-        if (action === 'menu') (Menu.isOpen ? Menu.close() : openMenu());
-        else pressed.add(action);
-      }
-      padPrev[i] = down;
+  const Gamepad = window.AuroraGamepad;
+  const padActions = { a:'roll', b:'potion', x:'attack', rb:'special', rt:'whirlwind', ls:'interact', rs:'frost' };
+  let padFrame;
+  function pollPad(now) {
+    padFrame = Gamepad.read(now);
+    const { held: buttons, tap, nav } = padFrame;
+        document.documentElement.classList.toggle('using-gamepad', Gamepad.active);
+    const hint = Gamepad.active ? '☰ ou B para continuar' : 'Esc para continuar';
+    if ($('pauseHint').textContent !== hint) $('pauseHint').textContent = hint;
+    if (document.hidden) return;
+    if (window.AuroraGameMenu?.sheetOpen) {
+      if (tap.b || tap.menu) window.AuroraGameMenu.closeSheet();
+      else Gamepad.navigate(document.querySelector('#gameSheet .sheet:not([hidden])'), padFrame);
+      return;
     }
-    const x = Math.abs(pad.axes[0]) > 0.18 ? pad.axes[0] : 0, y = Math.abs(pad.axes[1]) > 0.18 ? pad.axes[1] : 0;
-    return { x, y };
+    if (paused) {
+      if (tap.b || tap.menu) setPaused(false);
+      else Gamepad.navigate(pausePanel, padFrame);
+      return;
+    }
+    if (!running) {
+      Gamepad.navigate($('summary').hidden ? $('intro') : $('summary'), padFrame);
+      return;
+    }
+    if (Menu.state.open) {
+      if (tap.b || tap.y || tap.view || tap.menu) Menu.key('Escape');
+      else if (tap.lb || tap.rb) Menu.key(tap.lb ? 'KeyQ' : 'KeyE');
+      else if (nav) Menu.key(Gamepad.arrows[nav]);
+      else if (tap.a || tap.x) Menu.key(tap.a ? 'Enter' : 'KeyR');
+      return;
+    }
+    if (tap.menu) return setPaused(true);
+    if (tap.y || tap.view) return openMenu();
+    held.padBlock = buttons.lb || buttons.lt;
+    held.padRoll = buttons.a;
+    if (transition) return;
+    for (const [button,action] of Object.entries(padActions)) if (tap[button]) pressed.add(action);
   }
 
   function readInput() {
@@ -225,7 +244,7 @@
     let y = (keys.has('down') ? 1 : 0) - (keys.has('up') ? 1 : 0);
     if (x && y) { x *= Math.SQRT1_2; y *= Math.SQRT1_2; }
     if (stick.id !== null) { x = stick.x; y = stick.y; }
-    const pad = readPad();
+    const pad = padFrame.move;
     if (pad.x || pad.y) { x = pad.x; y = pad.y; }
     // O diário pausa o mundo; uma poção escolhida nele começa após fechar o livro.
     if (Menu.isOpen) {
@@ -321,6 +340,7 @@
     last = now;
     if (!paused && !Menu.state.open) time += dt;
     try {
+      pollPad(now);
       if (running) update(dt);
       render();
       updateButtons();
@@ -332,7 +352,7 @@
 
   function update(dt) {
     if (paused || document.hidden) return;
-    if (Menu.state.open) { readPad(); pressed.clear(); return; }
+    if (Menu.state.open) { pressed.clear(); return; }
     shake = Math.max(0, shake - dt);
     post.blur = Math.max(0, post.blur - dt * 4);
     post.flash = Math.max(0, post.flash - dt * 14);

@@ -3,6 +3,8 @@
   'use strict';
   const C = root.AuroraCampaign, World = root.KalandraCourtyard, S = root.KalandraAudio, Intro = root.KalandraIntro;
   const $ = id => document.getElementById(id);
+  const Gamepad = root.AuroraGamepad;
+  let padFrame, usingPad = false;
   const title = $('main-menu'), hub = $('hub'), veil = $('station-veil'), pause = $('pause'), prompt = $('hud-prompt');
   const ORDER = ['gate', 'forge', 'rune', 'nest'];
   const INFO = {
@@ -29,7 +31,7 @@
     markers[id] = b;
   }
   const courtyard = World.create($('courtyard'), {
-    markers, onInteract: id => openId === id ? closeStation() : openStation(id), onNear,
+    markers, gamepad: () => !openId && pause.hidden ? padFrame?.stick : null, onInteract: id => openId === id ? closeStation() : openStation(id), onNear,
     onStep: () => S.sfx('step'), onListen: m => S.listen(m),
   });
   let openId = null, near = null, gearSlot = 'weapon', noticeTimer, cardTimer, questText = '', purse = null;
@@ -165,7 +167,10 @@
   function syncPrompt() {
     const show = !!near && !openId && pause.hidden;
     prompt.hidden = !show;
-    if (show) prompt.querySelector('span').textContent = INFO[near].verb;
+    if (show) {
+      prompt.querySelector('span').textContent = INFO[near].verb;
+      prompt.querySelector('kbd').textContent = usingPad ? 'A' : 'F';
+    }
   }
   prompt.onclick = () => { if (near) openStation(near); };
 
@@ -187,7 +192,11 @@
     syncPrompt();
     requestAnimationFrame(() => {
       courtyard.setInset(narrow() ? { bottom: veil.offsetHeight, top: hudTop() } : { right: veil.offsetWidth, top: hudTop() * .5 }, id);
-      if (was !== id) veil.querySelector('.banner-btn:not([aria-disabled="true"]), .sv-body button, .sv-back')?.focus({ preventScroll: true });
+      if (was !== id) {
+        const first = veil.querySelector('.banner-btn:not([aria-disabled="true"])') ||
+          veil.querySelector('.sv-body button') || $('sv-back');
+        first.focus({ preventScroll: true });
+      }
     });
   }
   function closeStation(silent = false) {
@@ -236,7 +245,7 @@
       `<span class="${have < need ? 'lack' : ''}">${icon(ic)}<b>${need}</b><small>${label} · você tem ${have}</small></span>`).join('')}</div>`;
   }
   function banner(label, action, ok, reason, extra = '') {
-    return `<button type="button" class="banner-btn" data-hub-action="${action}" ${extra} aria-disabled="${!ok}" ${ok ? '' : `data-reason="${esc(reason)}"`}><span>${label}</span><kbd>Enter</kbd></button>`;
+    return `<button type="button" class="banner-btn" data-hub-action="${action}" ${extra} aria-disabled="${!ok}" ${ok ? '' : `data-reason="${esc(reason)}"`}><span>${label}</span><kbd>${usingPad ? 'A' : 'Enter'}</kbd></button>`;
   }
   function forgeReason(state, info) {
     if (!state.bag) return 'Conclua o primeiro capítulo para trazer a mochila ao Pátio.';
@@ -399,6 +408,49 @@
       e.preventDefault(); veil.querySelector('.banner-btn')?.click();
     }
   });
+
+  function pollPad(now) {
+    requestAnimationFrame(pollPad);
+    padFrame = Gamepad.read(now);
+    if (Gamepad.active !== usingPad) {
+      usingPad = Gamepad.active;
+      document.documentElement.classList.toggle('using-gamepad', usingPad);
+      syncPrompt();
+      for (const id of ORDER) markers[id].querySelector('kbd').textContent = usingPad ? 'A' : 'F';
+      const back = $('sv-back').querySelector('kbd');
+      back.textContent = usingPad ? 'B' : 'Esc';
+      for (const key of $('hub-detail').querySelectorAll('.banner-btn kbd')) key.textContent = usingPad ? 'A' : 'Enter';
+      $('hud-keys').hidden = usingPad;
+      $('hud-xbox').hidden = !usingPad;
+    }
+    if (document.hidden) return;
+    const {tap, held, dpad} = padFrame;
+    if (Intro.running) {
+      if (tap.a) S.unlock();
+      Intro.gamepad(tap.a, !!held.b);
+      return;
+    }
+    if (!title.hidden) return Gamepad.navigate(title, padFrame);
+    if (hub.hidden || hub.classList.contains('is-leaving')) return;
+    if (!pause.hidden) {
+      if (tap.b || tap.menu) setPause(false);
+      else Gamepad.navigate(pause, padFrame);
+    } else if (openId) {
+      if (tap.b) closeStation();
+      else if (tap.menu) setPause(true);
+      else Gamepad.navigate(veil, padFrame);
+    } else if (tap.menu) {
+      setPause(true);
+    } else if ((dpad && padFrame.nav) || (tap.a && $('station-map').contains(document.activeElement))) {
+      Gamepad.navigate($('station-map'), padFrame);
+    } else if ((padFrame.stick.x || padFrame.stick.y) && $('station-map').contains(document.activeElement)) {
+      document.activeElement.blur();
+    } else if (tap.a && near) {
+      S.unlock();
+      openStation(near);
+    }
+  }
+  requestAnimationFrame(pollPad);
 
   if (['#patio', '#retorno'].includes(location.hash) && C.read().prologue) showHub(false, location.hash === '#retorno');
   else showTitle();

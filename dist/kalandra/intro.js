@@ -403,10 +403,11 @@
     shotIndex = i; shotStart = clock; particles = []; typed = {};
     SHOTS[i].enter?.();
   }
+  let padSkip = false;
   function frame(now) {
     if (!running) return;
     const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; clock += dt;
-    if (holding || holdKeys.size) { hold += dt; if (hold > .9 && !blocks) shatter(); } else hold = Math.max(0, hold - dt * 3);
+    if (holding || holdKeys.size || padSkip) { hold += dt; if (hold > .9 && !blocks) shatter(); } else hold = Math.max(0, hold - dt * 3);
     updateSkip();
     if (blocks) { drawShatter(clock - shotStart); raf = requestAnimationFrame(frame); return; }
     let t = clock - shotStart;
@@ -435,7 +436,7 @@
   let lastInput = 0;
   function advance() { lastInput = clock; if (!blocks && shotIndex < SHOTS.length) goto(shotIndex + 1); }
   function finish() {
-    running = false; cancelAnimationFrame(raf);
+    running = false; padSkip = false; cancelAnimationFrame(raf);
     el.hidden = true; blocks = snapshot = null; particles = [];
     removeEventListener('resize', resize);
     onDone?.();
@@ -492,5 +493,13 @@
     raf = requestAnimationFrame(frame);
   }
   function skip() { if (running && !blocks) shatter(); }
-  root.KalandraIntro = { play, skip, load, get running() { return running; }, TOTAL };
+  function gamepad(next, skipHeld) {
+    if (!running) return;
+    if (next) advance();
+    padSkip = skipHeld;
+    const hint = $('cine-skip').querySelector('.cine-hint');
+    const label = root.AuroraGamepad?.active ? 'Segure B para pular' : 'Segure para pular';
+    if (hint.textContent !== label) hint.textContent = label;
+  }
+  root.KalandraIntro = { play, skip, load, gamepad, get running() { return running; }, TOTAL };
 })(window);

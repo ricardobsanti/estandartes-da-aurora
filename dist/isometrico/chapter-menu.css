@@ -124,3 +124,5 @@ body.sheet-open :is(#joystick,#touchActions,#topActions,#roomStudyBar) { visibil
   .control-list .act-text { grid-column:1 / -1; margin:-.2em 0 .4em; font-size:.85em; text-align:center; }
   .control-list .act-name { justify-self:end; }
 }
+
+html.using-gamepad :is(.game-menu,.sheet-tabs,#summary,.sheet) :is(button,a,input):focus { outline:2px solid #f5dfad;outline-offset:3px; }

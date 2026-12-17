@@ -301,14 +301,15 @@
       if (S.tonics !== null && tonics !== S.tonics) S.pop.potion = 1;
       S.tonics = tonics;
       const st = h.state;
+      const pad = root.AuroraGamepad?.active;
       const acts = [
-        { icon: 'sword', key: 'J', on: st === 'attack' },
-        { icon: 'roll', key: 'Espaço', on: st === 'roll' || h.running, cool: h.rollCd > 0 ? Math.min(1, h.rollCd / TUNING.roll.cooldown) : 0 },
-        { icon: 'shield', key: 'L', on: st === 'guard' },
-        { icon: 'potion', key: 'E', on: st === 'potion', off: !tonics, count: tonics },
-        ...Object.entries(TUNING.skills).filter(([id])=>root.AuroraCombat.knowsSkill(h,id)).map(([id,s])=>({icon:id,key:s.key,on:st==='skill'&&h.skill===id,off:h.cooldowns[id]>0,cool:h.cooldowns[id]/s.cooldown,seconds:h.cooldowns[id]})),
-        { icon: 'star', key: 'K', on: st === 'special', ready: full, off: !full, ring: Math.min(1, h.energy / SP.max) },
-        { icon: 'book', key: 'I', small: true },
+        { icon: 'sword', key: pad ? 'X' : 'J', on: st === 'attack' },
+        { icon: 'roll', key: pad ? 'A' : 'Espaço', on: st === 'roll' || h.running, cool: h.rollCd > 0 ? Math.min(1, h.rollCd / TUNING.roll.cooldown) : 0 },
+        { icon: 'shield', key: pad ? 'LB' : 'L', on: st === 'guard' },
+        { icon: 'potion', key: pad ? 'B' : 'E', on: st === 'potion', off: !tonics, count: tonics },
+        ...Object.entries(TUNING.skills).filter(([id])=>root.AuroraCombat.knowsSkill(h,id)).map(([id,s])=>({icon:id,key:pad?(id==='frost'?'RS':'RT'):s.key,on:st==='skill'&&h.skill===id,off:h.cooldowns[id]>0,cool:h.cooldowns[id]/s.cooldown,seconds:h.cooldowns[id]})),
+        { icon: 'star', key: pad ? 'RB' : 'K', on: st === 'special', ready: full, off: !full, ring: Math.min(1, h.energy / SP.max) },
+        { icon: 'book', key: pad ? 'Y' : 'I', small: true },
       ];
       const r = 25 * U, gap = 16 * U;
       const widths = acts.map((a) => (a.small ? r * 0.8 : r) * 2);

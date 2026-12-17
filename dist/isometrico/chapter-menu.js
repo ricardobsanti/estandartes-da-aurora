@@ -28,15 +28,17 @@
       ['Pausa', [['Esc']], 'Pausa o jogo e abre este menu.'],
     ],
     controle: [
+      ['Menus', [['Direcional'], ['Analógico esquerdo']], 'A confirma, B volta. No diário, LB e RB mudam de aba.'],
       ['Mover', [['Analógico esquerdo']], 'Aurora anda na direção da tela.'],
       ['Atacar', [['X']], 'Três golpes seguidos: corte, estocada e golpe pesado.'],
       ['Rolar', [['A']], 'Atravessa ataques e ondas. Segure após rolar para correr.'],
       ['Defender', [['LB'], ['LT']], 'Segure para reduzir o dano. No instante exato, apara.'],
       ['Alvorada', [['RB']], 'Golpe especial com a barra cheia.'],
-      ['Técnicas', [['RT'], ['Start']], 'Giro da Brasa e Sopro Boreal.'],
+      ['Técnicas', [['RT'], ['RS']], 'RT usa Giro da Brasa. Pressione o analógico direito para usar Sopro Boreal.'],
       ['Tônico', [['B']], 'Recupera vida.'],
-      ['Interagir', [['L3']], 'Livros, braseiros, fonte e pergaminho.'],
-      ['Diário', [['Y'], ['Select']], 'Mochila, bestiário, mapa e registros.'],
+      ['Interagir', [['LS']], 'Pressione o analógico esquerdo perto de livros, braseiros, fontes ou pergaminhos.'],
+      ['Diário', [['Y'], ['View']], 'Mochila, bestiário, mapa e registros.'],
+      ['Pausa', [['Menu ☰']], 'Pausa ou retoma o jogo.'],
     ],
     toque: [
       ['Mover', [['Joystick']], 'Arraste no canto esquerdo da tela.'],
@@ -62,7 +64,7 @@
     el.innerHTML = `
       <section class="sheet" data-sheet="controls">
         <small>MENU</small><h2>Controles</h2><div class="flourish"></div>
-        <nav class="sheet-tabs">${Object.keys(CONTROLS).map(k => `<button data-tab="${k}">${{ teclado: 'Teclado e mouse', controle: 'Controle', toque: 'Toque' }[k]}</button>`).join('')}</nav>
+        <nav class="sheet-tabs">${Object.keys(CONTROLS).map(k => `<button data-tab="${k}">${{ teclado: 'Teclado e mouse', controle: 'Controle Xbox', toque: 'Toque' }[k]}</button>`).join('')}</nav>
         <ul class="control-list"></ul>
         <nav class="game-menu compact"><button data-close class="primary">Voltar</button></nav>
       </section>
@@ -79,7 +81,7 @@
       el.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === kind));
     };
     el.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { S()?.ui('click'); show(b.dataset.tab); }));
-    show(touch ? 'toque' : 'teclado');
+    show(root.AuroraGamepad?.active ? 'controle' : touch ? 'toque' : 'teclado');
     for (const input of el.querySelectorAll('[data-volume]')) {
       const kind = input.dataset.volume;
       const paint = () => input.style.setProperty('--v', input.value + '%');

@@ -220,15 +220,15 @@
     }
     for(const f of w.fx)effect(g,w,o,f);
     const labels=root.AuroraIsoScenery.labels;labels.length=0;const book=root.AuroraRoomRecords.target(w);
-    const touch=document.body.classList.contains('touch');
-    if(book&&w.doorsOpen&&['move','guard'].includes(w.hero.state)){const q=point(o,book.x,book.y,M.elevation(book.x,book.y));labels.push({text:touch?'Ler registro':'F · Ler registro',x:q.x,y:q.y+14});}
+    const touch=document.body.classList.contains('touch'), key=root.AuroraGamepad?.active?'LS':'F';
+    if(book&&w.doorsOpen&&['move','guard'].includes(w.hero.state)){const q=point(o,book.x,book.y,M.elevation(book.x,book.y));labels.push({text:touch?'Ler registro':key+' · Ler registro',x:q.x,y:q.y+14});}
     const spot=Ch.target(w);
-    if(spot){const q=point(o,w.hero.x,w.hero.y);labels.push({text:touch?spot.text:'F · '+spot.text,x:q.x,y:q.y+16});}
+    if(spot){const q=point(o,w.hero.x,w.hero.y);labels.push({text:touch?spot.text:key+' · '+spot.text,x:q.x,y:q.y+16});}
     if(w.chapterPortal&&w.room.boss){const q=point(o,w.chapterPortal.x,w.chapterPortal.y);labels.push({text:'Portal para Kalandra',x:q.x,y:q.y+14});}
     if(scroll){
       const q=point(o,scroll.x,scroll.y,M.elevation(scroll.x,scroll.y));
       const near=P.target(w);
-      labels.push({text:near&&!touch?'F · Recolher pergaminho':w.floor.encounter?.scroll||'Pergaminho do Selo',x:q.x,y:q.y+12});
+      labels.push({text:near&&!touch?key+' · Recolher pergaminho':w.floor.encounter?.scroll||'Pergaminho do Selo',x:q.x,y:q.y+12});
     }
     const boss=w.enemies.find(e=>e.boss&&e.dying<0);
     bossBar.hidden=!boss;
