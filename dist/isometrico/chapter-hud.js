@@ -14,6 +14,10 @@
     const b = w.roomBanner;
     if (!b) return;
     const room = b.room, boss = room.boss && !room.cleared, hold = boss ? 3.2 : room.seenTwice ? 1.4 : 2.6;
+    const encounter = w.floor.encounter;
+    const headline = boss ? (encounter?.title || 'Vigia do Selo').toUpperCase() : room.title;
+    const caption = boss ? encounter?.caption || 'Guardião do Selo das Marés' : w.floor.label.split(' · ').reverse().join(' · ');
+    const accent = boss ? encounter?.phases[1].light || '#c99bff' : '#f2cf88';
     const t = b.t;
     if (t > hold + .7) { if (!room.seenTwice) room.seenTwice = true; w.roomBanner = null; return; }
     const a = t < .35 ? ease(t / .35) : t > hold ? 1 - ease((t - hold) / .7) : 1;
@@ -25,12 +29,18 @@
     g.fillStyle = band; g.fillRect(cx - 420 * u, cy - 58 * u, 840 * u, 124 * u);
     const slide = (1 - ease(t / .5)) * 24 * u;
     g.font = `${Math.round(13 * u)}px ${FONT}`;
-    outline(g, boss ? 'GUARDIÃO DO SELO DAS MARÉS' : 'CAPÍTULO I · ARQUIVO DAS MARÉS', cx, cy - 34 * u, boss ? '#e7b8ff' : '#f2cf88', 3 * u);
-    g.font = `${Math.round((boss ? 52 : 40) * u)}px ${FONT}`;
-    outline(g, boss ? 'VIGIA DO SELO' : room.title, cx + slide, cy + 4 * u, boss ? '#ffe6ff' : '#fff3d6', 6 * u);
-    const lw = Math.min(300 * u, g.measureText(boss ? 'VIGIA DO SELO' : room.title).width * .7) * ease(t / .6);
+    outline(g, caption.toUpperCase(), cx, cy - 34 * u, accent, 3 * u);
+    let fontSize = Math.round((boss ? 52 : 40) * u);
+    g.font = `${fontSize}px ${FONT}`;
+    const maxWidth = hud.w * .86;
+    if (g.measureText(headline).width > maxWidth) {
+      fontSize = Math.floor(fontSize * maxWidth / g.measureText(headline).width);
+      g.font = `${fontSize}px ${FONT}`;
+    }
+    outline(g, headline, cx + slide, cy + 4 * u, boss ? '#ffe6ff' : '#fff3d6', 6 * u);
+    const lw = Math.min(300 * u, g.measureText(headline).width * .7) * ease(t / .6);
     const grad = g.createLinearGradient(cx - lw, 0, cx + lw, 0);
-    grad.addColorStop(0, 'rgba(242,207,136,0)'); grad.addColorStop(.5, boss ? '#c99bff' : '#f2cf88'); grad.addColorStop(1, 'rgba(242,207,136,0)');
+    grad.addColorStop(0, 'rgba(242,207,136,0)'); grad.addColorStop(.5, accent); grad.addColorStop(1, 'rgba(242,207,136,0)');
     g.fillStyle = grad; g.fillRect(cx - lw, cy + 30 * u, lw * 2, 2 * u);
     g.fillRect(cx - 3 * u, cy + 27 * u, 6 * u, 6 * u);
     if (room.subtitle && !boss) { g.font = `${Math.round(15 * u)}px ${FONT}`; outline(g, room.subtitle, cx, cy + 48 * u, '#c7dcdf', 3 * u); }
@@ -66,7 +76,7 @@
       g.strokeStyle = '#050810'; g.lineWidth = 2 * u; g.strokeRect(p.x, p.y, cell, cell);
       if (here) { g.strokeStyle = '#fff3d6'; g.lineWidth = 1.5 * u; g.strokeRect(p.x - 3 * u, p.y - 3 * u, cell + 6 * u, cell + 6 * u); }
       g.font = `${Math.round(12 * u)}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-      const icon = r.boss ? '♛' : r.theme === 'vault' ? '◆' : r.sealed && r.visited ? '✦' : '';
+      const icon = r.boss ? '♛' : ['vault', 'dew'].includes(r.theme) ? '◆' : r.sealed && r.visited ? '✦' : '';
       if (icon && (r.visited || r.boss)) outline(g, icon, p.x + cell / 2, p.y + cell / 2 + 1, r.boss ? '#e7b8ff' : '#f2cf88', 3 * u);
     }
     g.restore();

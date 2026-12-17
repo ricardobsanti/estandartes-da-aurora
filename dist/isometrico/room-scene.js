@@ -1,7 +1,7 @@
 /* Cena isométrica do Capítulo I: sete salas, mecânicas e criaturas novas, luz por sala. */
 (function(root){
   'use strict';
-  const M=root.AuroraRoomModel,A=root.AuroraRoomArt,D=root.AuroraDungeon,R=root.AuroraRender,B=M.B,V=root.AuroraRoomMotion,C=root.AuroraCombat,P=root.AuroraRoomProgression,Ch=root.AuroraChapter,CA=root.AuroraChapterArt,Vigia=root.AuroraVigia;
+  const M=root.AuroraRoomModel,A=root.AuroraRoomArt,D=root.AuroraDungeon,R=root.AuroraRender,B=M.B,V=root.AuroraRoomMotion,C=root.AuroraCombat,P=root.AuroraRoomProgression,Ch=root.AuroraChapter,CA=root.AuroraChapterArt,Vigia=root.AuroraVigia,Gardens=root.AuroraGardensArt;
   Object.assign(D.INNER,B);Object.assign(D.DOOR.n,{x:256,y:B.y0});Object.assign(D.DOOR.s,{x:256,y:B.y1});Object.assign(D.DOOR.w,{x:B.x0,y:192});Object.assign(D.DOOR.e,{x:B.x1,y:192});
   const cache=new Map(),lightCanvas=document.createElement('canvas');
   const I={proj:M.project,unproj:M.unproject,screenToWorld:M.screenToWorld,worldToScreen:M.worldToScreen,cache,isAdventure:true,isTrial:true,crispEffects:true,title:'Arquivo das Marés',playLabel:'Entrar no arquivo',fog:true,load:A.load};
@@ -10,9 +10,14 @@
   I.collect=P.collect;
   I.interact=Ch.interact;
   I.scrollTarget=P.target;
-  const Campaign=root.AuroraCampaign, fromKalandra=new URLSearchParams(location.search).get('jornada')==='kalandra';
+  const Campaign=root.AuroraCampaign, params=new URLSearchParams(location.search), fromKalandra=params.get('jornada')==='kalandra';
+  const state=Campaign.read(), wanted=params.get('capitulo');
+  const chapter=fromKalandra&&state.prologue&&Campaign.unlocked(state,wanted)?wanted:'archive';
+  const displayTitle=Campaign.CHAPTERS[chapter].title;
+  I.title=displayTitle;
+  if(chapter==='glasshouse')I.playLabel='Entrar nos Jardins';
   I.prepareWorld=w=>{
-    M.prepare(w);
+    M.prepare(w,chapter);
     if(fromKalandra&&!w.preview)Campaign.enterChapter(w);
     cache.clear();
   };
@@ -129,7 +134,7 @@
     for(const e of w.enemies){
       if(e.dying>=0)continue;
       const cfg=C.enemyTuning(e);
-      if(e.type==='eco' && e.state==='windup'){
+      if(['eco','espinheiro'].includes(e.type) && e.state==='windup'){
         const k=Math.min(1,e.t/cfg.windup),d=e.dir;
         const end=D.sweep(w.room,e.x,e.y,d.x*cfg.lungeSpeed*cfg.lunge,d.y*cfg.lungeSpeed*cfg.lunge,e.radius-2,false);
         const nx=-d.y*cfg.contactRadius,ny=d.x*cfg.contactRadius;
@@ -139,9 +144,11 @@
         const tip=[end.x,end.y,M.elevation(end.x,end.y)+1];
         A.line(g,o,[[end.x-d.x*7+nx*.4,end.y-d.y*7+ny*.4,tip[2]],tip,[end.x-d.x*7-nx*.4,end.y-d.y*7-ny*.4,tip[2]]],'#ffe1a0');
       }
-      if(e.type==='sentinela' && e.state==='telegraph' && e.aim){
+      if(cfg.projectileSpeed && e.state==='telegraph' && e.aim){
         const k=Math.min(1,e.t/cfg.telegraph), end=k>.7;
-        const shot = e.boss ? { boss:true, bossPhase:w.bossState?.phase } : e;
+        const shot = { boss:e.boss, bossPhase:e.boss?w.bossState?.phase:null, skin:cfg.shot };
+        const color=shot.skin==='glass'?Gardens.palette(shot.bossPhase).light:
+          e.boss?Vigia.palette(shot.bossPhase).light:shot.skin==='spore'?'#efb68f':'#84cabc';
         g.globalAlpha=.30+k*.58;
         for(const d of C.sentinelVolley(e)){
           for(let r=8;r<cfg.range;r+=4){
@@ -149,7 +156,7 @@
             if(D.blockedLocal({doors:{},props:[]},x,y+8,0,false)||D.solidAt(w.room,x,y+8,0))break;
             if(!end&&r%8===0)continue;
             const p=V.shotPosition(o,x,y,r/cfg.projectileSpeed,shot);
-            g.fillStyle=end?'#fff0c4':e.boss?Vigia.palette(shot.bossPhase).light:'#84cabc';
+            g.fillStyle=end?'#fff0c4':color;
             g.fillRect(Math.round(p.x),Math.round(p.y),end&&r%8===0?2:1,1);
           }
         }
@@ -180,7 +187,7 @@
       const q=point(o,p.x,p.y,M.elevation(p.x,p.y));
       list.push({depth:p.x+p.y,draw:()=>{
         g.save();
-        if(p.kind==='column'&&actors.some(actor=>covered(p,q,actor)))g.globalAlpha=.28;
+        if((p.kind==='column'||p.kind==='glassstalk')&&actors.some(actor=>covered(p,q,actor)))g.globalAlpha=.28;
         A.prop(g,o,p,I.reduced&&!p.chest?0:time);
         g.restore();
       }});
@@ -189,8 +196,10 @@
     for (const e of w.enemies) {
       const q=point(o,e.x,e.y,M.elevation(e.x,e.y));
       list.push({depth:e.x+e.y,draw:()=>{
-        if(e.boss) Vigia.draw(g,e,q,w,I.reduced);
-        else if(!CA.enemy(g,e,q,w,I.reduced)) V[e.type==='eco'?'echo':'sentinel'](g,e,q,w,I.reduced);
+        if(!Gardens.enemy(g,e,q,w,I.reduced)){
+          if(e.boss) Vigia.draw(g,e,q,w,I.reduced);
+          else if(!CA.enemy(g,e,q,w,I.reduced)) V[e.type==='eco'?'echo':'sentinel'](g,e,q,w,I.reduced);
+        }
       }});
     }
     if(w.chapterPortal&&w.room.boss)list.push({depth:w.chapterPortal.x+w.chapterPortal.y,draw:()=>CA.portal(g,w,o,t)});
@@ -219,12 +228,14 @@
     if(scroll){
       const q=point(o,scroll.x,scroll.y,M.elevation(scroll.x,scroll.y));
       const near=P.target(w);
-      labels.push({text:near&&!touch?'F · Recolher pergaminho':'Pergaminho do Selo',x:q.x,y:q.y+12});
+      labels.push({text:near&&!touch?'F · Recolher pergaminho':w.floor.encounter?.scroll||'Pergaminho do Selo',x:q.x,y:q.y+12});
     }
     const boss=w.enemies.find(e=>e.boss&&e.dying<0);
     bossBar.hidden=!boss;
     if(boss){
-      const p=Vigia.palette(w.bossState?.phase);
+      const p=boss.type==='regente'?Gardens.palette(w.bossState?.phase):Vigia.palette(w.bossState?.phase);
+      const name=w.floor.encounter?.title||P.TITLE;
+      if(bossTitle.textContent!==name)bossTitle.textContent=name;
       if(bossPhase.textContent!==p.name)bossPhase.textContent=p.name;
       bossBar.style.setProperty('--boss-seal',p.light);
       bossMeter.max=boss.maxHp;
@@ -233,10 +244,10 @@
     const phase=w.progression.phase,count=actors.length-1,room=w.room;
     let text;
     if(w.campaignRun?.conflict)text='O progresso mudou em outra aba';
-    else if(phase==='reward')text='Recolha o pergaminho do Selo';
+    else if(phase==='reward')text='Recolha o pergaminho';
     else if(phase==='mastered'&&room.boss)text='Capítulo concluído · entre no portal';
     else if(room.sealed&&!count)text='Acenda os braseiros para abrir o selo';
-    else if(count&&room.boss)text='Derrote o Vigia do Selo';
+    else if(count&&room.boss)text='Derrote o '+(w.floor.encounter?.title||P.TITLE);
     else if(count)text=count===1?'1 inimigo na sala':count+' inimigos na sala';
     else text=room.dark&&!room.sealed?'O selo cedeu: o caminho está livre':room.subtitle||'Explore';
     if(statusLine.textContent!==text)statusLine.textContent=text;
@@ -246,15 +257,15 @@
     if(back&&fight.textContent!=='Voltar a Kalandra')fight.textContent='Voltar a Kalandra';
   }
   I.drawRoom=draw;
-  document.title='Arquivo das Marés — Estandartes da Aurora';document.getElementById('again').textContent='Recomeçar capítulo';
-  const bar=document.createElement('div');bar.id='roomStudyBar';bar.innerHTML='<div><strong id="roomTitle">Arquivo das Marés</strong><small id="roomState">Explore o arquivo</small></div><button id="roomFight" hidden>Voltar a Kalandra</button>';document.getElementById('stage').append(bar);
+  document.title=displayTitle+' — Estandartes da Aurora';document.getElementById('again').textContent='Recomeçar capítulo';
+  const bar=document.createElement('div');bar.id='roomStudyBar';bar.innerHTML='<div><strong id="roomTitle"></strong><small id="roomState"></small></div><button id="roomFight" hidden>Voltar a Kalandra</button>';document.getElementById('stage').append(bar);
   const statusLine=document.getElementById('roomState'),fight=document.getElementById('roomFight'),roomTitle=document.getElementById('roomTitle');
   const bossBar=document.createElement('div');
   bossBar.id='roomBossBar';
   bossBar.hidden=true;
   bossBar.innerHTML=`<span id="roomBossTitle">${P.TITLE}</span><small id="roomBossPhase"></small><meter aria-labelledby="roomBossTitle" min="0"></meter>`;
   document.getElementById('stage').append(bossBar);
-  const bossMeter=bossBar.querySelector('meter'),bossPhase=bossBar.querySelector('#roomBossPhase');
+  const bossMeter=bossBar.querySelector('meter'),bossPhase=bossBar.querySelector('#roomBossPhase'),bossTitle=bossBar.querySelector('#roomBossTitle');
   // Itens ainda no chão (inclusive o ovo) vão para a mochila antes do retorno.
   function goHome(w){
     for(const it of w.loot.splice(0)){if(it.id==='coin')w.bag.gold+=it.qty;else root.SanctuaryBag.add(w.bag,it.id,it.qty);}

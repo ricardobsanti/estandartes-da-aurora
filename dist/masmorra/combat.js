@@ -507,7 +507,7 @@
     world.events.push({ type: 'chestOpened' });
     // Lança os itens para o lado oposto ao herói, para que caiam à vista.
     const dx = p.x - world.hero.x, dy = p.y - world.hero.y, m = Math.hypot(dx, dy) || 1;
-    spawnLoot(world, p.x + (dx / m) * 16, p.y + 6 + (dy / m) * 8, Items.roll('chest'), 1.6, { x: (dx / m) * 2.2, y: (dy / m) * 2.2 + 0.6 });
+    spawnLoot(world, p.x + (dx / m) * 16, p.y + 6 + (dy / m) * 8, Items.roll(p.lootTable || 'chest'), 1.6, { x: (dx / m) * 2.2, y: (dy / m) * 2.2 + 0.6 });
   }
 
   // Lança os itens com quique; moedas viram várias pecinhas.
@@ -740,10 +740,10 @@
           for (const d of sentinelVolley(e)) {
             world.projectiles.push({
               x: src.x, y: src.y, vx: d.x * cfg.projectileSpeed, vy: d.y * cfg.projectileSpeed,
-              r: cfg.projectileRadius, damage: cfg.damage, t: 0, boss: e.boss, bossPhase: e.boss ? world.bossState?.phase : null
+              r: cfg.projectileRadius, damage: cfg.damage, t: 0, boss: e.boss, bossPhase: e.boss ? world.bossState?.phase : null, skin: cfg.shot
             });
           }
-          world.events.push({ type: 'shot' });
+          world.events.push({ type: 'shot', skin: cfg.shot });
           e.state = 'recover'; e.t = 0; e.glow = 0;
         }
         break;
@@ -890,7 +890,7 @@
     return world.doorsOpen ? D.exitDirection(world.room, h.x, h.y) : null;
   }
 
-  const api = { registerEnemy, AI, updateEco, spawnEnemy, splatter, spawnLoot, openChest, spawnRewardChest, timeScale, gainEnergy, knowsSkill, enemyTuning, sentinelVolley, createWorld, createHero, createBag, heroStats, enterRoom, step, hurtHero, damageEnemy, faceOf, FACE_VEC, rollSpeed };
+  const api = { registerEnemy, AI, updateEco, spawnEnemy, updateSentinela, splatter, spawnLoot, openChest, spawnRewardChest, timeScale, gainEnergy, knowsSkill, enemyTuning, sentinelVolley, createWorld, createHero, createBag, heroStats, enterRoom, step, hurtHero, damageEnemy, faceOf, FACE_VEC, rollSpeed };
   root.AuroraCombat = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window === 'undefined' ? globalThis : window);

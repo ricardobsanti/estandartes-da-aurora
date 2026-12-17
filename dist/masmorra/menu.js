@@ -27,6 +27,18 @@
     { type: 'charm', label: 'Talismã' },
   ];
   const BESTIARY = {
+    espinheiro: {
+      name: 'Espinheiro', text: 'Trepadeira que aprendeu a correr sobre as próprias raízes.',
+      tip: 'A crista clareia antes do bote. Role através da passagem e ataque enquanto ele finca as raízes.',
+    },
+    esporeira: {
+      name: 'Esporeira', text: 'Fungo errante que se enraíza para lançar esporos luminosos.',
+      tip: 'O chapéu acende antes do tiro. Aproxime-se pela lateral para forçá-la a se mover.',
+    },
+    regente: {
+      name: 'Regente das Raízes', text: 'As sementes da estufa crescem ao redor do seu coração de vidro.',
+      tip: 'Role através dos pulsos e use os intervalos entre os disparos. A coroa muda quando ele chama reforços.',
+    },
     eco: {
       name: 'Eco Errante',
       text: 'Memória presa nas ruínas do Bastião. Persegue quem carrega luz e não desiste da caçada.',
@@ -383,7 +395,7 @@
       g.imageSmoothingEnabled = false;
       const k = cv.dataset.p;
       if (!seen.has(k)) { g.globalAlpha = 0.25; g.filter = 'brightness(0)'; }
-      if (root.AuroraChapterArt?.portrait(g, k, cv.width)) {}
+      if (root.AuroraGardensArt?.portrait(g, k, cv.width) || root.AuroraChapterArt?.portrait(g, k, cv.width)) {}
       else if (k === 'eco') g.drawImage(R.assets.echo, 0, 0, 48, 48, 0, 0, cv.width, cv.height);
       else g.drawImage(R.assets.tiles[7], 8, 4, 48, 56, cv.width * 0.12, 0, cv.width * 0.76, cv.height);
     });
@@ -491,7 +503,7 @@
       <div class="technique-tree">
         <div class="technique-root">
           <img src="${art}seal-scroll.png" width="32" height="32" alt="">
-          <strong>Pergaminho<br>do Selo</strong>
+          <strong>Pergaminhos</strong>
         </div>
         <div class="technique-links" aria-hidden="true"><i></i></div>
         ${entries.map(([id, node]) => {
@@ -503,9 +515,9 @@
           </button>`;
         }).join('')}
       </div>
-      <p class="technique-help">${progress.received ?
-        (progress.points > 0 ? 'Escolha uma técnica para estudar.' : 'Novos pergaminhos concedem pontos.') :
-        'Vença o Vigia do Selo para obter o pergaminho.'}</p>`;
+      <p class="technique-help">${progress.points > 0 ? 'Escolha uma técnica para estudar.' :
+        progress.received ? 'Cada pergaminho concede um ponto.' :
+        'Vença o guardião do capítulo para obter um pergaminho.'}</p>`;
     const learn = !learned && progress.points > 0;
     right.innerHTML = `<header class="technique-heading"><h2>${skill.name}</h2></header>
       <article class="technique-detail" data-school="${selected}">

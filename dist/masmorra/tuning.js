@@ -63,6 +63,7 @@
       blade: { tempo: 1.1, reach: 1.05, knock: 1.1, label: 'Equilibrada' },
       ironsword: { tempo: 1.4, reach: 1.2, knock: 1.35, label: 'Pesada' },
       runeblade: { tempo: .9, reach: 1.1, knock: 1, label: 'Veloz' },
+      thornSpear: { tempo: 1.24, reach: 1.36, knock: 1.12, label: 'Alcance longo' },
     },
     skills: {
       whirlwind: { name: 'Giro da Brasa', key: 'Q', windup: .22, recover: .38, cooldown: 6, reach: 54, arc: 360, mult: 1.25, knock: 110 },

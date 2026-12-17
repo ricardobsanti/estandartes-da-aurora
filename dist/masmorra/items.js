@@ -7,6 +7,12 @@
   const Bag = root.SanctuaryBag || require('../santuario/bag.js');
 
   const NEW_ITEMS = {
+    thornSpear: { name: 'Lança de Espinho', type: 'weapon', icon: 'sword', rarity: 'Raro', attack: 26,
+      description: 'Uma haste de âmbar endurecido. Alcança mais longe que uma espada, com golpes mais lentos.' },
+    barkMantle: { name: 'Manto de Casca-Viva', type: 'armor', icon: 'hero', rarity: 'Raro', defense: 7,
+      description: 'Placas flexíveis do Regente costuradas sobre tecido leve. Reduz o dano recebido em 7.' },
+    dewCharm: { name: 'Pingente de Orvalho', type: 'charm', icon: 'magic', rarity: 'Raro', energy: 5,
+      description: 'Seiva de vidro suspensa num aro. Concede +5 de energia de Alvorada por golpe.' },
     bone: { name: 'Osso Antigo', type: 'material', icon: 'bone', rarity: 'Material', description: 'Restos de quem guardou a cripta antes de você. Os artesãos sabem o que fazer com ele.' },
     shroud: { name: 'Mortalha Rúnica', type: 'material', icon: 'cloth', rarity: 'Incomum', description: 'Tecido gasto com runas ainda quentes. Usado para encantar trajes.' },
     gem: { name: 'Gema da Aurora', type: 'material', icon: 'gem', rarity: 'Raro', description: 'Uma luz presa em cristal. Rara e muito valiosa.' },

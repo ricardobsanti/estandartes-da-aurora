@@ -495,6 +495,24 @@
     ],
   };
 
+  Object.assign(ITEMS, {
+    thornSpear: {
+      pal: { k: INK, a: '#886053', g: '#cf9b58', j: '#459e7a', m: '#99dca9', p: '#edf8b3' },
+      map: ['..........k.','.........kp.','........kpmk','.......kpjmk','......kpjmk.','.....kgjmk..',
+        '....kgkkk...','...kgk......','..kak.......','.kgk........','kak.........','.k..........'],
+    },
+    barkMantle: {
+      pal: { k: INK, a: '#54424d', g: '#c99e67', j: '#3b785a', m: '#79b288', p: '#c0dab0' },
+      map: ['...k.kk.k...','..kmmggmkk..','.kmpjmmjmka.','.kmjgjmjmk..','.kjmjjmjjka.','kjmgjjjjmjak',
+        'kjmjjjmgmjak','kmjjmjjjmjak','kmmjjmjjjjak','kamjjjmaajk.','.kkaaaakk...','...kkkk.....'],
+    },
+    dewCharm: {
+      pal: { k: INK, a: '#987477', g: '#e2b479', j: '#407d78', m: '#76d2b0', p: '#ecfadd' },
+      map: ['.....kk.....','....kggk....','....kakk....','.....kk.....','....kggk....','...kgpmgk...',
+        '..kgpmjjgk..','..kgpmmjgk..','..kajmmjak..','...kgjjgk...','....kgak....','.....kk.....'],
+    },
+  });
+
   function item(id) {
     const def = ITEMS[id];
     if (!def) return '';

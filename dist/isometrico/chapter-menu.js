@@ -7,6 +7,7 @@
   const $ = id => document.getElementById(id);
   const touch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in root;
   const fromKalandra = new URLSearchParams(location.search).get('jornada') === 'kalandra';
+  const gardens = root.AuroraIso.title === root.AuroraGardens.title;
   const S = () => root.AuroraSound;
   const K = () => root.KalandraAudio;
 
@@ -20,7 +21,7 @@
       ['Rolar', [['Espaço'], ['Shift']], 'Atravessa ataques e ondas. Segure após rolar para correr.'],
       ['Defender', [['L'], ['Botão direito']], 'Segure para reduzir o dano. No instante exato, apara e devolve tiros.'],
       ['Alvorada', [['K']], 'Golpe especial quando a barra dourada estiver cheia.'],
-      ['Técnicas', [['Q'], ['R']], 'Giro da Brasa e Sopro Boreal, aprendidos com o pergaminho do Vigia.'],
+      ['Técnicas', [['Q'], ['R']], 'Giro da Brasa e Sopro Boreal, aprendidos com os pontos dos pergaminhos.'],
       ['Tônico', [['E']], 'Bebe um tônico e recupera vida.'],
       ['Interagir', [['F']], 'Ler livros, acender braseiros, beber da fonte e recolher o pergaminho.'],
       ['Diário', [['I'], ['Tab']], 'Mochila, bestiário, mapa e registros.'],
@@ -122,8 +123,9 @@
     section.className = 'title-col';
     section.innerHTML = `
       <small class="kicker">ESTANDARTES DA AURORA</small>
-      <h1>Arquivo das<br>Marés</h1>
-      <p class="chapter-tag"><b>Capítulo I</b><span>Sete salas sob a maré. No fundo, o Vigia do Selo.</span></p>
+      <h1>${gardens ? 'Jardins de<br>Vidro' : 'Arquivo das<br>Marés'}</h1>
+      <p class="chapter-tag"><b>${gardens ? 'Capítulo II' : 'Capítulo I'}</b><span>${gardens ?
+        'As raízes da estufa escondem um rastro da Terra.' : 'Sete salas sob a maré. No fundo, o Vigia do Selo.'}</span></p>
       <nav class="game-menu"></nav>
       <p class="credit">Pedras: MRPI · Música: cynicmusic · Sons: CC0 · <a href="../credits.html">Créditos</a></p>`;
     const nav = section.querySelector('nav');

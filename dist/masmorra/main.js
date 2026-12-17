@@ -282,7 +282,7 @@
   function handleEvents(events) {
     for (const ev of events) {
       if (ev.type === 'bossChallenge') toast('O selo se abriu. Desafie o Vigia.');
-      else if (ev.type === 'bossScroll') toast('Pergaminho do Selo · Aproxime-se para recolher');
+      else if (ev.type === 'bossScroll') toast((world.floor.encounter?.scroll || 'Pergaminho do Selo') + ' · Aproxime-se para recolher');
       else if (ev.type === 'eggFound') toast('O Vigia guardava um Ovo de brasa!');
       else if (ev.type === 'pickup') toast(ev.name, ev.id, ev.rarity);
       else if (ev.type === 'coin') coinToast(ev.qty);
@@ -613,7 +613,7 @@
     $('summaryText').textContent = won
       ? 'O altar devolveu você à superfície com tudo o que carregava.'
       : 'Os ecos tomaram o que estava na mochila. Volte mais preparado.';
-    if(Iso&&Iso.isTrial){$('summaryTitle').textContent=won?'Capítulo concluído':'Aurora caiu';$('summaryText').textContent=won?'O Vigia do Selo foi vencido e o portal devolveu você à entrada.':'A maré levou o que estava na mochila. Recomece o capítulo para tentar de novo.';}
+    if(Iso&&Iso.isTrial){$('summaryTitle').textContent=won?'Capítulo concluído':'Aurora caiu';$('summaryText').textContent=won?'O guardião caiu e o portal se abriu.':'Os itens desta expedição ficaram na masmorra. Recomece o capítulo para tentar de novo.';}
     window.AuroraSound?.setMood(null);
     const list = $('summaryItems');
     list.replaceChildren();

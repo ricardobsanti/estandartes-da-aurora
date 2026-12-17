@@ -19,7 +19,7 @@
     w.projectiles.length = 0;
     const spot = { x: 266, y: 188 };
     // Primeiro ovo da jornada: o Vigia guardava um Ovo de brasa (só uma vez por save).
-    if (w.campaignRun && !w.campaignRun.eggOwned && !w.campaignRun.eggDropped && root.AuroraCombat) {
+    if (w.campaignRun && w.floor.id !== 'glasshouse' && !w.campaignRun.eggOwned && !w.campaignRun.eggDropped && root.AuroraCombat) {
       w.campaignRun.eggDropped = true;
       root.AuroraCombat.spawnLoot(w, spot.x, spot.y, [{ id: 'eggEmber', qty: 1 }], 0.6);
       w.events.push({ type: 'eggFound' });
@@ -51,7 +51,7 @@
 
   function learn(w, id) {
     const progress = w?.progression;
-    if (!progress?.received || !Object.hasOwn(SKILLS, id) || progress.points < 1 || w.hero.learnedSkills.includes(id)) return false;
+    if (!progress || !Object.hasOwn(SKILLS, id) || progress.points < 1 || w.hero.learnedSkills.includes(id)) return false;
     w.hero.learnedSkills.push(id);
     progress.points--;
     return true;

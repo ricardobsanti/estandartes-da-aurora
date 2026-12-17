@@ -372,6 +372,11 @@
 
   const shotColors = p => {
     if (p.reflected) return ['#fff5cb', '#ffc779', '#ae5c37'];
+    if (p.skin === 'spore') return ['#fff2ce', '#efb68f', '#a7547d'];
+    if (p.skin === 'glass') {
+      const tint = root.AuroraGardensArt.palette(p.bossPhase);
+      return [tint.white, tint.light, tint.shadow];
+    }
     if (p.bossPhase && root.AuroraVigia) {
       const tint = root.AuroraVigia.palette(p.bossPhase);
       return [tint.white,tint.light,tint.shadow];

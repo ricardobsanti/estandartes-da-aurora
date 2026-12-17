@@ -14,6 +14,11 @@
   const hash = (a, b, s = 0) => kit().hash(a, b, s);
 
   const THEMES = {
+    glass: { garden: true, tint: 'rgba(58,137,99,.23)', moss: .7, wall: ['#728d80', '#3b625d', '#2c4a4e'], accent: '#9ee2b9' },
+    trellis: { garden: true, tint: 'rgba(97,148,85,.21)', moss: .85, wall: ['#697e67', '#405c50', '#304447'], accent: '#b4d886' },
+    dew: { garden: true, tint: 'rgba(59,137,139,.26)', moss: .85, wall: ['#698d89', '#48676b', '#3a555d'], accent: '#91e9d8' },
+    briar: { garden: true, tint: 'rgba(112,63,90,.28)', moss: .5, wall: ['#7a7582', '#5b4e62', '#3d394c'], accent: '#ea9abb' },
+    heart: { garden: true, tint: 'rgba(115,54,86,.33)', moss: .6, wall: ['#847483', '#575267', '#393447'], accent: '#f5b3c7' },
     tide: { tint: 'rgba(40,120,120,.16)', moss: .5, wall: ['#5f7672', '#3a5458', '#2c444c'], accent: '#5ad2c9', banner: 1 },
     lantern: { tint: 'rgba(30,24,50,.30)', moss: .15, wall: ['#5c6270', '#3b4252', '#2b3140'], accent: '#e9a35c', banner: 0 },
     coral: { tint: 'rgba(150,60,120,.14)', moss: .35, wall: ['#6d6f7c', '#4a4a5c', '#363548'], accent: '#e783c2', banner: 1 },
@@ -76,6 +81,7 @@
 
   function floorDetails(g, o, room, th) {
     const K = kit();
+    if (th.garden) gardenFloor(g, o, room, th);
     if (room.pools) for (const [x0, y0, x1, y1] of room.pools) {
       // Bacia rebaixada com a marca da maré alta.
       const g2 = 28;
@@ -111,6 +117,62 @@
     }
   }
 
+  function gardenFloor(g, o, room, th) {
+    const K = kit();
+    const beds = room.theme === 'heart' ? [[120,98,179,148],[366,98,423,149],[104,243,162,286],[372,242,435,288]] :
+      room.theme === 'trellis' ? [[130,155,190,213],[309,195,365,246],[355,99,424,143]] :
+      [[65,92,115,144],[318,92,403,137],[57,233,114,276],[384,245,449,287]];
+    for (const [x0,y0,x1,y1] of beds) {
+      poly(g,o,[[x0,y0],[x1,y0],[x1,y1],[x0,y1]],'#253d3a','#263135');
+      ln(g,o,[[x0,y1],[x1,y1],[x1,y0]],'#78917c');
+      ln(g,o,[[x0+3,y1-4],[x1-3,y1-4],[x1-3,y0+4]],'#475749');
+      for (let i=0;i<15;i++) {
+        const x=x0+5+hash(i,x0)*(x1-x0-12),y=y0+4+hash(i,y0)*(y1-y0-9),q=P(o,x,y);
+        K.native(g,i%3?'moss2':'chip',q,5);
+        if(i%3===0) dot(g,q.x,q.y-1,th.accent,2,1);
+      }
+    }
+    const p=P(o,260,192);
+    if(room.theme==='heart'||room.theme==='glass'){
+      const heart=room.theme==='heart';
+      seal(g,p.x,p.y,heart?103:60,.5,th.accent,'#8e826d',heart?12:8);
+      seal(g,p.x,p.y,heart?71:38,.5,'#55465c','#a39376',8);
+      for(let i=0;i<8;i++){
+        const a=i*tau/8,r=heart?103:59;
+        const x=Math.round(p.x+Math.cos(a)*r),y=Math.round(p.y+Math.sin(a)*r*.5);
+        dot(g,x-1,y,th.accent,3,1);
+      }
+    }
+    for(let i=0;i<66;i++){
+      const q=P(o,62+hash(i,30,room.gx)*387,92+hash(i,31,room.gy)*195);
+      dot(g,q.x,q.y,i%6===0?th.accent:i%2?'#526f51':'#304941',i%4===0?3:1,1);
+    }
+  }
+
+  function glassPanel(g, x, y, side, th, index) {
+    const point = (a,b) => [x+a*side,y+b+Math.round(a*.5)];
+    const pane = (pts, color) => {
+      g.beginPath();
+      pts.map(([a,b])=>point(a,b)).forEach(([px,py],i)=>i?g.lineTo(px,py):g.moveTo(px,py));
+      g.closePath(); g.fillStyle=color; g.fill();
+    };
+    const beam = (pts, color) => {
+      g.beginPath();
+      pts.map(([a,b])=>point(a,b)).forEach(([px,py],i)=>i?g.lineTo(px,py):g.moveTo(px,py));
+      g.strokeStyle=color; g.lineWidth=1; g.stroke();
+    };
+    pane([[-19,0],[-19,-35],[0,-57],[19,-35],[19,0]],'#24323f');
+    pane([[-16,-3],[-16,-34],[0,-52],[16,-34],[16,-3]],th.wall[1]);
+    pane([[-14,-8],[-14,-33],[-2,-47],[-2,-21]],'#668f89');
+    pane([[2,-46],[14,-33],[14,-17],[2,-24]],th.accent);
+    pane([[2,-19],[14,-12],[14,-6],[2,-6]],'#547877');
+    beam([[-18,-1],[-18,-34],[0,-54],[18,-34],[18,-1],[-18,-1]],'#9b987c');
+    beam([[0,-51],[0,-2]],'#283b40');
+    beam([[-16,-17],[0,-37],[16,-17]],'#3b5754');
+    beam([[-15,-12],[-8,-17],[-3,-16]],index%2?'#cb9ab1':'#abe8b8');
+    if(index%2===0){const [a,b]=point(6,-27);dot(g,a,b,'#e0f0c8',2,2);}
+  }
+
   function walls(g, o, room, th) {
     const K = kit(), d = room.doors || {};
     const nGap = x => d.n && Math.abs(x - 256) < 26, wGap = y => d.w && Math.abs(y - 192) < 26;
@@ -131,7 +193,8 @@
       .filter(([x, y]) => !(y === 72 && nGap(x)) && !(x === 40 && wGap(y)) && !(y === 72 && Math.abs(x - 256) < 40 && d.n) && !(x === 40 && Math.abs(y - 192) < 40 && d.w));
     spots.forEach(([x, y, s], i) => {
       const q = P(o, x, y, 17);
-      if (room.theme === 'sanctum' || room.theme === 'tide' || room.theme === 'vault') { if (i % 2 === 0) window_(g, q.x, q.y, s, th.accent); else if (th.banner) banner(g, ...xy(P(o, x, y, 59)), s * .5, 39, i % 2); }
+      if (th.garden) glassPanel(g,q.x,q.y+8,s,th,i);
+      else if (room.theme === 'sanctum' || room.theme === 'tide' || room.theme === 'vault') { if (i % 2 === 0) window_(g, q.x, q.y, s, th.accent); else if (th.banner) banner(g, ...xy(P(o, x, y, 59)), s * .5, 39, i % 2); }
       else if (room.theme === 'coral') coralWall(g, q.x, q.y + 17, s, i);
       else if (room.theme === 'lantern') { sconce(g, q.x, q.y - 14); web(g, q.x, q.y - 40, s); }
       else if (room.theme === 'traps') { if (i % 2) banner(g, ...xy(P(o, x, y, 59)), s * .5, 30, 1); else chains(g, q.x, q.y - 40); }
@@ -194,9 +257,39 @@
 
   /* ---------- Objetos novos ---------- */
   function prop(g, o, p, time) {
+    if (p.kind === 'glassstalk') { glassstalk(g, o, p, time); return true; }
     if (p.kind === 'coral') { coralProp(g, o, p, time); return true; }
     if (p.kind === 'obelisk') { obelisk(g, o, p, time); return true; }
     return false;
+  }
+  function glassstalk(g, o, p, t) {
+    const K=kit(),q=P(o,p.x,p.y),r=p.big?15:11;
+    K.box(g,o,p.x,p.y,r*2,r*1.7,8,0,['#708678','#415955','#344c4d']);
+    K.box(g,o,p.x,p.y,r*1.58,r*1.3,2,7,['#283d33','#3e5c41','#344535']);
+    const warm=p.x%3===0;
+    for(let i=0;i<5;i++){
+      const dx=(i-2)*4,h=(p.big?35:24)-(i-1)*(i-1)+Math.round(hash(i,p.y)*7);
+      const sx=q.x+dx,sy=q.y-8+Math.round(dx*.22),bend=Math.round(dx*.6+Math.sin(t*.95+i+p.x)*1.4);
+      const end=sx+bend,top=sy-h;
+      let last=sx;
+      for(let dy=0;dy<h;dy++){
+        const x=Math.round(sx+bend*(dy/h)**1.2);
+        dot(g,Math.min(x,last),sy-dy,'#263e38',Math.abs(x-last)+3,1);
+        dot(g,x+1,sy-dy,warm?'#788758':'#518e70');
+        if(dy===Math.round(h*.4)||dy===Math.round(h*.66)){
+          const s=i%2?1:-1;
+          for(let n=1;n<6;n++) dot(g,x+n*s,sy-dy-Math.floor(n*.53)-1,n<4?'#59956e':'#a9ca88',2,1);
+        }
+        last=x;
+      }
+      const colors=warm?['#66334d','#a36688','#d892b4','#f3c4ba']:['#295c58','#4a9b82','#86cf9d','#d6f0ad'];
+      for(const [dy,dx,width,c] of [[0,0,2,0],[1,-1,4,1],[2,-2,6,1],[3,-3,8,0],[4,-3,8,0],[5,-2,6,1],[6,-1,4,0]]){
+        dot(g,end+dx,top+dy,width>4&&c===0?colors[1]:colors[c],width,1);
+      }
+      dot(g,end-1,top+2,colors[2],3,2);
+      dot(g,end,top+2,colors[3],2,1);
+      if(p.big&&i%2===0)glow(g,end,top+3,13,colors[2],.20);
+    }
   }
   function coralProp(g, o, p, t) {
     const q = P(o, p.x, p.y), s = p.big ? 1.5 : 1;
@@ -229,7 +322,7 @@
     if (w.bossState?.cast) {
       const e = w.enemies.find(e => e.boss && e.dying < 0);
       if (e) {
-        const k = clamp(w.bossState.cast.t / .85), p = root.AuroraVigia.palette(w.bossState.phase);
+        const k = clamp(w.bossState.cast.t / .85), p = w.floor.encounter ? root.AuroraGardensArt.palette(w.bossState.phase) : root.AuroraVigia.palette(w.bossState.phase);
         g.globalAlpha = .25 + k * .5; ellipse(g,o,e.x,e.y,14+k*30,p.light,2);
         g.globalAlpha = k*.8; ellipse(g,o,e.x,e.y,6+k*10,p.white,1); g.globalAlpha = 1;
       }
@@ -265,13 +358,14 @@
     return pts;
   }
   function traps(g, w, o, t) {
+    const warning = w.room.theme === 'briar' ? '#f89b97' : '#ff8a4a';
     for (const tr of w.room.traps) {
       const s = tr.view || Ch.trapState(w, tr);
       if (s.state === 'down') continue;
       const x0 = tr.x - tr.w / 2, x1 = tr.x + tr.w / 2, y0 = tr.y - tr.d / 2, y1 = tr.y + tr.d / 2;
       if (s.state === 'warn') {
         g.globalAlpha = .18 + .35 * s.k * (0.6 + .4 * Math.sin(t * 30));
-        poly(g, o, [[x0, y0, .4], [x1, y0, .4], [x1, y1, .4], [x0, y1, .4]], '#ff8a4a');
+        poly(g, o, [[x0, y0, .4], [x1, y0, .4], [x1, y1, .4], [x0, y1, .4]], warning);
         g.globalAlpha = 1;
       }
     }
@@ -285,12 +379,21 @@
     for (let y = y0 + 8; y < tr.y + tr.d / 2 - 4; y += 12) for (let x = x0 + 7; x < tr.x + tr.w / 2 - 4; x += 11) {
       const q = P(o, x, y), h = Math.round(13 * rise);
       if (h < 1) continue;
+      if(w.room.theme==='briar'){
+        for(let n=0;n<h;n++){
+          const dx=Math.floor(n*.47);
+          dot(g,q.x+dx-2,q.y-n,n%4?'#9c686a':'#e49e86',3,1);
+          dot(g,q.x+dx-3,q.y-n,'#52394e');
+          if(n%5===3)dot(g,q.x+dx+1,q.y-n-1,'#efb099',2,1);
+        }
+        continue;
+      }
       dot(g, q.x, q.y - h, '#d8d2c4', 1, h); dot(g, q.x + 1, q.y - h + 2, '#7a7468', 1, h - 2); dot(g, q.x, q.y - h - 1, '#fff6dc');
     }
   }
   function ring(g, o, z, t) {
     const a = clamp(1 - z.r / z.max) * .9 + .1;
-    const p = root.AuroraVigia.palette(z.phase);
+    const p = z.garden ? root.AuroraGardensArt.palette(z.phase) : root.AuroraVigia.palette(z.phase);
     g.globalAlpha = a; ellipse(g,o,z.x,z.y,z.r,p.light,3);
     ellipse(g,o,z.x,z.y,z.r-3,p.shadow,2); ellipse(g,o,z.x,z.y,z.r+3,p.white,1); g.globalAlpha = 1;
   }

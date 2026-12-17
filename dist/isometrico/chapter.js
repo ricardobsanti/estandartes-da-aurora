@@ -19,6 +19,7 @@
   const T = root.AuroraTuning || require('../masmorra/tuning.js');
   if (!root.AuroraBestiary && typeof require === 'function') require('../masmorra/bestiary.js');
   const M = () => root.AuroraRoomModel;
+  const gardens = () => root.AuroraGardens || require('./chapter-gardens.js');
 
   T.sentinelBoss.hp = 260;
 
@@ -83,15 +84,15 @@
   const ORDER = ['archive', 'tide', 'lantern', 'coral', 'traps', 'sanctum', 'vault'];
 
   function configure(p) {
-    const extra = { coral: [p.big ? 30 : 20, p.big ? 22 : 15], obelisk: [22, 22] };
+    const extra = { coral: [p.big ? 30 : 20, p.big ? 22 : 15], obelisk: [22, 22], glassstalk: p.big ? [28, 26] : [18, 18] };
     M()?.configureProp?.(p);
     if (extra[p.kind]) p.footprint = { w: extra[p.kind][0], d: extra[p.kind][1] };
     if (p.kind === 'brazier' && p.lit === undefined) p.lit = true;
   }
   function makeRoom(id, def) {
     const piece = ([kind, x, y, extra = {}]) => {
-      const r = { column: 12, sarc: 10, brazier: 8, urn: 7, urnSmall: 5, box: 7, rubble: 8, coral: extra.big ? 14 : 10, obelisk: 11, chest: 8, fountain: 9, pedestal: 10 }[kind] || 8;
-      const p = D.piece(kind, x, y, { blockers: [[0, 0, r]], r, height: { brazier: 37, urn: 20, urnSmall: 14, box: 14, coral: 26, obelisk: 64, chest: 19, fountain: 25, pedestal: 26, rubble: 8 }[kind] || 22, ...extra });
+      const r = { column: 12, sarc: 10, brazier: 8, urn: 7, urnSmall: 5, box: 7, rubble: 8, coral: extra.big ? 14 : 10, obelisk: 11, chest: 8, fountain: 9, pedestal: 10, glassstalk: extra.big ? 13 : 9 }[kind] || 8;
+      const p = D.piece(kind, x, y, { blockers: [[0, 0, r]], r, height: { brazier: 37, urn: 20, urnSmall: 14, box: 14, coral: 26, obelisk: 64, chest: 19, fountain: 25, pedestal: 26, rubble: 8, glassstalk: extra.big ? 46 : 33 }[kind] || 22, ...extra });
       configure(p);
       return p;
     };
@@ -106,13 +107,22 @@
   }
 
   /* Monta o andar do capítulo; a sala inicial (o Arquivo) vem do modelo da sala. */
-  function build(w, archive) {
-    Object.assign(archive, { id: 'archive', theme: 'archive', doors: { e: true }, subtitle: 'Leia o registro dos vigias e siga a passagem a leste', lights: archive.lights || [] });
-    const rooms = new Map([[D.key(0, 0), archive]]);
-    for (const [id, def] of Object.entries(ROOMS)) rooms.set(D.key(def.gx, def.gy), makeRoom(id, def));
-    const sanctum = rooms.get(D.key(3, 0));
-    w.floor = { seed: 2525, rooms, start: archive, exit: sanctum, label: 'Arquivo das Marés · Capítulo I', chapter: true };
-    w.recordCatalog = [archive.props.find(p => p.record)?.record, records.lantern, records.vault, records.sanctum].filter(Boolean);
+  function build(w, archive, chapterId = 'archive') {
+    const second = chapterId === 'glasshouse' ? gardens() : null;
+    const rooms = new Map();
+    if (!second) {
+      Object.assign(archive, { id: 'archive', theme: 'archive', doors: { e: true }, subtitle: 'Leia o registro dos vigias e siga a passagem a leste', lights: archive.lights || [] });
+      rooms.set(D.key(0, 0), archive);
+    }
+    for (const [id, def] of Object.entries(second?.rooms || ROOMS)) rooms.set(D.key(def.gx, def.gy), makeRoom(id, def));
+    w.floor = {
+      id: second?.id || 'archive', seed: second ? 3233 : 2525, rooms,
+      start: rooms.get(D.key(0, 0)), exit: rooms.get(D.key(3, 0)),
+      label: second ? second.title + ' · Capítulo II' : 'Arquivo das Marés · Capítulo I',
+      chapter: true, encounter: second?.encounter,
+    };
+    w.recordCatalog = second ? Object.values(second.records) :
+      [archive.props.find(p => p.record)?.record, records.lantern, records.vault, records.sanctum].filter(Boolean);
     w.hazards = [];
     w.tide = { level: 0, phase: 'low', t: 0, wet: (x, y) => wet(w, x, y) };
   }
@@ -141,7 +151,7 @@
     if (room.boss && !room.cleared) {
       w.bossState = { phase: 1, cast: null, next: 3.2, summoned: 0 };
       if (w.progression) w.progression.phase = 'boss';
-      w.events.push({ type: 'bossIntro' });
+      w.events.push({ type: 'bossIntro', garden: !!w.floor.encounter });
     }
     if (room.boss && room.cleared && w.progression?.phase === 'mastered') openPortal(w);
   }
@@ -242,6 +252,7 @@
   function boss(w) { return w.enemies.find(e => e.boss && e.dying < 0) || null; }
   function summon(w, type, count) {
     const spots = [[120, 120], [400, 120], [120, 270], [400, 270], [256, 110], [256, 290]];
+    if (w.floor.encounter) spots.push([177, 151], [346, 158], [173, 234], [340, 238]);
     let n = 0;
     for (const [x, y] of spots.sort(() => Math.random() - .5)) {
       if (n >= count || Math.hypot(x - w.hero.x, y - w.hero.y) < 70 || D.blockedLocal(w.room, x, y, 12, false)) continue;
@@ -261,24 +272,23 @@
       return;
     }
     if (w.grace > 0) return;
-    const ratio = e.hp / e.maxHp;
-    if (st.phase === 1 && ratio <= 2 / 3) {
-      st.phase = 2; st.phaseAt = w.time; st.next = 1.2;
-      w.events.push({ type: 'bossPhase', phase: 2 });
-      w.fx.push({ kind: 'label', x: e.x, y: e.y - 70, text: 'O Vigia chama os ecos!', color: '#e7b8ff', t: 0 });
-      summon(w, 'eco', 2);
-    } else if (st.phase === 2 && ratio <= 1 / 3) {
-      st.phase = 3; st.phaseAt = w.time; st.next = 1;
-      w.events.push({ type: 'bossPhase', phase: 3 });
-      w.fx.push({ kind: 'label', x: e.x, y: e.y - 70, text: 'Fúria do Selo!', color: '#ffb0d8', t: 0 });
-      summon(w, 'mariposa', 2);
+    const ratio = e.hp / e.maxHp, encounter = w.floor.encounter;
+    if (st.phase < 3 && ratio <= (3 - st.phase) / 3) {
+      const call = encounter?.calls[st.phase - 1] || (st.phase === 1 ?
+        { type: 'eco', count: 2, text: 'O Vigia chama os ecos!' } :
+        { type: 'mariposa', count: 2, text: 'Fúria do Selo!' });
+      st.phase++; st.phaseAt = w.time; st.next = st.phase === 2 ? 1.2 : 1;
+      w.events.push({ type: 'bossPhase', phase: st.phase, garden: !!encounter });
+      w.fx.push({ kind: 'label', x: e.x, y: e.y - (encounter ? 84 : 70), text: call.text,
+        color: encounter?.phases[st.phase - 1].white || (st.phase === 2 ? '#e7b8ff' : '#ffb0d8'), t: 0 });
+      summon(w, call.type, call.count);
     }
     // Conjuração das ondas: o selo brilha sob o Vigia e então libera os anéis.
     if (st.cast) {
       st.cast.t += dt;
       if (st.cast.t >= 0.85) {
         const rings = st.phase === 3 ? 2 : 1;
-        for (let i = 0; i < rings; i++) w.hazards.push({ kind: 'ring', phase: st.phase, x: e.x, y: e.y, r: 10 - i * 46, speed: st.phase === 1 ? 118 : 134, width: 7, max: 330, damage: 14, hit: false });
+        for (let i = 0; i < rings; i++) w.hazards.push({ kind: 'ring', phase: st.phase, garden: !!encounter, x: e.x, y: e.y, r: 10 - i * 46, speed: st.phase === 1 ? 118 : 134, width: 7, max: 330, damage: 14, hit: false });
         st.waveAt = w.time;
         w.events.push({ type: 'ringWave' });
         st.cast = null;

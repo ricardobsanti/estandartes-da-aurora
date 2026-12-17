@@ -251,6 +251,7 @@ button:focus-visible,a:focus-visible { outline:2px solid #f5dfad;outline-offset:
 .banner-btn[aria-disabled="true"]::after,.rune-btn[aria-disabled="true"]::after { display:none; }
 .is-shaking { animation:shake .38s ease; }
 @keyframes shake { 20% { transform:translateX(-7px); } 40% { transform:translateX(6px); } 60% { transform:translateX(-4px); } 80% { transform:translateX(2px); } }
+.rune-btn.sv-replay { margin-top:12px; }
 .rune-btn { width:auto;min-height:38px;padding:0 22px;font-size:.92rem;margin:0;flex:none;clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,10px 100%,0 50%); }
 
 .sv-runes { list-style:none;margin:0;padding:0;display:grid; }

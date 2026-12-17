@@ -21,7 +21,13 @@
     if(cache.has(id))return cache.get(id);
     const c=document.createElement('canvas');c.width=c.height=24;const g=c.getContext('2d');g.imageSmoothingEnabled=false;
     const def=root.SanctuaryBag?.items[id],type=def?.type;
-    if(id==='coin'){
+    const gardenIcon=['thornSpear','barkMantle','dewCharm'].includes(id)&&root.AuroraIcons?.ITEMS[id];
+    if(gardenIcon){
+      gardenIcon.map.forEach((row,y)=>[...row].forEach((pixel,x)=>{
+        const color=gardenIcon.pal[pixel];
+        if(color)rect(g,x*2,y*2,2,2,color);
+      }));
+    }else if(id==='coin'){
       poly(g,[[7,7],[10,5],[15,5],[18,8],[18,15],[15,18],[9,18],[6,15],[6,9]],'#b67723');
       poly(g,[[8,7],[14,6],[16,8],[16,14],[13,16],[8,15],[7,12]],'#f6c84f','#e6a537');
       rect(g,9,8,2,5,'#fff3b2');rect(g,11,7,3,1,'#ffe7a0');rect(g,11,10,2,4,'#ca8c29');rect(g,10,11,4,2,'#d69b33');

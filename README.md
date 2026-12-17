@@ -1,6 +1,8 @@
 # Estandartes da Aurora
 
-RPG indie de fantasia em pixel art para navegador, com suporte a PC e celular em paisagem. Versão atual: **0.32.3**.
+RPG indie de fantasia em pixel art para navegador, com suporte a PC e celular em paisagem. Versão atual no código: **0.33.0**.
+
+Depois do Vigia, o portal de Kalandra abre os **Jardins de Vidro**, Capítulo II. São cinco salas em pixel art isométrica, incluindo o Horto do Orvalho, um refúgio opcional com fonte e baú, e o Corredor das Raízes, com armadilhas que brotam do chão. O Espinheiro e a Esporeira guardam a passagem para o Regente das Raízes, que muda de forma em três fases. A Lança de Espinho, o Pingente de Orvalho e o Manto de Casca-Viva são equipáveis. Um segundo pergaminho concede mais um ponto de habilidade e o portal leva Aurora de volta ao Pátio.
 
 O Vigia do Selo passa de guardião de bronze a ídolo cindido e, enfim, expõe o coração do Selo. Cada forma tem poses próprias de carga, impacto e transição. Os contornos das criaturas do Capítulo I foram suavizados na escala nativa do jogo.
 

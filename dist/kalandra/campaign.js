@@ -6,6 +6,12 @@
   const SKILLS = ['whirlwind', 'frost'];
   const SLOTS = ['weapon', 'armor'];
   const MAX_RANK = 3;
+  const CHAPTERS = {
+    archive: { title: 'Arquivo das Marés', gold: 16, ore: 2, ember: 1 },
+    glasshouse: { title: 'Jardins de Vidro', requires: 'archive', gold: 26, ore: 3, ember: 2 },
+  };
+  const unlocked = (state, id) => Object.hasOwn(CHAPTERS, id) &&
+    (!CHAPTERS[id].requires || state.completed.includes(CHAPTERS[id].requires));
   /* Ovos e companheiros. Ovos nunca vêm no início: são encontrados nos capítulos. */
   const PETS = {
     emberling: { pet: 'Fagulha', egg: 'Ovo de brasa', item: 'eggEmber', text: 'Uma salamandra de brasa que acompanha Aurora pelas expedições.' },
@@ -41,7 +47,7 @@
     if (value?.version !== 1) return state;
     state.revision = count(value.revision);
     state.prologue = !!value.prologue;
-    state.completed = Array.isArray(value.completed) && value.completed.includes('archive') ? ['archive'] : [];
+    state.completed = Array.isArray(value.completed) ? Object.keys(CHAPTERS).filter(id => value.completed.includes(id)) : [];
     state.bag = value.bag?.equipment && Array.isArray(value.bag.slots) ? value.bag : null;
     for (const material of ['ore', 'ember']) state.supplies[material] = count(value.supplies?.[material]);
     for (const [id, entry] of Object.entries(value.gear || {})) {
@@ -89,8 +95,9 @@
     }
     function enterChapter(world) {
       const state = read();
-      if (!state.prologue) return false;
-      world.campaignRun = { revision: state.revision, eggOwned: owns(state, 'emberling'), companion: state.companion };
+      const id = world.floor.id || 'archive';
+      if (!state.prologue || !unlocked(state, id)) return false;
+      world.campaignRun = { id, revision: state.revision, eggOwned: owns(state, 'emberling'), companion: state.companion };
       if (state.bag) {
         world.bag = copy(state.bag);
         const missing = 3 - Bag.count(world.bag, 'tonic');
@@ -105,7 +112,7 @@
       }
       world.hero.learnedSkills = state.skills.slice();
       world.progression.points = state.points;
-      world.progression.received = state.completed.includes('archive');
+      world.progression.received = state.completed.includes(id);
       return true;
     }
     function canReturn(world) {
@@ -128,11 +135,13 @@
         Bag.remove(state.bag, pet.item, found);
         if (!owns(state, kind)) state.eggs.push(kind);
       }
-      if (!state.completed.includes('archive')) {
-        state.completed.push('archive');
-        state.bag.gold += 16;
-        state.supplies.ore += 2;
-        state.supplies.ember += 1;
+      const id = world.campaignRun.id;
+      if (!state.completed.includes(id)) {
+        const reward = CHAPTERS[id];
+        state.completed.push(id);
+        state.bag.gold += reward.gold;
+        state.supplies.ore += reward.ore;
+        state.supplies.ember += reward.ember;
       }
       state.points = world.progression.points;
       state.skills = world.hero.learnedSkills.slice();
@@ -191,7 +200,7 @@
       return true;
     }
     return { read, finishPrologue, enterChapter, canReturn, returnFromChapter, equipment, improve, incubate, hatch, setCompanion,
-      PETS, RUNES, FORGE, MAX_RANK, INCUBATION_MS };
+      PETS, RUNES, FORGE, MAX_RANK, INCUBATION_MS, CHAPTERS, unlocked };
   }
 
   if (typeof module !== 'undefined') module.exports = { create, PETS, RUNES, FORGE };

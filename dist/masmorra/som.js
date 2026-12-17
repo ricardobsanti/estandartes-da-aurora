@@ -62,7 +62,11 @@
     },
     heroHurt() { s('dano-heroi', .5); thud(90, .15, .2); },
     heroDied() { s('dano-heroi', .6, { rate: .7 }); thud(40, .3, 1.2); setMood(null); },
-    shot() { s('disparo', .32, { rate: 1.1 }); },
+    shot(ev) {
+      s('disparo', .28, { rate: ev.skin === 'spore' ? .73 : 1.1 });
+      if (ev.skin === 'spore') air(580, 1600, .08, .23);
+      if (ev.skin === 'glass') E.bell(sfx(), 84, now(), .06, 0, .5);
+    },
     potion() { s('tonico', .45); setTimeout(() => s('bolhas', .3), 180); },
     healed() { s('magia', .22, { rate: 1.3 }); E.bell(sfx(), 84, now(), .03, 0, 1.6); },
     coin() { s(pick(['moeda', 'moedas']), .28, { rate: rnd(.95, 1.15) }); },
@@ -103,8 +107,27 @@
     tideRise() { s('bolhas', .3, { rate: .6 }); air(200, 900, .05, 1.6); },
     tideFall() { air(900, 300, .04, 1.4); },
     fountain() { s('magia', .4, { rate: .9 }); s('bolhas', .35); E.bell(sfx(), 79, now(), .04, 0, 2.6); E.bell(sfx(), 86, now() + .14, .03, 0, 2.6); },
-    bossIntro() { setMood('boss'); s('vigia-rugido', .6, { rate: .8 }); thud(40, .35, 1.5); },
-    bossPhase() { s('vigia-fase', .55, { rate: .85 }); s('vigia-rugido', .4, { rate: .7 }); thud(45, .3, 1); },
+    bossIntro(ev) {
+      setMood('boss');
+      thud(40, .35, 1.5);
+      if (!ev.garden) s('vigia-rugido', .6, { rate: .8 });
+      else {
+        air(310, 1100, .1, .65);
+        E.bell(sfx(), 53, now() + .08, .12, -.2, 1.4);
+        E.bell(sfx(), 65, now() + .3, .09, .2, 1.7);
+      }
+    },
+    bossPhase(ev) {
+      thud(45, .3, 1);
+      if (!ev.garden) {
+        s('vigia-fase', .55, { rate: .85 });
+        s('vigia-rugido', .4, { rate: .7 });
+      } else {
+        s('casco-racha', .38, { rate: ev.phase === 2 ? 1.15 : .86 });
+        E.bell(sfx(), ev.phase === 2 ? 77 : 82, now() + .08, .11, -.16, 1.3);
+        E.bell(sfx(), ev.phase === 2 ? 84 : 89, now() + .17, .08, .16, 1);
+      }
+    },
     ringWave() { s('selo', .3, { rate: .7 }); thud(65, .2, .5); air(400, 120, .08, .7); },
     summon() { s('eco-ataque', .35, { rate: .8 }); },
     bossDown() { setMood(null); s('vigia-rugido', .5, { rate: .6 }); setTimeout(() => s('vinheta-eclosao', .5), 900); },
@@ -142,7 +165,7 @@
       water.connect(bp).connect(wg).connect(bus); water.start();
       amb.layers.water = wg; amb.water = water; amb.lfo = lfo;
     }
-    const wet = theme === 'tide' ? .1 : theme === 'coral' ? .035 : 0;
+    const wet = theme === 'tide' ? .1 : theme === 'dew' ? .065 : theme === 'coral' ? .035 : 0;
     amb.layers.water.gain.setTargetAtTime(wet, now(), 1.2);
     amb.dark = theme === 'lantern';
     setMood(room.boss && !room.cleared ? 'boss' : theme === 'lantern' && !room.cleared ? 'dark' : 'explore');

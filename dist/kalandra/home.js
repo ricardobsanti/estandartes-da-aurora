@@ -124,7 +124,8 @@
     const w = C.equipment(state, 'weapon'), a = C.equipment(state, 'armor');
     if (w.canForge || a.canForge) return { text: 'Aprimore seu equipamento na Forja', station: 'forge' };
     if ([w, a].some(info => Object.keys(info.runes).some(r => info.canEnchant(r)))) return { text: 'Grave uma runa na Mesa de encantos', station: 'rune' };
-    return { text: 'Revisite o Arquivo das Marés por mais materiais', station: 'gate' };
+    if (!state.completed.includes('glasshouse')) return { text: 'Entre nos Jardins de Vidro pelo portal', station: 'gate' };
+    return { text: 'Revisite as expedições por mais materiais', station: 'gate' };
   }
   function renderHud(first = false) {
     const state = C.read(), q = quest(state);
@@ -250,16 +251,26 @@
     const noBag = !state.bag ? '<p class="sv-empty">Conclua o primeiro capítulo para trazer a mochila e os materiais ao Pátio.</p>' : '';
     if (openId === 'gate') {
       const cleared = state.completed.includes('archive'), egg = state.eggs.length || state.pets.length || state.incubating;
-      area.innerHTML = `<blockquote class="sv-letter">${cleared ? 'O Vigia do Selo caiu. As marés do Arquivo ainda guardam materiais para quem voltar.' :
-        '“Bem-vinda a Kalandra. Pegue este manto. Se quer saber de onde veio aquela luz, comece pelo Arquivo.”'}</blockquote>
+      const gardenDone = state.completed.includes('glasshouse');
+      $('sv-title').textContent = cleared ? C.CHAPTERS.glasshouse.title : C.CHAPTERS.archive.title;
+      $('sv-kicker').textContent = cleared ? 'Expedições · Capítulo II' : 'Expedições · Capítulo I';
+      area.innerHTML = cleared ? `<blockquote class="sv-letter">${gardenDone ?
+        'As raízes repousam. O caminho pelos Jardins continua aberto a quem voltar.' :
+        'Quando o Vigia caiu, as plantas da estufa se voltaram para o mesmo lado. Uma luz da Terra brilha entre os vidros.'}</blockquote>
         <ul class="sv-facts">
-          <li>${icon('star')}<span>${cleared ? 'Concluído · pode ser revisitado' : 'Novo capítulo'}</span></li>
-          ${cleared ? `<li>${icon('ore')}<span>Cobre bruto e fragmentos de eco a cada expedição</span></li>` :
-            `<li>${icon('coin')}<span>Recompensa: 16 moedas, 2 cobre bruto e 1 fragmento de eco</span></li>`}
+          <li>${icon('star')}<span>${gardenDone ? 'Capítulo concluído · pode ser revisitado' : 'Capítulo II desbloqueado'}</span></li>
+          <li>${icon('ore')}<span>${gardenDone ? 'Equipamentos e materiais nos dois capítulos' : 'Recompensa: 26 moedas, 3 cobre bruto e 2 fragmentos de eco'}</span></li>
+        </ul>
+        ${banner(gardenDone ? 'Revisitar os Jardins' : 'Entrar nos Jardins', 'enter', true, '', 'data-chapter="glasshouse"')}
+        <button type="button" class="rune-btn sv-replay" data-hub-action="enter" data-chapter="archive">Revisitar o Arquivo das Marés</button>` :
+        `<blockquote class="sv-letter">“Bem-vinda a Kalandra. Pegue este manto. Se quer saber de onde veio aquela luz, comece pelo Arquivo.”</blockquote>
+        <ul class="sv-facts">
+          <li>${icon('star')}<span>Novo capítulo</span></li>
+          <li>${icon('coin')}<span>Recompensa: 16 moedas, 2 cobre bruto e 1 fragmento de eco</span></li>
           ${egg ? '' : `<li>${icon('egg')}<span>Dizem que algo raro dorme no fundo do Arquivo…</span></li>`}
         </ul>
         <p class="sv-note">Ao concluir, Aurora volta a este Pátio.</p>
-        ${banner(cleared ? 'Revisitar o Arquivo' : 'Atravessar o portal', 'enter', true)}`;
+        ${banner('Atravessar o portal', 'enter', true)}`;
     } else if (openId === 'forge') {
       const info = C.equipment(state, gearSlot), max = info.gear.rank >= C.MAX_RANK;
       area.innerHTML = `${slotPicker()}${noBag}${itemCard(info)}${stats(info)}
@@ -314,7 +325,7 @@
       if (t.dataset.reason) notice(t.dataset.reason, 'mute');
       return;
     }
-    if (kind === 'enter') return travel();
+    if (kind === 'enter') return travel(t.dataset.chapter || 'archive');
     const done = kind === 'incubate' ? C.incubate() : kind === 'hatch' ? C.hatch() :
       kind === 'companion' ? C.setCompanion(t.dataset.pet || null) :
       kind === 'rune' ? C.improve('rune', gearSlot, t.dataset.rune) : C.improve(kind, gearSlot);
@@ -332,14 +343,14 @@
     renderStation(); renderHud();
   }
   /* Travessia: o portal suga a luz, a tela some e o capítulo carrega. */
-  function travel() {
-    if (hub.classList.contains('is-leaving')) return;
+  function travel(chapter) {
+    if (hub.classList.contains('is-leaving') || !C.unlocked(C.read(), chapter)) return;
     hub.classList.add('is-leaving');
     S.sfx('portal'); courtyard.burst('gate', 'portal');
     S.stopMusic(1.4); S.stopAmbience(1.6);
     courtyard.freeze(true);
     const fade = $('portal-fade'); fade.hidden = false;
-    setTimeout(() => { location.href = 'isometrico/sala.html?jornada=kalandra'; }, 1900);
+    setTimeout(() => { location.href = 'isometrico/sala.html?jornada=kalandra&capitulo=' + chapter; }, 1900);
   }
   function refreshIncubator(state) {
     if (hub.hidden) return;
