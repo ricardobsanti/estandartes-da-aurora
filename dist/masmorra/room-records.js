@@ -11,12 +11,18 @@
     if(!w?.adventure)return null;
     return w.room.props.filter(p=>definition(w.room,p)&&Math.hypot(p.x-w.hero.x,p.y-w.hero.y)<=42).sort((a,b)=>Math.hypot(a.x-w.hero.x,a.y-w.hero.y)-Math.hypot(b.x-w.hero.x,b.y-w.hero.y))[0]||null;
   }
+  function safeToRead(w) {
+    return w?.doorsOpen || (w?.room?.sealed && w.enemies.every(e=>e.dying>=0));
+  }
+  function available(w) {
+    return safeToRead(w) && ['move','guard'].includes(w.hero.state) ? target(w) : null;
+  }
   function read(w){
     const p=target(w);if(!p)return {reason:'Aproxime-se de um livro para ler.'};
-    if(!w.doorsOpen)return {reason:'Dissipe os guardiões antes de consultar o livro.'};
+    if(!safeToRead(w))return {reason:'Dissipe os guardiões antes de consultar o livro.'};
     if(!['move','guard'].includes(w.hero.state))return {reason:'Espere a ação terminar para ler.'};
     const entry=definition(w.room,p),records=w.records||(w.records=[]),fresh=!records.includes(entry.id);
     if(fresh)records.push(entry.id);w.activeRecord=entry.id;return {entry,fresh};
   }
-  const api={entries,definition,target,read};root.AuroraRoomRecords=api;if(typeof module!=='undefined')module.exports=api;
+  const api={entries,definition,target,available,read};root.AuroraRoomRecords=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window==='undefined'?globalThis:window);

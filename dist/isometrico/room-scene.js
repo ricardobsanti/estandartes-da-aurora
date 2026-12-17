@@ -9,12 +9,14 @@
   I.afterStep=(w,dt)=>{V.advance(w,dt,I.reduced);Ch.update(w,dt);P.afterStep(w);if(w.leaving&&!w.left){w.left=true;leave(w);}};
   I.collect=P.collect;
   I.interact=Ch.interact;
+  I.interactionTarget=Ch.target;
   I.scrollTarget=P.target;
   const Campaign=root.AuroraCampaign, params=new URLSearchParams(location.search), fromKalandra=params.get('jornada')==='kalandra';
   const state=Campaign.read(), wanted=params.get('capitulo');
   const chapter=fromKalandra&&state.prologue&&Campaign.unlocked(state,wanted)?wanted:'archive';
   const displayTitle=Campaign.CHAPTERS[chapter].title;
   I.title=displayTitle;
+  I.autoStart=fromKalandra&&state.prologue&&params.get('entrada')==='portal';
   if(chapter==='glasshouse')I.playLabel='Entrar nos Jardins';
   I.prepareWorld=w=>{
     M.prepare(w,chapter);
@@ -27,17 +29,46 @@
     const shift=document.body.classList.contains('touch')?Math.min(62,Math.max(0,(890-view.w)*.35)):0;
     return{x:Math.round(view.w/2-42.7-shift),y:Math.round(view.h/2-121)};
   }
-  function shadows(g,w,o){
-    g.save();A.floorPath(g,o);g.clip();
-    for(const p of w.room.props){if(p.broken)continue;const q=point(o,p.x,p.y,M.elevation(p.x,p.y));
-      g.fillStyle='rgba(4,18,27,.45)';g.beginPath();g.ellipse(q.x,q.y,p.r*.94,Math.max(2,p.r*.47),0,0,Math.PI*2);g.fill();
-      if(p.kind==='brazier'||p.kind==='fountain')continue;
-      const l=w.studyLights.filter(l=>l.fire||l.hero).sort((a,b)=>Math.hypot(p.x-a.x,p.y-a.y)-Math.hypot(p.x-b.x,p.y-b.y))[0];
-      if(l)A.polygon(g,o,M.shadow(p,l).map(([x,y])=>[x,y,M.elevation(x,y)]),'rgba(6,20,30,.32)');
+  I.screenPoint=(x,y,z=0)=>point(I.lastOrigin,x,y,z);
+  function castShadow(g,o,p,l,mask=false){
+    const flat=M.shadow(p,l).map(([x,y])=>point(o,x,y,M.elevation(x,y)));
+    const a={x:(flat[0].x+flat[1].x)/2,y:(flat[0].y+flat[1].y)/2};
+    const b={x:(flat[2].x+flat[3].x)/2,y:(flat[2].y+flat[3].y)/2};
+    const dx=(b.x-a.x)*.76,dy=(b.y-a.y)*.76,length=Math.hypot(dx,dy);
+    if(length<3)return;
+    const w=Math.max(3,Math.hypot(flat[0].x-flat[1].x,flat[0].y-flat[1].y)*.54);
+    g.save();g.translate(a.x,a.y);g.rotate(Math.atan2(dy,dx));
+    const color=mask?'0,0,0':'8,16,28', grad=g.createLinearGradient(0,0,length+w,0);
+    grad.addColorStop(0,'rgba('+color+','+(mask ? .47 : .21)+')');
+    grad.addColorStop(.55,'rgba('+color+','+(mask ? .23 : .10)+')');
+    grad.addColorStop(1,'rgba('+color+',0)');
+    g.fillStyle=grad;
+    for(const [spread,alpha] of [[1.2,.32],[.88,.64]]){
+      g.globalAlpha=alpha;
+      const b=w*spread;
+      g.beginPath();g.moveTo(-2,-b*.74);
+      g.bezierCurveTo(length*.34,-b*.95,length*.71,-b*.62,length,-b*.47);
+      g.quadraticCurveTo(length+b,0,length,b*.47);
+      g.bezierCurveTo(length*.7,b*.64,length*.26,b*.95,-2,b*.74);
+      g.quadraticCurveTo(-b,0,-2,-b*.74);g.fill();
     }
     g.restore();
   }
-  // Sala escura: máscara de escuridão nítida, com a luz caindo em faixas de pixel (sem véu leitoso).
+  function shadows(g,w,o){
+    g.save();A.floorPath(g,o);g.clip();
+    for(const p of w.room.props){if(p.broken)continue;const q=point(o,p.x,p.y,M.elevation(p.x,p.y));
+      const r=Math.max(3,p.r);
+      g.save();g.translate(q.x,q.y);g.scale(1,.56);
+      const contact=g.createRadialGradient(0,0,r*.25,0,0,r*1.25);
+      contact.addColorStop(0,'rgba(4,12,23,.43)');contact.addColorStop(1,'rgba(4,12,23,0)');
+      g.fillStyle=contact;g.fillRect(-r*1.25,-r*1.25,r*2.5,r*2.5);g.restore();
+      if(p.kind==='brazier'||p.kind==='fountain')continue;
+      const l=w.studyLights.filter(l=>l.fire||l.hero).sort((a,b)=>Math.hypot(p.x-a.x,p.y-a.y)-Math.hypot(p.x-b.x,p.y-b.y))[0];
+      if(l)castShadow(g,o,p,l);
+    }
+    g.restore();
+  }
+  // Sala escura: a luz suaviza a máscara em torno de Aurora e dos braseiros.
   function darkness(g,w,o,view,time){
     g.save();g.globalCompositeOperation='multiply';g.fillStyle='#9aa3bf';g.fillRect(0,0,view.w,view.h);g.restore();
     if(lightCanvas.width!==view.w||lightCanvas.height!==view.h){lightCanvas.width=view.w;lightCanvas.height=view.h;}
@@ -47,7 +78,12 @@
     const step=I.reduced?0:Math.floor(time*6);
     for(const l of w.studyLights){
       const q=point(o,l.x,l.y),flick=l.fire&&!I.reduced?((step+Math.round(l.x))%3)*1.5:0,r=Math.round(l.radius*M.K*1.3+flick);
-      for(const [k,a] of [[1,.14],[.88,.18],[.77,.24],[.66,.32],[.55,.45],[.44,1]]){lg.globalAlpha=a;lg.beginPath();lg.ellipse(q.x,q.y-10,Math.round(r*k),Math.round(r*k*.66),0,0,Math.PI*2);lg.fill();}
+      lg.save();lg.translate(q.x,q.y-10);lg.scale(1,.66);
+      const falloff=lg.createRadialGradient(0,0,0,0,0,r);
+      for(const [at,alpha] of [[0,1],[.38,1],[.53,.81],[.68,.55],[.85,.23],[1,0]]){
+        falloff.addColorStop(at,'rgba(0,0,0,'+alpha+')');
+      }
+      lg.fillStyle=falloff;lg.fillRect(-r,-r,r*2,r*2);lg.restore();
       if(l.fire){const top=point(o,l.x,l.y,M.elevation(l.x,l.y)+l.z);lg.globalAlpha=1;lg.beginPath();lg.arc(top.x,top.y,14,0,Math.PI*2);lg.fill();}
     }
     lg.globalAlpha=1;lg.globalCompositeOperation='source-over';
@@ -80,7 +116,7 @@
       gr.addColorStop(0,'rgba('+l.color.join(',')+',.32)');gr.addColorStop(.45,'rgba('+l.color.join(',')+',.10)');gr.addColorStop(1,'rgba('+l.color.join(',')+',0)');lg.fillStyle=gr;lg.fillRect(-r,-r,r*2,r*2);lg.restore();
       // Each light loses its own cast shadows, so other lights can still fill them.
       lg.globalCompositeOperation='destination-out';
-      if(l.fire||l.hero)for(const p of w.room.props){if(p.broken||p.kind==='brazier'||p.kind==='fountain')continue;if(Math.hypot(p.x-l.x,p.y-l.y)<4)continue;A.polygon(lg,o,M.shadow(p,l).map(([x,y])=>[x,y,M.elevation(x,y)]),'rgba(0,0,0,.8)');}
+      if(l.fire||l.hero)for(const p of w.room.props){if(p.broken||p.kind==='brazier'||p.kind==='fountain')continue;if(Math.hypot(p.x-l.x,p.y-l.y)<4)continue;castShadow(lg,o,p,l,true);}
       lg.globalCompositeOperation='source-over';const halo=lg.createRadialGradient(top.x,top.y,1,top.x,top.y,29);halo.addColorStop(0,'rgba('+l.color.join(',')+',.42)');halo.addColorStop(1,'rgba('+l.color.join(',')+',0)');lg.fillStyle=halo;lg.fillRect(top.x-29,top.y-29,58,58);
       g.save();g.globalCompositeOperation='screen';g.drawImage(lightCanvas,0,0);g.restore();
       if(l.fire)root.AuroraLumen.glow(g,top.x,top.y+3,17,'#ff8621',.24);
@@ -219,16 +255,11 @@
       R.drawEnemyBar(g,{...e,x:q.x,y:q.y,barLift:{sentinela:51,cascudo:39,mariposa:54,ninho:43,larva:22}[e.type]||46});
     }
     for(const f of w.fx)effect(g,w,o,f);
-    const labels=root.AuroraIsoScenery.labels;labels.length=0;const book=root.AuroraRoomRecords.target(w);
-    const touch=document.body.classList.contains('touch'), key=root.AuroraGamepad?.active?'LS':'F';
-    if(book&&w.doorsOpen&&['move','guard'].includes(w.hero.state)){const q=point(o,book.x,book.y,M.elevation(book.x,book.y));labels.push({text:touch?'Ler registro':key+' · Ler registro',x:q.x,y:q.y+14});}
-    const spot=Ch.target(w);
-    if(spot){const q=point(o,w.hero.x,w.hero.y);labels.push({text:touch?spot.text:key+' · '+spot.text,x:q.x,y:q.y+16});}
+    const labels=root.AuroraIsoScenery.labels;labels.length=0;
     if(w.chapterPortal&&w.room.boss){const q=point(o,w.chapterPortal.x,w.chapterPortal.y);labels.push({text:'Portal para Kalandra',x:q.x,y:q.y+14});}
-    if(scroll){
+    if(scroll&&!P.target(w)){
       const q=point(o,scroll.x,scroll.y,M.elevation(scroll.x,scroll.y));
-      const near=P.target(w);
-      labels.push({text:near&&!touch?key+' · Recolher pergaminho':w.floor.encounter?.scroll||'Pergaminho do Selo',x:q.x,y:q.y+12});
+      labels.push({text:w.floor.encounter?.scroll||'Pergaminho do Selo',x:q.x,y:q.y+12});
     }
     const boss=w.enemies.find(e=>e.boss&&e.dying<0);
     bossBar.hidden=!boss;
@@ -246,7 +277,9 @@
     if(w.campaignRun?.conflict)text='O progresso mudou em outra aba';
     else if(phase==='reward')text='Recolha o pergaminho';
     else if(phase==='mastered'&&room.boss)text='Capítulo concluído · entre no portal';
-    else if(room.sealed&&!count)text='Acenda os braseiros para abrir o selo';
+    else if(room.sealed&&!count)text=room.garden?.plates.length?
+      'Salte sobre as placas · '+room.garden.plates.filter(p=>p.lit).length+'/'+room.garden.plates.length:
+      'Acenda os braseiros para abrir o selo';
     else if(count&&room.boss)text='Derrote o '+(w.floor.encounter?.title||P.TITLE);
     else if(count)text=count===1?'1 inimigo na sala':count+' inimigos na sala';
     else text=room.dark&&!room.sealed?'O selo cedeu: o caminho está livre':room.subtitle||'Explore';

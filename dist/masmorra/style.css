@@ -376,6 +376,18 @@ body.touch #btnSkill-whirlwind { right: 196px; bottom: 110px; width: 54px; heigh
 body.touch #btnSkill-frost { right: 128px; bottom: 180px; width: 54px; height: 54px; }
 .read-record { position:absolute;left:50%;bottom:28px;transform:translateX(-50%);min-height:44px;padding:8px 18px;border:2px solid #a7b498;border-radius:4px;background:#1c3038;color:#efe8c9;font:17px Pixelify,monospace;touch-action:none; }
 .read-record[hidden] { display:none!important; }
+#stage .read-record { z-index:6;display:flex;align-items:center;gap:8px;min-height:37px;padding:5px 12px;
+  box-shadow:0 3px 0 #070910;background:#15212a;border-color:#b99c6b;cursor:pointer;touch-action:manipulation; }
+#stage .read-record:hover,#stage .read-record:focus-visible { color:#fff2bc;border-color:#fff0bd; }
+.read-record.world-prompt { bottom:auto;transform:translate(-50%,-50%); }
+#stage .read-record kbd { font:inherit;color:#21182a;background:#f4dfaf;font-size:.85em;text-shadow:none; }
+body.touch #stage .read-record { min-height:44px; }
+#topActions :is(#btnPause,#fullscreen) { color:#252136;border:3px solid #15111d;border-radius:50%;
+  background:radial-gradient(ellipse at 27% 20%,#fffbed 0 11%,transparent 13%),#f5e8c4;
+  box-shadow:inset -2px -3px 0 #d8b876,2px 3px 0 #130e1c; }
+#topActions :is(#btnPause,#fullscreen) svg,#btnJump svg { width:58%;height:58%; }
+#topActions :is(#btnPause,#fullscreen):hover { filter:brightness(1.15); }
+body.touch #touchActions #btnJump { position:absolute;right:calc(100% + 9px);bottom:0;color:#effad8; }
 .record-list { display:grid;gap:calc(var(--u)*1.5); }
 .record-entry { padding:calc(var(--u)*1.7);border:1px solid #a58b63;border-radius:3px;background:#e6d4ad;color:#3d302d;text-align:left;font:inherit;min-height:44px; }
 .record-entry:disabled { opacity:.5; }

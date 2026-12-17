@@ -99,7 +99,7 @@
   const stick = { x: 0, y: 0, id: null };
   const KEYMAP = {
     KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right',
-    KeyJ: 'attack', KeyK: 'special', KeyQ: 'whirlwind', KeyR: 'frost', KeyF: 'interact', Space: 'roll', ShiftLeft: 'roll', KeyE: 'potion', KeyL: 'block',
+    KeyJ: 'attack', KeyK: 'special', KeyQ: 'whirlwind', KeyR: 'frost', KeyF: 'interact', KeyV: 'jump', Space: 'roll', ShiftLeft: 'roll', KeyE: 'potion', KeyL: 'block',
   };
   addEventListener('keydown', (e) => {
     if (e.code === 'Escape' && window.AuroraGameMenu?.sheetOpen) { e.preventDefault(); window.AuroraGameMenu.closeSheet(); return; }
@@ -131,7 +131,16 @@
   pausePanel.setAttribute('role', 'dialog'); pausePanel.setAttribute('aria-modal', 'true'); pausePanel.setAttribute('aria-labelledby', 'pauseTitle');
   pausePanel.innerHTML = '<section class="pause-col"><small>ESTANDARTES DA AURORA</small><h1 id="pauseTitle">Pausa</h1><nav class="game-menu"><button id="resumeGame" class="primary">Continuar</button><button data-sheet="controls">Controles</button><button data-sheet="sound">Som</button><button id="pauseRestart">Recomeçar capítulo</button><a id="pauseQuit" href="../#patio">Voltar a Kalandra</a></nav><p class="muted" id="pauseHint">Esc para continuar</p></section>';
   stage.append(pausePanel);
-  const pauseButton = document.createElement('button'); pauseButton.id='btnPause'; pauseButton.className='act tiny'; pauseButton.textContent='Ⅱ'; pauseButton.title='Pausar (Esc)'; pauseButton.setAttribute('aria-label','Pausar jogo'); $('topActions').append(pauseButton);
+  function utilityIcon(name) {
+    const paths = {
+      pause:'M4 3h3v10H4zm5 0h3v10H9z',
+      fullscreen:'M3 6V3h3M10 3h3v3M13 10v3h-3M6 13H3v-3',
+      jump:'M2 13h12M8 11V3M4 7l4-4 4 4',
+    };
+    const mode = name === 'pause' ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"';
+    return '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="'+paths[name]+'" '+mode+'/></svg>';
+  }
+  const pauseButton = document.createElement('button'); pauseButton.id='btnPause'; pauseButton.className='act tiny'; pauseButton.innerHTML=utilityIcon('pause'); pauseButton.title='Pausar (Esc)'; pauseButton.setAttribute('aria-label','Pausar jogo'); $('topActions').append(pauseButton);
   function resetInput() {
     keys.clear(); pressed.clear(); stick.x = stick.y = 0; stick.id = null;
     knob.style.transform = ''; joy.classList.remove('active');
@@ -150,6 +159,13 @@
   }
   canvas.tabIndex = -1;
   pauseButton.onclick = () => setPaused(true);
+  $('fullscreen').innerHTML=utilityIcon('fullscreen');
+  const jumpButton=document.createElement('button');
+  jumpButton.id='btnJump'; jumpButton.className='act small jump'; jumpButton.hidden=true;
+  jumpButton.setAttribute('aria-label','Pular');
+  jumpButton.innerHTML=utilityIcon('jump')+'<small>Pular</small>';
+  $('touchActions').append(jumpButton);
+  jumpButton.addEventListener('pointerdown',e=>{e.preventDefault();if(running&&!paused&&!Menu.state.open)pressed.add('jump');});
   $('resumeGame').onclick = () => setPaused(false);
   $('pauseRestart').onclick = () => start();
   canvas.addEventListener('mousedown', (e) => {
@@ -189,8 +205,20 @@
     $(id).addEventListener('pointerdown', (e) => { e.preventDefault(); pressFx($(id)); if (running && !Menu.isOpen) pressed.add(action); });
   }
   $('btnBag').addEventListener('pointerdown', (e) => { e.preventDefault(); pressFx($('btnBag')); if (running) (Menu.isOpen ? Menu.close() : openMenu()); });
-  const readButton=document.createElement('button');readButton.id='btnRead';readButton.className='read-record';readButton.hidden=true;readButton.textContent='Ler registro';readButton.setAttribute('aria-label','Ler o livro próximo');stage.append(readButton);
-  readButton.addEventListener('pointerdown',e=>{e.preventDefault();if(running&&!Menu.isOpen)pressed.add('interact');});
+  const readButton=document.createElement('button');
+  readButton.id='btnRead';readButton.className='read-record';readButton.hidden=true;
+  readButton.innerHTML='<kbd></kbd><span></span>';
+  stage.append(readButton);
+  readButton.addEventListener('click',()=>{if(running&&!paused&&!Menu.state.open)pressed.add('interact');});
+  function interaction(w) {
+    if(!w||!running||paused||transition||Menu.state.open)return null;
+    const scroll=Iso?.scrollTarget?.(w);
+    if(scroll)return {text:'Recolher pergaminho',at:scroll};
+    const record=window.AuroraRoomRecords?.available(w);
+    if(record)return {text:'Ler registro',at:record};
+    const feature=Iso?.interactionTarget?.(w);
+    return feature?{text:feature.text,at:w.hero}:null;
+  }
   for (const id of ['whirlwind','frost']) {
     const el = document.createElement('button'), s = TUNING.skills[id];
     el.id='btnSkill-'+id;el.className='act small skill '+id;el.setAttribute('aria-label',s.name);
@@ -233,10 +261,17 @@
     }
     if (tap.menu) return setPaused(true);
     if (tap.y || tap.view) return openMenu();
-    held.padBlock = buttons.lb || buttons.lt;
+    held.padBlock = buttons.lb || (!world.floor.chapter && buttons.lt);
     held.padRoll = buttons.a;
     if (transition) return;
-    for (const [button,action] of Object.entries(padActions)) if (tap[button]) pressed.add(action);
+    if(tap.lt && world.floor.chapter)pressed.add('jump');
+    if(tap.a && interaction(world)){
+      pressed.add('interact');
+      held.padRoll=false;
+    }
+    for (const [button,action] of Object.entries(padActions)){
+      if(tap[button] && !(button==='a' && pressed.has('interact')))pressed.add(action);
+    }
   }
 
   function readInput() {
@@ -256,7 +291,7 @@
     const input = {
       move: { x, y }, attack: pressed.has('attack'), roll: pressed.has('roll'), potion: pressed.has('potion') || menuPotion, special: pressed.has('special'),
       skill: pressed.has('whirlwind') ? 'whirlwind' : pressed.has('frost') ? 'frost' : null,
-      interact: pressed.has('interact'),
+      interact: pressed.has('interact'), jump: pressed.has('jump'),
       block: keys.has('block') || held.mouseBlock || held.touchBlock || held.padBlock,
       rollHeld: keys.has('roll') || held.touchRoll || held.padRoll,
     };
@@ -324,7 +359,7 @@
       else if (ev.type === 'skillRelease') shake = Math.max(shake, ev.skill === 'whirlwind' ? .1 : .05);
       else if (ev.type === 'parry') { post.flash = Math.max(post.flash, 0.35); shake = Math.max(shake, 0.12); }
       else if (ev.type === 'block') shake = Math.max(shake, 0.06);
-      else if (ev.type === 'specialReady') toast('Alvorada pronta!  ' + (touch ? 'Toque na estrela' : 'Aperte K'));
+      else if (ev.type === 'specialReady') toast('Alvorada pronta!  ' + (touch ? 'Toque na estrela' : Gamepad.active ? 'Aperte RB' : 'Aperte K'));
       else if (ev.type === 'specialRelease') { post.flash = 0.9; post.blur = 0.9; post.chroma = 1; post.title = 1; shake = Math.max(shake, 0.3); }
       else if (ev.type === 'potBroken') shake = Math.max(shake, 0.05);
       else if (ev.type === 'heroDied') { Menu.close(); const deadWorld=world; clearTimeout(deathTimer); deathTimer=setTimeout(() => { if(world===deadWorld && world.hero.state==='dead')finish(false); }, 1100); }
@@ -393,11 +428,12 @@
       openMenu('techniques');
       return;
     }
-    if (input.interact && Iso?.interact?.(world)) input.interact = false;
-    if(input.interact&&window.AuroraRoomRecords){
+    if(input.interact && window.AuroraRoomRecords?.available(world)){
       const result=AuroraRoomRecords.read(world);
       if(result.entry){openMenu('records');return;}
-      else toast(result.reason);
+    }
+    if(input.interact && !Iso?.interact?.(world) && window.AuroraRoomRecords){
+      toast(AuroraRoomRecords.read(world).reason);
     }
     const exit = C.step(world, input, dt);
     Iso?.afterStep?.(world, dt);
@@ -412,14 +448,22 @@
 
   let lastCombo = -1, lastTonics = -1;
   function updateButtons() {
-    const scroll = Iso?.scrollTarget?.(world);
-    const interaction = scroll ? 'Recolher pergaminho' : 'Ler registro';
-    readButton.hidden = !world || !running || paused || !touch || Menu.state.open
-      || !(scroll || window.AuroraRoomRecords?.target(world)) || !world.doorsOpen || !['move', 'guard'].includes(world.hero.state);
-    if (readButton.textContent !== interaction) {
-      readButton.textContent = interaction;
-      readButton.setAttribute('aria-label', interaction);
+    const prompt=interaction(world);
+    readButton.hidden=!prompt;
+    if(prompt){
+      const [key,label]=readButton.children;
+      const hint=touch?'':Gamepad.active?'A':'F';
+      key.hidden=!hint;
+      if(key.textContent!==hint)key.textContent=hint;
+      if(label.textContent!==prompt.text)label.textContent=prompt.text;
+      const p=Iso?.screenPoint?.(prompt.at.x,prompt.at.y);
+      readButton.classList.toggle('world-prompt',!!p);
+      if(p){
+        readButton.style.left=(Math.max(.13,Math.min(.87,p.x/view.w))*100)+'%';
+        readButton.style.top=(Math.max(.09,Math.min(.82,(p.y+14)/view.h))*100)+'%';
+      }
     }
+    jumpButton.hidden=!world?.floor.chapter;
     pauseButton.hidden = !running;
     if (!world || !touch) return;
     const h = world.hero;
@@ -467,7 +511,17 @@
     let sx = 0, sy = 0;
     if (shake > 0 && !reduced) { sx = Math.round((Math.random() - 0.5) * 3); sy = Math.round((Math.random() - 0.5) * 3); }
     if (Iso) {
-      Iso.drawRoom(g, world, view, time);
+      const camera=isoCamera();
+      g.save();
+      if(camera.zoom!==1)g.setTransform(camera.zoom,0,0,camera.zoom,camera.x*(1-camera.zoom),camera.y*(1-camera.zoom));
+      Iso.drawRoom(g,world,view,time);
+      g.restore();
+      if(camera.tint>0){
+        const glow=g.createRadialGradient(camera.x,camera.y,view.h*.19,camera.x,camera.y,view.h*.75);
+        glow.addColorStop(0,'rgba(13,29,30,0)');
+        glow.addColorStop(1,'rgba(11,28,34,'+camera.tint+')');
+        g.fillStyle=glow;g.fillRect(0,0,view.w,view.h);
+      }
       if (transition) {
         g.fillStyle = `rgba(7,6,12,${transition.t < 0.5 ? transition.t * 2 : (1 - transition.t) * 2})`;
         g.fillRect(0, 0, view.w, view.h);
@@ -496,6 +550,17 @@
     if(Iso&&window.AuroraIsoScenery)window.AuroraHud?.places?.(hg,window.AuroraIsoScenery.labels,hudView);
     Iso?.drawHud?.(hg, world, hudView);
     window.AuroraHud?.notifications?.(hg,toasts,hudView,{touch});
+  }
+
+  function isoCamera() {
+    const h=world.hero, beat=world.finishBeat, half={x:view.w/2,y:view.h/2};
+    if(reduced||transition||(!beat && h.state!=='special')||!Iso.screenPoint)return {...half,zoom:1,tint:0};
+    const prev=Iso.lastOrigin, target=beat||h;
+    const point=prev?Iso.screenPoint(target.x,target.y,12):half;
+    const p=beat?beat.t/TUNING.finishing.duration:
+      Math.min(1,h.t/(TUNING.special.charge+TUNING.special.recover));
+    const amount=Math.sin(Math.PI*Math.max(0,Math.min(1,p)))**.75;
+    return {x:point.x*.62+half.x*.38,y:point.y*.62+half.y*.38,zoom:1+amount*.12,tint:amount*.25};
   }
 
   // Estado da câmera durante o golpe especial: zoom de aproximação, esmaecimento e faixas de cinema.
@@ -673,7 +738,8 @@
     window.AuroraSurfaces ? window.AuroraSurfaces.load(new URL('../masmorra/assets/aurora/crypt-surfaces-pixel.png?v=0.10.0', location.href).href) : null,
     Iso&&Iso.load?Iso.load():null])
     .then(() => {
-      if (window.AuroraLumen && Iso?.prepareWorld) {
+      if (Iso?.autoStart) start();
+      else if (window.AuroraLumen && Iso?.prepareWorld) {
         preview=C.createWorld(261);preview.preview=true;Iso.prepareWorld(preview);
       }
       $('play').disabled = false;

@@ -15,9 +15,12 @@
     refuge: { id: 'glass-refuge', title: 'A última colheita', place: 'Horto do Orvalho',
       text: 'Deixei minha lança no horto. Costumava podar as trepadeiras com ela. Hoje elas se esticam na direção de quem passa.',
       tip: 'O baú guarda a Lança de Espinho. A fonte restaura toda a vida uma vez.' },
+    prism: { id: 'glass-prism', title: 'O vidro escuta', place: 'Câmara dos Prismas',
+      text: 'As três placas da câmara respondem ao pulso da terra. Caminhar sobre elas não basta. Os jardineiros costumavam saltar e bater os pés para abrir a passagem.',
+      tip: 'Salte e aterrisse no centro de cada um dos três losangos até o selo abrir.' },
     heart: { id: 'glass-heart', title: 'O coração da estufa', place: 'Coração da Estufa',
       text: 'O Regente devia proteger as sementes. Agora, até as raízes se curvam quando ele chama. Ainda ouço as placas de vidro batendo no escuro.',
-      tip: 'Role através dos pulsos do chão. Quando o coração do Regente abrir, procure a abertura entre os disparos.' },
+      tip: 'Salte por cima da seiva luminosa. Na última forma, o Regente marca outra faixa sob seus pés enquanto dispara.' },
   };
 
   const rooms = {
@@ -30,7 +33,7 @@
       spawns: [],
     },
     trellis: {
-      gx: 1, gy: 0, title: 'Pátio das Trepadeiras', subtitle: 'Ao norte fica o Horto; a leste, o corredor',
+      gx: 1, gy: 0, title: 'Pátio das Trepadeiras', subtitle: 'Ao norte fica o Horto; a leste, o canal',
       doors: ['w', 'n', 'e'], theme: 'trellis', ambient: '#a8bbc2',
       props: [['glassstalk', 161, 186, { big: true }], ['glassstalk', 336, 221, { big: true }],
         ['glassstalk', 86, 265], ['glassstalk', 401, 120], ['brazier', 85, 96], ['brazier', 445, 277], ['urnSmall', 438, 112]],
@@ -47,17 +50,44 @@
       spawns: [],
     },
     briar: {
-      gx: 2, gy: 0, title: 'Corredor das Raízes', subtitle: 'As raízes brilham antes de brotar',
-      doors: ['w', 'e'], theme: 'briar', ambient: '#abafbd',
-      traps: [152, 220, 288, 356].map((x, i) => ({ x, y: i % 2 ? 211 : 173, w: 38, d: 146, offset: i * .5 })),
+      gx: 2, gy: 0, title: 'Canal da Seiva', subtitle: 'Salte por cima da onda luminosa',
+      doors: ['w', 'n'], theme: 'briar', ambient: '#a3bdba',
+      garden: { period:3.8, axis:'x', speed:116 },
       props: [['glassstalk', 80, 112], ['glassstalk', 420, 106, { big: true }], ['glassstalk', 444, 281],
         ['brazier', 452, 252], ['brazier', 90, 281], ['urn', 111, 264], ['rubble', 408, 264]],
       lights: [{ x: 245, y: 183, z: 5, radius: 125, color: [205, 119, 193] }],
       spawns: [['espinheiro', 189, 264], ['esporeira', 401, 246], ['esporeira', 379, 110], ['mariposa', 316, 173]],
     },
+    nursery: {
+      gx: 2, gy: -1, title: 'Estufa do Pólen', subtitle: 'Afaste-se das flores quando elas acenderem',
+      doors: ['s','e'], theme: 'nursery', ambient: '#c3a8b4',
+      garden: { plants:[[153,146,0],[338,143,1.3],[261,241,2.7]] },
+      props: [['glassstalk',82,122,{big:true}],['glassstalk',426,121,{big:true}],['glassstalk',433,279],
+        ['urn',87,260],['brazier',103,291],['brazier',454,248]],
+      lights: [{x:260,y:241,z:16,radius:150,color:[216,137,175]},{x:339,y:143,z:11,radius:122,color:[223,195,109]}],
+      spawns:[['espinheiro',206,209],['esporeira',398,202],['esporeira',280,117]],
+    },
+    prism: {
+      gx: 3, gy: -1, title: 'Câmara dos Prismas', subtitle: 'Aterrisse sobre as três placas para abrir a passagem',
+      doors: ['w','e'], theme:'prism', ambient:'#a9aed2', sealed:true,
+      garden:{ plates:[[147,191],[250,123],[354,232]] },
+      props: [['pedestal',87,153,{record:records.prism}],['glassstalk',116,270],['glassstalk',314,113,{big:true}],
+        ['obelisk',261,193],['obelisk',412,139],['brazier',94,94],['brazier',433,282]],
+      lights:[{x:246,y:192,z:29,radius:177,color:[158,137,234]},{x:356,y:232,z:15,radius:98,color:[227,154,220]}],
+      spawns:[],
+    },
+    canopy: {
+      gx: 4, gy: -1, title: 'Passarela dos Vitreais', subtitle: 'Leia a direção da luz e escolha onde saltar',
+      doors:['w','s'], theme:'canopy', ambient:'#96bad0',
+      garden:{period:4.15,speed:136},
+      props:[['column',114,117,{height:58}],['column',410,263,{height:58}],['glassstalk',88,269,{big:true}],
+        ['glassstalk',435,118,{big:true}],['brazier',105,276],['brazier',450,96]],
+      lights:[{x:359,y:155,z:20,radius:195,color:[99,191,238]},{x:189,y:252,z:12,radius:104,color:[255,190,119]}],
+      spawns:[['espinheiro',204,124],['espinheiro',345,255],['esporeira',373,145],['mariposa',290,188]],
+    },
     heart: {
-      gx: 3, gy: 0, title: 'Coração da Estufa', subtitle: 'O Regente desperta',
-      doors: ['w'], theme: 'heart', ambient: '#b1a6c5', boss: true,
+      gx: 4, gy: 0, title: 'Coração da Estufa', subtitle: 'O Regente desperta',
+      doors: ['n'], theme: 'heart', ambient: '#b1a6c5', boss: true, garden:{},
       props: [['glassstalk', 135, 121, { big: true }], ['glassstalk', 401, 119, { big: true }],
         ['glassstalk', 134, 265], ['glassstalk', 402, 264], ['pedestal', 81, 281, { record: records.heart }],
         ['brazier', 445, 101], ['brazier', 87, 98]],
@@ -90,8 +120,8 @@
     knockResist: .85, impactZ: 19, material: 'ichor', shot: 'spore',
   };
   T.enemies.regente = {
-    hp: 315, radius: 16, idle: 1.05, telegraph: .73, recover: .72,
-    projectileSpeed: 140, projectileRadius: 5, damage: 15, range: 330,
+    hp: 352, radius: 16, idle: .98, telegraph: .68, recover: .64,
+    projectileSpeed: 151, projectileRadius: 5, damage: 16, range: 330,
     knockResist: 1, impactZ: 27, material: 'ichor', shot: 'glass',
   };
   (T.bosses || (T.bosses = {})).regente = T.enemies.regente;

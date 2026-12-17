@@ -73,6 +73,7 @@
 
   function enterRoom(world, room, fromDir) {
     world.room = room;
+    world.finishBeat = null;
     room.visited = true;
     const h = world.hero;
     if (fromDir) Object.assign(h, D.entryPoint(fromDir));
@@ -276,6 +277,14 @@
     h.lift = 0;
 
     if (h.state === 'dead') return;
+    if (h.state === 'jump') { updateJump(world,input,dt); return; }
+    if (input.jump && world.floor.chapter && ['move','guard'].includes(h.state)) {
+      h.state='jump'; h.t=0; h.lift=1;
+      h.attackBuffer=h.rollBuffer=0;
+      h.runReady=h.running=false;
+      world.events.push({type:'jumpStart'});
+      return;
+    }
     if (!input.rollHeld) h.runReady = false;
     h.running = false;
 
@@ -407,6 +416,24 @@
     }
   }
 
+  function updateJump(world, input, dt) {
+    const h = world.hero, jump = TUNING.jump;
+    const k = Math.min(1,h.t/jump.duration);
+    const {x,y} = input.move;
+    const length = Math.hypot(x,y), scale = length > 1 ? 1/length : 1;
+    if (length > .12) {
+      moveHero(world,x*scale*jump.speed*dt,y*scale*jump.speed*dt);
+      const look=input.faceMove || input.move;
+      h.face=faceOf(look.x,look.y);
+    }
+    h.lift=jump.height*4*k*(1-k);
+    if (k>=1) {
+      h.state='move'; h.t=0; h.lift=0;
+      world.events.push({type:'jumpLand'});
+      world.fx.push({kind:'dust',x:h.x,y:h.y,t:0});
+    }
+  }
+
   function resolveHeroHits(world, step) {
     const h = world.hero;
     const cx = h.x, cy = h.y - 8;
@@ -485,10 +512,12 @@
   // Escala de tempo do mundo durante o especial (câmera lenta "matrix" e retorno suave).
   function timeScale(world) {
     const h = world.hero, S = TUNING.special;
-    if (h.state !== 'special') return 1;
-    if (h.t < S.charge) return S.slowScale;
-    const k = Math.min(1, (h.t - S.charge) / S.recover);
-    return S.slowScale + (1 - S.slowScale) * k * k;
+    const beat = world.finishBeat, F = TUNING.finishing;
+    const finishing = beat ? F.slow + (1-F.slow)*(beat.t/F.duration)**2 : 1;
+    if (h.state !== 'special') return finishing;
+    const k = Math.max(0,Math.min(1,(h.t-S.charge)/S.recover));
+    const slow=world.floor.chapter ? .5 : S.slowScale;
+    return Math.min(finishing,slow+(1-slow)*k*k);
   }
 
   function breakPot(world, p, dir) {
@@ -606,6 +635,10 @@
       e.state = 'dying';
       world.kills[e.type] = (world.kills[e.type] || 0) + 1;
       world.events.push({ type: 'enemyDied', enemy: e.type });
+      if (world.floor.chapter && !world.room.cleared && world.enemies.every(other=>other.dying>=0 || other.parent===e)) {
+        world.finishBeat={x:e.x,y:e.y,t:0};
+        world.projectiles.length=0;
+      }
     } else if (ai?.hurt) ai.hurt(world, e, knock, dir);
     else if (e.type === 'eco') {
       if (e.state === 'windup' || e.state === 'lunge') {
@@ -865,6 +898,7 @@
   function step(world, input, dt) {
     dt = Math.min(dt, 1 / 20);
     world.events = [];
+    if (world.finishBeat && (world.finishBeat.t+=dt)>=TUNING.finishing.duration) world.finishBeat=null;
     if (world.hitstop > 0) {
       world.hitstop -= dt;
       updateFx(world, dt);
@@ -887,7 +921,7 @@
       world.finished = true;
       world.events.push({ type: 'floorComplete' });
     }
-    return world.doorsOpen ? D.exitDirection(world.room, h.x, h.y) : null;
+    return world.doorsOpen && h.state!=='jump' && !world.finishBeat ? D.exitDirection(world.room,h.x,h.y) : null;
   }
 
   const api = { registerEnemy, AI, updateEco, spawnEnemy, updateSentinela, splatter, spawnLoot, openChest, spawnRewardChest, timeScale, gainEnergy, knowsSkill, enemyTuning, sentinelVolley, createWorld, createHero, createBag, heroStats, enterRoom, step, hurtHero, damageEnemy, faceOf, FACE_VEC, rollSpeed };

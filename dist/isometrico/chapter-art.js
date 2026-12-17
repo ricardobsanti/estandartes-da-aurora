@@ -14,6 +14,9 @@
   const hash = (a, b, s = 0) => kit().hash(a, b, s);
 
   const THEMES = {
+    nursery: { garden:true,tint:'rgba(124,64,98,.36)',moss:.68,wall:['#8a7080','#58445e','#3c334b'],accent:'#e1a7b4' },
+    prism: { garden:true,tint:'rgba(87,55,137,.43)',moss:.22,wall:['#7a7595','#52496e','#3a385b'],accent:'#ccabef' },
+    canopy: { garden:true,tint:'rgba(29,104,144,.34)',moss:.48,wall:['#7293a4','#37607a','#2a4864'],accent:'#92d6e9' },
     glass: { garden: true, tint: 'rgba(58,137,99,.23)', moss: .7, wall: ['#728d80', '#3b625d', '#2c4a4e'], accent: '#9ee2b9' },
     trellis: { garden: true, tint: 'rgba(97,148,85,.21)', moss: .85, wall: ['#697e67', '#405c50', '#304447'], accent: '#b4d886' },
     dew: { garden: true, tint: 'rgba(59,137,139,.26)', moss: .85, wall: ['#698d89', '#48676b', '#3a555d'], accent: '#91e9d8' },
@@ -81,7 +84,10 @@
 
   function floorDetails(g, o, room, th) {
     const K = kit();
-    if (th.garden) gardenFloor(g, o, room, th);
+    if (th.garden) {
+      gardenFloor(g,o,room,th);
+      root.AuroraGardenTrialsArt.floor(g,o,room);
+    }
     if (room.pools) for (const [x0, y0, x1, y1] of room.pools) {
       // Bacia rebaixada com a marca da maré alta.
       const g2 = 28;
@@ -317,6 +323,7 @@
     const room = w.room, t = reduced ? 0 : time;
     g.save(); A.floorPath(g, o); g.clip();
     if (room.pools) water(g, w, o, t);
+    root.AuroraGardenTrialsArt.effects(g,o,room,t);
     if (room.traps) traps(g, w, o, t);
     for (const z of w.hazards || []) if (z.kind === 'ring' && z.r > 0) ring(g, o, z, t);
     if (w.bossState?.cast) {
@@ -358,14 +365,14 @@
     return pts;
   }
   function traps(g, w, o, t) {
-    const warning = w.room.theme === 'briar' ? '#f89b97' : '#ff8a4a';
+
     for (const tr of w.room.traps) {
       const s = tr.view || Ch.trapState(w, tr);
       if (s.state === 'down') continue;
       const x0 = tr.x - tr.w / 2, x1 = tr.x + tr.w / 2, y0 = tr.y - tr.d / 2, y1 = tr.y + tr.d / 2;
       if (s.state === 'warn') {
         g.globalAlpha = .18 + .35 * s.k * (0.6 + .4 * Math.sin(t * 30));
-        poly(g, o, [[x0, y0, .4], [x1, y0, .4], [x1, y1, .4], [x0, y1, .4]], warning);
+        poly(g, o, [[x0, y0, .4], [x1, y0, .4], [x1, y1, .4], [x0, y1, .4]], '#ff8a4a');
         g.globalAlpha = 1;
       }
     }
@@ -379,15 +386,7 @@
     for (let y = y0 + 8; y < tr.y + tr.d / 2 - 4; y += 12) for (let x = x0 + 7; x < tr.x + tr.w / 2 - 4; x += 11) {
       const q = P(o, x, y), h = Math.round(13 * rise);
       if (h < 1) continue;
-      if(w.room.theme==='briar'){
-        for(let n=0;n<h;n++){
-          const dx=Math.floor(n*.47);
-          dot(g,q.x+dx-2,q.y-n,n%4?'#9c686a':'#e49e86',3,1);
-          dot(g,q.x+dx-3,q.y-n,'#52394e');
-          if(n%5===3)dot(g,q.x+dx+1,q.y-n-1,'#efb099',2,1);
-        }
-        continue;
-      }
+
       dot(g, q.x, q.y - h, '#d8d2c4', 1, h); dot(g, q.x + 1, q.y - h + 2, '#7a7468', 1, h - 2); dot(g, q.x, q.y - h - 1, '#fff6dc');
     }
   }

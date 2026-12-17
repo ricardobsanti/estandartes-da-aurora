@@ -73,6 +73,14 @@
 
   // ---------- Ícones das ações ----------
   const ICONS = {
+    jump(g,s,lw) {
+      const path = color=>{
+        g.beginPath();g.moveTo(-s*.55,s*.58);g.lineTo(s*.55,s*.58);
+        g.moveTo(0,s*.24);g.lineTo(0,-s*.6);g.moveTo(-s*.4,-s*.2);g.lineTo(0,-s*.6);g.lineTo(s*.4,-s*.2);
+        g.strokeStyle=color;g.stroke();
+      };
+      g.lineWidth=lw*1.7;path('#211829');g.lineWidth=lw;path('#72b5b3');
+    },
     whirlwind(g,s,lw) {
       g.lineCap='round';g.lineJoin='round';
       for(const [w,c]of [[.38,INK],[.22,'#e45624'],[.075,'#ffbf35']]){
@@ -284,7 +292,7 @@
       g.restore();
     }
     S.energy = h.energy;
-    if (full) label(g, opts.touch ? 'Alvorada!' : 'K · Alvorada!', 22 * U + 4 * (cw + 7 * U) + 6 * U + J(71, boil, 1.5 * U), cy0 + chh / 2 + Math.sin(t * 10) * 2 * U, 15 * U, '#ffe08a', 'left');
+    if (full) label(g, opts.touch ? 'Alvorada!' : root.AuroraGamepad?.active ? 'RB · Alvorada!' : 'K · Alvorada!', 22 * U + 4 * (cw + 7 * U) + 6 * U + J(71, boil, 1.5 * U), cy0 + chh / 2 + Math.sin(t * 10) * 2 * U, 15 * U, '#ffe08a', 'left');
 
     // ---------- Ouro ----------
     const gy = cy0 + chh + 20 * U, gx = 22 * U + 10 * U;
@@ -309,6 +317,7 @@
         { icon: 'potion', key: pad ? 'B' : 'E', on: st === 'potion', off: !tonics, count: tonics },
         ...Object.entries(TUNING.skills).filter(([id])=>root.AuroraCombat.knowsSkill(h,id)).map(([id,s])=>({icon:id,key:pad?(id==='frost'?'RS':'RT'):s.key,on:st==='skill'&&h.skill===id,off:h.cooldowns[id]>0,cool:h.cooldowns[id]/s.cooldown,seconds:h.cooldowns[id]})),
         { icon: 'star', key: pad ? 'RB' : 'K', on: st === 'special', ready: full, off: !full, ring: Math.min(1, h.energy / SP.max) },
+        ...(world.floor.chapter ? [{ icon:'jump',key:pad?'LT':'V',on:st==='jump',small:true }] : []),
         { icon: 'book', key: pad ? 'Y' : 'I', small: true },
       ];
       const r = 25 * U, gap = 16 * U;

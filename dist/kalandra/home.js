@@ -179,6 +179,11 @@
   const narrow = () => matchMedia('(max-width: 760px), (max-aspect-ratio: 4/5)').matches;
   function openStation(id) {
     if (!INFO[id] || !pause.hidden) return;
+    if(id==='gate'){
+      const state=C.read();
+      travel(C.unlocked(state,'glasshouse')?'glasshouse':'archive');
+      return;
+    }
     const was = openId;
     openId = id;
     veil.dataset.station = id;
@@ -258,29 +263,7 @@
     if (!openId) return;
     const state = C.read(), area = $('hub-detail'), gold = state.bag?.gold || 0;
     const noBag = !state.bag ? '<p class="sv-empty">Conclua o primeiro capítulo para trazer a mochila e os materiais ao Pátio.</p>' : '';
-    if (openId === 'gate') {
-      const cleared = state.completed.includes('archive'), egg = state.eggs.length || state.pets.length || state.incubating;
-      const gardenDone = state.completed.includes('glasshouse');
-      $('sv-title').textContent = cleared ? C.CHAPTERS.glasshouse.title : C.CHAPTERS.archive.title;
-      $('sv-kicker').textContent = cleared ? 'Expedições · Capítulo II' : 'Expedições · Capítulo I';
-      area.innerHTML = cleared ? `<blockquote class="sv-letter">${gardenDone ?
-        'As raízes repousam. O caminho pelos Jardins continua aberto a quem voltar.' :
-        'Quando o Vigia caiu, as plantas da estufa se voltaram para o mesmo lado. Uma luz da Terra brilha entre os vidros.'}</blockquote>
-        <ul class="sv-facts">
-          <li>${icon('star')}<span>${gardenDone ? 'Capítulo concluído · pode ser revisitado' : 'Capítulo II desbloqueado'}</span></li>
-          <li>${icon('ore')}<span>${gardenDone ? 'Equipamentos e materiais nos dois capítulos' : 'Recompensa: 26 moedas, 3 cobre bruto e 2 fragmentos de eco'}</span></li>
-        </ul>
-        ${banner(gardenDone ? 'Revisitar os Jardins' : 'Entrar nos Jardins', 'enter', true, '', 'data-chapter="glasshouse"')}
-        <button type="button" class="rune-btn sv-replay" data-hub-action="enter" data-chapter="archive">Revisitar o Arquivo das Marés</button>` :
-        `<blockquote class="sv-letter">“Bem-vinda a Kalandra. Pegue este manto. Se quer saber de onde veio aquela luz, comece pelo Arquivo.”</blockquote>
-        <ul class="sv-facts">
-          <li>${icon('star')}<span>Novo capítulo</span></li>
-          <li>${icon('coin')}<span>Recompensa: 16 moedas, 2 cobre bruto e 1 fragmento de eco</span></li>
-          ${egg ? '' : `<li>${icon('egg')}<span>Dizem que algo raro dorme no fundo do Arquivo…</span></li>`}
-        </ul>
-        <p class="sv-note">Ao concluir, Aurora volta a este Pátio.</p>
-        ${banner('Atravessar o portal', 'enter', true)}`;
-    } else if (openId === 'forge') {
+    if (openId === 'forge') {
       const info = C.equipment(state, gearSlot), max = info.gear.rank >= C.MAX_RANK;
       area.innerHTML = `${slotPicker()}${noBag}${itemCard(info)}${stats(info)}
         ${info.definition && !max ? cost([['coin', info.forgeCost.gold, gold, 'moedas'], ['ore', info.forgeCost.material, state.supplies.ore, 'cobre bruto']]) : ''}
@@ -334,7 +317,7 @@
       if (t.dataset.reason) notice(t.dataset.reason, 'mute');
       return;
     }
-    if (kind === 'enter') return travel(t.dataset.chapter || 'archive');
+
     const done = kind === 'incubate' ? C.incubate() : kind === 'hatch' ? C.hatch() :
       kind === 'companion' ? C.setCompanion(t.dataset.pet || null) :
       kind === 'rune' ? C.improve('rune', gearSlot, t.dataset.rune) : C.improve(kind, gearSlot);
@@ -359,7 +342,7 @@
     S.stopMusic(1.4); S.stopAmbience(1.6);
     courtyard.freeze(true);
     const fade = $('portal-fade'); fade.hidden = false;
-    setTimeout(() => { location.href = 'isometrico/sala.html?jornada=kalandra&capitulo=' + chapter; }, 1900);
+    setTimeout(() => { location.href = 'isometrico/sala.html?jornada=kalandra&entrada=portal&capitulo=' + chapter; }, 1900);
   }
   function refreshIncubator(state) {
     if (hub.hidden) return;
@@ -384,6 +367,7 @@
     if (on) {
       $('vol-music').value = Math.round(S.volume.music * 100); $('vol-sfx').value = Math.round(S.volume.sfx * 100);
       fill($('vol-music')); fill($('vol-sfx'));
+      $('resume-archive').hidden=!C.unlocked(C.read(),'glasshouse');
       pause.querySelector('button').focus({ preventScroll: true });
     }
     syncPrompt();
@@ -393,7 +377,7 @@
     const b = e.target.closest('[data-pause]');
     if (!b) { if (e.target === pause) setPause(false); return; }
     S.sfx('click');
-    ({ resume: () => setPause(false), prologue: () => { setPause(false, true); playStory(); }, title: showTitle })[b.dataset.pause]();
+    ({ archive: () => travel('archive'), resume: () => setPause(false), prologue: () => { setPause(false, true); playStory(); }, title: showTitle })[b.dataset.pause]();
   });
   const fill = el => el.style.setProperty('--v', el.value);
   $('vol-music').oninput = e => { S.setVolume('music', e.target.value / 100); fill(e.target); };

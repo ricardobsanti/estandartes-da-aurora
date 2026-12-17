@@ -21,7 +21,8 @@
   const M = () => root.AuroraRoomModel;
   const gardens = () => root.AuroraGardens || require('./chapter-gardens.js');
 
-  T.sentinelBoss.hp = 260;
+  const Trials = root.AuroraGardenTrials || require('./garden-trials.js');
+  Object.assign(T.sentinelBoss,{ hp:288, idle:.86, projectileSpeed:142, damage:15 });
 
   const FIRE = [243, 169, 88];
   const records = {
@@ -103,6 +104,7 @@
       spawns: def.spawns.map(([type, x, y, extra]) => ({ type, x, y, ...extra })), dark: !!def.dark, sealed: !!def.sealed,
       pools: def.pools || null, traps: def.traps ? def.traps.map(t => ({ ...t, hit: -1, hitEnemies: new Set() })) : null, boss: !!def.boss,
     };
+    Trials.setup(room, def.garden);
     return room;
   }
 
@@ -117,7 +119,7 @@
     for (const [id, def] of Object.entries(second?.rooms || ROOMS)) rooms.set(D.key(def.gx, def.gy), makeRoom(id, def));
     w.floor = {
       id: second?.id || 'archive', seed: second ? 3233 : 2525, rooms,
-      start: rooms.get(D.key(0, 0)), exit: rooms.get(D.key(3, 0)),
+      start: rooms.get(D.key(0, 0)), exit: [...rooms.values()].find(r=>r.boss),
       label: second ? second.title + ' · Capítulo II' : 'Arquivo das Marés · Capítulo I',
       chapter: true, encounter: second?.encounter,
     };
@@ -145,6 +147,7 @@
     room.seen = true;
     w.hazards.length = 0;
     w.bossState = null;
+    Trials.enter(room);
     if (w.tide) Object.assign(w.tide, { level: 0, phase: 'low', t: 0 });
     w.roomBanner = { room, t: 0 };
     w.events.push({ type: 'roomEnter', room, first });
@@ -268,6 +271,7 @@
     if (!st) return;
     const e = boss(w);
     if (!e) {
+      if (w.room.garden) w.room.garden.waves.length=0;
       if (w.room.cleared && !st.down) { st.down = true; w.hazards.length = 0; w.events.push({ type: 'bossDown' }); }
       return;
     }
@@ -287,12 +291,16 @@
     if (st.cast) {
       st.cast.t += dt;
       if (st.cast.t >= 0.85) {
-        const rings = st.phase === 3 ? 2 : 1;
-        for (let i = 0; i < rings; i++) w.hazards.push({ kind: 'ring', phase: st.phase, garden: !!encounter, x: e.x, y: e.y, r: 10 - i * 46, speed: st.phase === 1 ? 118 : 134, width: 7, max: 330, damage: 14, hit: false });
+        if (encounter) Trials.regent(w.room,w.hero,st.phase);
+        else {
+          const rings = st.phase === 3 ? 2 : 1;
+          for (let i = 0; i < rings; i++) w.hazards.push({ kind:'ring',phase:st.phase,x:e.x,y:e.y,r:10-i*42,
+            speed:st.phase===1?126:144,width:8,max:330,damage:16,hit:false });
+        }
         st.waveAt = w.time;
         w.events.push({ type: 'ringWave' });
         st.cast = null;
-        st.next = { 1: 6.5, 2: 5.2, 3: 4.4 }[st.phase];
+        st.next = [5.8,4.7,3.8][st.phase-1];
       }
     } else if ((st.next -= dt) <= 0 && ['idle', 'recover'].includes(e.state)) st.cast = { t: 0 };
   }
@@ -360,6 +368,7 @@
     updateTraps(w);
     updateBraziers(w);
     updateBoss(w, sdt);
+    Trials.update(w, sdt);
     updateHazards(w, sdt);
     updatePortal(w, sdt);
     if (w.room.boss && w.room.cleared && w.progression?.phase === 'mastered' && !w.chapterPortal) { openPortal(w); w.events.push({ type: 'chapterDone' }); }

@@ -103,6 +103,13 @@
       out.x = Math.round(dir.x * weight);
       out.y = Math.round(dir.y * weight / 2) - (step.heavy && h.t < step.windup ? 2 : 0);
       out.height = h.t < step.windup && step.heavy ? 2 : 0;
+    } else if (h.state === 'jump') {
+      const k = clamp(h.t/T.jump.duration);
+      out.moving = false;
+      if(!reduced){
+        out.width=Math.round(2*Math.sin(Math.PI*k));
+        out.height=-Math.round(4*Math.sin(Math.PI*k));
+      }
     } else if (h.state === 'hurt') {
       const d = M.worldToScreen(h.knock);
       out.x = Math.round(d.x * 4 * clamp(1 - h.t / T.hero.hurt.knock));
