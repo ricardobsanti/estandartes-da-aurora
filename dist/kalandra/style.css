@@ -77,6 +77,10 @@ button:focus-visible,a:focus-visible { outline:2px solid #f5dfad;outline-offset:
 .menu-actions :is(button,a):is(:hover,:focus-visible)::before { opacity:1;translate:0 0; }
 .menu-actions .primary { color:#ffe3a4;text-shadow:0 2px #050810,0 0 18px #f2a24a66; }
 .menu-actions a { font-size:1rem;color:#9fb0b2;margin-top:.6rem; }
+.menu-version {
+  position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));
+  font-size:.79rem;line-height:1;color:#c3d1d0;text-shadow:0 2px #0b101c;
+}
 
 /* ---------- Pátio: cena em tela cheia + HUD flutuante ---------- */
 .hub { position:fixed;inset:0;overflow:hidden;background:#04070f;--accent:#f2cf88;user-select:none;-webkit-user-select:none; }

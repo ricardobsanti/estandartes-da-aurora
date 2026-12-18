@@ -526,6 +526,15 @@
   }
   requestAnimationFrame(pollPad);
 
-  if (['#patio', '#retorno'].includes(location.hash) && C.read().prologue) showHub(false, location.hash === '#retorno');
+  const entry=new URL(location.href), saved=C.read();
+  const arrivalLink=entry.searchParams.get('cena')==='chegada';
+  if(arrivalLink){
+    entry.searchParams.delete('cena');
+    history.replaceState(null,'',entry.pathname+entry.search+entry.hash);
+  }
+  if(arrivalLink && saved.prologue){
+    replayArrival=saved.mantle;
+    showHub('standing');
+  }else if(['#patio','#retorno'].includes(location.hash) && saved.prologue)showHub(false,location.hash==='#retorno');
   else showTitle();
 })(window);

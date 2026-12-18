@@ -68,6 +68,28 @@
     line(g,jade[near?3:2],[[elbow-1,y+3],[elbow+1,y+3]]);
   }
 
+  const ribbon=['#53304f','#b66991','#eaadc2'];
+
+  // O rabo baixo fica atrás das mangas de perfil e à frente das costas na vista traseira.
+  function teenPonytail(g,back,sway){
+    const x=back?22:17;
+    const at=points=>points.map(([dx,y])=>[x+dx+Math.round(sway*Math.max(0,y-20)/13),y]);
+    const shape=(color,points)=>fill(g,color,at(points));
+    shape(ink,[[2,17],[4,20],[3,24],[2,27],[3,30],[2,33],[-1,36],[-5,39],[-9,37],[-10,34],[-9,31],[-9,27],[-7,24],[-6,21],[-3,19]]);
+    shape(hair[1],[[1,19],[3,21],[2,25],[1,27],[2,30],[1,33],[-2,35],[-5,38],[-8,37],[-9,34],[-8,31],[-8,28],[-6,24],[-5,22],[-3,20]]);
+    shape(hair[2],[[0,20],[1,22],[0,25],[-1,27],[0,30],[-2,33],[-5,36],[-7,35],[-7,31],[-7,28],[-6,25],[-4,22]]);
+    shape(hair[3],[[-1,21],[0,23],[-2,26],[-3,28],[-3,31],[-5,33],[-7,34],[-6,30],[-6,28],[-5,25],[-4,23]]);
+    line(g,hair[4],at([[-2,22],[-4,25],[-5,28],[-5,31],[-6,33]]));
+    line(g,hair[0],at([[1,23],[-1,26],[-1,29],[-3,33],[-5,35]]));
+    shape(ribbon[0],[[-5,21],[-5,18],[-1,17],[2,18],[2,21],[-1,22]]);
+    shape(ribbon[1],[[-5,19],[-2,18],[1,18],[1,20],[-2,21],[-5,20]]);
+    line(g,ribbon[2],at([[-4,19],[-2,19],[0,18]]));
+    if(back){
+      line(g,ribbon[0],at([[-4,21],[-7,23],[-8,26]]));
+      line(g,ribbon[1],at([[-4,21],[-6,23],[-7,25]]));
+    }
+  }
+
   function teenProfile(g,blink,sway){
     // Mechas mais longas ficam atrás da orelha e acompanham a passada.
     fill(g,ink,[[12+sway,25],[14,22],[13,18],[14,14],[17,11],[16,10],[21,10],[22,8],[26,8],[28,9],[31,8],[31,10],[34,12],[34,15],[35,17],[33,19],[34,21],[32,24],[30,25],[28,27],[26,27],[24,29],[20,27],[17+sway,30],[17+sway,27],[13+sway,28],[14+sway,25]]);
@@ -94,6 +116,8 @@
     dot(g,skin[1],28,23,2);
     line(g,hair[0],[[19,22],[20,24],[22+sway,26],[21+sway,28]]);
     line(g,hair[3],[[19,22],[20,23],[21,24],[22+sway,26]]);
+    line(g,ribbon[0],[[22,13],[24,12],[25,12]]);
+    line(g,ribbon[2],[[22,12],[24,11]]);
   }
   function teenBack(g,sway){
     fill(g,ink,[[12+sway,26],[14,21],[13,18],[14,15],[14,13],[18,10],[17,9],[22,10],[24,8],[28,8],[30,10],[32,9],[32,11],[35,14],[35,18],[34,20],[35,25],[37+sway,28],[34+sway,28],[32+sway,27],[32+sway,30],[28,29],[25,28],[22+sway,31],[20+sway,28],[17+sway,30],[17+sway,27],[13+sway,29],[14+sway,26]]);
@@ -134,6 +158,14 @@
     pixels(g,skin[2],[[20,21],[22,21],[23,22],[27,21],[29,21],[25,21]]);
     dot(g,skin[1],24,24,2);
     dot(g,skin[3],19,20);
+    fill(g,ink,[[14,20],[17,21],[19,24],[19,27],[18+sway,30],[16+sway,32],[13+sway,31],[14+sway,28],[13,25]]);
+    fill(g,hair[2],[[15,21],[17,22],[18,24],[18,27],[17+sway,30],[15+sway,31],[15+sway,28],[14,24]]);
+    line(g,hair[3],[[15,22],[16,24],[16+sway,28],[15+sway,30]]);
+    fill(g,hair[1],[[31,19],[33,20],[33,23],[34+sway,26],[34+sway,29],[32+sway,31],[30+sway,30],[31+sway,27],[30,23]]);
+    line(g,hair[3],[[32,20],[32,23],[33+sway,26],[33+sway,28],[32+sway,30]]);
+    line(g,ribbon[0],[[17,15],[20,13],[21,13]]);
+    line(g,ribbon[2],[[17,14],[20,12]]);
+    dot(g,'#fff0d4',19,13);
   }
   function paintTeen(g,face,index,idle,blink,crouch,react){
     const side=face==='right',back=face==='up';
@@ -141,9 +173,11 @@
     const legSwing=side?travel:Math.round(travel*.39);
     const bob=crouch+(idle?index:Math.abs(travel)>2?1:0);
     const shoulder=side?1:0;
+    const sway=idle?index:Math.round(-travel/2);
     teenLeg(g,side?26:27,-legSwing,farLift,side,true,Math.round(-legSwing/2));
     teenLeg(g,side?22:21,legSwing,lift,side,false,Math.round(legSwing/2));
     g.save();g.translate(0,bob);
+    if(!back)teenPonytail(g,false,sway);
     teenArm(g,side?28:31,26,side?Math.round(travel*.6):Math.round(travel*.3),back);
     fill(g,ink,[[16,27],[19,24],[26,23],[31,25],[32,28],[30,31],[30,34],[28,36],[19,35],[17,34],[17,31]]);
     fill(g,jade[1],[[17,27],[20,25],[25,24],[30,26],[31,28],[29,31],[29,34],[27,35],[20,34],[18,32]]);
@@ -156,10 +190,11 @@
       line(g,jade[3],[[20,25],[23,27],[25,27]]);
     }else line(g,jade[3],[[26,28],[26,31],[28,32]]);
     teenArm(g,18+shoulder,26,react?3:side?Math.round(-travel*.7):Math.round(-travel*.35),!back);
-    const sway=idle?index:Math.round(-travel/3);
     if(side)teenProfile(g,blink,sway);
-    else if(back)teenBack(g,sway);
-    else teenFront(g,blink,sway);
+    else if(back){
+      teenBack(g,sway);
+      teenPonytail(g,true,sway);
+    }else teenFront(g,blink,sway);
     g.restore();
   }
 
