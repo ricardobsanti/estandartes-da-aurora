@@ -22,6 +22,7 @@
   const gardens = () => root.AuroraGardens || require('./chapter-gardens.js');
 
   const Trials = root.AuroraGardenTrials || require('./garden-trials.js');
+  const Traversal = root.AuroraGardenTraversal || require('./garden-traversal.js');
   Object.assign(T.sentinelBoss,{ hp:288, idle:.86, projectileSpeed:142, damage:15 });
 
   const FIRE = [243, 169, 88];
@@ -104,7 +105,9 @@
       spawns: def.spawns.map(([type, x, y, extra]) => ({ type, x, y, ...extra })), dark: !!def.dark, sealed: !!def.sealed,
       pools: def.pools || null, traps: def.traps ? def.traps.map(t => ({ ...t, hit: -1, hitEnemies: new Set() })) : null, boss: !!def.boss,
     };
+    if (def.secret) room.secret=true;
     Trials.setup(room, def.garden);
+    Traversal.setup(room, def.traversal);
     return room;
   }
 

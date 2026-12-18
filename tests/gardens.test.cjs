@@ -24,11 +24,14 @@ function enter(w, id) {
   C.enterRoom(w, room, 'e');
 }
 function tick(w, count, input={}) {
+  let exit;
   for (let n = 0; n < count; n++) {
-    C.step(w, { move: { x: 0, y: 0 }, ...input }, 1/60);
+    exit=C.step(w, { move: { x: 0, y: 0 }, ...input }, 1/60);
     Ch.update(w, 1/60);
     P.afterStep(w);
+    if(exit)break;
   }
+  return exit;
 }
 function finish(w) {
   enter(w, 'heart');
@@ -36,14 +39,15 @@ function finish(w) {
   tick(w, 48);
 }
 
-test('as oito salas do capítulo II têm passagens recíprocas, entradas livres e um refúgio opcional', () => {
+test('as dez salas do capítulo II têm passagens recíprocas, entradas livres e um refúgio opcional', () => {
   const w = world(), floor = w.floor;
-  assert.deepEqual([...floor.rooms.values()].map(r => r.id), ['threshold', 'trellis', 'dew', 'briar', 'nursery', 'prism', 'canopy', 'heart']);
+  assert.deepEqual([...floor.rooms.values()].map(r => r.id), ['threshold', 'trellis', 'dew', 'briar', 'nursery', 'prism', 'canopy', 'reliquary', 'observatory', 'heart']);
   const opposite = { n: 's', s: 'n', e: 'w', w: 'e' };
   for (const room of floor.rooms.values()) {
     for (const side of Object.keys(room.doors)) {
       const next = D.neighbor(floor, room, side), p = D.entryPoint(side);
-      assert.ok(next?.doors[opposite[side]], room.id + ' ' + side);
+      const returnPath = room.secret ? next?.traversal?.platforms.some(p=>p.secret===opposite[side]) : next?.doors[opposite[side]];
+      assert.ok(returnPath, room.id + ' ' + side);
       assert.equal(D.blockedLocal(next, p.x, p.y, 7, false), false);
     }
     for (const e of room.spawns) assert.equal(D.blockedLocal(room, e.x, e.y, 7, false), false, e.type);
@@ -185,4 +189,96 @@ test('só o último oponente dispara a câmera lenta e ela termina sozinha', () 
   assert.equal(w.finishBeat,null);
   assert.equal(C.timeScale(w),1);
   assert.equal(w.doorsOpen,true);
+});
+
+test('Passarela bloqueia a caminhada, carrega Aurora no deque e exige saltar para desembarcar', () => {
+  const w=world();
+  const room=[...w.floor.rooms.values()].find(r=>r.id==='canopy');
+  room.cleared=true;
+  enter(w,'canopy');
+  Object.assign(w.hero,{x:256,y:188});
+  tick(w,24,{move:{x:0,y:1}});
+  assert.ok(w.hero.y<=room.gap.near);
+  tick(w,1,{jump:true,move:{x:0,y:1}});
+  tick(w,10,{move:{x:0,y:1}});
+  tick(w,24);
+  const platform=room.traversal.platforms[0];
+  assert.equal(w.hero.platform,platform);
+  const offset=w.hero.y-platform.y, start=w.hero.y;
+  tick(w,30);
+  assert.ok(w.hero.y>start+3);
+  assert.ok(Math.abs(w.hero.y-platform.y-offset)<.001);
+  for(let i=0;i<200&&platform.y<264;i++)tick(w,1);
+  assert.ok(platform.y>=264);
+  tick(w,17,{move:{x:0,y:1}});
+  assert.equal(w.hero.platform,platform);
+  tick(w,1,{jump:true,move:{x:0,y:1}});
+  tick(w,16,{move:{x:0,y:1}});
+  tick(w,24);
+  assert.equal(w.hero.platform,null);
+  assert.ok(w.hero.y>=room.gap.far);
+});
+
+test('um salto que cai na seiva retorna Aurora à margem sem perder o progresso', () => {
+  const w=world();
+  const room=[...w.floor.rooms.values()].find(r=>r.id==='canopy');
+  room.cleared=true;
+  enter(w,'canopy');
+  Object.assign(w.hero,{x:165,y:195,invul:10});
+  const hp=w.hero.hp;
+  tick(w,1,{jump:true,move:{x:0,y:1}});
+  tick(w,32,{move:{x:0,y:1}});
+  tick(w,10);
+  assert.equal(w.hero.x,room.gap.dockX);
+  assert.ok(w.hero.y<room.gap.near);
+  assert.equal(w.hero.hp,hp);
+  assert.equal(w.hero.state,'move');
+  C.spawnLoot(w,165,222,[{id:'tonic',qty:1}]);
+  C.spawnLoot(w,165,262,[{id:'gem',qty:1}]);
+  tick(w,42);
+  assert.ok(w.loot.find(it=>it.id==='tonic').y<room.gap.near);
+  assert.ok(w.loot.find(it=>it.id==='gem').y>room.gap.far);
+});
+
+test('o Relicário só é descoberto ao aterrissar no degrau escondido', () => {
+  const w=world();
+  enter(w,'dew');
+  const hidden=D.neighbor(w.floor,w.room,'w');
+  const p=w.room.traversal.platforms[0];
+  Object.assign(w.hero,{x:p.x,y:p.y});
+  assert.equal(tick(w,10),null);
+  assert.equal(hidden.discovered,undefined);
+  tick(w,1,{jump:true});
+  assert.equal(tick(w,36),'w');
+  assert.equal(hidden.discovered,true);
+  C.enterRoom(w,hidden,'w');
+  const chest=w.room.props.find(p=>p.chest);
+  C.openChest(w,chest);
+  assert.ok(w.loot.some(it=>it.id==='gem'));
+  const home=D.neighbor(w.floor,hidden,'e');
+  C.enterRoom(w,home,'e');
+  assert.deepEqual([w.hero.x,w.hero.y],[106,191]);
+});
+
+test('a Varanda exige dois saltos, com apoio no deque baixo', () => {
+  const w=world();
+  const room=[...w.floor.rooms.values()].find(r=>r.id==='prism');
+  room.cleared=true;room.sealed=false;
+  enter(w,'prism');
+  const ledge=room.traversal.platforms.find(p=>p.secret), ferry=room.traversal.platforms.find(p=>p.to);
+  const secret=D.neighbor(w.floor,room,'n');
+  Object.assign(w.hero,{x:ledge.x,y:ledge.y});
+  tick(w,1,{jump:true});
+  assert.equal(tick(w,40),null);
+  assert.equal(secret.discovered,undefined);
+  Object.assign(w.hero,{x:ferry.x,y:ferry.y});
+  tick(w,1,{jump:true});
+  tick(w,39);
+  assert.equal(w.hero.platform,ferry);
+  for(let i=0;i<260 && ferry.x<249;i++)tick(w,1);
+  assert.ok(ferry.x>=249);
+  tick(w,1,{jump:true,move:{x:0,y:-1}});
+  tick(w,13,{move:{x:0,y:-1}});
+  assert.equal(tick(w,25),'n');
+  assert.equal(secret.discovered,true);
 });

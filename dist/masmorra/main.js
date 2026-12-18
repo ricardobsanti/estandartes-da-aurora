@@ -338,6 +338,8 @@
     for (const ev of events) {
       if (ev.type === 'bossChallenge') toast('O selo se abriu. Desafie o Vigia.');
       else if (ev.type === 'bossScroll') toast((world.floor.encounter?.scroll || 'Pergaminho do Selo') + ' · Aproxime-se para recolher');
+      else if (ev.type === 'gardenSecret') toast('Passagem secreta descoberta');
+      else if (ev.type === 'gardenRescue') toast('A corrente devolveu Aurora à margem.');
       else if (ev.type === 'eggFound') toast('O Vigia guardava um Ovo de brasa!');
       else if (ev.type === 'pickup') toast(ev.name, ev.id, ev.rarity);
       else if (ev.type === 'coin') coinToast(ev.qty);

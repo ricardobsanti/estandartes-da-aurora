@@ -209,7 +209,9 @@
     root.AuroraTides.backdrop(g,view,o,t);
     if(!cache.has(w.room))cache.set(w.room,archive?bakeArchive(w.room):CA.bake(w.room));const b=cache.get(w.room);g.drawImage(b.canvas,o.x-b.origin.x,o.y-b.origin.y);
     shadows(g,w,o);
+    root.AuroraGardenTraversalArt.floor(g,o,w,time,I.reduced);
     CA.floorFx(g,w,o,time,I.reduced);
+    root.AuroraGardenTraversalArt.decks(g,o,w,time,I.reduced);
     V.effects(g,w,o,I.reduced,'floor');
     if(archive){A.vegetation(g,o,time,I.reduced,(x,y)=>V.foliage(w,x,y,I.reduced));root.AuroraTides.beams(g,o,t);}
     CA.doorSeals(g,w,o,t,'back');
@@ -217,7 +219,7 @@
     g.save();A.floorPath(g,o);g.clip();CA.threats(g,w,o);g.restore();
     if(w.room.traps)for(const tr of w.room.traps)CA.spikes(g,w,o,tr,t);
     if(w.hero.state==='skill'&&!w.hero.skillReleased){const h=w.hero,s=root.AuroraTuning.skills[h.skill];g.save();A.floorPath(g,o);g.clip();arc(g,o,h.x,h.y,s.reach,Math.atan2(h.attackDir.y,h.attackDir.x),s.arc*Math.PI/180,h.skill==='frost'?'#a9ded8':'#d6bd83');g.restore();}
-    const hero={...w.hero,screen:point(o,w.hero.x,w.hero.y,M.elevation(w.hero.x,w.hero.y))},list=[];
+    const hero={...w.hero,screen:point(o,w.hero.x,w.hero.y,M.elevation(w.hero.x,w.hero.y)+(w.hero.platform?.z||0))},list=[];
     const actors=[hero,...w.enemies.filter(e=>e.dying<0).map(e=>({...e,screen:point(o,e.x,e.y,M.elevation(e.x,e.y))}))];
     for(const p of w.room.props){
       const q=point(o,p.x,p.y,M.elevation(p.x,p.y));
@@ -248,6 +250,7 @@
     root.AuroraLumen.glow(g,hero.screen.x,hero.screen.y-19,24,'#ffd790',.12);
     V.blade(g,w,o);
     V.effects(g,w,o,I.reduced,'air');
+    root.AuroraGardenTraversalArt.life(g,o,w,time,I.reduced);
     for(const p of w.projectiles)V.projectile(g,o,p,I.reduced);
     for(const e of w.enemies){
       if(e.boss)continue;
@@ -282,6 +285,7 @@
       'Acenda os braseiros para abrir o selo';
     else if(count&&room.boss)text='Derrote o '+(w.floor.encounter?.title||P.TITLE);
     else if(count)text=count===1?'1 inimigo na sala':count+' inimigos na sala';
+    else if(room.gap)text=w.hero.platform?'Salte do deque quando chegar à margem':'Embarque no deque móvel com um salto';
     else text=room.dark&&!room.sealed?'O selo cedeu: o caminho está livre':room.subtitle||'Explore';
     if(statusLine.textContent!==text)statusLine.textContent=text;
     if(roomTitle.textContent!==room.title)roomTitle.textContent=room.title;

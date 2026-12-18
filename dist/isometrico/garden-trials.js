@@ -40,7 +40,7 @@
       lane.life -= dt;
       const old = lane.pos;
       if (!lane.fixed) lane.pos += lane.speed * lane.direction * dt;
-      if (lane.hit || h.lift >= 10 || h[lane.axis]<Math.min(old,lane.pos)-lane.width ||
+      if (lane.hit || h.lift + (h.platform?.z || 0) >= 10 || h[lane.axis]<Math.min(old,lane.pos)-lane.width ||
           h[lane.axis]>Math.max(old,lane.pos)+lane.width) continue;
       const source = {x:h.x, y:h.y};
       source[lane.axis] -= lane.direction * 18;

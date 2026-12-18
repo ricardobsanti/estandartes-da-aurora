@@ -138,6 +138,12 @@
         if(i%3===0) dot(g,q.x,q.y-1,th.accent,2,1);
       }
     }
+    if(room.id==='observatory'||room.id==='reliquary'){
+      const upper=room.id==='observatory',q=P(o,upper?286:258,upper?159:168);
+      const accent=upper?'#a795dd':'#b9bf84';
+      seal(g,q.x,q.y,upper?67:51,.5,accent,'#44585e',upper?8:12);
+      seal(g,q.x,q.y,upper?54:36,.5,'#586979',accent,8);
+    }
     const p=P(o,260,192);
     if(room.theme==='heart'||room.theme==='glass'){
       const heart=room.theme==='heart';
@@ -180,9 +186,9 @@
   }
 
   function walls(g, o, room, th) {
-    const K = kit(), d = room.doors || {};
+    const K = kit(), d = room.doors || {}, lookout=room.id==='observatory';
     const nGap = x => d.n && Math.abs(x - 256) < 26, wGap = y => d.w && Math.abs(y - 192) < 26;
-    for (let x = B.x0 + 12; x < B.x1; x += 24) if (!nGap(x)) K.wall(g, o, x, B.y0 - 4, 24, 8, 63 + Math.floor(hash(x, 7, room.gx) * 3) * 4, 'n');
+    for (let x = B.x0 + 12; x < B.x1; x += 24) if (!nGap(x)) K.wall(g, o, x, B.y0 - 4, 24, 8, lookout?19:63+Math.floor(hash(x,7,room.gx)*3)*4,'n');
     for (let y = B.y0 + 12; y < B.y1; y += 24) if (!wGap(y)) K.wall(g, o, B.x0 - 4, y, 8, 24, y > B.y1 - 50 ? 35 : 61 + Math.floor(hash(8, y, room.gy) * 3) * 4, 'w');
     if (d.n) arch(g, o, 'n', th);
     if (d.w) arch(g, o, 'w', th);
@@ -191,13 +197,17 @@
     for (const x of [148, 364]) if (!nGap(x)) posts.push([x, 74]);
     for (const y of [130, 250]) if (!wGap(y)) posts.push([42, y]);
     for (const [x, y] of posts) {
-      K.box(g, o, x, y, 13, 13, 74, 0, th.wall); K.box(g, o, x, y, 18, 18, 5, 73, th.wall); K.box(g, o, x, y, 17, 17, 5, 0, th.wall);
+      const h=lookout&&y===74?27:74;
+      K.box(g,o,x,y,13,13,h,0,th.wall);
+      K.box(g,o,x,y,18,18,5,h-1,th.wall);
+      K.box(g,o,x,y,17,17,5,0,th.wall);
     }
     // Decoração temática das paredes.
     const rand = root.AuroraDungeon.rng(room.gx * 31 + room.gy * 17 + 7);
     const spots = [[100, 72, 1], [206, 72, 1], [310, 72, 1], [418, 72, 1], [40, 104, -1], [40, 158, -1], [40, 226, -1], [40, 270, -1]]
       .filter(([x, y]) => !(y === 72 && nGap(x)) && !(x === 40 && wGap(y)) && !(y === 72 && Math.abs(x - 256) < 40 && d.n) && !(x === 40 && Math.abs(y - 192) < 40 && d.w));
     spots.forEach(([x, y, s], i) => {
+      if(lookout&&y===72)return;
       const q = P(o, x, y, 17);
       if (th.garden) glassPanel(g,q.x,q.y+8,s,th,i);
       else if (room.theme === 'sanctum' || room.theme === 'tide' || room.theme === 'vault') { if (i % 2 === 0) window_(g, q.x, q.y, s, th.accent); else if (th.banner) banner(g, ...xy(P(o, x, y, 59)), s * .5, 39, i % 2); }
@@ -205,7 +215,7 @@
       else if (room.theme === 'lantern') { sconce(g, q.x, q.y - 14); web(g, q.x, q.y - 40, s); }
       else if (room.theme === 'traps') { if (i % 2) banner(g, ...xy(P(o, x, y, 59)), s * .5, 30, 1); else chains(g, q.x, q.y - 40); }
     });
-    for (let n = 0; n < 9; n++) {
+    for (let n = 0; n < 9&&!lookout; n++) {
       const x = B.x0 + 20 + n * 48, y = B.y0 - 1;
       if (nGap(x)) continue;
       const q = P(o, x, y, 66);

@@ -50,7 +50,7 @@
   function minimap(g, w, hud) {
     const floor = w.floor;
     if (!floor?.chapter) return;
-    const rooms = [...floor.rooms.values()];
+    const rooms = [...floor.rooms.values()].filter(r=>!r.secret || r.discovered);
     const known = rooms.filter(r => r.visited || Object.keys(r.doors).some(d => D.neighbor(floor, r, d)?.visited));
     const u = Math.max(.75, Math.min(hud.w / 960, hud.h / 540)), cell = 22 * u, gap = 8 * u;
     const xs = rooms.map(r => r.gx), ys = rooms.map(r => r.gy), minX = Math.min(...xs), minY = Math.min(...ys), maxX = Math.max(...xs);
@@ -76,7 +76,7 @@
       g.strokeStyle = '#050810'; g.lineWidth = 2 * u; g.strokeRect(p.x, p.y, cell, cell);
       if (here) { g.strokeStyle = '#fff3d6'; g.lineWidth = 1.5 * u; g.strokeRect(p.x - 3 * u, p.y - 3 * u, cell + 6 * u, cell + 6 * u); }
       g.font = `${Math.round(12 * u)}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-      const icon = r.boss ? '♛' : ['vault', 'dew'].includes(r.theme) ? '◆' : r.sealed && r.visited ? '✦' : '';
+      const icon = r.boss ? '♛' : r.secret ? '✧' : ['vault', 'dew'].includes(r.theme) ? '◆' : r.sealed && r.visited ? '✦' : '';
       if (icon && (r.visited || r.boss)) outline(g, icon, p.x + cell / 2, p.y + cell / 2 + 1, r.boss ? '#e7b8ff' : '#f2cf88', 3 * u);
     }
     g.restore();

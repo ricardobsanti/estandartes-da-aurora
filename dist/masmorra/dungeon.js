@@ -211,7 +211,8 @@
   }
 
   // Colisão local. "open" informa se as portas da sala estão abertas.
-  function blockedLocal(room, x, y, r, open) {
+  function blockedLocal(room, x, y, r, open, crossGap=false) {
+    if (!crossGap && room.gap && y>room.gap.near && y<room.gap.far) return true;
     const out = { n: y - r < INNER.y0, s: y + r > INNER.y1, w: x - r < INNER.x0, e: x + r > INNER.x1 };
     const sides = Object.keys(out).filter((k) => out[k]);
     if (sides.length > 1) return true; // cantos nunca têm passagem
@@ -234,15 +235,15 @@
   }
 
   // Desloca em passos curtos, deslizando nas superfícies (não atravessa paredes).
-  function sweep(room, x, y, dx, dy, r, open) {
+  function sweep(room, x, y, dx, dy, r, open, crossGap=false) {
     const n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 2));
     let hit = false;
     for (let i = 0; i < n; i++) {
       const sx = dx / n, sy = dy / n;
-      if (!blockedLocal(room, x + sx, y + sy, r, open)) { x += sx; y += sy; continue; }
+      if (!blockedLocal(room, x + sx, y + sy, r, open, crossGap)) { x += sx; y += sy; continue; }
       hit = true;
-      if (!blockedLocal(room, x + sx, y, r, open)) x += sx;
-      else if (!blockedLocal(room, x, y + sy, r, open)) y += sy;
+      if (!blockedLocal(room, x + sx, y, r, open, crossGap)) x += sx;
+      else if (!blockedLocal(room, x, y + sy, r, open, crossGap)) y += sy;
     }
     return { x, y, hit };
   }

@@ -78,6 +78,7 @@
     const h = world.hero;
     if (fromDir) Object.assign(h, D.entryPoint(fromDir));
     else { h.x = D.W / 2; h.y = (D.INNER.y0 + D.INNER.y1) / 2 + 20; }
+    root.AuroraGardenTraversal?.enter(world,fromDir);
     world.enemies = room.cleared ? [] : room.spawns.map(spawnEnemy);
     world.projectiles = [];
     world.loot = room.loot || (room.loot = []);
@@ -195,9 +196,11 @@
 
   function moveHero(world, dx, dy) {
     const h = world.hero;
-    const p = D.sweep(world.room, h.x, h.y, dx, dy, TUNING.hero.radius, world.doorsOpen);
-    h.x = p.x;
-    h.y = p.y;
+    const ground = world.room.traversal && root.AuroraGardenTraversal;
+    const step = D.sweep(world.room,h.x,h.y,dx,dy,TUNING.hero.radius,world.doorsOpen,
+      !!ground && (h.state==='jump' || !!h.platform));
+    const p = ground ? ground.constrain(world,step) : step;
+    h.x=p.x; h.y=p.y;
     return p;
   }
 
@@ -279,7 +282,9 @@
     if (h.state === 'dead') return;
     if (h.state === 'jump') { updateJump(world,input,dt); return; }
     if (input.jump && world.floor.chapter && ['move','guard'].includes(h.state)) {
-      h.state='jump'; h.t=0; h.lift=1;
+      h.jumpFromZ=h.platform?.z || 0;
+      h.platform=null;
+      h.state='jump'; h.t=0; h.lift=h.jumpFromZ+1;
       h.attackBuffer=h.rollBuffer=0;
       h.runReady=h.running=false;
       world.events.push({type:'jumpStart'});
@@ -426,9 +431,14 @@
       const look=input.faceMove || input.move;
       h.face=faceOf(look.x,look.y);
     }
-    h.lift=jump.height*4*k*(1-k);
-    if (k>=1) {
-      h.state='move'; h.t=0; h.lift=0;
+    const height = u => jump.height*4*u*(1-u)+(h.jumpFromZ || 0)*(1-u*u);
+    h.lift=height(k);
+    const ground=world.room.traversal && root.AuroraGardenTraversal;
+    const previous=Math.max(0,Math.min(1,(h.t-dt)/jump.duration));
+    const platform=k>=.5 && ground ? ground.surface(world,height(previous),h.lift) : null;
+    if (platform || k>=1) {
+      h.state='move'; h.t=0; h.lift=0; h.jumpFromZ=0;
+      if (platform) ground.land(world,platform);
       world.events.push({type:'jumpLand'});
       world.fx.push({kind:'dust',x:h.x,y:h.y,t:0});
     }
@@ -539,8 +549,15 @@
     spawnLoot(world, p.x + (dx / m) * 16, p.y + 6 + (dy / m) * 8, Items.roll(p.lootTable || 'chest'), 1.6, { x: (dx / m) * 2.2, y: (dy / m) * 2.2 + 0.6 });
   }
 
+  function lootShore(room,y,from=y) {
+    if (!room.gap) return y;
+    const {near,far}=room.gap;
+    return from<(near+far)/2?Math.min(y,near-4):Math.max(y,far+4);
+  }
+
   // Lança os itens com quique; moedas viram várias pecinhas.
   function spawnLoot(world, x, y, drops, power = 1, dir = { x: 0, y: 0 }) {
+    y=lootShore(world.room,y);
     for (const d of drops) {
       const pieces = d.id === 'coin' ? Math.min(6, Math.max(1, Math.ceil(d.qty / 4))) : 1;
       for (let i = 0; i < pieces; i++) {
@@ -846,7 +863,8 @@
         if (it.z === 0 && it.vz < 0) it.vz = Math.abs(it.vz) * 0.35 > 25 ? Math.abs(it.vz) * 0.35 : 0;
         // O loot quica livre por cima dos objetos, preso só às paredes da sala.
         it.x = Math.max(D.INNER.x0 + 6, Math.min(D.INNER.x1 - 6, it.x + it.vx * dt));
-        it.y = Math.max(D.INNER.y0 + 8, Math.min(D.INNER.y1 - 4, it.y + it.vy * dt));
+        const y = Math.max(D.INNER.y0+8,Math.min(D.INNER.y1-4,it.y+it.vy*dt));
+        it.y=lootShore(world.room,y,it.y);
         it.vx *= Math.exp(-4 * dt); it.vy *= Math.exp(-4 * dt);
         continue;
       }
@@ -854,7 +872,7 @@
       const d = Math.hypot(h.x - it.x, h.y - it.y);
       if (d < L.magnetRadius) {
         it.x += ((h.x - it.x) / (d || 1)) * Math.min(d, 140 * dt);
-        it.y += ((h.y - it.y) / (d || 1)) * Math.min(d, 140 * dt);
+        it.y=lootShore(world.room,it.y+((h.y-it.y)/(d||1))*Math.min(d,140*dt),it.y);
       }
       if (d < L.pickupRadius) {
         if (it.id === 'coin') {
@@ -907,7 +925,10 @@
       if (input.skill) bufferSkill(world.hero, input.skill);
       return null;
     }
-    updateHero(world, input, dt);
+    const terrain=root.AuroraGardenTraversal;
+    terrain?.advance(world,dt*timeScale(world));
+    updateHero(world,input,dt);
+    terrain?.footing(world);
     const sdt = dt * timeScale(world);
     world.timeScale = timeScale(world);
     world.time += sdt;
@@ -920,6 +941,11 @@
     if (world.portal && world.portal.t > 0.6 && Math.hypot(h.x - world.portal.x, h.y - world.portal.y) < 16 && h.state === 'move') {
       world.finished = true;
       world.events.push({ type: 'floorComplete' });
+    }
+    if (world.secretExit) {
+      const dir=world.secretExit;
+      world.secretExit=null;
+      return dir;
     }
     return world.doorsOpen && h.state!=='jump' && !world.finishBeat ? D.exitDirection(world.room,h.x,h.y) : null;
   }
