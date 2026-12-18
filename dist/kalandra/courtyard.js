@@ -5,7 +5,9 @@
   'use strict';
   const M = root.AuroraRoomModel, L = root.AuroraLumen;
   const O = { x: 264, y: 87 }, size = { x: 360, y: 252 }, FOCUS = { x: 300, y: 200 }, PAD = 90, K = 2 / 3;
+  const Art = root.KalandraArrivalArt;
   const stations = {
+    mentor: { x: 153, y: 181, label: 'Iara', height: 49, radius: 13 },
     forge: { x: 64, y: 125, label: 'Forja', height: 56, radius: 23 },
     rune:  { x: 146, y: 50, label: 'Encantos', height: 54, radius: 19 },
     gate:  { x: 275, y: 57, label: 'Expedições', height: 79, radius: 26 },
@@ -270,7 +272,13 @@
       L.dot(g, ...p, i % 5 ? '#4a9c9c' : '#ace9d5', i % 5 ? 1 : 2);
     }
   }
-  const renderStation = { forge, rune, nest, gate };
+  const renderStation = {
+    forge, rune, nest, gate,
+    mentor(g, s, t) {
+      const [x,y] = point(s.x,s.y);
+      Art.mentor(g,x,y,t);
+    },
+  };
 
   /* Ponto diante da estação onde Aurora para ao "ir até" ela. */
   function approach(id) {
@@ -285,6 +293,7 @@
     spr.src = 'santuario/assets/warden.png'; idle.src = 'santuario/assets/idle.png';
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     const keys = new Set(), vectors = { KeyW: [0, -1], KeyS: [0, 1], KeyA: [-1, 0], KeyD: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
+    let wearingMantle = false;
     let active = false, frozen = false, fall = 1, time = 0, last = 0, target = null, arrive = null, near = null, frame = 0, look = 99;
     let W = 600, H = 365, zoom = 1, back = null, vignette = null, cssW = 0, cssH = 0, listenAt = 0, stepCount = 0, beacon = null, portalFlash = 0;
     const cam = { x: 0, y: 0, tx: 0, ty: 0 };
@@ -491,7 +500,9 @@
         const k = (fall - .55) / .35;
         for (let i = 0; i < 11; i++) L.dot(g, x + Math.cos(i * 2.6) * 24 * k, y + Math.sin(i * 2.6) * 10 * k - 4 * Math.sin(k * Math.PI), '#9ca6a1', 2);
       }
-      if (image.complete && image.naturalWidth) {
+      if (!wearingMantle) {
+        Art.teen(g, x, y - lift, h.face, moving ? h.walking : 0, look < .5);
+      } else if (image.complete && image.naturalWidth) {
         const view = h.face === 'up' ? 1 : h.face === 'down' ? 0 : 2;
         const f = moving ? Math.floor(h.walking / 8) % 8 : Math.floor(time * 3.6) % 4;
         g.save(); g.translate(x, y - lift);
@@ -499,7 +510,7 @@
         if (h.face === 'left') g.scale(-1, 1);
         g.drawImage(image, 48 * f, 48 * view, 48, 48, -24, -44, 48, 48); g.restore();
       }
-      if (look > .35 && look < 2.5) {
+      if (wearingMantle && look > .35 && look < 2.5) {
         const bob = Math.round(Math.sin(time * 5) * 1.5);
         g.fillStyle = '#f5e7ca'; g.fillRect(x + 7, y - 58 + bob, 9, 11); g.fillStyle = '#0b1728';
         g.fillRect(x + 9, y - 56 + bob, 5, 1); g.fillRect(x + 13, y - 55 + bob, 1, 2); g.fillRect(x + 11, y - 53 + bob, 2, 2); g.fillRect(x + 11, y - 50 + bob, 2, 1);
@@ -544,6 +555,7 @@
       g.setTransform(1, 0, 0, 1, Math.round(cam.x * .6), Math.round(cam.y * .6)); wisps(W / 2 - FOCUS.x, H / 2 - FOCUS.y, false);
       g.setTransform(1, 0, 0, 1, ox, oy);
       g.drawImage(stage, 0, 0);
+      Art.threads(g, ...point(stations.mentor.x,stations.mentor.y), motion.matches ? 0 : time);
       for (const [lx, ly] of LAMPS) { // lampiões tremulando
         const q = point(lx, ly, 22), fl = .32 + Math.sin(time * 9 + lx) * .05 + Math.sin(time * 23 + ly) * .03;
         L.glow(g, q[0], q[1], 30, '#ff9b36', fl);
@@ -620,6 +632,13 @@
         cam.tx = -right / 2 * W / (cssW || 1) + fx; cam.ty = (top - bottom) / 2 * H / (cssH || 1) + fy;
       },
       highlight(id) { beacon = stations[id] ? id : null; },
+      setMantle(on, show = false) {
+        wearingMantle = on;
+        if (!show) return;
+        flashes.push({x:h.x,y:h.y,z:17,r:64,color:'#c4ffe6',life:1,max:1});
+        rings.push({x:h.x,y:h.y,r0:5,r1:38,life:.8,max:.8,color:'#ffeabb'});
+        for (let i=0;i<24;i++) spawn({kind:'spiral',x:h.x,y:h.y,z:7,ang:i*.72,orbit:8+i%9,vz:27+i%14,life:.6+i%7*.12,color:i%3?'#94e8cd':'#ffeabb'});
+      },
       setEgg(state) { stations.nest.egg = state || null; },
       burst,
       get near() { return near; },

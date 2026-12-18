@@ -7,6 +7,8 @@
   const Bag = root.SanctuaryBag || require('../santuario/bag.js');
 
   const NEW_ITEMS = {
+    crossingMantle: { name: 'Manto da Travessia', type: 'armor', icon: 'hero', rarity: 'Comum', defense: 2,
+      description: 'Presente de Iara, tecido para dissipar os ecos da viagem entre mundos. Reduz o dano recebido em 2.' },
     thornSpear: { name: 'Lança de Espinho', type: 'weapon', icon: 'sword', rarity: 'Raro', attack: 26,
       description: 'Uma haste de âmbar endurecido. Alcança mais longe que uma espada, com golpes mais lentos.' },
     barkMantle: { name: 'Manto de Casca-Viva', type: 'armor', icon: 'hero', rarity: 'Raro', defense: 7,

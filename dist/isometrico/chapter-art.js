@@ -273,39 +273,10 @@
 
   /* ---------- Objetos novos ---------- */
   function prop(g, o, p, time) {
-    if (p.kind === 'glassstalk') { glassstalk(g, o, p, time); return true; }
+    if (p.kind === 'glassstalk') { root.AuroraGardenFlora.tall(g, o, p, time); return true; }
     if (p.kind === 'coral') { coralProp(g, o, p, time); return true; }
     if (p.kind === 'obelisk') { obelisk(g, o, p, time); return true; }
     return false;
-  }
-  function glassstalk(g, o, p, t) {
-    const K=kit(),q=P(o,p.x,p.y),r=p.big?15:11;
-    K.box(g,o,p.x,p.y,r*2,r*1.7,8,0,['#708678','#415955','#344c4d']);
-    K.box(g,o,p.x,p.y,r*1.58,r*1.3,2,7,['#283d33','#3e5c41','#344535']);
-    const warm=p.x%3===0;
-    for(let i=0;i<5;i++){
-      const dx=(i-2)*4,h=(p.big?35:24)-(i-1)*(i-1)+Math.round(hash(i,p.y)*7);
-      const sx=q.x+dx,sy=q.y-8+Math.round(dx*.22),bend=Math.round(dx*.6+Math.sin(t*.95+i+p.x)*1.4);
-      const end=sx+bend,top=sy-h;
-      let last=sx;
-      for(let dy=0;dy<h;dy++){
-        const x=Math.round(sx+bend*(dy/h)**1.2);
-        dot(g,Math.min(x,last),sy-dy,'#263e38',Math.abs(x-last)+3,1);
-        dot(g,x+1,sy-dy,warm?'#788758':'#518e70');
-        if(dy===Math.round(h*.4)||dy===Math.round(h*.66)){
-          const s=i%2?1:-1;
-          for(let n=1;n<6;n++) dot(g,x+n*s,sy-dy-Math.floor(n*.53)-1,n<4?'#59956e':'#a9ca88',2,1);
-        }
-        last=x;
-      }
-      const colors=warm?['#66334d','#a36688','#d892b4','#f3c4ba']:['#295c58','#4a9b82','#86cf9d','#d6f0ad'];
-      for(const [dy,dx,width,c] of [[0,0,2,0],[1,-1,4,1],[2,-2,6,1],[3,-3,8,0],[4,-3,8,0],[5,-2,6,1],[6,-1,4,0]]){
-        dot(g,end+dx,top+dy,width>4&&c===0?colors[1]:colors[c],width,1);
-      }
-      dot(g,end-1,top+2,colors[2],3,2);
-      dot(g,end,top+2,colors[3],2,1);
-      if(p.big&&i%2===0)glow(g,end,top+3,13,colors[2],.20);
-    }
   }
   function coralProp(g, o, p, t) {
     const q = P(o, p.x, p.y), s = p.big ? 1.5 : 1;

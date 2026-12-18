@@ -6,10 +6,28 @@ const C=require('../dist/masmorra/combat.js');
 const {create}=require('../dist/kalandra/campaign.js');
 const memory=(data={})=>({getItem:k=>data[k]??null,setItem:(k,v)=>{data[k]=v;},data});
 const KEY='estandartes-kalandra:v1';
-function campaign(state){const s=memory();if(state)s.setItem(KEY,JSON.stringify({version:1,prologue:true,...state}));return create(s,Bag);}
+function campaign(state){const s=memory();if(state)s.setItem(KEY,JSON.stringify({version:1,prologue:true,mantle:true,...state}));return create(s,Bag);}
 function chapter(c){const w=C.createWorld(3);w.progression={phase:'explore',points:0,received:false};w.hero.learnedSkills=[];c.enterChapter(w);return w;}
 function finish(w){w.room.cleared=true;w.progression.phase='mastered';}
 
+test('Iara só entrega o manto após o prólogo e o equipa na primeira expedição',()=>{
+  const c=campaign();
+  assert.equal(c.acceptMantle(),false);
+  c.finishPrologue();
+  assert.equal(chapter(c).campaignRun,undefined);
+  assert.ok(c.acceptMantle());
+  assert.equal(c.acceptMantle(),false);
+  const w=chapter(c);
+  assert.equal(w.bag.equipment.armor,'crossingMantle');
+  assert.equal(C.heroStats(w).defense,2);
+});
+test('save anterior com progresso mantém seu traje equipado',()=>{
+  const bag=C.createBag();
+  bag.equipment.armor='coat';
+  const c=campaign({mantle:undefined,bag,completed:['archive']});
+  assert.ok(c.read().mantle);
+  assert.equal(chapter(c).bag.equipment.armor,'coat');
+});
 test('save antigo com Runa de Brasa booleana vira a runa de fogo',()=>{
   const c=campaign({gear:{starter:{rank:2,rune:true}}});
   assert.deepEqual(c.read().gear.starter,{rank:2,rune:'ember'});

@@ -401,6 +401,7 @@
   function goto(i) {
     if (i >= SHOTS.length) { shatter(); return; }
     shotIndex = i; shotStart = clock; particles = []; typed = {};
+    S.prologueCue(SHOTS[i].id);
     SHOTS[i].enter?.();
   }
   let padSkip = false;

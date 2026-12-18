@@ -104,11 +104,13 @@
       out.y = Math.round(dir.y * weight / 2) - (step.heavy && h.t < step.windup ? 2 : 0);
       out.height = h.t < step.windup && step.heavy ? 2 : 0;
     } else if (h.state === 'jump') {
-      const k = clamp(h.t/T.jump.duration);
+      const k=clamp(h.t/T.jump.duration);
       out.moving = false;
       if(!reduced){
-        out.width=Math.round(2*Math.sin(Math.PI*k));
-        out.height=-Math.round(4*Math.sin(Math.PI*k));
+        const tuck=h.air?Math.max(0,1-Math.abs(h.air.vz)/160):Math.sin(Math.PI*k);
+        out.width=Math.round(2*tuck);
+        out.height=-Math.round(4*tuck);
+        if(h.air)out.x=Math.round(M.project(h.air.x,h.air.y).x*.021);
       }
     } else if (h.state === 'hurt') {
       const d = M.worldToScreen(h.knock);
@@ -119,6 +121,12 @@
       const settle = clamp(1 - h.t / .14);
       out.height = -Math.round(settle * 3);
       out.width = Math.round(settle * 2);
+    } else if (!reduced && h.landAge<.16 && h.state==='move') {
+      const weight=Math.sin(Math.PI*clamp(h.landAge/.16));
+      out.height=-Math.round(4*weight);
+      out.width=Math.round(2*weight);
+    } else if (!reduced && h.platform && !h.moving && h.state==='move') {
+      out.x=Math.round(M.project(h.platform.vx,h.platform.vy).x*.083);
     } else if (!reduced && pose?.speed > .025 && h.state === 'move') {
       const stride = Math.round(Math.sin(h.walk / T.hero.walkFrameDistance * Math.PI / 2) * (h.running ? 2 : 1));
       out.y = -Math.abs(stride);

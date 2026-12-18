@@ -4,10 +4,12 @@
   const C = root.AuroraCampaign, World = root.KalandraCourtyard, S = root.KalandraAudio, Intro = root.KalandraIntro;
   const $ = id => document.getElementById(id);
   const Gamepad = root.AuroraGamepad;
-  let padFrame, usingPad = false;
+  let padFrame, usingPad=false, replayArrival=false;
   const title = $('main-menu'), hub = $('hub'), veil = $('station-veil'), pause = $('pause'), prompt = $('hud-prompt');
-  const ORDER = ['gate', 'forge', 'rune', 'nest'];
+  const dialogue = $('mentor-dialog');
+  const ORDER = ['mentor', 'gate', 'forge', 'rune', 'nest'];
   const INFO = {
+    mentor: { icon: 'star', verb: 'Conversar com Iara' },
     gate:  { icon: 'portal', verb: 'Atravessar o portal', kicker: 'Expedições · Capítulo 1', title: 'Arquivo das Marés' },
     forge: { icon: 'anvil',  verb: 'Usar a Forja', kicker: 'Forja', title: 'Aprimorar equipamento' },
     rune:  { icon: 'rune',   verb: 'Usar a Mesa de encantos', kicker: 'Mesa de encantamentos', title: 'Gravar runas' },
@@ -26,7 +28,12 @@
     b.type = 'button'; b.className = 'map-station'; b.dataset.station = id;
     b.innerHTML = `<em class="quest-mark" aria-hidden="true">!</em>${icon(INFO[id].icon)}<span>${World.stations[id].label}</span><kbd aria-hidden="true">F</kbd>`;
     b.setAttribute('aria-label', `${World.stations[id].label}: ir até a estação`);
-    b.onclick = () => { S.sfx('click'); courtyard.walkTo(id, () => openStation(id)); };
+    b.onclick = () => {
+      if(!dialogue.hidden || Intro.running || hub.classList.contains('is-leaving'))return;
+      S.sfx('click');
+      const destination=id==='gate'&&(replayArrival||!C.read().mantle)?'mentor':id;
+      courtyard.walkTo(destination, () => openStation(destination));
+    };
     $('station-map').append(b);
     markers[id] = b;
   }
@@ -34,6 +41,7 @@
     markers, gamepad: () => !openId && pause.hidden ? padFrame?.stick : null, onInteract: id => openId === id ? closeStation() : openStation(id), onNear,
     onStep: () => S.sfx('step'), onListen: m => S.listen(m),
   });
+  let openingMentor = false, mentorLine = 0, mentorPages = [];
   let openId = null, near = null, gearSlot = 'weapon', noticeTimer, cardTimer, questText = '', purse = null;
 
   /* ---------- Telas ---------- */
@@ -41,7 +49,7 @@
     for (const screen of [title, hub]) screen.hidden = screen !== active;
     if (active !== hub) {
       courtyard.stop(); S.stopMusic(.6); S.stopAmbience(.6);
-      closeStation(true); setPause(false, true);
+      closeMentor(); replayArrival=false; closeStation(true); setPause(false, true);
     }
     window.scrollTo(0, 0);
   }
@@ -63,8 +71,9 @@
     Intro.play({
       onReveal() {
         const first = !C.read().prologue;
-        C.finishPrologue();
-        showHub(first ? 'landed' : 'standing', false, true);
+        const state=C.finishPrologue();
+        replayArrival=state.mantle;
+        showHub(first?'landed':'standing',false,true);
       },
       onDone() { $('courtyard').focus?.({ preventScroll: true }); },
     });
@@ -82,6 +91,7 @@
     route('#patio');
     questText = '';
     renderHud(true);
+    courtyard.setMantle(C.read().mantle&&!replayArrival);
     courtyard.start(returned ? 'portal' : arrival);
     requestAnimationFrame(() => courtyard.setInset({ top: hudTop() * (narrow() ? 1 : .5) }));
     S.startMusic(fromIntro ? 3 : 1.5);
@@ -117,6 +127,7 @@
   $('sound-hub').onclick = () => { S.setEnabled(!S.enabled); S.unlock(); syncSound(); S.sfx('click'); };
   syncSound();
   function quest(state) {
+    if (replayArrival||!state.mantle) return { text: 'Converse com Iara, a Tecelã do Limiar', station: 'mentor' };
     if (!state.completed.includes('archive')) return { text: 'Atravesse o portal das Expedições', station: 'gate' };
     if (state.incubating) {
       const left = state.incubating.readyAt - Date.now();
@@ -165,7 +176,7 @@
     syncPrompt();
   }
   function syncPrompt() {
-    const show = !!near && !openId && pause.hidden;
+    const show = !!near && !openId && pause.hidden && dialogue.hidden;
     prompt.hidden = !show;
     if (show) {
       prompt.querySelector('span').textContent = INFO[near].verb;
@@ -174,11 +185,72 @@
   }
   prompt.onclick = () => { if (near) openStation(near); };
 
+  const firstTalk = [
+    'Devagar, viajante. Sou Iara. Costuro as fendas que se abrem entre Kalandra e outros mundos. Foi aqui que a sua terminou.',
+    'A travessia deixou um eco em você. Perto de uma fenda aberta, esse eco puxa de volta. Vista meu Manto da Travessia. Ele ajuda a proteger você dos efeitos da viagem.',
+    'O portal leva ao Arquivo das Marés. Encontre o selo que reagiu à sua chegada. Quando voltar, me conte o que viu.',
+  ];
+  function advice(state) {
+    if(!state.completed.includes('archive'))return 'No Arquivo, procure as lanternas. Se a passagem estiver selada, é a chama que mostra o caminho.';
+    if(!state.completed.includes('glasshouse'))return 'Os Jardins guardam outra costura. Observe os prismas antes de saltar. Há lugares que só aparecem quando você olha de cima.';
+    return 'As fendas ficaram mais quietas desde que você voltou. Descanse um pouco. Amanhã a gente decide o que fazer com esse silêncio.';
+  }
+  function drawMentorLine() {
+    const lines=mentorPages;
+    const gift = openingMentor && mentorLine === 1;
+    $('mentor-line').textContent = lines[mentorLine];
+    $('mentor-next').textContent = gift ? 'Vestir o manto' : mentorLine + 1 < lines.length ? 'Continuar' : 'Voltar ao Pátio';
+    root.KalandraArrivalArt.portrait($('mentor-portrait'), gift);
+  }
+  function openMentor() {
+    closeStation(true);
+    if (!dialogue.hidden) return;
+    const state=C.read();
+    openingMentor=replayArrival||!state.mantle; mentorLine=0;
+    mentorPages=openingMentor?firstTalk:[advice(state)];
+    clearTimeout(cardTimer); $('location-card').hidden=true;
+    dialogue.hidden = false;
+    $('station-map').inert=true;
+    courtyard.freeze(true);
+    S.duck(1); S.sfx('open');
+    drawMentorLine(); syncPrompt();
+    $('mentor-next').focus({ preventScroll: true });
+  }
+  function closeMentor() {
+    if (dialogue.hidden) return;
+    dialogue.hidden = true;
+    $('station-map').inert=false;
+    if(replayArrival){
+      replayArrival=false;
+      courtyard.setMantle(true);
+      renderHud();
+    }
+    courtyard.freeze(!pause.hidden);
+    S.duck(0); syncPrompt();
+    if (!hub.hidden) $('courtyard').focus?.({ preventScroll: true });
+  }
+  $('mentor-next').onclick = () => {
+    S.sfx('click');
+    if(openingMentor && mentorLine===1){
+      const equipped=C.acceptMantle();
+      if(equipped||replayArrival){
+        courtyard.setMantle(true,true);
+        S.sfx('enchant');
+      }
+      if(equipped){
+        renderHud();
+        notice('Manto da Travessia equipado','armor',700);
+      }
+    }
+    if (++mentorLine < mentorPages.length) drawMentorLine();
+    else closeMentor();
+  };
   /* ---------- Estações ---------- */
   const hudTop = () => document.querySelector('.hud-top').offsetHeight - 30;
   const narrow = () => matchMedia('(max-width: 760px), (max-aspect-ratio: 4/5)').matches;
   function openStation(id) {
-    if (!INFO[id] || !pause.hidden) return;
+    if (!INFO[id] || !pause.hidden || !dialogue.hidden || Intro.running) return;
+    if (id === 'mentor') return openMentor();
     if(id==='gate'){
       const state=C.read();
       travel(C.unlocked(state,'glasshouse')?'glasshouse':'archive');
@@ -336,6 +408,11 @@
   }
   /* Travessia: o portal suga a luz, a tela some e o capítulo carrega. */
   function travel(chapter) {
+    if (replayArrival||!C.read().mantle) {
+      if (!pause.hidden) setPause(false);
+      if (!Intro.running) courtyard.walkTo('mentor', openMentor);
+      return;
+    }
     if (hub.classList.contains('is-leaving') || !C.unlocked(C.read(), chapter)) return;
     hub.classList.add('is-leaving');
     S.sfx('portal'); courtyard.burst('gate', 'portal');
@@ -372,7 +449,7 @@
     }
     syncPrompt();
   }
-  $('open-pause').onclick = () => setPause(true);
+  $('open-pause').onclick = () => { if (dialogue.hidden) setPause(true); };
   pause.addEventListener('click', e => {
     const b = e.target.closest('[data-pause]');
     if (!b) { if (e.target === pause) setPause(false); return; }
@@ -385,9 +462,14 @@
   $('vol-sfx').onchange = () => S.sfx('tab');
   addEventListener('keydown', e => {
     if (hub.hidden || Intro.running || e.repeat) return;
+    if (!dialogue.hidden && e.code==='Tab'){
+      e.preventDefault();
+      $('mentor-next').focus({preventScroll:true});
+      return;
+    }
     if (e.code === 'Escape') {
       e.preventDefault();
-      if (!pause.hidden) setPause(false); else if (openId) closeStation(); else setPause(true);
+      if (!dialogue.hidden) closeMentor(); else if (!pause.hidden) setPause(false); else if (openId) closeStation(); else setPause(true);
     } else if ((e.code === 'Enter' || e.code === 'NumpadEnter') && openId && pause.hidden && !e.target.closest?.('button,a,input')) {
       e.preventDefault(); veil.querySelector('.banner-btn')?.click();
     }
@@ -416,6 +498,11 @@
     }
     if (!title.hidden) return Gamepad.navigate(title, padFrame);
     if (hub.hidden || hub.classList.contains('is-leaving')) return;
+    if (!dialogue.hidden) {
+      if (tap.b || tap.menu) closeMentor();
+      else if (tap.a) $('mentor-next').click();
+      return;
+    }
     if (!pause.hidden) {
       if (tap.b || tap.menu) setPause(false);
       else Gamepad.navigate(pause, padFrame);

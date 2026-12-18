@@ -280,11 +280,17 @@
     h.lift = 0;
 
     if (h.state==='dead' || root.AuroraGardenTraversal?.recover(world)) return;
-    if (h.state === 'jump') { updateJump(world,input,dt); return; }
+    if(Number.isFinite(h.landAge))h.landAge+=dt;
+    if (h.state === 'jump') {
+      const terrain=root.AuroraGardenTraversal;
+      if(input.jump && h.air && terrain?.jumpFromEdge(world,terrain.launchSpeed(TUNING.jump)))return;
+      updateJump(world,input,dt); return;
+    }
     if (input.jump && world.floor.chapter && ['move','guard'].includes(h.state)) {
       if(world.room.traversal){
         const {x,y}=input.move, speed=TUNING.jump.speed/Math.max(1,Math.hypot(x,y));
-        root.AuroraGardenTraversal.launch(world,x*speed,y*speed,4*TUNING.jump.height/TUNING.jump.duration);
+        const terrain=root.AuroraGardenTraversal;
+        terrain.launch(world,x*speed,y*speed,terrain.launchSpeed(TUNING.jump));
       }else{
         h.state='jump';h.t=0;h.lift=1;
       }
@@ -521,8 +527,12 @@
     }
     world.projectiles = []; // a luz dissolve os projéteis no ar
     world.hitstop = Math.max(world.hitstop, 0.12);
-    world.fx.push({ kind: 'nova', x: h.x, y: h.y - 10, t: 0 });
-    world.fx.push({ kind: 'cross', x: h.x, y: h.y - 14, t: 0 });
+    if(world.floor.chapter) {
+      world.fx.push({kind:'dawn',x:h.x,y:h.y,z:root.AuroraGardenTraversal?.height(h.platform)||0,t:0});
+    } else {
+      world.fx.push({ kind: 'nova', x: h.x, y: h.y - 10, t: 0 });
+      world.fx.push({ kind: 'cross', x: h.x, y: h.y - 14, t: 0 });
+    }
     world.events.push({ type: 'specialRelease' });
   }
 
@@ -533,8 +543,12 @@
     const finishing = beat ? F.slow + (1-F.slow)*(beat.t/F.duration)**2 : 1;
     if (h.state !== 'special') return finishing;
     const k = Math.max(0,Math.min(1,(h.t-S.charge)/S.recover));
-    const slow=world.floor.chapter ? .5 : S.slowScale;
-    return Math.min(finishing,slow+(1-slow)*k*k);
+    if(world.floor.chapter){
+      const anticipation=Math.max(0,Math.min(1,h.t/S.charge));
+      const slow=.19+.63*(1-anticipation)**2;
+      return Math.min(finishing,slow+(1-slow)*k*k);
+    }
+    return Math.min(finishing,S.slowScale+(1-S.slowScale)*k*k);
   }
 
   function breakPot(world, p, dir) {
@@ -914,9 +928,9 @@
     if (world.portal) world.portal.t += dt;
   }
 
-  function updateFx(world, dt) {
-    for (const f of world.fx) f.t += dt;
-    world.fx = world.fx.filter((f) => f.t < ({ skillBurst: .4, number: TUNING.numbers.life, heal: 0.9, impact: 0.18, puff: TUNING.death.puff + TUNING.death.dust, dust: 0.4, pop: 0.25, shards: 0.7, shock: 0.4, splash: 0.5, step: 0.35, nova: 0.55, cross: 0.5, chestOpen: 0.7, chestAppear: 0.8, parry: 0.45, block: 0.25, label: 0.9 }[f.kind] || 1));
+  function updateFx(world, dt, realDt=dt) {
+    for(const f of world.fx)f.t+=f.kind==='dawn'?realDt:dt;
+    world.fx = world.fx.filter((f) => f.t < ({ skillBurst: .4, number: TUNING.numbers.life, heal: 0.9, impact: 0.18, puff: TUNING.death.puff + TUNING.death.dust, dust: 0.4, pop: 0.25, shards: 0.7, shock: 0.4, splash: 0.5, step: 0.35, nova: 0.55, dawn: TUNING.special.fxLife, cross: 0.5, chestOpen: 0.7, chestAppear: 0.8, parry: 0.45, block: 0.25, label: 0.9 }[f.kind] || 1));
   }
 
   // Retorna a direção de saída quando o herói atravessa uma porta aberta.
@@ -943,7 +957,7 @@
     updateProjectiles(world, sdt);
     updateLoot(world, sdt);
     updateRoom(world, sdt);
-    updateFx(world, sdt);
+    updateFx(world, sdt, dt);
     const h = world.hero;
     if (world.portal && world.portal.t > 0.6 && Math.hypot(h.x - world.portal.x, h.y - world.portal.y) < 16 && h.state === 'move') {
       world.finished = true;

@@ -379,6 +379,40 @@
       load()?.then(() => { if (music === m && !m.timer && sample['musica-patio']) { clearTimeout(fallback); track(m); } });
     } else loadSet([name]).then(() => { if (music === m && !m.sources.length) track(m); });
   }
+  // Motivo de quatro notas que muda de harmonia conforme Aurora atravessa a fenda.
+  const SCORE={
+    open:{len:10,chord:[45,57,60,64,69],notes:[[0,69],[1.4,72],[2.9,76],[4.6,71],[6.3,69],[7.9,67]],bass:.035},
+    crack:{len:6.7,chord:[41,53,56,60,67],notes:[[.4,65],[1.25,68],[2.25,72],[3.45,67],[4.7,68]],bass:.055},
+    rift:{len:7,chord:[40,52,55,59,65],notes:[[0,64],[.58,67],[1.22,71],[1.9,77],[2.68,76],[3.55,79],[4.32,83],[5.4,84]],bass:.065},
+    fall:{len:3.8,chord:[38,50,57,60,65],notes:[[.25,81],[.8,76],[1.42,72],[2.2,69]],bass:.035},
+    land:{len:7,chord:[50,57,62,66,69],notes:[[.5,69],[1.5,74],[2.68,78],[3.9,76],[5.14,74]],bass:.028},
+  };
+  function prologueCue(id){
+    const cue=SCORE[id];
+    if(!cue||!ensure())return;
+    stopMusic(.62);
+    const out=gainNode(0),tilt=filter('lowpass',5900,.6),space=echo(.29,.37,2100);
+    out.connect(tilt).connect(buses.music);
+    const instruments=gainNode(.83),ambience=gainNode(.63);
+    instruments.connect(out);
+    instruments.connect(space.input);
+    space.out.connect(ambience).connect(out);
+    const at=ctx.currentTime+.04;
+    ramp(out.gain,.88,at+1);
+    music={out,tilt,name:'prologo',timers:[],sources:[]};
+    pad(out,cue.chord,at,cue.len);
+    for(const [delay,note] of cue.notes){
+      const t=at+delay;
+      pluck(instruments,note-12,t,.23,note%3?.22:-.25);
+      bell(instruments,note,t+.055,.036,note%3?-.26:.25,2.2);
+    }
+    for(let i=0;i<cue.len;i+=id==='rift'?.67:1.55){
+      tone(out,{f:hz(cue.chord[0]-12),at:at+i,a:.16,d:.85,v:cue.bass});
+      if(id==='rift') pluck(instruments,cue.chord[1+(Math.round(i*9)%4)],at+i+.28,.075,.44);
+    }
+    if(id==='land')flute(instruments,74,at+2.7,3.1,.035);
+  }
+
   function stopMusic(fade = 1.2) {
     if (!music) return;
     const m = music; music = null;
@@ -618,7 +652,7 @@
     /* Efeito pelo nome (veja FX). Ignorado enquanto o navegador bloquear o áudio. */
     sfx(name, arg) { if (live() && enabled && FX[name]) FX[name](arg); },
     stopScene() { if (ctx) stopScene(); },
-    startMusic, stopMusic, duck,
+    startMusic, stopMusic, prologueCue, duck,
     startAmbience, stopAmbience, listen,
   };
 })(window);

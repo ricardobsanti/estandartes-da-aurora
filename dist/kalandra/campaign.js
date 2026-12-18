@@ -3,6 +3,7 @@
   'use strict';
   const KEY = 'estandartes-kalandra:v1';
   const INCUBATION_MS = 180000;
+  const MANTLE = 'crossingMantle';
   const SKILLS = ['whirlwind', 'frost'];
   const SLOTS = ['weapon', 'armor'];
   const MAX_RANK = 3;
@@ -34,7 +35,7 @@
   };
   const RUNE_COST = { gold: 5, material: 1 };
   const fresh = () => ({
-    version: 1, revision: 0, prologue: false, completed: [], bag: null,
+    version: 1, revision: 0, prologue: false, mantle: false, completed: [], bag: null,
     supplies: { ore: 0, ember: 0 }, gear: {}, skills: [], points: 0,
     eggs: [], incubating: null, pets: [], companion: null,
   });
@@ -49,6 +50,7 @@
     state.prologue = !!value.prologue;
     state.completed = Array.isArray(value.completed) ? Object.keys(CHAPTERS).filter(id => value.completed.includes(id)) : [];
     state.bag = value.bag?.equipment && Array.isArray(value.bag.slots) ? value.bag : null;
+    state.mantle = state.prologue && (value.mantle === true || !!state.bag || state.completed.length > 0);
     for (const material of ['ore', 'ember']) state.supplies[material] = count(value.supplies?.[material]);
     for (const [id, entry] of Object.entries(value.gear || {})) {
       if (!/^[a-z][a-z0-9-]+$/i.test(id) || id === 'constructor' || id === 'prototype') continue;
@@ -89,6 +91,13 @@
       if (!state.prologue) { state.prologue = true; return save(state); }
       return state;
     }
+    function acceptMantle() {
+      const state = read();
+      if (!state.prologue || state.mantle) return false;
+      state.mantle = true;
+      save(state);
+      return true;
+    }
     function armorRank(state, bag = state.bag) {
       const armor = bag?.equipment?.armor;
       return armor ? state.gear[armor]?.rank || 0 : 0;
@@ -96,13 +105,13 @@
     function enterChapter(world) {
       const state = read();
       const id = world.floor.id || 'archive';
-      if (!state.prologue || !unlocked(state, id)) return false;
+      if (!state.mantle || !unlocked(state, id)) return false;
       world.campaignRun = { id, revision: state.revision, eggOwned: owns(state, 'emberling'), companion: state.companion };
       if (state.bag) {
         world.bag = copy(state.bag);
         const missing = 3 - Bag.count(world.bag, 'tonic');
         if (missing > 0) Bag.add(world.bag, 'tonic', missing);
-      }
+      } else world.bag.equipment.armor = MANTLE;
       world.gear = copy(state.gear);
       // A resistência do traje forjado aumenta a vida máxima de Aurora.
       const vitality = armorRank(state, world.bag) * FORGE.armor.vitality;
@@ -150,7 +159,7 @@
       return true;
     }
     function equipment(state, slot = 'weapon') {
-      const id = state.bag?.equipment[slot] || (slot === 'weapon' ? 'starter' : null);
+      const id = state.bag ? state.bag.equipment[slot] : slot === 'weapon' ? 'starter' : state.mantle ? MANTLE : null;
       const definition = id ? Bag.items[id] || null : null;
       const gear = (id && state.gear[id]) || { rank: 0, rune: null };
       const forgeCost = { gold: 8 + gear.rank * 5, material: 2 + gear.rank };
@@ -199,7 +208,7 @@
       save(state);
       return true;
     }
-    return { read, finishPrologue, enterChapter, canReturn, returnFromChapter, equipment, improve, incubate, hatch, setCompanion,
+    return { read, finishPrologue, acceptMantle, enterChapter, canReturn, returnFromChapter, equipment, improve, incubate, hatch, setCompanion,
       PETS, RUNES, FORGE, MAX_RANK, INCUBATION_MS, CHAPTERS, unlocked };
   }
 

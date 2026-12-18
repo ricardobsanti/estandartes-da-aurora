@@ -51,6 +51,7 @@
       const t = (garden.clock + p.phase) % 4.3;
       p.radius = t < 2.3 ? 0 : Math.min(40, 18 + (t-2.3)*25);
       p.alert = t > 1.55 && t < 2.3;
+      p.bloom=Math.max(0,Math.min(1,(t-1.5)/.88,(4.3-t)/.48));
       if (!p.radius) p.hit = false;
       if (p.radius && !p.hit && Math.hypot(h.x-p.x,h.y-p.y)<p.radius) {
         p.hit = !!C.hurtHero(w,11,p.x,p.y,null);

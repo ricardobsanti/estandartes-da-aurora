@@ -85,7 +85,7 @@
         {from:[255,88],w:44,d:26,z:30,secret:'n'},
       ] },
       props: [['pedestal',87,153,{record:records.prism}],['glassstalk',116,270],['glassstalk',314,113,{big:true}],
-        ['obelisk',261,193],['obelisk',412,139],['brazier',94,94],['brazier',433,282]],
+        ['obelisk',271,215],['obelisk',412,139],['brazier',94,94],['brazier',433,282]],
       lights:[{x:246,y:192,z:29,radius:177,color:[158,137,234]},{x:356,y:232,z:15,radius:98,color:[227,154,220]}],
       spawns:[],
     },

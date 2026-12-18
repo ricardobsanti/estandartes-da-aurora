@@ -300,6 +300,21 @@ test('caminhar para fora do deque inicia uma queda sem salto e sem prender Auror
   assert.equal(w.hero.lift,0);
 });
 
+test('um salto logo após sair da borda aproveita o impulso uma única vez',()=>{
+  const w=world();
+  enter(w,'prism');
+  const p=w.room.traversal.platforms.find(p=>p.to);
+  Object.assign(w.hero,{x:p.x-p.w/2+2,y:p.y,platform:p});
+  tick(w,1,{move:{x:-1,y:0}});
+  assert.ok(w.hero.air.grace>0);
+  tick(w,2);
+  tick(w,1,{jump:true,move:{x:-1,y:0}});
+  const vz=w.hero.air.vz;
+  assert.ok(vz>0);
+  tick(w,1,{jump:true});
+  assert.ok(w.hero.air.vz<vz);
+});
+
 test('salto do deque herda movimento e desacelera quando Aurora solta o analógico', () => {
   const w=world();
   enter(w,'prism');

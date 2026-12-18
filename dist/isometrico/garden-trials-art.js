@@ -22,23 +22,7 @@
       }
       for(const y of [130,254]) line(g,o,[[49,y],[463,y]],'#c4b583');
     } else if (room.id==='nursery') {
-      for(const [x,y] of room.garden.plants.map(({x,y})=>[x,y])) {
-        rect(g,o,x-29,y-27,x+29,y+27,'#43334b','#947d69');
-        for(let i=0;i<6;i++) line(g,o,[[x-25+i*9,y-22],[x-25+i*9,y+22]],'#754a62');
-      }
-    }
-  }
-  function plant(g,o,p,t) {
-    const q=P(o,p.x,p.y), s=Math.sin(t*1.7+p.x);
-    for(let i=0;i<3;i++) {
-      const x=q.x+(i-1)*8, height=i===1?19:12;
-      const y=q.y-height-Math.round(s);
-      dots(g,x,q.y-height,'#335c49',3,height);
-      dots(g,x-4,y+2,'#6c406a',11,5);
-      dots(g,x-2,y,'#bb6d8f',7,6);
-      dots(g,x-1,y,'#e4b198',4,2);
-      dots(g,x-5,y+4,'#db9abe',2,1);
-      dots(g,x+3,y+5,'#693c58',4,2);
+      for(const p of room.garden.plants) root.AuroraGardenFlora.bed(g,o,p);
     }
   }
   function plate(g,o,p,t) {
@@ -75,17 +59,25 @@
     if(!a)return;
     for(const p of a.plates)plate(g,o,p,t);
     for(const p of a.plants){
-      plant(g,o,p,t);
       if (!p.alert&&!p.radius)continue;
       const q=P(o,p.x,p.y,4), r=p.radius ? .94*p.radius : 12;
       g.save();
-      g.strokeStyle=p.alert?'#f1b5c4':'#ca779b';g.globalAlpha=.7;
+      g.strokeStyle=p.alert?'#f1b5c4':'#ca779b';g.globalAlpha=p.alert?.48+.35*Math.sin(t*13)**2:.72;
+      g.setLineDash(p.alert?[3,3]:[10,3]);
+      g.lineDashOffset=-Math.floor(t*12);
       g.beginPath();g.ellipse(q.x,q.y,r,r*.51,0,0,Math.PI*2);g.stroke();
+      g.setLineDash([]);
+      if(p.alert){
+        for(let j=0;j<7;j++){
+          const a=j*2.4+t*2,d=14+Math.sin(a)*5;
+          dots(g,q.x+Math.cos(a)*d,q.y+Math.sin(a)*d*.45-8,'#ffe0a9',1,2);
+        }
+      }
       if(!p.alert){
-        L.glow(g,q.x,q.y-6,r*1.26,'#b86b98',.48);
-        for(let i=0;i<15;i++){
+        L.glow(g,q.x,q.y-6,r*1.26,'#b86b98',.32);
+        for(let i=0;i<24;i++){
           const a=i*2.4+t*.8,d=r*((i%7+1)/8);
-          dots(g,q.x+Math.cos(a)*d,q.y+Math.sin(a)*d*.52-(i*3+t*9)%13,i%3?'#da8ca3':'#ffe8cb');
+          dots(g,q.x+Math.cos(a)*d,q.y+Math.sin(a)*d*.52-(i*3+t*13)%21,i%3?'#da8ca3':'#ffe8cb');
         }
       }
       g.restore();

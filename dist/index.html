@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0a1420">
   <link rel="icon" href="data:,">
   <link rel="preload" as="image" href="kalandra/assets/capa.png">
-  <link rel="stylesheet" href="kalandra/style.css?v=0.34.0">
+  <link rel="stylesheet" href="kalandra/style.css?v=0.36.0">
   <title>Estandartes da Aurora</title>
 </head>
 <body>
@@ -66,6 +66,16 @@
       <div id="hub-detail" class="sv-body"></div>
     </aside>
 
+    <section id="mentor-dialog" class="mentor-dialog" role="dialog" aria-modal="true" aria-labelledby="mentor-name" hidden>
+      <canvas id="mentor-portrait" width="80" height="96" aria-hidden="true"></canvas>
+      <div class="mentor-copy">
+        <p class="hud-region">Tecelã do Limiar</p>
+        <h2 id="mentor-name">Iara</h2>
+        <p id="mentor-line" aria-live="polite"></p>
+        <button type="button" id="mentor-next" class="primary">Continuar</button>
+      </div>
+    </section>
+
     <p id="hub-message" role="status" class="hud-toast" hidden></p>
     <div id="location-card" class="location-card" aria-hidden="true" hidden><small>Kalandra</small><strong>Pátio da Travessia</strong></div>
 
@@ -88,18 +98,19 @@
   </section>
 
   <script src="santuario/bag.js?v=0.30.0" defer></script>
-  <script src="masmorra/items.js?v=0.33.0" defer></script>
-  <script src="kalandra/campaign.js?v=0.33.0" defer></script>
+  <script src="masmorra/items.js?v=0.36.0" defer></script>
+  <script src="kalandra/campaign.js?v=0.36.0" defer></script>
   <script src="isometrico/room-progression.js?v=0.33.0" defer></script>
   <script src="isometrico/room-model.js?v=0.33.0" defer></script>
-  <script src="masmorra/tuning.js?v=0.34.0" defer></script>
+  <script src="masmorra/tuning.js?v=0.36.0" defer></script>
   <script src="masmorra/dungeon.js?v=0.30.0" defer></script>
   <script src="isometrico/lumen.js?v=0.26.0" defer></script>
   <script src="kalandra/icons.js?v=0.31.0" defer></script>
-  <script src="kalandra/audio.js?v=0.32.0" defer></script>
-  <script src="kalandra/intro.js?v=0.33.0-xbox" defer></script>
-  <script src="kalandra/courtyard.js?v=0.33.0-xbox" defer></script>
+  <script src="kalandra/audio.js?v=0.36.0" defer></script>
+  <script src="kalandra/intro.js?v=0.36.0" defer></script>
+  <script src="kalandra/arrival-art.js?v=0.36.0" defer></script>
+  <script src="kalandra/courtyard.js?v=0.36.0" defer></script>
   <script src="gamepad.js?v=0.35.1" defer></script>
-  <script src="kalandra/home.js?v=0.34.0" defer></script>
+  <script src="kalandra/home.js?v=0.36.0" defer></script>
 </body>
 </html>

@@ -4,7 +4,7 @@
   const M=root.AuroraRoomModel,A=root.AuroraRoomArt,D=root.AuroraDungeon,R=root.AuroraRender,B=M.B,V=root.AuroraRoomMotion,C=root.AuroraCombat,P=root.AuroraRoomProgression,Ch=root.AuroraChapter,CA=root.AuroraChapterArt,Vigia=root.AuroraVigia,Gardens=root.AuroraGardensArt;
   Object.assign(D.INNER,B);Object.assign(D.DOOR.n,{x:256,y:B.y0});Object.assign(D.DOOR.s,{x:256,y:B.y1});Object.assign(D.DOOR.w,{x:B.x0,y:192});Object.assign(D.DOOR.e,{x:B.x1,y:192});
   const cache=new Map(),lightCanvas=document.createElement('canvas');
-  const I={proj:M.project,unproj:M.unproject,screenToWorld:M.screenToWorld,worldToScreen:M.worldToScreen,cache,isAdventure:true,isTrial:true,crispEffects:true,title:'Arquivo das Marés',playLabel:'Entrar no arquivo',fog:true,load:A.load};
+  const I={isSaga:true,proj:M.project,unproj:M.unproject,screenToWorld:M.screenToWorld,worldToScreen:M.worldToScreen,cache,isAdventure:true,isTrial:true,crispEffects:true,title:'Arquivo das Marés',playLabel:'Entrar no arquivo',fog:true,load:A.load};
   root.AuroraIso=I;root.AuroraIsoScenery={labels:[]};
   I.afterStep=(w,dt)=>{V.advance(w,dt,I.reduced);Ch.update(w,dt);P.afterStep(w);if(w.leaving&&!w.left){w.left=true;leave(w);}};
   I.collect=P.collect;
@@ -17,7 +17,8 @@
   const displayTitle=Campaign.CHAPTERS[chapter].title;
   I.title=displayTitle;
   I.portalArrival=fromKalandra&&params.get('entrada')==='portal';
-  I.autoStart=I.portalArrival&&state.prologue;
+  I.returnToHub=fromKalandra&&!state.mantle;
+  I.autoStart=I.portalArrival&&!I.returnToHub;
   if(chapter==='glasshouse')I.playLabel='Entrar nos Jardins';
   I.prepareWorld=w=>{
     M.prepare(w,chapter);
@@ -151,6 +152,7 @@
     g.restore();
   }
   function effect(g,w,o,f){
+    if(f.kind==='dawn'){root.AuroraDawnArt.blast(g,o,f,I.reduced);return;}
     if (['step','dust','shards'].includes(f.kind)) return;
     if (f.kind==='pop' && f.shot) {V.shotImpact(g,o,f,I.reduced);return;}
     if (['impact','block','parry','pop','puff','chestOpen','splash'].includes(f.kind)) {
@@ -223,6 +225,9 @@
     const hero={...w.hero,screen:point(o,w.hero.x,w.hero.y,M.elevation(w.hero.x,w.hero.y)+root.AuroraGardenTraversal.height(w.hero.platform))},list=[];
     const actors=[hero,...w.enemies.filter(e=>e.dying<0).map(e=>({...e,screen:point(o,e.x,e.y,M.elevation(e.x,e.y))}))];
     root.AuroraGardenTraversalArt.decks(g,o,w,time,I.reduced,list);
+    for(const p of w.room.garden?.plants||[]) {
+      list.push({depth:p.x+p.y,draw:()=>root.AuroraGardenFlora.hazard(g,o,p,t)});
+    }
     for(const p of w.room.props){
       const q=point(o,p.x,p.y,M.elevation(p.x,p.y));
       list.push({depth:p.x+p.y,draw:()=>{
@@ -248,7 +253,10 @@
     list.push({depth:w.hero.x+w.hero.y,draw:()=>{
       g.save();
       if(w.hero.state==='sinking')g.globalAlpha=Math.max(0,1-w.hero.t/.33);
-      R.drawHero(g,{...w.hero,x:hero.screen.x,y:hero.screen.y,attackDir:M.worldToScreen(w.hero.attackDir),aimDir:w.hero.aimDir?M.worldToScreen(w.hero.aimDir):null,groundProjection:true,archivePose:V.heroPose(w,w.hero,I.reduced)},I.reduced?w.time:time);
+      const h={...w.hero,x:hero.screen.x,y:hero.screen.y,attackDir:M.worldToScreen(w.hero.attackDir),aimDir:w.hero.aimDir?M.worldToScreen(w.hero.aimDir):null,groundProjection:true,archivePose:V.heroPose(w,w.hero,I.reduced)};
+      const dawn=w.fx.find(f=>f.kind==='dawn');
+      if(dawn && dawn.t<.44 && !I.reduced)root.AuroraDawnArt.echoes(g,h,dawn.t,time);
+      R.drawHero(g,h,I.reduced?w.time:time);
       g.restore();
     }});
     list.sort((a,b)=>a.depth-b.depth);for(const it of list)it.draw();
@@ -256,6 +264,7 @@
     // A gentle warm rim keeps the explorer readable in the blue ambient pass.
     root.AuroraLumen.glow(g,hero.screen.x,hero.screen.y-19,24,'#ffd790',.12);
     V.blade(g,w,o);
+    root.AuroraDawnArt.charge(g,o,w.hero,I.reduced);
     V.effects(g,w,o,I.reduced,'air');
     root.AuroraGardenTraversalArt.life(g,o,w,time,I.reduced);
     for(const p of w.projectiles)V.projectile(g,o,p,I.reduced);

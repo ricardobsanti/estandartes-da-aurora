@@ -45,12 +45,49 @@
       line(g,o,[[dockX-7,y+side*7,1],[dockX,y+side*3,1],[dockX+7,y+side*7,1]],'#d6f2d2');
     }
   }
+  function rail(g,o,p,t) {
+    if(!p.to)return;
+    const [ax,ay]=p.from,[bx,by]=p.to,len=Math.hypot(bx-ax,by-ay);
+    const dx=(bx-ax)/len,dy=(by-ay)/len,nx=-dy*6,ny=dx*6;
+    for(const side of [-1,1]){
+      const u=nx*side,v=ny*side;
+      line(g,o,[[ax+u-dx*5,ay+v-dy*5,1],[bx+u+dx*5,by+v+dy*5,1]],'#213746');
+      line(g,o,[[ax+u-dx*5,ay+v-dy*5,2],[bx+u+dx*5,by+v+dy*5,2]],'#668f97');
+    }
+    for(let i=0;i<6;i++){
+      const k=i/5,x=ax+(bx-ax)*k,y=ay+(by-ay)*k;
+      line(g,o,[[x-nx,y-ny,1],[x+nx,y+ny,1]],'#9aabb0');
+    }
+    for(const [x,y] of [p.from,p.to]){
+      const q=P(o,x,y,3),glow=.2+.1*Math.sin(t*4+x);
+      A.kit.box(g,o,x,y,13,13,3,0,['#718b8d','#354d5e','#304451']);
+      dot(g,q.x-2,q.y-1,'#d4ddad',3,1);
+      L.glow(g,q.x,q.y,12,'#89d7da',glow);
+    }
+  }
   function platform(g,o,p,time,active) {
     const x=p.x,y=p.y,z=Terrain.height(p), w=p.w/2,d=p.d/2;
     const theme=p.secret?['#666894','#3e3f61','#34344d']:['#527b83','#375b62','#2c4b58'];
     const q=P(o,x,y,0);
     g.save();
-    g.fillStyle='rgba(5,20,29,.26)';g.beginPath();g.ellipse(q.x,q.y,w*.8,d*.35,0,0,tau);g.fill();
+    const air=Math.min(1,z/36);
+    g.fillStyle='rgba(5,20,29,'+(.41-air*.16)+')';
+    g.beginPath();g.ellipse(q.x,q.y,w*.89+3+air*3,d*.41+air*2,0,0,tau);g.fill();
+    if(p.secret){
+      for(const sx of [-1,1]){
+        A.kit.box(g,o,x+sx*(w-7),y-d+5,6,8,z-5,0,['#656981','#484966','#333549']);
+      }
+    }else{
+      A.kit.box(g,o,x,y,p.w*.67,p.d*.7,4,z-8,['#57717b','#344756','#273b49']);
+      if(Math.abs(p.vx)+Math.abs(p.vy)>2){
+        const v=Math.hypot(p.vx,p.vy),j=P(o,x-p.vx/v*9,y-p.vy/v*9,z-4);
+        L.glow(g,j.x,j.y,15,'#5ee4dc',.2);
+        for(let i=0;i<4;i++){
+          const k=(time*4+i/4)%1;
+          dot(g,j.x+Math.sin(i+time)*6,j.y+k*11,'#8bdccb',1);
+        }
+      }
+    }
     A.kit.box(g,o,x,y,p.w,p.d,6,z-6,theme);
     patch(g,o,x-w+4,y-d+4,x+w-4,y+d-4,z,'#416975',active?'#c3f5dd':'#86adae');
     for(let i=0;i<4;i++) {
@@ -76,14 +113,17 @@
     const t=reduced?0:time, room=w.room;
     g.save();A.floorPath(g,o);g.clip();
     if(room.gap)channel(g,o,room.gap,t);
+    for(const p of room.traversal?.platforms||[])rail(g,o,p,t);
     g.restore();
   }
   function decks(g,o,w,time,reduced,list) {
     const h=w.hero,t=reduced?0:time;
     for(const p of w.room.traversal?.platforms||[]){
       const overlap=Math.abs(h.x-p.x)<p.w/2+4 && Math.abs(h.y-p.y)<p.d/2+4;
-      const above=h.platform===p || h.lift+Terrain.height(h.platform)>=Terrain.height(p);
-      const depth=overlap?h.x+h.y+(above?-.5:.5):p.x+p.y;
+      const above=h.lift+Terrain.height(h.platform)>=Terrain.height(p)-1;
+      const inFront=h.x+h.y > p.x+p.y+3;
+      const nearSurface=h.platform===p || (overlap && (above || inFront));
+      const depth=nearSurface ? h.x+h.y-.4 : p.x+p.y;
       list.push({depth,draw:()=>platform(g,o,p,t,h.platform===p)});
     }
   }

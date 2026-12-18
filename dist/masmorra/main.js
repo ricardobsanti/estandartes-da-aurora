@@ -365,7 +365,7 @@
       else if (ev.type === 'parry') { post.flash = Math.max(post.flash, 0.35); shake = Math.max(shake, 0.12); }
       else if (ev.type === 'block') shake = Math.max(shake, 0.06);
       else if (ev.type === 'specialReady') toast('Alvorada pronta!  ' + (touch ? 'Toque na estrela' : Gamepad.active ? 'Aperte RB' : 'Aperte K'));
-      else if (ev.type === 'specialRelease') { post.flash = 0.9; post.blur = 0.9; post.chroma = 1; post.title = 1; shake = Math.max(shake, 0.3); }
+      else if (ev.type === 'specialRelease') { post.flash = Iso?.isSaga ? (reduced?.28:.68) : 0.9; post.blur = 0.9; post.chroma = 1; post.title = 1; shake = Math.max(shake, 0.3); }
       else if (ev.type === 'potBroken') shake = Math.max(shake, 0.05);
       else if (ev.type === 'heroDied') { Menu.close(); const deadWorld=world; clearTimeout(deathTimer); deathTimer=setTimeout(() => { if(world===deadWorld && world.hero.state==='dead')finish(false); }, 1100); }
       else if (ev.type === 'floorComplete') { Menu.close(); finish(true); }
@@ -518,7 +518,12 @@
     if (Iso) {
       const camera=isoCamera();
       g.save();
-      if(camera.zoom!==1)g.setTransform(camera.zoom,0,0,camera.zoom,camera.x*(1-camera.zoom),camera.y*(1-camera.zoom));
+      if(camera.zoom!==1){
+        g.translate(camera.x,camera.y);
+        if(camera.angle)g.rotate(camera.angle);
+        g.scale(camera.zoom,camera.zoom);
+        g.translate(-camera.x,-camera.y);
+      }
       Iso.drawRoom(g,world,view,time);
       g.restore();
       if(camera.tint>0){
@@ -527,6 +532,7 @@
         glow.addColorStop(1,'rgba(11,28,34,'+camera.tint+')');
         g.fillStyle=glow;g.fillRect(0,0,view.w,view.h);
       }
+      if(Iso.isSaga)window.AuroraDawnArt.screen(g,view,camera,reduced);
       if (transition) {
         g.fillStyle = `rgba(7,6,12,${transition.t < 0.5 ? transition.t * 2 : (1 - transition.t) * 2})`;
         g.fillRect(0, 0, view.w, view.h);
@@ -560,7 +566,20 @@
   function isoCamera() {
     const h=world.hero, beat=world.finishBeat, half={x:view.w/2,y:view.h/2};
     if(reduced||transition||(!beat && h.state!=='special')||!Iso.screenPoint)return {...half,zoom:1,tint:0};
-    const prev=Iso.lastOrigin, target=beat||h;
+    const prev=Iso.lastOrigin;
+    if (Iso.isSaga && h.state==='special') {
+      const S=TUNING.special;
+      const charge=Math.max(0,Math.min(1,h.t/S.charge)), release=h.released?Math.min(1,(h.t-S.charge)/S.recover+.01):0;
+      const build=1-(1-charge)**2,echo=release?1-release:0;
+      const strength=h.released?echo**1.1:build;
+      const q=prev?Iso.screenPoint(h.x,h.y,19+(h.platform?.z||0)):half;
+      const align=.64*strength;
+      return {x:q.x*align+half.x*(1-align),y:q.y*align+half.y*(1-align),
+        angle:h.released?-.024*echo*Math.sin(release*Math.PI*2):.018*build,
+        zoom:h.released?1+echo**2*.13+echo*Math.cos(release*13)*-.065:1+.24*build,
+        tint:.48*strength,alvorada:{bars:strength,release,charge}};
+    }
+    const target=beat||h;
     const point=prev?Iso.screenPoint(target.x,target.y,12):half;
     const p=beat?beat.t/TUNING.finishing.duration:
       Math.min(1,h.t/(TUNING.special.charge+TUNING.special.recover));
@@ -738,8 +757,8 @@
   // Ponto de inspeção para testes automatizados.
   window.auroraDungeon = { world: null, start, openMenu, menu: Menu, get running() { return running; }, get paused() { return paused; }, setPaused, view, setReduced(v) { reduced = v; if(Iso)Iso.reduced=v; } };
 
-  if(Iso?.portalArrival&&!Iso.autoStart){
-    location.replace('../');
+  if(Iso?.returnToHub){
+    location.replace('../#patio');
     return;
   }
   document.fonts && document.fonts.load('8px Pixelify').catch(() => {});

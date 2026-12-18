@@ -405,6 +405,10 @@
       const frame = h.t < S.charge ? 2 : pick([[3, 0.12], [4, 0.3], [5, 9]], h.t - S.charge);
       return { img: assets.actions, sx: frame * 64, sy: view * 64, size: 64, ox: -32, oy: -58, flip };
     }
+    if (h.state==='jump' && h.groundProjection) {
+      const stride=h.air?.vz<0?5:2;
+      return { img:assets.hero, sx:stride*48, sy:view*48, size:48, ox:-24, oy:-44, flip };
+    }
     if (h.state === 'guard') {
       return { img: assets.actions, sx: 1 * 64, sy: view * 64, size: 64, ox: -32, oy: -58, flip };
     }
@@ -426,9 +430,12 @@
     // Sombra fica no chão; encolhe quando o corpo sobe no rolamento.
     const pose = h.archivePose;
     const lift = pose ? pose.lift : h.state === 'roll' ? Math.round(Math.max(0, Math.sin(Math.min(1, h.t / 0.3) * Math.PI)) * 4) : h.state === 'special' ? Math.round(h.lift) : 0;
-    if (h.state === 'special' && h.t < TUNING.special.charge) drawAura(g, h, time);
-    g.fillStyle = 'rgba(6,4,14,.5)';
-    g.beginPath(); g.ellipse(0, 0, lift ? 8 : 10, 3.5, 0, 0, Math.PI * 2); g.fill();
+    if (!h.echo && h.state === 'special' && h.t < TUNING.special.charge) drawAura(g, h, time);
+    if(!h.echo){
+      const shade=Math.min(1,Math.max(0,lift)/36);
+      g.fillStyle='rgba(6,4,14,'+(.5-.26*shade)+')';
+      g.beginPath();g.ellipse(0,0,10-4*shade,3.5-shade,0,0,Math.PI*2);g.fill();
+    }
     if (h.state === 'dead') { g.rotate(Math.PI / 2); g.globalAlpha = 0.85; }
     const s = heroSprite(h, time);
     if (s.flip) g.scale(-1, 1);
@@ -436,7 +443,7 @@
     const knockX = h.state === 'hurt' && h.t < 0.14 ? -2 : 0;
     const blink = h.invul > 0 && h.state !== 'hurt' && Math.floor(time * 20) % 2 === 0;
     const img = h.state === 'hurt' && h.t < 0.08 ? tinted(s.img, '#ffffff') : s.img;
-    if (blink) g.globalAlpha = 0.45;
+    if (blink && !h.echo) g.globalAlpha *= 0.45;
     const lean = h.running ? 1 : 0; // corrida: corpo levemente à frente
     if (pose) {
       const x = s.ox + (s.flip ? -pose.x : pose.x) - Math.round(pose.width / 2);

@@ -12,25 +12,42 @@
   const art = {};
 
   function thorn(step, pose) {
-    return frame(57, 43, c => {
-      const lean = pose === 'lunge' ? 9 : pose === 'windup' ? -2 : 0;
-      const back = pose === 'lunge' ? -4 : step;
-      panel(c, [[14,25],[22,23],[23,29],[16,36+step],[11,37+step],[11,33]], bark, ink);
-      panel(c, [[27,25],[34,26],[35+back,32],[39+back,36],[34+back,37],[27,33]], wood, ink);
-      panel(c, [[23,22],[32,21],[35,27],[30,33],[21,34],[18,30]], '#345844', ink);
-      panel(c, [[12,24],[15,17],[26,17],[29,22],[24,28],[16,30]], moss, ink);
-      panel(c, [[10,23],[5,19],[7,14],[8,18],[15,19]], jade, ink);
-      const head = (pts, fill, edge = ink) => panel(c, pts.map(([x,y]) => [x + lean,y - step]), fill, edge);
-      head([[18,21],[19,15],[23,8],[27,10],[29,4],[34,12],[38,7],[39,16],[45,15],[43,21],[39,25],[29,27],[22,26]], moss);
-      head([[19,20],[24,11],[28,13],[30,7],[33,15],[38,11],[38,17],[42,16],[37,20],[30,22],[24,25]], jade, null);
-      const highlight = pose === 'windup' ? '#ffd287' : mint;
-      path(c, [[22+lean,18-step],[25+lean,12-step],[28+lean,14-step],[30+lean,10-step],[33+lean,17-step]], highlight);
-      head([[28,24],[34,19],[41,19],[41,24],[37,28],[32,29]], bark);
-      c.rect(35 + lean, 21 - step, pose === 'windup' ? 4 : 3, 2, '#ffeea0');
-      c.rect(39 + lean, 25 - step, 2, 2, pearl);
-      path(c, [[14,32],[16,32],[20,29]], '#a78663');
-      path(c, [[26,31],[29,33],[32,33],[35+back,35]], jade);
-      dots(c, [[16,19],[19,20],[11,23],[28+lean,17-step],[30+lean,19-step]], mint);
+    return frame(68, 51, c => {
+      const stride=[0,3,0,-3][step];
+      const crouch=pose==='windup'?4:pose==='lunge'?2:pose==='recover'?5:0;
+      const lean=pose==='lunge'?11:pose==='windup'?-3:pose==='recover'?3:0;
+      const rise=crouch+(step%2);
+      const dark='#26473f', fern='#447855', moss='#739858', lime='#b3cb73';
+      const sap=pose==='windup'||pose==='lunge'?'#ffce71':'#c4eb80';
+      const root='#5e4940',lip='#392f33',wood='#956747';
+
+      // As raízes mantêm os pés no chão enquanto a carapaça se dobra.
+      panel(c,[[35,32],[44,35],[46+stride,42],[49+stride,44],[47+stride,46],[39+stride,45],[33,40]],root,ink);
+      path(c,[[38,37],[41+stride,41],[45+stride,44]],wood);
+      panel(c,[[19,27],[13,25],[7,26],[3,22],[5,17],[8,21],[16,20],[23,22]],fern,dark);
+      path(c,[[5,22],[8,24],[14,22],[19,23]],moss);
+      panel(c,[[17,28],[26,26],[33,33],[28,40],[22-stride,43],[19-stride,47],[11-stride,47],[10-stride,44],[17-stride,41]],root,ink);
+      panel(c,[[17,34],[25,30],[28,34],[23,40],[17-stride,43],[14-stride,45],[13-stride,44],[17-stride,39]],wood);
+      dots(c,[[14-stride,45],[17-stride,45],[45+stride,44],[12,24]],'#d6ae78');
+      const armor=(pts,fill,edge=ink)=>panel(c,pts.map(([x,y])=>[x+lean,y+rise]),fill,edge);
+      const vein=(pts,fill)=>path(c,pts.map(([x,y])=>[x+lean,y+rise]),fill);
+      armor([[9,24],[13,16],[19,15],[20,10],[24,7],[23,16],[29,15],[30,26],[21,33],[14,31]],dark);
+      armor([[10,24],[16,18],[20,17],[23,11],[22,21],[27,22],[22,28],[16,30]],fern,null);
+      vein([[11,24],[16,22],[20,20],[21,15]],moss);
+      armor([[19,15],[23,7],[29,9],[32,2],[35,10],[40,6],[42,15],[45,12],[48,17],[50,24],[46,30],[32,35],[21,27]],dark);
+      armor([[20,16],[24,9],[28,12],[32,5],[34,13],[39,9],[40,16],[45,14],[48,19],[44,24],[32,29],[24,26]],fern,null);
+      armor([[22,16],[25,11],[28,14],[32,8],[33,15],[39,12],[38,17],[31,20],[27,24],[23,24]],moss,null);
+      vein([[24,16],[27,16],[31,12],[32,13]],lime);
+      vein([[32,20],[37,18],[42,18],[46,20]],'#89ac6b');
+      armor([[32,25],[37,20],[45,19],[50,21],[49,29],[45,34],[38,36],[32,32]],lip);
+      armor([[36,25],[40,22],[45,21],[48,23],[46,25],[42,25],[38,29]],wood,null);
+      vein([[36,29],[38,29],[43,25],[47,25]],sap);
+      c.rect(44+lean,23+rise,3,2,pose==='windup'?'#fff3b9':sap);
+      armor([[35,33],[38,29],[41,29],[42,32],[47,27],[50,29],[46,34],[39,37]],root);
+      vein([[37,34],[41,34],[46,31]],'#d3b67d');
+      dots(c,[[28+lean,20+rise],[26+lean,21+rise],[34+lean,18+rise],[39+lean,16+rise],
+        [24+lean,24+rise],[43+lean,19+rise],[46+lean,29+rise],[41+lean,31+rise]],lime);
+      if(pose==='windup')vein([[18,25],[24,23],[26,18],[32,16]],sap);
     });
   }
 
@@ -104,7 +121,7 @@
 
   function sheet(type) {
     if (art[type]) return art[type];
-    if (type === 'espinheiro') return (art[type] = { anchor: [27,38], walk: [thorn(-1),thorn(1)], windup: thorn(0,'windup'), lunge: thorn(1,'lunge') });
+    if (type === 'espinheiro') return (art[type] = { anchor: [29,46], walk: [0,1,2,3].map(step=>thorn(step)), windup: thorn(0,'windup'), lunge: thorn(2,'lunge'), recover: thorn(0,'recover') });
     if (type === 'esporeira') return (art[type] = { anchor: [26,44], walk: [spore(0),spore(2)], telegraph: spore(0,'charge'), recover: spore(0,'recoil') });
     if (type === 'regente') return (art[type] = { anchor: [45,81], phases: [1,2,3].map(n => ({
       walk: [regent(n,0),regent(n,1)], cast: regent(n,0,'cast'), telegraph: regent(n,2,'shot'), recover: regent(n,-1,'shot'),
@@ -119,7 +136,7 @@
     const boss = e.type === 'regente';
     const sprites = boss ? data.phases[phase - 1] : data;
     const pose = boss && w.bossState?.cast ? 'cast' : e.state;
-    const i = reduced ? 0 : Math.floor(w.time * (e.state === 'chase' || e.walking ? 8 : 2) + e.id) % 2;
+    const i = reduced ? 0 : Math.floor(w.time * (e.state === 'chase' || e.walking ? 9 : 3) + e.id) % sprites.walk.length;
     const img = sprites[pose] || sprites.walk[i];
     const death = e.dying < 0 ? 0 : Math.min(1, e.dying / root.AuroraTuning.death.pale);
     const flip = e.type === 'espinheiro' && root.AuroraRoomModel.worldToScreen(e.dir).x < 0;
@@ -130,6 +147,14 @@
     if (pose === 'cast' || pose === 'telegraph') {
       const col = boss ? palette(phase).light : '#f4cb96';
       root.AuroraLumen.glow(g, q.x, q.y - (boss ? 36 : 21), boss ? 28 : 13, col, .32);
+    }
+    if (!reduced && e.type==='espinheiro' && pose==='lunge') {
+      const d=root.AuroraRoomModel.worldToScreen(e.dir);
+      for(const [dist,alpha] of [[14,.14],[7,.27]]){
+        g.save();g.globalAlpha*=alpha;
+        blit(g,img,q.x-d.x*dist,q.y-d.y*dist,...data.anchor,flip);
+        g.restore();
+      }
     }
     const fx = w.time - e.hitAt < .09 ? 'flash' : e.chilled > 0 ? 'cold' : null;
     blit(g, img, q.x, q.y + 3 * death, ...data.anchor, flip, fx);

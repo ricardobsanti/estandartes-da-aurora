@@ -48,7 +48,7 @@
     // Golpe especial "Alvorada": barra de energia enche ao acertar; câmera lenta, zoom e explosão de luz.
     special: {
       max: 100, gain: { hit: 9, heavy: 15 },
-      charge: 0.62, recover: 0.5, slowScale: 0.12,
+      charge: 0.62, recover: 0.5, slowScale: 0.12, fxLife: .83,
       radius: 150, damage: 70, knock: 260,
     },
     jump: { duration:.56, height:23, speed:110 },

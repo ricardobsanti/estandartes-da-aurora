@@ -84,7 +84,16 @@
     },
     specialReady() { E.bell(sfx(), 88, now(), .04, 0, 2); E.bell(sfx(), 93, now() + .1, .035, 0, 2.4); },
     specialStart() { air(300, 3000, .08, .65); E.tone(sfx(), { f: 110, end: 440, at: now(), a: .3, d: .6, v: .06, type: 'sawtooth' }); },
-    specialRelease() { s('alvorada', .6); s('impacto-pesado', .6, { rate: .7 }); thud(42, .32, 1); },
+    specialRelease() {
+      const t=now();
+      s('alvorada',.66);
+      s('impacto-pesado',.57,{rate:.69});
+      thud(47,.36,.7,t);
+      air(3200,380,.17,.43,t+.035);
+      air(1800,300,.08,.46,t+.14,-.52);
+      air(2100,370,.09,.48,t+.2,.52);
+      [62,74,81,86].forEach((note,i)=>E.bell(sfx(),note,t+i*.075,.062-i*.009,i%2?.5:-.5,1.7));
+    },
     interrupt() { s('atordoa', .4); },
     burn() { if (Math.random() < .35) s('acender', .12, { rate: 1.6 }); },
     // Bestiário
