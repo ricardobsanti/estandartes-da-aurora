@@ -68,6 +68,7 @@
       <section class="sheet" data-sheet="controls">
         <small>MENU</small><h2>Controles</h2><div class="flourish"></div>
         <nav class="sheet-tabs">${Object.keys(CONTROLS).map(k => `<button data-tab="${k}">${{ teclado: 'Teclado e mouse', controle: 'Controle Xbox', toque: 'Toque' }[k]}</button>`).join('')}</nav>
+        <p id="controllerStatus" role="status" hidden></p>
         <ul class="control-list"></ul>
         <nav class="game-menu compact"><button data-close class="primary">Voltar</button></nav>
       </section>
@@ -80,7 +81,9 @@
     $('stage').append(el);
     const list = el.querySelector('.control-list');
     const show = kind => {
-      list.innerHTML = controlsHtml(kind);
+      list.innerHTML=controlsHtml(kind);
+      el.querySelector('#controllerStatus').hidden=kind!=='controle';
+      controllerStatus(el);
       el.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === kind));
     };
     el.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { S()?.ui('click'); show(b.dataset.tab); }));
@@ -170,6 +173,17 @@
     items[(i + d + items.length) % items.length].focus();
   }, true);
 
-  buildTitle();
-  root.AuroraGameMenu = { openSheet, closeSheet, get sheetOpen() { return !!sheet && !sheet.hidden; }, CONTROLS };
+  function controllerStatus(container=sheet) {
+    if(!container||container.hidden)return;
+    const node=container.querySelector('#controllerStatus');
+    if(!node||node.hidden)return;
+    const state=root.AuroraGamepad?.status;
+    const label=state==='connected'?'Controle detectado.':
+      state==='unsupported'?'O navegador detectou um controle com outro mapeamento.':
+      'Controle ainda não detectado. Com o jogo em foco, pressione um botão do controle.';
+    if(node.textContent!==label)node.textContent=label;
+  }
+
+  if(!root.AuroraIso.portalArrival)buildTitle();
+  root.AuroraGameMenu = { openSheet, closeSheet, controllerStatus, get sheetOpen() { return !!sheet && !sheet.hidden; }, CONTROLS };
 })(window);

@@ -194,13 +194,13 @@
     return 0;
   }
 
-  function moveHero(world, dx, dy) {
-    const h = world.hero;
-    const ground = world.room.traversal && root.AuroraGardenTraversal;
-    const step = D.sweep(world.room,h.x,h.y,dx,dy,TUNING.hero.radius,world.doorsOpen,
-      !!ground && (h.state==='jump' || !!h.platform));
-    const p = ground ? ground.constrain(world,step) : step;
-    h.x=p.x; h.y=p.y;
+  function moveHero(world,dx,dy,dt=1/60) {
+    const h=world.hero, terrain=world.room.traversal && root.AuroraGardenTraversal;
+    const beforeX=h.x,beforeY=h.y;
+    const p=D.sweep(world.room,h.x,h.y,dx,dy,TUNING.hero.radius,world.doorsOpen,
+      !!terrain && (h.state==='jump'||!!h.platform));
+    h.x=p.x;h.y=p.y;
+    if(h.platform)terrain.leaveDeck(world,p.x-beforeX,p.y-beforeY,dt);
     return p;
   }
 
@@ -279,12 +279,15 @@
     h.moving = false;
     h.lift = 0;
 
-    if (h.state === 'dead') return;
+    if (h.state==='dead' || root.AuroraGardenTraversal?.recover(world)) return;
     if (h.state === 'jump') { updateJump(world,input,dt); return; }
     if (input.jump && world.floor.chapter && ['move','guard'].includes(h.state)) {
-      h.jumpFromZ=h.platform?.z || 0;
-      h.platform=null;
-      h.state='jump'; h.t=0; h.lift=h.jumpFromZ+1;
+      if(world.room.traversal){
+        const {x,y}=input.move, speed=TUNING.jump.speed/Math.max(1,Math.hypot(x,y));
+        root.AuroraGardenTraversal.launch(world,x*speed,y*speed,4*TUNING.jump.height/TUNING.jump.duration);
+      }else{
+        h.state='jump';h.t=0;h.lift=1;
+      }
       h.attackBuffer=h.rollBuffer=0;
       h.runReady=h.running=false;
       world.events.push({type:'jumpStart'});
@@ -320,7 +323,7 @@
 
     if (h.state === 'hurt') {
       const k = TUNING.hero.hurt;
-      if (h.t < k.knock) moveHero(world, h.knock.x * k.knockSpeed * dt, h.knock.y * k.knockSpeed * dt);
+      if (h.t < k.knock) moveHero(world, h.knock.x * k.knockSpeed * dt, h.knock.y * k.knockSpeed * dt, dt);
       else { h.state = 'move'; h.t = 0; }
       return;
     }
@@ -340,7 +343,7 @@
     if (h.state === 'roll') {
       const R = TUNING.roll;
       const v = rollSpeed(h.t);
-      moveHero(world, h.rollDir.x * v * dt, h.rollDir.y * v * dt);
+      moveHero(world, h.rollDir.x * v * dt, h.rollDir.y * v * dt, dt);
       h.lift = h.t < R.dive ? Math.sin((h.t / R.dive) * Math.PI) * R.lift : 0;
       if (h.t >= R.tuckEnd && !h.dusted) { h.dusted = true; world.fx.push({ kind: 'dust', x: h.x - h.rollDir.x * 8, y: h.y, t: 0 }); }
       if (h.t >= R.duration) { h.state = 'move'; h.t = 0; h.rollCd = R.cooldown; h.dusted = false; if (input.rollHeld) h.runReady = true; }
@@ -352,7 +355,7 @@
       const strike = step.windup + step.active;
       if (h.t < strike) {
         const speed = step.lunge / strike;
-        moveHero(world, h.attackDir.x * speed * dt, h.attackDir.y * speed * dt);
+        moveHero(world, h.attackDir.x * speed * dt, h.attackDir.y * speed * dt, dt);
       }
       // Um quadro lento que atravessa a janela de contato ainda resolve o golpe.
       if (h.t >= step.windup && h.t-dt < strike) resolveHeroHits(world, step);
@@ -378,7 +381,7 @@
         const n = Math.hypot(mv.x, mv.y);
         const sp = H.speed * TUNING.guard.speed * m * dt * (h.slow ?? 1);
         const before = { x: h.x, y: h.y };
-        moveHero(world, (mv.x / n) * sp, (mv.y / n) * sp);
+        moveHero(world, (mv.x / n) * sp, (mv.y / n) * sp, dt);
         h.walk += Math.hypot(h.x - before.x, h.y - before.y);
         h.moving = true;
         const look = input.faceMove || mv;
@@ -409,7 +412,7 @@
       const dx = (mv.x / Math.hypot(mv.x, mv.y)) * m * speed * dt;
       const dy = (mv.y / Math.hypot(mv.x, mv.y)) * m * speed * dt;
       const before = { x: h.x, y: h.y };
-      moveHero(world, dx, dy);
+      moveHero(world, dx, dy, dt);
       const moved = Math.hypot(h.x - before.x, h.y - before.y);
       h.walk += moved;
       h.stepAcc = (h.stepAcc || 0) + moved;
@@ -423,6 +426,15 @@
 
   function updateJump(world, input, dt) {
     const h = world.hero, jump = TUNING.jump;
+    if(h.air){
+      if(Math.hypot(input.move.x,input.move.y)>.12){
+        const look=input.faceMove||input.move;
+        h.face=faceOf(look.x,look.y);
+      }
+      const gravity=8*jump.height/jump.duration**2;
+      root.AuroraGardenTraversal.airStep(world,input.move,dt,jump.speed,gravity,moveHero);
+      return;
+    }
     const k = Math.min(1,h.t/jump.duration);
     const {x,y} = input.move;
     const length = Math.hypot(x,y), scale = length > 1 ? 1/length : 1;
@@ -431,14 +443,9 @@
       const look=input.faceMove || input.move;
       h.face=faceOf(look.x,look.y);
     }
-    const height = u => jump.height*4*u*(1-u)+(h.jumpFromZ || 0)*(1-u*u);
-    h.lift=height(k);
-    const ground=world.room.traversal && root.AuroraGardenTraversal;
-    const previous=Math.max(0,Math.min(1,(h.t-dt)/jump.duration));
-    const platform=k>=.5 && ground ? ground.surface(world,height(previous),h.lift) : null;
-    if (platform || k>=1) {
-      h.state='move'; h.t=0; h.lift=0; h.jumpFromZ=0;
-      if (platform) ground.land(world,platform);
+    h.lift=jump.height*4*k*(1-k);
+    if(k>=1){
+      h.state='move';h.t=0;h.lift=0;
       world.events.push({type:'jumpLand'});
       world.fx.push({kind:'dust',x:h.x,y:h.y,t:0});
     }
@@ -926,7 +933,7 @@
       return null;
     }
     const terrain=root.AuroraGardenTraversal;
-    terrain?.advance(world,dt*timeScale(world));
+    terrain?.advance(world,dt,dt*timeScale(world));
     updateHero(world,input,dt);
     terrain?.footing(world);
     const sdt = dt * timeScale(world);
@@ -947,7 +954,7 @@
       world.secretExit=null;
       return dir;
     }
-    return world.doorsOpen && h.state!=='jump' && !world.finishBeat ? D.exitDirection(world.room,h.x,h.y) : null;
+    return world.doorsOpen && h.state!=='jump' && h.state!=='sinking' && !world.finishBeat ? D.exitDirection(world.room,h.x,h.y) : null;
   }
 
   const api = { registerEnemy, AI, updateEco, spawnEnemy, updateSentinela, splatter, spawnLoot, openChest, spawnRewardChest, timeScale, gainEnergy, knowsSkill, enemyTuning, sentinelVolley, createWorld, createHero, createBag, heroStats, enterRoom, step, hurtHero, damageEnemy, faceOf, FACE_VEC, rollSpeed };

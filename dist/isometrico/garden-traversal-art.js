@@ -3,7 +3,7 @@
   'use strict';
   const A=root.AuroraRoomArt,L=root.AuroraLumen;
   const P=A.point,line=A.line,poly=A.polygon;
-  const B=root.AuroraRoomModel.B;
+  const B=root.AuroraRoomModel.B, Terrain=root.AuroraGardenTraversal;
   const tau=Math.PI*2;
   const families={
     glass:['#8bd4b0','#e8cf84'],
@@ -46,7 +46,7 @@
     }
   }
   function platform(g,o,p,time,active) {
-    const x=p.x,y=p.y,z=p.z, w=p.w/2,d=p.d/2;
+    const x=p.x,y=p.y,z=Terrain.height(p), w=p.w/2,d=p.d/2;
     const theme=p.secret?['#666894','#3e3f61','#34344d']:['#527b83','#375b62','#2c4b58'];
     const q=P(o,x,y,0);
     g.save();
@@ -78,11 +78,14 @@
     if(room.gap)channel(g,o,room.gap,t);
     g.restore();
   }
-  function decks(g,o,w,time,reduced) {
-    const t=reduced?0:time;
-    const slabs=w.room.traversal?.platforms;
-    if(!slabs)return;
-    for(let i=slabs.length-1;i>=0;i--)platform(g,o,slabs[i],t,w.hero.platform===slabs[i]);
+  function decks(g,o,w,time,reduced,list) {
+    const h=w.hero,t=reduced?0:time;
+    for(const p of w.room.traversal?.platforms||[]){
+      const overlap=Math.abs(h.x-p.x)<p.w/2+4 && Math.abs(h.y-p.y)<p.d/2+4;
+      const above=h.platform===p || h.lift+Terrain.height(h.platform)>=Terrain.height(p);
+      const depth=overlap?h.x+h.y+(above?-.5:.5):p.x+p.y;
+      list.push({depth,draw:()=>platform(g,o,p,t,h.platform===p)});
+    }
   }
   function life(g,o,w,time,reduced) {
     if(w.floor.id!=='glasshouse')return;

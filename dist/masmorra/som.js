@@ -106,7 +106,7 @@
     jumpLand() { thud(87,.11,.17); },
     platformLand() { thud(108,.08,.12); E.bell(sfx(),72,now(),.038,0,.46); },
     gardenSecret() { E.bell(sfx(),77,now(),.1,0,.55); E.bell(sfx(),86,now()+.15,.075,0,.84); },
-    gardenRescue() { s('bolhas',.35,{rate:1.2}); air(430,800,.05,.26); },
+    gardenSplash() { s('bolhas',.35,{rate:1.2}); air(430,800,.05,.26); },
     gardenWarning() { E.bell(sfx(),75,now(),.07,0,.7); },
     gardenPlate() { E.bell(sfx(),79,now(),.09,0,1); E.bell(sfx(),86,now()+.1,.065,0,.8); },
     trapArm() { s('corrente', .12, { rate: 1.6 }); },

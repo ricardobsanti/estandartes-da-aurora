@@ -210,7 +210,6 @@ test('Passarela bloqueia a caminhada, carrega Aurora no deque e exige saltar par
   assert.ok(Math.abs(w.hero.y-platform.y-offset)<.001);
   for(let i=0;i<200&&platform.y<264;i++)tick(w,1);
   assert.ok(platform.y>=264);
-  tick(w,17,{move:{x:0,y:1}});
   assert.equal(w.hero.platform,platform);
   tick(w,1,{jump:true,move:{x:0,y:1}});
   tick(w,16,{move:{x:0,y:1}});
@@ -229,6 +228,9 @@ test('um salto que cai na seiva retorna Aurora à margem sem perder o progresso'
   tick(w,1,{jump:true,move:{x:0,y:1}});
   tick(w,32,{move:{x:0,y:1}});
   tick(w,10);
+  assert.equal(w.hero.state,'sinking');
+  assert.equal(w.hero.x,165);
+  tick(w,24);
   assert.equal(w.hero.x,room.gap.dockX);
   assert.ok(w.hero.y<room.gap.near);
   assert.equal(w.hero.hp,hp);
@@ -281,4 +283,34 @@ test('a Varanda exige dois saltos, com apoio no deque baixo', () => {
   tick(w,13,{move:{x:0,y:-1}});
   assert.equal(tick(w,25),'n');
   assert.equal(secret.discovered,true);
+});
+
+test('caminhar para fora do deque inicia uma queda sem salto e sem prender Aurora à borda', () => {
+  const w=world();
+  enter(w,'prism');
+  const p=w.room.traversal.platforms.find(p=>p.to);
+  Object.assign(w.hero,{x:p.x,y:p.y,platform:p});
+  for(let n=0;n<30&&w.hero.platform;n++)tick(w,1,{move:{x:-1,y:0}});
+  assert.equal(w.hero.platform,null);
+  assert.equal(w.hero.state,'jump');
+  assert.equal(w.hero.air.vz,0);
+  assert.ok(w.hero.lift>0);
+  tick(w,23);
+  assert.equal(w.hero.state,'move');
+  assert.equal(w.hero.lift,0);
+});
+
+test('salto do deque herda movimento e desacelera quando Aurora solta o analógico', () => {
+  const w=world();
+  enter(w,'prism');
+  const p=w.room.traversal.platforms.find(p=>p.to);
+  tick(w,85);
+  assert.ok(p.vx>5);
+  Object.assign(w.hero,{x:p.x,y:p.y,platform:p});
+  tick(w,1,{jump:true,move:{x:1,y:0}});
+  assert.ok(w.hero.air.x>110);
+  const start=w.hero.x;
+  tick(w,1);
+  assert.ok(w.hero.x>start);
+  assert.ok(w.hero.air.x<110+p.vx);
 });

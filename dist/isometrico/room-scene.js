@@ -16,7 +16,8 @@
   const chapter=fromKalandra&&state.prologue&&Campaign.unlocked(state,wanted)?wanted:'archive';
   const displayTitle=Campaign.CHAPTERS[chapter].title;
   I.title=displayTitle;
-  I.autoStart=fromKalandra&&state.prologue&&params.get('entrada')==='portal';
+  I.portalArrival=fromKalandra&&params.get('entrada')==='portal';
+  I.autoStart=I.portalArrival&&state.prologue;
   if(chapter==='glasshouse')I.playLabel='Entrar nos Jardins';
   I.prepareWorld=w=>{
     M.prepare(w,chapter);
@@ -211,7 +212,7 @@
     shadows(g,w,o);
     root.AuroraGardenTraversalArt.floor(g,o,w,time,I.reduced);
     CA.floorFx(g,w,o,time,I.reduced);
-    root.AuroraGardenTraversalArt.decks(g,o,w,time,I.reduced);
+
     V.effects(g,w,o,I.reduced,'floor');
     if(archive){A.vegetation(g,o,time,I.reduced,(x,y)=>V.foliage(w,x,y,I.reduced));root.AuroraTides.beams(g,o,t);}
     CA.doorSeals(g,w,o,t,'back');
@@ -219,8 +220,9 @@
     g.save();A.floorPath(g,o);g.clip();CA.threats(g,w,o);g.restore();
     if(w.room.traps)for(const tr of w.room.traps)CA.spikes(g,w,o,tr,t);
     if(w.hero.state==='skill'&&!w.hero.skillReleased){const h=w.hero,s=root.AuroraTuning.skills[h.skill];g.save();A.floorPath(g,o);g.clip();arc(g,o,h.x,h.y,s.reach,Math.atan2(h.attackDir.y,h.attackDir.x),s.arc*Math.PI/180,h.skill==='frost'?'#a9ded8':'#d6bd83');g.restore();}
-    const hero={...w.hero,screen:point(o,w.hero.x,w.hero.y,M.elevation(w.hero.x,w.hero.y)+(w.hero.platform?.z||0))},list=[];
+    const hero={...w.hero,screen:point(o,w.hero.x,w.hero.y,M.elevation(w.hero.x,w.hero.y)+root.AuroraGardenTraversal.height(w.hero.platform))},list=[];
     const actors=[hero,...w.enemies.filter(e=>e.dying<0).map(e=>({...e,screen:point(o,e.x,e.y,M.elevation(e.x,e.y))}))];
+    root.AuroraGardenTraversalArt.decks(g,o,w,time,I.reduced,list);
     for(const p of w.room.props){
       const q=point(o,p.x,p.y,M.elevation(p.x,p.y));
       list.push({depth:p.x+p.y,draw:()=>{
@@ -243,7 +245,12 @@
     if(w.chapterPortal&&w.room.boss)list.push({depth:w.chapterPortal.x+w.chapterPortal.y,draw:()=>CA.portal(g,w,o,t)});
     const scroll=w.progression.scroll;
     if(scroll&&(!scroll.room||scroll.room===w.room))list.push({depth:scroll.x+scroll.y,draw:()=>V.scroll(g,o,scroll,w.time,I.reduced)});
-    list.push({depth:w.hero.x+w.hero.y,draw:()=>R.drawHero(g,{...w.hero,x:hero.screen.x,y:hero.screen.y,attackDir:M.worldToScreen(w.hero.attackDir),aimDir:w.hero.aimDir?M.worldToScreen(w.hero.aimDir):null,groundProjection:true,archivePose:V.heroPose(w,w.hero,I.reduced)},I.reduced?w.time:time)});
+    list.push({depth:w.hero.x+w.hero.y,draw:()=>{
+      g.save();
+      if(w.hero.state==='sinking')g.globalAlpha=Math.max(0,1-w.hero.t/.33);
+      R.drawHero(g,{...w.hero,x:hero.screen.x,y:hero.screen.y,attackDir:M.worldToScreen(w.hero.attackDir),aimDir:w.hero.aimDir?M.worldToScreen(w.hero.aimDir):null,groundProjection:true,archivePose:V.heroPose(w,w.hero,I.reduced)},I.reduced?w.time:time);
+      g.restore();
+    }});
     list.sort((a,b)=>a.depth-b.depth);for(const it of list)it.draw();
     A.rim(g,w,o);CA.doorSeals(g,w,o,t,'front');lighting(g,w,o,view,time);atmosphere(g,w,o,time);
     // A gentle warm rim keeps the explorer readable in the blue ambient pass.
@@ -285,7 +292,8 @@
       'Acenda os braseiros para abrir o selo';
     else if(count&&room.boss)text='Derrote o '+(w.floor.encounter?.title||P.TITLE);
     else if(count)text=count===1?'1 inimigo na sala':count+' inimigos na sala';
-    else if(room.gap)text=w.hero.platform?'Salte do deque quando chegar à margem':'Embarque no deque móvel com um salto';
+    else if(room.gap)text=w.hero.platform?'Salte do deque quando chegar à margem':
+      w.hero.y>=room.gap.far?'Siga pela saída ao sul':'Embarque no deque móvel com um salto';
     else text=room.dark&&!room.sealed?'O selo cedeu: o caminho está livre':room.subtitle||'Explore';
     if(statusLine.textContent!==text)statusLine.textContent=text;
     if(roomTitle.textContent!==room.title)roomTitle.textContent=room.title;

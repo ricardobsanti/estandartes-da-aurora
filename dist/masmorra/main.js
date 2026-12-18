@@ -234,7 +234,8 @@
   function pollPad(now) {
     padFrame = Gamepad.read(now);
     const { held: buttons, tap, nav } = padFrame;
-        document.documentElement.classList.toggle('using-gamepad', Gamepad.active);
+    document.documentElement.classList.toggle('using-gamepad', Gamepad.active);
+    window.AuroraGameMenu?.controllerStatus();
     const hint = Gamepad.active ? '☰ ou B para continuar' : 'Esc para continuar';
     if ($('pauseHint').textContent !== hint) $('pauseHint').textContent = hint;
     if (document.hidden) return;
@@ -249,7 +250,8 @@
       return;
     }
     if (!running) {
-      Gamepad.navigate($('summary').hidden ? $('intro') : $('summary'), padFrame);
+      const arrival=$('portalArrival');
+      Gamepad.navigate(arrival&&!arrival.hidden?arrival:$('summary').hidden?$('intro'):$('summary'),padFrame);
       return;
     }
     if (Menu.state.open) {
@@ -686,7 +688,8 @@
     if (window.AuroraCripta) window.AuroraCripta.cache.clear();
     transition = null;
     lastTonics = -1;
-    $('intro').hidden = true;
+    $('intro').hidden=true;
+    if($('portalArrival'))$('portalArrival').hidden=true;
     $('summary').hidden = true;
     running = true;
     window.AuroraSound?.start(world);
@@ -735,6 +738,10 @@
   // Ponto de inspeção para testes automatizados.
   window.auroraDungeon = { world: null, start, openMenu, menu: Menu, get running() { return running; }, get paused() { return paused; }, setPaused, view, setReduced(v) { reduced = v; if(Iso)Iso.reduced=v; } };
 
+  if(Iso?.portalArrival&&!Iso.autoStart){
+    location.replace('../');
+    return;
+  }
   document.fonts && document.fonts.load('8px Pixelify').catch(() => {});
   Promise.all([R.load('../santuario/assets/'), window.AuroraCripta ? window.AuroraCripta.load(new URL('../masmorra/assets/cripta/', location.href).href) : null,
     window.AuroraAtmosphere ? window.AuroraAtmosphere.load(new URL('../masmorra/assets/aurora/crypt-atlas.png?v=0.9.0', location.href).href) : null,
@@ -749,5 +756,11 @@
       $('play').textContent = Iso&&Iso.playLabel?Iso.playLabel:'Entrar na masmorra';
       requestAnimationFrame((t) => { last = t; frame(t); });
     })
-    .catch((err) => { $('play').textContent = err.message; });
+    .catch((err) => {
+      if(Iso?.portalArrival){
+        $('portalStatus').textContent='Não foi possível abrir a expedição.';
+        $('portalRetry').hidden=false;
+        $('portalBack').hidden=false;
+      }else $('play').textContent=err.message;
+    });
 })();

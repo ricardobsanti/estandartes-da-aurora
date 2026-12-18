@@ -7,12 +7,12 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="icon" href="data:,">
-  <title>Arquivo das Marés — Estandartes da Aurora</title>
+  <title>Estandartes da Aurora</title>
   <link rel="stylesheet" href="../masmorra/style.css?v=0.34.0">
   <link rel="stylesheet" href="room-study.css?v=0.25.0">
   <link rel="stylesheet" href="dusk.css?v=0.26.0">
   <link rel="stylesheet" href="room-progression.css?v=0.32.3">
-  <link rel="stylesheet" href="chapter-menu.css?v=0.34.0">
+  <link rel="stylesheet" href="chapter-menu.css?v=0.35.1">
 </head>
 <body>
   <!-- O palco gira 90° quando o celular está em retrato: o jogo sempre roda em paisagem. -->
@@ -50,12 +50,27 @@
       <button id="menuClose" class="act tiny" aria-label="Fechar diário"></button>
     </div>
 
-    <div id="intro" class="veil">
+    <div id="intro" class="veil" hidden>
       <section>
         <h1>Arquivo das Marés</h1>
         <button id="play" disabled>Preparando…</button>
       </section>
     </div>
+
+    <div id="portalArrival" class="veil portal-arrival" hidden>
+      <div>
+        <p id="portalStatus" role="status">Atravessando o portal…</p>
+        <a id="portalRetry" href="" hidden>Tentar de novo</a>
+        <a id="portalBack" href="../#patio" hidden>Voltar a Kalandra</a>
+      </div>
+    </div>
+    <script>
+      (() => {
+        const route = new URLSearchParams(location.search);
+        const portal = route.get('jornada') === 'kalandra' && route.get('entrada') === 'portal';
+        document.getElementById(portal ? 'portalArrival' : 'intro').hidden = false;
+      })();
+    </script>
 
     <div id="summary" class="veil" hidden>
       <section>
@@ -80,7 +95,7 @@
   <script src="../masmorra/decor.js?v=0.25.0"></script>
   <script src="../masmorra/dungeon.js?v=0.35.0"></script>
   <script src="../masmorra/cripta.js?v=0.25.0"></script>
-  <script src="../masmorra/combat.js?v=0.35.0"></script>
+  <script src="../masmorra/combat.js?v=0.35.1"></script>
   <script src="../masmorra/bestiary.js?v=0.32.0"></script>
   <script src="../masmorra/room-records.js?v=0.34.0"></script>
   <script src="../masmorra/treasure.js?v=0.33.0"></script>
@@ -91,24 +106,24 @@
   <script src="lumen.js?v=0.26.0"></script>
   <script src="tides.js?v=0.26.0"></script>
   <script src="room-art.js?v=0.32.0"></script>
-  <script src="room-motion.js?v=0.34.0"></script>
-  <script src="garden-trials.js?v=0.35.0"></script>
-  <script src="garden-traversal.js?v=0.35.0"></script>
-  <script src="chapter-gardens.js?v=0.35.0"></script>
+  <script src="room-motion.js?v=0.35.1"></script>
+  <script src="garden-trials.js?v=0.35.1"></script>
+  <script src="garden-traversal.js?v=0.35.1"></script>
+  <script src="chapter-gardens.js?v=0.35.1"></script>
   <script src="chapter.js?v=0.35.0"></script>
   <script src="creatures.js?v=0.32.3"></script>
   <script src="vigia.js?v=0.32.3"></script>
   <script src="gardens-art.js?v=0.33.0"></script>
   <script src="garden-trials-art.js?v=0.34.0"></script>
-  <script src="garden-traversal-art.js?v=0.35.0"></script>
+  <script src="garden-traversal-art.js?v=0.35.1"></script>
   <script src="chapter-art.js?v=0.35.0"></script>
   <script src="chapter-hud.js?v=0.35.0"></script>
-  <script src="room-scene.js?v=0.35.0"></script>
+  <script src="room-scene.js?v=0.35.1"></script>
   <script src="../masmorra/menu.js?v=0.33.0-xbox"></script>
   <script src="../kalandra/audio.js?v=0.32.0"></script>
-  <script src="../masmorra/som.js?v=0.35.0"></script>
-  <script src="chapter-menu.js?v=0.34.0-xbox"></script>
-  <script src="../gamepad.js?v=0.33.0-xbox"></script>
-  <script src="../masmorra/main.js?v=0.35.0"></script>
+  <script src="../masmorra/som.js?v=0.35.1"></script>
+  <script src="chapter-menu.js?v=0.35.1"></script>
+  <script src="../gamepad.js?v=0.35.1"></script>
+  <script src="../masmorra/main.js?v=0.35.1"></script>
 </body>
 </html>

@@ -56,7 +56,7 @@
         p.hit = !!C.hurtHero(w,11,p.x,p.y,null);
       }
     }
-    if (!garden.plates.length || !w.room.sealed || !w.events.some(e=>e.type==='jumpLand')) return;
+    if (h.platform || !garden.plates.length || !w.room.sealed || !w.events.some(e=>e.type==='jumpLand')) return;
     const plate = garden.plates.find(p=>!p.lit && Math.hypot(p.x-h.x,p.y-h.y)<20);
     if (!plate) return;
     plate.lit = true;

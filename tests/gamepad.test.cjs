@@ -51,3 +51,36 @@ test('API ausente ou bloqueada não impede jogar com teclado e toque', () => {
   const controller=create(() => { throw Error('bloqueado'); });
   assert.equal(controller.read(0).connected,false);
 });
+
+test('controle Xbox no segundo índice assume ao apertar B, mesmo com o primeiro conectado',()=>{
+  const idle=xbox(),player={...xbox(),id:'Xbox Wireless Controller',mapping:'',index:3};
+  const controller=create(()=>[null,idle,player]);
+  controller.read(0);
+  player.buttons[1].pressed=true;
+  assert.equal(controller.read(16).tap.b,true);
+  player.buttons[1].pressed=false;
+  player.buttons[6].value=.8;
+  assert.equal(controller.read(32).tap.lt,true);
+  assert.equal(controller.status,'connected');
+});
+
+test('troca do controle no mesmo índice rearma B e evita repetir ação antiga',()=>{
+  const pad={...xbox(),id:'Xbox Wireless Controller'};
+  const controller=create(()=>[pad]);
+  controller.read(0);
+  pad.buttons[1].pressed=true;
+  assert.equal(controller.read(16).tap.b,true);
+  controller.forget(pad.index);
+  assert.equal(controller.read(32).tap.b,false);
+  pad.buttons[1].pressed=false;
+  controller.read(48);
+  pad.buttons[1].pressed=true;
+  assert.equal(controller.read(64).tap.b,true);
+});
+
+test('layout desconhecido tem status próprio e não dispara comandos',()=>{
+  const pad={...xbox(),id:'USB Gamepad',mapping:''};
+  const controller=create(()=>[pad]);
+  assert.equal(controller.read(0).connected,false);
+  assert.equal(controller.status,'unsupported');
+});

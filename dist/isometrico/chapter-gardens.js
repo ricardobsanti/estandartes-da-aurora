@@ -79,7 +79,7 @@
     prism: {
       gx: 3, gy: -1, title: 'Câmara dos Prismas', subtitle: 'Aterrisse sobre as três placas para abrir a passagem',
       doors: ['w','e'], theme:'prism', ambient:'#a9aed2', sealed:true,
-      garden:{ plates:[[147,191],[250,123],[354,232]] },
+      garden:{ plates:[[147,191],[250,154],[354,232]] },
       traversal: { returnFrom:{dir:'s',x:271,y:144}, platforms:[
         {from:[211,131],to:[252,114],travel:2.0,w:45,d:32,z:15},
         {from:[255,88],w:44,d:26,z:30,secret:'n'},

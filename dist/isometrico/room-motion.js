@@ -93,7 +93,7 @@
 
   function heroPose(w, h, reduced) {
     const pose = state(w).actors.get(h);
-    const out = { x: 0, y: 0, lift: Math.round(h.lift), width: 0, height: 0, moving: pose ? pose.speed > .025 : h.moving };
+    const out = { x: 0, y: 0, lift: Math.round(h.lift), width: 0, height: 0, moving: h.platform ? h.moving : pose ? pose.speed > .025 : h.moving };
     if (h.state === 'attack') {
       const step = h.attackStep || T.combo[h.combo];
       const dir = M.worldToScreen(h.attackDir);

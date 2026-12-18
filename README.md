@@ -1,6 +1,6 @@
 # Estandartes da Aurora
 
-RPG indie de fantasia em pixel art para navegador, com suporte a PC e celular em paisagem. Versão atual no código: **0.35.0**. O portal inicia a expedição diretamente. Use V, B no Xbox ou o botão de salto para atravessar ondas pelos Jardins de Vidro. Os livros próximos podem ser clicados ou lidos com F, A ou LS.
+RPG indie de fantasia em pixel art para navegador, com suporte a PC e celular em paisagem. Versão atual no código: **0.35.1**. O portal inicia a expedição diretamente. Use V, B no Xbox ou o botão de salto para atravessar ondas pelos Jardins de Vidro. Os livros próximos podem ser clicados ou lidos com F, A ou LS.
 
 **Controle Xbox** — conecte o controle e pressione um botão na página para ativá-lo. Use o analógico esquerdo para mover, A para confirmar nos menus e B para voltar. No Pátio, A interage com a estação próxima e o direcional permite escolher uma estação. Em combate, X ataca, A rola, LB defende, B pula, LT bebe tônico e RB usa Alvorada. LS interage, Y ou View abre o Diário e Menu (☰) pausa. RT e RS usam as técnicas aprendidas. O painel Controles do capítulo mostra todos os atalhos.
 
