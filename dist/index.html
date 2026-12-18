@@ -6,7 +6,8 @@
   <meta name="theme-color" content="#0a1420">
   <link rel="icon" href="data:,">
   <link rel="preload" as="image" href="kalandra/assets/capa.png">
-  <link rel="stylesheet" href="kalandra/style.css?v=0.36.0">
+  <link rel="preload" as="image" href="kalandra/assets/mentor-frame.png?v=0.36.1">
+  <link rel="stylesheet" href="kalandra/style.css?v=0.36.1">
   <title>Estandartes da Aurora</title>
 </head>
 <body>
@@ -67,12 +68,20 @@
     </aside>
 
     <section id="mentor-dialog" class="mentor-dialog" role="dialog" aria-modal="true" aria-labelledby="mentor-name" hidden>
-      <canvas id="mentor-portrait" width="80" height="96" aria-hidden="true"></canvas>
+      <div class="mentor-portrait" aria-hidden="true"><canvas id="mentor-portrait" width="68" height="70"></canvas></div>
       <div class="mentor-copy">
-        <p class="hud-region">Tecelã do Limiar</p>
-        <h2 id="mentor-name">Iara</h2>
+        <header class="mentor-label">
+          <h2 id="mentor-name">Iara</h2>
+          <p>Tecelã do Limiar</p>
+        </header>
         <p id="mentor-line" aria-live="polite"></p>
-        <button type="button" id="mentor-next" class="primary">Continuar</button>
+        <div class="mentor-actions">
+          <button type="button" id="mentor-next">
+            <span id="mentor-next-label">Continuar</span>
+            <kbd aria-hidden="true">A</kbd>
+            <i class="mentor-next-arrow" aria-hidden="true"></i>
+          </button>
+        </div>
       </div>
     </section>
 
@@ -108,9 +117,9 @@
   <script src="kalandra/icons.js?v=0.31.0" defer></script>
   <script src="kalandra/audio.js?v=0.36.0" defer></script>
   <script src="kalandra/intro.js?v=0.36.0" defer></script>
-  <script src="kalandra/arrival-art.js?v=0.36.0" defer></script>
-  <script src="kalandra/courtyard.js?v=0.36.0" defer></script>
+  <script src="kalandra/arrival-art.js?v=0.36.1" defer></script>
+  <script src="kalandra/courtyard.js?v=0.36.1" defer></script>
   <script src="gamepad.js?v=0.35.1" defer></script>
-  <script src="kalandra/home.js?v=0.36.0" defer></script>
+  <script src="kalandra/home.js?v=0.36.1" defer></script>
 </body>
 </html>

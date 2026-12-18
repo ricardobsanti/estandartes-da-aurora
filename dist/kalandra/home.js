@@ -32,13 +32,13 @@
       if(!dialogue.hidden || Intro.running || hub.classList.contains('is-leaving'))return;
       S.sfx('click');
       const destination=id==='gate'&&(replayArrival||!C.read().mantle)?'mentor':id;
-      courtyard.walkTo(destination, () => openStation(destination));
+      courtyard.walkTo(destination,destination==='mentor'?openMentor:()=>openStation(destination));
     };
     $('station-map').append(b);
     markers[id] = b;
   }
   const courtyard = World.create($('courtyard'), {
-    markers, gamepad: () => !openId && pause.hidden ? padFrame?.stick : null, onInteract: id => openId === id ? closeStation() : openStation(id), onNear,
+    markers, portrait:$('mentor-portrait'), gamepad: () => !openId && pause.hidden ? padFrame?.stick : null, onInteract: id => openId === id ? closeStation() : openStation(id), onNear,
     onStep: () => S.sfx('step'), onListen: m => S.listen(m),
   });
   let openingMentor = false, mentorLine = 0, mentorPages = [];
@@ -199,8 +199,8 @@
     const lines=mentorPages;
     const gift = openingMentor && mentorLine === 1;
     $('mentor-line').textContent = lines[mentorLine];
-    $('mentor-next').textContent = gift ? 'Vestir o manto' : mentorLine + 1 < lines.length ? 'Continuar' : 'Voltar ao Pátio';
-    root.KalandraArrivalArt.portrait($('mentor-portrait'), gift);
+    $('mentor-next-label').textContent = gift ? 'Vestir o manto' : mentorLine + 1 < lines.length ? 'Continuar' : 'Voltar ao Pátio';
+    courtyard.setConversation(gift?'gift':mentorLine===2?'guide':'talk');
   }
   function openMentor() {
     closeStation(true);
@@ -210,6 +210,7 @@
     mentorPages=openingMentor?firstTalk:[advice(state)];
     clearTimeout(cardTimer); $('location-card').hidden=true;
     dialogue.hidden = false;
+    hub.classList.add('is-conversing');
     $('station-map').inert=true;
     courtyard.freeze(true);
     S.duck(1); S.sfx('open');
@@ -219,6 +220,8 @@
   function closeMentor() {
     if (dialogue.hidden) return;
     dialogue.hidden = true;
+    hub.classList.remove('is-conversing');
+    courtyard.setConversation(null);
     $('station-map').inert=false;
     if(replayArrival){
       replayArrival=false;
@@ -250,7 +253,7 @@
   const narrow = () => matchMedia('(max-width: 760px), (max-aspect-ratio: 4/5)').matches;
   function openStation(id) {
     if (!INFO[id] || !pause.hidden || !dialogue.hidden || Intro.running) return;
-    if (id === 'mentor') return openMentor();
+    if (id === 'mentor') return courtyard.walkTo('mentor',openMentor);
     if(id==='gate'){
       const state=C.read();
       travel(C.unlocked(state,'glasshouse')?'glasshouse':'archive');

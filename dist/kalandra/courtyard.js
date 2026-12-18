@@ -7,7 +7,7 @@
   const O = { x: 264, y: 87 }, size = { x: 360, y: 252 }, FOCUS = { x: 300, y: 200 }, PAD = 90, K = 2 / 3;
   const Art = root.KalandraArrivalArt;
   const stations = {
-    mentor: { x: 153, y: 181, label: 'Iara', height: 49, radius: 13 },
+    mentor: { x: 153, y: 181, label: 'Iara', height: 46, radius: 13 },
     forge: { x: 64, y: 125, label: 'Forja', height: 56, radius: 23 },
     rune:  { x: 146, y: 50, label: 'Encantos', height: 54, radius: 19 },
     gate:  { x: 275, y: 57, label: 'Expedições', height: 79, radius: 26 },
@@ -272,17 +272,11 @@
       L.dot(g, ...p, i % 5 ? '#4a9c9c' : '#ace9d5', i % 5 ? 1 : 2);
     }
   }
-  const renderStation = {
-    forge, rune, nest, gate,
-    mentor(g, s, t) {
-      const [x,y] = point(s.x,s.y);
-      Art.mentor(g,x,y,t);
-    },
-  };
+  const renderStation={forge,rune,nest,gate};
 
   /* Ponto diante da estação onde Aurora para ao "ir até" ela. */
   function approach(id) {
-    const s = stations[id], dx = 196 - s.x, dy = 150 - s.y, d = Math.hypot(dx, dy) || 1, r = s.radius + 10;
+    const s = stations[id], dx = 196 - s.x, dy = 150 - s.y, d = Math.hypot(dx, dy) || 1, r = id==='mentor'?38:s.radius+10;
     return { x: clamp(s.x + dx / d * r, 16, size.x - 16), y: clamp(s.y + dy / d * r, 16, size.y - 17) };
   }
 
@@ -293,7 +287,7 @@
     spr.src = 'santuario/assets/warden.png'; idle.src = 'santuario/assets/idle.png';
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     const keys = new Set(), vectors = { KeyW: [0, -1], KeyS: [0, 1], KeyA: [-1, 0], KeyD: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
-    let wearingMantle = false;
+    let wearingMantle = false, conversation = null;
     let active = false, frozen = false, fall = 1, time = 0, last = 0, target = null, arrive = null, near = null, frame = 0, look = 99;
     let W = 600, H = 365, zoom = 1, back = null, vignette = null, cssW = 0, cssH = 0, listenAt = 0, stepCount = 0, beacon = null, portalFlash = 0;
     const cam = { x: 0, y: 0, tx: 0, ty: 0 };
@@ -501,7 +495,8 @@
         for (let i = 0; i < 11; i++) L.dot(g, x + Math.cos(i * 2.6) * 24 * k, y + Math.sin(i * 2.6) * 10 * k - 4 * Math.sin(k * Math.PI), '#9ca6a1', 2);
       }
       if (!wearingMantle) {
-        Art.teen(g, x, y - lift, h.face, moving ? h.walking : 0, look < .5);
+        const pose=look<.34 && !motion.matches?'land':conversation?.mode;
+        Art.teen(g,x,y-lift,h.face,time,moving?h.walking:null,pose,motion.matches);
       } else if (image.complete && image.naturalWidth) {
         const view = h.face === 'up' ? 1 : h.face === 'down' ? 0 : 2;
         const f = moving ? Math.floor(h.walking / 8) % 8 : Math.floor(time * 3.6) % 4;
@@ -555,16 +550,29 @@
       g.setTransform(1, 0, 0, 1, Math.round(cam.x * .6), Math.round(cam.y * .6)); wisps(W / 2 - FOCUS.x, H / 2 - FOCUS.y, false);
       g.setTransform(1, 0, 0, 1, ox, oy);
       g.drawImage(stage, 0, 0);
-      Art.threads(g, ...point(stations.mentor.x,stations.mentor.y), motion.matches ? 0 : time);
       for (const [lx, ly] of LAMPS) { // lampiões tremulando
         const q = point(lx, ly, 22), fl = .32 + Math.sin(time * 9 + lx) * .05 + Math.sin(time * 23 + ly) * .03;
         L.glow(g, q[0], q[1], 30, '#ff9b36', fl);
       }
       if (time < 3.2 && !motion.matches) { const q = point(196, 151); L.glow(g, q[0], q[1], 70, '#9ff3ff', .55 * (1 - time / 3.2)); }
       if (beacon && !motion.matches) beam(beacon);
-      if (near) isoRing(stations[near].x, stations[near].y, stations[near].radius + 7, '#ffd98a', .75 + Math.sin(time * 4) * .2, time * .8, true);
+      if (near && !conversation) isoRing(stations[near].x, stations[near].y, stations[near].radius + 7, '#ffd98a', .75 + Math.sin(time * 4) * .2, time * .8, true);
       if (target) isoRing(target.x, target.y, 5 + Math.sin(time * 8), '#f5e7ca', .8, 0);
-      const ordered = Object.entries(stations).map(([k, s]) => ({ depth: s.x + s.y, draw: () => renderStation[k](g, s, motion.matches ? 0 : time) }));
+      const mentor=stations.mentor;
+      const elapsed=conversation?time-conversation.started:time;
+      const pose=conversation?.mode||'idle';
+      const flip=M.project(h.x-mentor.x,h.y-mentor.y).x<-5;
+      const ordered=Object.entries(renderStation).map(([id,draw])=>{
+        const s=stations[id];return {depth:s.x+s.y,draw:()=>draw(g,s,motion.matches?0:time)};
+      });
+      ordered.push({depth:mentor.x+mentor.y,draw:()=>Art.mentor(g,...point(mentor.x,mentor.y),elapsed,pose,flip,motion.matches)});
+      if(conversation && opts.portrait && !motion.matches){
+        const frame=Math.floor(elapsed*15);
+        if(frame!==conversation.frame){
+          Art.portrait(opts.portrait,frame/15,pose,false);
+          conversation.frame=frame;
+        }
+      }
       ordered.push({ depth: h.x + h.y, draw: () => hero(moving) });
       ordered.sort((a, b) => a.depth - b.depth).forEach(o => o.draw());
       drawParts();
@@ -622,8 +630,17 @@
       walkTo(id, fn) {
         if (!stations[id]) return;
         look = 99;
-        if (Math.hypot(h.x - stations[id].x, h.y - stations[id].y) < 44) { faceToward(id); fn?.(); return; }
-        target = approach(id); arrive = { id, fn: fn || (() => {}) };
+        const distance=Math.hypot(h.x-stations[id].x,h.y-stations[id].y);
+        const side=M.project(h.x-stations[id].x,h.y-stations[id].y).x;
+        if(distance<44 && (id!=='mentor'||Math.abs(side)>26)){
+          faceToward(id);fn?.();return;
+        }
+        target=approach(id);
+        if(id==='mentor' && side<0){
+          const s=stations.mentor;
+          target={x:2*s.x-target.x,y:2*s.y-target.y};
+        }
+        arrive={id,fn:fn||(()=>{})};
       },
       /* Área coberta por painéis (px de CSS): a câmera recentra a ilha no espaço livre, puxando para a estação aberta. */
       setInset({ right = 0, bottom = 0, top = 0 } = {}, focusId = null) {
@@ -638,6 +655,13 @@
         flashes.push({x:h.x,y:h.y,z:17,r:64,color:'#c4ffe6',life:1,max:1});
         rings.push({x:h.x,y:h.y,r0:5,r1:38,life:.8,max:.8,color:'#ffeabb'});
         for (let i=0;i<24;i++) spawn({kind:'spiral',x:h.x,y:h.y,z:7,ang:i*.72,orbit:8+i%9,vz:27+i%14,life:.6+i%7*.12,color:i%3?'#94e8cd':'#ffeabb'});
+      },
+      setConversation(mode){
+        conversation=mode?{mode,started:time,frame:0}:null;
+        if(mode){
+          faceToward('mentor');
+          if(opts.portrait)Art.portrait(opts.portrait,0,mode,motion.matches);
+        }
       },
       setEgg(state) { stations.nest.egg = state || null; },
       burst,
