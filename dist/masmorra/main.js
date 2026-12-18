@@ -229,7 +229,7 @@
   }
 
   const Gamepad = window.AuroraGamepad;
-  const padActions = { a:'roll', b:'potion', x:'attack', rb:'special', rt:'whirlwind', ls:'interact', rs:'frost' };
+  const padActions = { a:'roll', x:'attack', rb:'special', rt:'whirlwind', ls:'interact', rs:'frost' };
   let padFrame;
   function pollPad(now) {
     padFrame = Gamepad.read(now);
@@ -264,7 +264,8 @@
     held.padBlock = buttons.lb || (!world.floor.chapter && buttons.lt);
     held.padRoll = buttons.a;
     if (transition) return;
-    if(tap.lt && world.floor.chapter)pressed.add('jump');
+    if (tap.b) pressed.add(world.floor.chapter ? 'jump' : 'potion');
+    if (tap.lt && world.floor.chapter) pressed.add('potion');
     if(tap.a && interaction(world)){
       pressed.add('interact');
       held.padRoll=false;

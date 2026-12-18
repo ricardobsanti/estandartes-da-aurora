@@ -1,8 +1,8 @@
 # Estandartes da Aurora
 
-RPG indie de fantasia em pixel art para navegador, com suporte a PC e celular em paisagem. Versão atual no código: **0.34.0**. O portal inicia a expedição diretamente. Use V, LT ou o botão de salto para atravessar ondas pelos Jardins de Vidro. Os livros próximos podem ser clicados ou lidos com F, A ou LS.
+RPG indie de fantasia em pixel art para navegador, com suporte a PC e celular em paisagem. Versão atual no código: **0.34.0**. O portal inicia a expedição diretamente. Use V, B no Xbox ou o botão de salto para atravessar ondas pelos Jardins de Vidro. Os livros próximos podem ser clicados ou lidos com F, A ou LS.
 
-**Controle Xbox** — conecte o controle e pressione um botão na página para ativá-lo. Use o analógico esquerdo para mover, A para confirmar nos menus e B para voltar. No Pátio, A interage com a estação próxima e o direcional permite escolher uma estação. Em combate, X ataca, A rola, LB defende e LT pula, B bebe tônico e RB usa Alvorada. LS interage, Y ou View abre o Diário e Menu (☰) pausa. RT e RS usam as técnicas aprendidas. O painel Controles do capítulo mostra todos os atalhos.
+**Controle Xbox** — conecte o controle e pressione um botão na página para ativá-lo. Use o analógico esquerdo para mover, A para confirmar nos menus e B para voltar. No Pátio, A interage com a estação próxima e o direcional permite escolher uma estação. Em combate, X ataca, A rola, LB defende, B pula, LT bebe tônico e RB usa Alvorada. LS interage, Y ou View abre o Diário e Menu (☰) pausa. RT e RS usam as técnicas aprendidas. O painel Controles do capítulo mostra todos os atalhos.
 
 Depois do Vigia, o portal de Kalandra abre os **Jardins de Vidro**, Capítulo II. São oito salas em pixel art isométrica, com refúgio, ondas rasteiras de seiva, flores que liberam pólen e placas abertas pelo impacto da aterrissagem. O Espinheiro e a Esporeira guardam a passagem para o Regente das Raízes, que muda de forma em três fases. A Lança de Espinho, o Pingente de Orvalho e o Manto de Casca-Viva são equipáveis. Um segundo pergaminho concede mais um ponto de habilidade e o portal leva Aurora de volta ao Pátio.
 
