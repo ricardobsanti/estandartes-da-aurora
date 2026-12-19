@@ -21,7 +21,7 @@
       potions: 3,
       potion: { duration: 0.75, healAt: 0.6, heal: 45 },
       hurt: { knock: 0.14, knockSpeed: 150, invulnerable: 0.8 },
-      walkFrameDistance: 9.5, // troca de quadro de caminhada pela distância
+      walkFrameDistance: 7.4, // troca de quadro de caminhada pela distância (passada mais fluida)
     },
 
     // Rolamento medido: ~0,45 s e ~58 px; mergulho (~0,16 s, ~165 px/s) e cambalhota desacelerando.
@@ -47,9 +47,9 @@
     ],
     // Golpe especial "Alvorada": barra de energia enche ao acertar; câmera lenta, zoom e explosão de luz.
     special: {
-      max: 100, gain: { hit: 9, heavy: 15 },
+      max: 100, gain: { hit: 10, heavy: 17 },
       charge: 0.62, recover: 0.5, slowScale: 0.12, fxLife: .83,
-      radius: 150, damage: 70, knock: 260,
+      radius: 150, damage: 82, knock: 260,
     },
     jump: { duration:.56, height:23, speed:110 },
     finishing: { duration:.55, slow:.57 },
@@ -68,11 +68,11 @@
       thornSpear: { tempo: 1.24, reach: 1.36, knock: 1.12, label: 'Alcance longo' },
     },
     skills: {
-      whirlwind: { name: 'Giro da Brasa', key: 'Q', windup: .22, recover: .38, cooldown: 6, reach: 54, arc: 360, mult: 1.25, knock: 110 },
-      frost: { name: 'Sopro Boreal', key: 'R', windup: .32, recover: .3, cooldown: 8, reach: 92, arc: 75, mult: .8, knock: 45, slow: 3, slowFactor: .55 },
+      whirlwind: { name: 'Giro da Brasa', key: 'Q', windup: .22, recover: .38, cooldown: 5.2, reach: 54, arc: 360, mult: 1.25, knock: 110 },
+      frost: { name: 'Sopro Boreal', key: 'R', windup: .32, recover: .3, cooldown: 7.2, reach: 92, arc: 75, mult: .8, knock: 45, slow: 3, slowFactor: .55 },
     },
 
-    hitstop: 0.065,
+    hitstop: 0.072,
     flash: { red: 0.05, white: 0.05 },
     numbers: { life: 0.8, rise: 12 },
     enemyBar: { chipDelay: 0.3, chipSpeed: 1.6 },

@@ -1,7 +1,7 @@
 {
   "name": "estandartes-da-aurora",
   "version": "0.36.4",
-  "description": "ProtÃ³tipo jogÃ¡vel de Estandartes da Aurora",
+  "description": "Protótipo jogável de Estandartes da Aurora",
   "scripts": {
     "dev": "node tools/serve.cjs",
     "test": "node --test tests/core.test.cjs tests/animation.test.cjs tests/physics-camera.test.cjs tests/santuario.test.cjs tests/santuario-bag.test.cjs tests/masmorra.test.cjs tests/skills.test.cjs tests/records.test.cjs tests/iso-room.test.cjs tests/gardens.test.cjs tests/gamepad.test.cjs tests/gameplay.test.cjs tests/campaign.test.cjs",

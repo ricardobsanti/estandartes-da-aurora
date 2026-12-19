@@ -671,6 +671,7 @@
     if (e.hp <= 0) {
       e.dying = 0;
       e.state = 'dying';
+      world.hitstop = Math.max(world.hitstop, 0.092);
       world.kills[e.type] = (world.kills[e.type] || 0) + 1;
       world.events.push({ type: 'enemyDied', enemy: e.type });
       if (world.floor.chapter && !world.room.cleared && world.enemies.every(other=>other.dying>=0 || other.parent===e)) {
@@ -680,6 +681,7 @@
     } else if (ai?.hurt) ai.hurt(world, e, knock, dir);
     else if (e.type === 'eco') {
       if (e.state === 'windup' || e.state === 'lunge') {
+        world.hitstop = Math.max(world.hitstop, 0.1);
         world.fx.push({ kind: 'label', x: e.x, y: e.y - 48, text: 'Interrompido!', color: '#f1e6cc', t: 0 });
         world.events.push({ type: 'interrupt' });
         e.state = 'stagger'; e.t = -0.2; // atordoamento um pouco maior que o normal

@@ -69,9 +69,10 @@
     vault: {
       gx: 1, gy: 1, title: 'Cofre da Maré', subtitle: 'Um refúgio: a fonte cura uma vez', doors: ['n'],
       ambient: '#a3bad8', theme: 'vault', calm: true,
-      props: [['chest', 372, 150], ['fountain', 150, 250, { healing: true }], ['pedestal', 158, 132, { record: records.vault }], ['brazier', 100, 100], ['brazier', 430, 100],
-        ['urn', 430, 290], ['urnSmall', 452, 272], ['box', 380, 296], ['box', 404, 300, { variant: 1 }], ['column', 300, 230, { height: 68 }]],
-      lights: [{ x: 150, y: 250, z: 16, radius: 90, color: [92, 177, 181] }],
+      props: [['chest', 392, 110], ['fountain', 76, 192, { healing: true, r: 14 }], ['pedestal', 152, 116, { record: records.vault }],
+        ['brazier', 72, 102], ['brazier', 446, 102], ['brazier', 72, 286], ['brazier', 446, 286],
+        ['urn', 448, 152], ['urnSmall', 454, 172], ['box', 352, 104], ['box', 416, 294, { variant: 1 }]],
+      lights: [{ x: 76, y: 192, z: 20, radius: 124, color: [92, 198, 210] }],
       spawns: [],
     },
     sanctum: {

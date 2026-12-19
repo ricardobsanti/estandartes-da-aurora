@@ -52,10 +52,10 @@
       traversal: { returnFrom:{dir:'e',x:106,y:191}, platforms:[
         {from:[69,192],w:34,d:36,z:16,secret:'w'},
       ] },
-      props: [['fountain', 162, 151, { healing: true }], ['pedestal', 104, 226, { record: records.refuge }],
+      props: [['fountain', 256, 104, { healing: true }], ['pedestal', 104, 226, { record: records.refuge }],
         ['chest', 366, 212, { lootTable: 'dewChest' }], ['glassstalk', 100, 117], ['glassstalk', 396, 128, { big: true }],
         ['glassstalk', 390, 271], ['brazier', 92, 285], ['brazier', 450, 112]],
-      lights: [{ x: 162, y: 151, z: 18, radius: 118, color: [145, 225, 217] }],
+      lights: [{ x: 256, y: 104, z: 18, radius: 128, color: [145, 225, 217] }],
       spawns: [],
     },
     briar: {
@@ -105,9 +105,9 @@
       gx:0, gy:-1, title:'Relicário do Orvalho', subtitle:'Uma câmara guardada entre o vidro e o musgo',
       doors:['e'], calm:true, secret:true, theme:'dew', ambient:'#b1cebf',
       props:[['chest',258,168,{lootTable:'reliquaryChest'}],['pedestal',120,150,{record:records.dewSecret}],
-        ['fountain',346,212,{healing:true}],['glassstalk',210,116,{big:true}],['glassstalk',394,263],
+        ['fountain',434,196,{healing:true}],['glassstalk',210,116,{big:true}],['glassstalk',394,263],
         ['brazier',113,260],['brazier',422,116]],
-      lights:[{x:257,y:164,z:24,radius:148,color:[166,224,180]}],
+      lights:[{x:257,y:164,z:24,radius:148,color:[166,224,180]},{x:434,y:196,z:18,radius:96,color:[145,225,217]}],
       spawns:[],
     },
     observatory: {

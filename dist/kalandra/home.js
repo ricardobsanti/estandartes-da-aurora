@@ -38,7 +38,7 @@
     markers[id] = b;
   }
   const courtyard = World.create($('courtyard'), {
-    markers, portrait:$('mentor-portrait'), gamepad: () => !openId && pause.hidden ? padFrame?.stick : null, onInteract: id => openId === id ? closeStation() : openStation(id), onNear,
+    markers, portrait:$('mentor-portrait'), gamepad: () => !openId && pause.hidden && dialogue.hidden ? padFrame?.stick : null, onInteract: id => openId === id ? closeStation() : openStation(id), onNear,
     onStep: () => S.sfx('step'), onListen: m => S.listen(m),
   });
   let openingMentor = false, mentorLine = 0, mentorPages = [];

@@ -7,7 +7,10 @@
   const clamp = n => Math.min(1, Math.max(0, n));
   const tau = Math.PI * 2;
   const puddles = [[114, 264, 11, 7], [145, 288, 9, 6], [77, 293, 8, 5]];
-  const wet = (x, y) => puddles.some(([px, py, rx, ry]) => ((x - px) / rx) ** 2 + ((y - py) / ry) ** 2 <= 1);
+  const wet = (w, x, y) => {
+    if (w?.room?.pools && root.AuroraChapter?.wet?.(w, x, y)) return true;
+    return w?.room?.id === 'archive' && puddles.some(([px, py, rx, ry]) => ((x - px) / rx) ** 2 + ((y - py) / ry) ** 2 <= 1);
+  };
   const ground = (o, x, y, lift = 0) => A.point(o, x, y, M.elevation(x, y) + lift);
 
   function state(w) {
@@ -21,7 +24,7 @@
 
   function emit(s, kind, x, y, opts = {}) {
     s.effects.push({ kind, x, y, t: 0, life: .32, ...opts });
-    if (s.effects.length > 48) s.effects.shift();
+    if (s.effects.length > 88) s.effects.shift();
   }
 
   function track(w, s, actor, reduced) {
@@ -38,22 +41,29 @@
       const landing = roll && pose.state === 'roll' && pose.t < T.roll.dive && actor.t >= T.roll.dive;
       const walk = actor.state === 'move' || actor.state === 'guard';
       if (walk) s.steps += pose.speed;
-      if (!reduced && (landing || roll && pose.state !== 'roll' || walk && s.steps >= (actor.running ? 12 : 16))) {
+      const stepDist = actor.running ? 8 : 11;
+      if (!reduced && (landing || roll && pose.state !== 'roll' || walk && s.steps >= stepDist)) {
         const { x: vx, y: vy } = roll ? actor.rollDir : pose.dir;
-        const onWater = wet(actor.x, actor.y);
-        emit(s, onWater ? 'water' : 'dust', actor.x, actor.y, {
-          vx: -vx, vy: -vy, life: onWater ? .48 : .33, strength: roll || actor.running ? 1 : .55
+        const onWater = wet(w, actor.x, actor.y);
+        if (onWater) s.wetSteps = 6;
+        const dampPrint = !onWater && s.wetSteps > 0;
+        if (dampPrint) s.wetSteps--;
+        emit(s, onWater ? 'water' : dampPrint ? 'damp' : 'dust', actor.x, actor.y, {
+          vx: -vx, vy: -vy,
+          life: onWater ? .62 : dampPrint ? 1.15 : actor.running ? .48 : .38,
+          strength: roll ? 1.35 : actor.running ? 1.15 : .82,
+          running: !!actor.running || roll,
         });
         s.steps = 0;
       }
-      if (!reduced && previous && pose.speed > .1 && roll && actor.t < T.roll.tuckEnd && (!s.lastGhost || actor.t - s.lastGhost >= .048 || pose.state !== 'roll')) {
+      if (!reduced && previous && pose.speed > .1 && (roll && actor.t < T.roll.tuckEnd || actor.running) && (!s.lastGhost || actor.t - s.lastGhost >= (roll ? .03 : .055) || pose.state !== actor.state)) {
         const point = R.heroSprite(actor, w.time);
-        emit(s, 'afterimage', actor.x, actor.y, { life: .14, sprite: point, lift: actor.lift });
+        emit(s, 'afterimage', actor.x, actor.y, { life: roll ? .18 : .14, sprite: point, lift: actor.lift });
         s.lastGhost = actor.t;
       }
     } else if (!reduced && previous && actor.type === 'eco' && actor.state === 'recover' && pose.state === 'lunge') {
-      emit(s, wet(actor.x, actor.y) ? 'water' : 'dust', actor.x, actor.y, {
-        vx: actor.dir.x, vy: actor.dir.y, strength: 1, life: .39
+      emit(s, wet(w, actor.x, actor.y) ? 'water' : 'dust', actor.x, actor.y, {
+        vx: actor.dir.x, vy: actor.dir.y, strength: 1.15, life: .48
       });
     }
     Object.assign(pose, { x: actor.x, y: actor.y, state: actor.state, t: actor.t });
@@ -98,41 +108,57 @@
       const step = h.attackStep || T.combo[h.combo];
       const dir = M.worldToScreen(h.attackDir);
       const windup = clamp(h.t / step.windup);
-      const release = clamp(1 - (h.t - step.windup) / (step.duration - step.windup));
-      const weight = h.t < step.windup ? -2 * windup : (step.heavy ? 6 : 4) * release;
-      out.x = Math.round(dir.x * weight);
-      out.y = Math.round(dir.y * weight / 2) - (step.heavy && h.t < step.windup ? 2 : 0);
-      out.height = h.t < step.windup && step.heavy ? 2 : 0;
+      const strikeSpan = Math.max(.01, step.duration - step.windup);
+      const release = clamp(1 - (h.t - step.windup) / strikeSpan);
+      const weight = h.t < step.windup ? -(step.heavy ? 3.5 : 2.5) * windup : (step.heavy ? 7 : 4.8) * release * release;
+      out.x = dir.x * weight;
+      out.y = dir.y * weight / 2 - (step.heavy && h.t < step.windup ? 3 : 0);
+      if (!reduced) {
+        if (h.t < step.windup) {
+          out.height = (step.heavy ? 3 : 1.5) * windup;
+          out.width = -(step.heavy ? 2 : 1) * windup;
+        } else {
+          const snap = Math.sin(clamp((h.t - step.windup) / .12) * Math.PI);
+          out.width = (step.heavy ? 3.5 : 2) * snap;
+          out.height = -(step.heavy ? 2.5 : 1.2) * snap;
+        }
+      }
     } else if (h.state === 'jump') {
       const k=clamp(h.t/T.jump.duration);
       out.moving = false;
       if(!reduced){
         const tuck=h.air?Math.max(0,1-Math.abs(h.air.vz)/160):Math.sin(Math.PI*k);
-        out.width=Math.round(2*tuck);
-        out.height=-Math.round(4*tuck);
-        if(h.air)out.x=Math.round(M.project(h.air.x,h.air.y).x*.021);
+        out.width=2.4*tuck;
+        out.height=-4*tuck;
+        if(h.air)out.x=M.project(h.air.x,h.air.y).x*.021;
       }
     } else if (h.state === 'hurt') {
       const d = M.worldToScreen(h.knock);
-      out.x = Math.round(d.x * 4 * clamp(1 - h.t / T.hero.hurt.knock));
+      out.x = d.x * 4 * clamp(1 - h.t / T.hero.hurt.knock);
       out.height = -3;
       out.width = 2;
     } else if (h.state === 'guard') {
-      const settle = clamp(1 - h.t / .14);
-      out.height = -Math.round(settle * 3);
-      out.width = Math.round(settle * 2);
-    } else if (!reduced && h.landAge<.16 && h.state==='move') {
-      const weight=Math.sin(Math.PI*clamp(h.landAge/.16));
-      out.height=-Math.round(4*weight);
-      out.width=Math.round(2*weight);
+      const settle = clamp(1 - h.t / .18);
+      out.height = -settle * 3.2;
+      out.width = settle * 2.4;
+    } else if (!reduced && h.landAge<.2 && h.state==='move') {
+      const weight=Math.sin(Math.PI*clamp(h.landAge/.2));
+      out.height=-4*weight;
+      out.width=2.5*weight;
     } else if (!reduced && h.platform && !h.moving && h.state==='move') {
-      out.x=Math.round(M.project(h.platform.vx,h.platform.vy).x*.083);
+      out.x=M.project(h.platform.vx,h.platform.vy).x*.083;
     } else if (!reduced && pose?.speed > .025 && h.state === 'move') {
-      const stride = Math.round(Math.sin(h.walk / T.hero.walkFrameDistance * Math.PI / 2) * (h.running ? 2 : 1));
-      out.y = -Math.abs(stride);
-      out.x = h.running ? Math.round(M.worldToScreen(pose.dir).x * 2) : 0;
+      const phase = h.walk / T.hero.walkFrameDistance * Math.PI / 2;
+      const bounce = Math.abs(Math.sin(phase));
+      const stride = bounce * (h.running ? 2.8 : 1.5);
+      out.y = -stride;
+      out.height = (h.running ? 1.8 : 1.0) * (bounce - .35);
+      out.width = -(h.running ? 1.4 : .75) * (bounce - .35);
+      out.x = h.running ? M.worldToScreen(pose.dir).x * 2.4 : 0;
     } else if (!reduced && h.state === 'move') {
-      out.height = Math.round((1 + Math.sin(h.t * 3)) / 2);
+      const breath = Math.sin(h.t * 3.6);
+      out.height = (1 + breath) * 0.8;
+      out.width = (1 - breath) * 0.35;
     }
     return out;
   }
@@ -277,6 +303,11 @@
     const sign = h.face === 'left' ? -1 : 1;
     const thrust = step.name === 'estocada';
     const z = step.heavy ? 18 - prog * 11 : 13;
+    const rune = w.gear?.[w.bag?.equipment?.weapon]?.rune;
+    const isEmber = rune === true || rune === 'ember';
+    const isFrost = rune === 'frost';
+    const coreColor = isFrost ? '#e8fbff' : isEmber ? '#ffe9a8' : '#fff3c4';
+    const trailColor = isFrost ? '#4ad8ff' : isEmber ? '#ff7328' : '#ec9a53';
     g.save();
     A.floorPath(g, o); g.clip();
     if (thrust) {
@@ -285,18 +316,21 @@
       const back = ground(o, h.x + dir.x * 11, h.y + dir.y * 11, z);
       const end = ground(o, h.x + dir.x * tip, h.y + dir.y * tip, z);
       g.globalAlpha = alpha;
-      segment(g, back.x, back.y, end.x, end.y, '#fff6ce', 2);
-      segment(g, back.x-2, back.y+3, end.x-3, end.y+1, '#de9651');
+      segment(g, back.x, back.y, end.x, end.y, coreColor, 2);
+      segment(g, back.x-2, back.y+3, end.x-3, end.y+1, trailColor);
     } else {
-      for (let n = 0; n < 22; n++) {
-        const along = n / 21, sweep = prog - along * .66;
+      for (let n = 0; n < 24; n++) {
+        const along = n / 23, sweep = prog - along * .66;
         if (sweep < -.08) continue;
         const a = angle + sign * (sweep - .48) * wide;
         const r = step.reach * (.87 + Math.sin(along * Math.PI) * .14);
         const q = ground(o, h.x + Math.cos(a) * r, h.y + Math.sin(a) * r, z + (step.heavy ? along * 9 : 0));
         g.globalAlpha = alpha * (1 - along * .78);
-        pixel(g, q.x-1, q.y, 3, step.heavy ? 4 : 3, '#ec9a53');
-        pixel(g, q.x-1, q.y-1, 3, 1, '#fff3c4');
+        pixel(g, q.x-1, q.y, 3, step.heavy ? 4 : 3, trailColor);
+        pixel(g, q.x-1, q.y-1, 3, 1, coreColor);
+        if ((step.heavy || isEmber || isFrost) && !reduced && n % 6 === 0) {
+          pixel(g, q.x + (n % 2 ? 2 : -2), q.y - 3, 2, 1, coreColor);
+        }
       }
     }
     g.restore();
@@ -325,25 +359,36 @@
         g.restore();
         continue;
       }
+      if (f.kind === 'damp') {
+        if (pass !== 'floor' || reduced) continue;
+        const q = ground(o, f.x, f.y, .3);
+        g.globalAlpha = .42 * (1 - k);
+        pixel(g, q.x - 2, q.y - 1, 4, 2, '#5aa5b5');
+        continue;
+      }
       if (f.kind === 'water' && pass === 'floor' && !reduced) {
-        g.globalAlpha = .67 * (1 - k);
-        ring(g, o, f, 2 + k * 11, '#9edcde');
-        if (k > .24) ring(g, o, f, 2 + (k - .24) * 9, '#579fbe');
+        g.globalAlpha = .82 * (1 - k);
+        ring(g, o, f, 3 + k * (f.running ? 18 : 13), '#d4fbf8');
+        if (k > .18) {
+          g.globalAlpha = .62 * (1 - k);
+          ring(g, o, f, 2 + (k - .18) * (f.running ? 15 : 10), '#5ebed1');
+        }
       }
       if (f.kind === 'water' ? pass !== 'air' : pass !== (f.kind === 'dust' ? 'floor' : 'air')) continue;
       if (reduced && f.kind !== 'debris') continue;
-      const debris = f.kind === 'debris' || f.kind === 'stone', water = f.kind === 'water';
-      const count = reduced ? 4 : debris ? 13 : 6;
+      const debris = f.kind === 'debris' || f.kind === 'stone', water = f.kind === 'water', dust = f.kind === 'dust';
+      const count = reduced ? 4 : debris ? 13 : water ? (f.running ? 11 : 8) : (f.running ? 9 : 6);
       const push = f.strength ?? 1;
       for (let i = 0; i < count; i++) {
-        const a = i * 2.4 + f.y, speed = (3 + i % 4 * 4) * (debris ? 1.5 : push);
-        const x = f.x + k * (Math.cos(a) * speed + f.vx * 10);
-        const y = f.y + k * (Math.sin(a) * speed + f.vy * 10);
-        const rise = Math.max(0, Math.sin(k * Math.PI * 1.38));
-        const q = ground(o, x, y, (debris ? 18 : water ? 7 : 3) * rise * (.7 + i % 4 * .12));
-        g.globalAlpha = (1 - k ** 2) * (debris ? .95 : .73);
-        const colors = f.colors || (water ? ['#daf9e4', '#75c6d9'] : ['#81938e', '#b0a98c', '#586f76']);
-        pixel(g, q.x, q.y, debris && i % 3 === 0 ? 3 : 2, water && i % 2 === 0 ? 2 : 1, colors[i % colors.length]);
+        const a = i * 2.4 + f.y, speed = (dust ? 5 + i % 4 * 4.5 : 4 + i % 4 * 5) * (debris ? 1.5 : push);
+        const x = f.x + k * (Math.cos(a) * speed + f.vx * (f.running ? 16 : 11));
+        const y = f.y + k * (Math.sin(a) * speed + f.vy * (f.running ? 16 : 11));
+        const rise = Math.max(0, Math.sin(k * Math.PI * (water ? 1.25 : 1.38)));
+        const q = ground(o, x, y, (debris ? 18 : water ? (f.running ? 14 : 10) : (f.running ? 6 : 4)) * rise * (.72 + i % 4 * .14));
+        g.globalAlpha = (1 - k * k) * (debris ? .95 : water ? .9 : f.running ? .8 : .66);
+        const colors = f.colors || (water ? ['#f0fffd', '#a6f2f0', '#58bdd4'] : ['#d9d2bf', '#aba695', '#768282']);
+        const sz = debris && i % 3 === 0 ? 3 : (water && i % 3 === 0) || (dust && f.running && i % 2 === 0 && k < .55) ? 3 : 2;
+        pixel(g, q.x, q.y, sz, water && i % 2 === 0 ? 2 : dust && sz === 3 ? 2 : 1, colors[i % colors.length]);
         if (debris && i % 3 === 0) pixel(g, q.x, q.y+1, 2, 1, '#3e3540');
       }
     }

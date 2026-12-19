@@ -163,14 +163,32 @@
   function fountain(g,o,p,t){
     const [x,y]=at(o,p.x,p.y);
     const rim=(z,r,c)=>{for(let j=-r/2;j<=r/2;j++){const w=Math.min(r,Math.floor(r*1.4-Math.abs(j)*1.7));dot(g,x-w,y-z+j,c,2*w+1);}};
-    for(const [z,r,c] of [[5,18,ink],[7,17,'#34455b'],[10,19,ink],[11,19,'#789096'],[12,18,'#98b3ae'],[12,15,'#132f45'],[12,13,'#226981']])rim(z,r,c);
-    for(const i of [-14,-9,0,9,14])dot(g,x+i,y-5-Math.round(Math.abs(i)*.19),'#192b40',1,4);
-    for(const [z,r,c]of [[16,4,'#374658'],[18,5,'#749897'],[21,3,'#456579'],[23,9,'#25374c'],[25,10,'#acb59c'],[25,8,'#298393']])rim(z,r,c);
-    for(let i=-1;i<=1;i++){
-      const u=x+i*8;dot(g,u,y-24,'#4eb5cc',2,11);dot(g,u,y-24+(t*16+i*4+12)%9,'#cbfff5',1,3);
-      loop(g,u,y-12,2+(t*3+i+3)%3,.4,'#7ed8d6',.3,2.8);
+    // Degrau de pedra gasta e base larga da fonte dos desejos.
+    for(const [z,r,c] of [[2,28,ink],[3,27,'#2c3c4b'],[4,27,'#556a72'],[7,25,ink],[9,24,'#34455b'],[12,26,ink],[14,26,'#6e858c'],[16,25,'#93aea8'],[16,21,'#10283d'],[16,19,'#1f5f76'],[16,14,'#184a60']])rim(z,r,c);
+    // Entalhes verticais na bacia antiga.
+    for(const i of [-20,-14,-7,0,7,14,20])dot(g,x+i,y-6-Math.round(Math.abs(i)*.18),'#192b40',1,6);
+    // Musgo e desgaste agarrados na borda da bacia.
+    for(const [mx,my] of [[-19,-10],[-12,-14],[15,-12],[21,-8],[-6,-5]])dot(g,x+mx,y+my,'#467360',3,2);
+    // Moedas antigas brilhando no fundo da água!
+    for(let i=0;i<7;i++){
+      const cx=x-14+(i*5)%28, cy=y-15+((i*7)%5);
+      const shine=Math.sin(t*3.2+i*1.9)>.55;
+      dot(g,cx,cy,shine?'#fff3b8':i%3===0?'#b8d4d8':'#d9ad4e',shine?2:1,1);
     }
-    dot(g,x-1,y-31,'#8cfaf4',3,6);glint(g,x,y-32,'#b1fff2');glow(g,x,y-22,22,'#52e2eb',.35);
+    // Pedestal esculpido e segunda bacia superior.
+    for(const [z,r,c]of [[19,6,'#334354'],[22,7,'#709091'],[26,5,'#3f5a6d'],[29,12,ink],[31,13,'#9aa795'],[32,12,'#bac4ae'],[32,9,'#184d62'],[32,7,'#2c8c9c']])rim(z,r,c);
+    // Cinco jorros de água caindo em arco com ondulações na bacia principal.
+    for(let i=-2;i<=2;i++){
+      const u=x+i*6.5, top=i===0?34:31, h=top-15;
+      dot(g,u,y-top,'#4eb5cc',2,h);
+      dot(g,u,y-top+(t*18+i*4+16)%Math.max(4,h-2),'#d4fff6',1,3);
+      loop(g,u,y-15,2+(t*3.2+i+5)%3.6,.42,'#8ee0de',.34,3.2);
+    }
+    // Crista / chafariz brilhante no topo.
+    dot(g,x-2,y-41,'#7df5f0',4,9);
+    dot(g,x-1,y-42,'#d6fff9',2,6);
+    glint(g,x,y-43,'#d0fff6');
+    glow(g,x,y-24,30,'#52e2eb',.34);
   }
   function trim(g,o,p,t){
     const [x,y]=at(o,p.x,p.y,M.elevation(p.x,p.y));

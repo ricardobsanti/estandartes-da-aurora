@@ -124,19 +124,110 @@
       if(l.fire)root.AuroraLumen.glow(g,top.x,top.y+3,17,'#ff8621',.24);
     }
   }
+  const ROOM_MIST = {
+    archive: '135,177,188',
+    tide: '104,174,186',
+    coral: '164,116,162',
+    vault: '198,176,128',
+    sanctum: '146,118,196',
+    traps: '136,144,142',
+    lantern: '82,92,132',
+  };
+  const ROOM_MOTES = {
+    tide: ['#8de4e8', '#c8f8f5', '#68b4c4'],
+    coral: ['#f29ad0', '#80e6d8', '#ffd8ee'],
+    vault: ['#ffe6a4', '#f2cf88', '#a8e2de'],
+    sanctum: ['#d3aaff', '#ffe6a8', '#9c78e0'],
+    lantern: ['#ffd27a', '#ffaa55', '#e4d4ff'],
+    traps: ['#d4cab2', '#a89f8c', '#829496'],
+  };
   function atmosphere(g,w,o,time){
     const t=I.reduced?0:time;
-    g.save();A.floorPath(g,o);g.clip();
-    if(I.fog&&!w.room.dark)for(let i=0;i<6;i++){
-      const x=B.x0+20+((i*69+t*1.6)%(B.x1-B.x0-40)),y=B.y0+20+((i*43)%(B.y1-B.y0-40)),q=point(o,x,y),far=Math.hypot(x-w.hero.x,y-w.hero.y)>100;
-      g.save();g.translate(q.x,q.y);g.scale(1,.45);const gr=g.createRadialGradient(0,0,5,0,0,68);gr.addColorStop(0,far?'rgba(135,177,188,.13)':'rgba(135,177,188,.035)');gr.addColorStop(1,'rgba(135,177,188,0)');g.fillStyle=gr;g.fillRect(-68,-68,136,136);g.restore();
+    const theme=w.room.theme||'archive';
+    const mistRgb=ROOM_MIST[theme]||ROOM_MIST.archive;
+    const damp=w.floor.id!=='glasshouse'&&!w.room.dark&&['archive','tide','coral','vault','traps'].includes(theme);
+    g.save();
+    try {
+      A.floorPath(g,o);g.clip();
+      // Névoa rasteira em camadas, mais densa longe do jogador para preservar a leitura do combate.
+      if(I.fog&&!w.room.dark){
+        const layers=theme==='tide'?10:8;
+        for(let i=0;i<layers;i++){
+          const speed=1.4+(i%3)*.85;
+          const x=B.x0+20+((i*69+t*speed)%(B.x1-B.x0-40));
+          const y=B.y0+20+((i*43+Math.sin(t*.25+i)*12)%(B.y1-B.y0-40));
+          const q=point(o,x,y),far=Math.hypot(x-w.hero.x,y-w.hero.y)>95;
+          const rad=64+(i%3)*18;
+          g.save();g.translate(q.x,q.y);g.scale(1,.46);
+          const gr=g.createRadialGradient(0,0,5,0,0,rad);
+          const peak=theme==='tide'?(far?.20:.055):(far?.14:.04);
+          gr.addColorStop(0,`rgba(${mistRgb},${peak})`);
+          gr.addColorStop(1,`rgba(${mistRgb},0)`);
+          g.fillStyle=gr;g.fillRect(-rad,-rad,rad*2,rad*2);g.restore();
+        }
+      }
+      if(w.room.id==='archive')for(const [x,y,rx,ry]of V.puddles){
+        const k=(t*.38+x*.03)%1,pts=[];for(let i=0;i<22;i++){const a=i*Math.PI/11;pts.push([x+Math.cos(a)*rx*k,y+Math.sin(a)*ry*k,.2]);}g.globalAlpha=(1-k)*.45;A.line(g,o,pts,'#92bbb2');
+      }
+      // Ondulações dos pingos que caem do teto nas salas úmidas do Capítulo I.
+      if(damp&&!I.reduced){
+        const drips=theme==='tide'?6:4;
+        for(let i=0;i<drips;i++){
+          const period=2.6+(i%3)*.75;
+          const phase=(t+i*1.17)%period;
+          const dx=B.x0+46+((i*97+w.room.gx*31)%(B.x1-B.x0-92));
+          const dy=B.y0+34+((i*61+w.room.gy*29)%(B.y1-B.y0-68));
+          const impactAt=period*.72;
+          if(phase>=impactAt){
+            const k=(phase-impactAt)/(period-impactAt);
+            const r=2+k*(theme==='tide'?12:9);
+            const pts=[];for(let a=0;a<=16;a++){const ang=a/16*Math.PI*2;pts.push([dx+Math.cos(ang)*r,dy+Math.sin(ang)*r,.3]);}
+            g.globalAlpha=(1-k)*.52;
+            A.line(g,o,pts,'#c2f2ee');
+          }
+        }
+      }
+      g.globalAlpha=1;
+    } finally {
+      g.restore();
     }
-    if(w.room.id==='archive')for(const [x,y,rx,ry]of V.puddles){
-      const k=(t*.38+x*.03)%1,pts=[];for(let i=0;i<22;i++){const a=i*Math.PI/11;pts.push([x+Math.cos(a)*rx*k,y+Math.sin(a)*ry*k,.2]);}g.globalAlpha=(1-k)*.45;A.line(g,o,pts,'#92bbb2');
+    // Pingos visíveis caindo verticalmente do teto antes do impacto no piso.
+    if(damp&&!I.reduced){
+      const drips=theme==='tide'?6:4;
+      for(let i=0;i<drips;i++){
+        const period=2.6+(i%3)*.75;
+        const phase=(t+i*1.17)%period;
+        const dx=B.x0+46+((i*97+w.room.gx*31)%(B.x1-B.x0-92));
+        const dy=B.y0+34+((i*61+w.room.gy*29)%(B.y1-B.y0-68));
+        const impactAt=period*.72;
+        if(phase<impactAt){
+          const k=phase/impactAt;
+          const fall=(1-k*k)*135;
+          const q=point(o,dx,dy,fall);
+          g.globalAlpha=.28+k*.58;
+          g.fillStyle='#dffcfb';
+          g.fillRect(q.x,q.y-5,1,6);
+          g.fillStyle='#9ad8de';
+          g.fillRect(q.x,q.y,1,2);
+        }else{
+          const k=(phase-impactAt)/(period-impactAt);
+          if(k<.35){
+            const q=point(o,dx,dy,k*10);
+            g.globalAlpha=(1-k/.35)*.7;
+            g.fillStyle='#e2fffc';
+            g.fillRect(q.x-3,q.y-2,1,1);
+            g.fillRect(q.x+3,q.y-2,1,1);
+          }
+        }
+      }
+      g.globalAlpha=1;
     }
-    g.globalAlpha=1;g.restore();
-    for(const l of w.studyLights.filter(l=>l.fire))for(let n=0;n<4;n++){const k=(t*.37+n*.24)%1,q=point(o,l.x+Math.sin(n+t)*3,l.y,M.elevation(l.x,l.y)+l.z+3+k*15);g.globalAlpha=(1-k)*.75;g.fillStyle=n%2?'#e4c38a':'#e89e67';g.fillRect(q.x,q.y,1,1);}g.globalAlpha=1;
-    for(let i=0;i<12;i++){const x=B.x0+20+(i*77)%390,y=B.y0+15+(i*39)%200,q=point(o,x+Math.sin(t*.2+i)*4,y,8+Math.sin(t+i)*4);g.globalAlpha=.2+.2*Math.sin(t+i)**2;g.fillStyle='#c4c8ab';g.fillRect(q.x,q.y,1,1);}g.globalAlpha=1;
+    // Brasas e fagulhas subindo das tochas e braseiros.
+    for(const l of w.studyLights.filter(l=>l.fire))for(let n=0;n<6;n++){const k=(t*.42+n*.17)%1,q=point(o,l.x+Math.sin(n*1.7+t*1.6)*4,l.y,M.elevation(l.x,l.y)+l.z+3+k*20);g.globalAlpha=(1-k)*.82;g.fillStyle=n%3===0?'#fff2b8':n%2?'#e4c38a':'#ff8a42';g.fillRect(q.x,q.y,n%3===0?2:1,n%3===0?2:1);}g.globalAlpha=1;
+    if(w.room.pools&&!I.reduced)for(const [x0,y0,x1,y1]of w.room.pools)for(let i=0;i<3;i++){const k=(t*.28+i*.33+x0*.01)%1,px=x0+((i*41+17)%Math.max(12,x1-x0)),py=y0+((i*23+9)%Math.max(10,y1-y0)),q=point(o,px,py,3+k*14);g.globalAlpha=(1-k)*.38;g.fillStyle='#c4f6f2';g.fillRect(q.x,q.y,i===0?2:1,1);}g.globalAlpha=1;
+    // Partículas temáticas derivando pelo ar (poeira dourada, esporos, brilhos d'água ou centelhas arcanas).
+    const palette=ROOM_MOTES[theme]||['#8de4e8','#ffe2a4','#c4c8ab'];
+    for(let i=0;i<24;i++){const drift=t*(2.5+(i%3)*1.4),x=B.x0+20+((i*77+drift)%390),y=B.y0+15+((i*39+drift*.35)%200),q=point(o,x+Math.sin(t*.3+i)*6,y,8+Math.sin(t*1.2+i)*5);const tw=.2+.34*Math.sin(t*1.5+i)**2;g.globalAlpha=tw;g.fillStyle=palette[i%palette.length];g.fillRect(q.x,q.y,i%5===0?2:1,1);}g.globalAlpha=1;
   }
   function arc(g,o,x,y,r,angle,span,color,z=1){
     const pts=[];for(let i=0;i<=64;i++){const a=angle-span/2+span*i/64,xx=x+Math.cos(a)*r,yy=y+Math.sin(a)*r;pts.push([xx,yy,M.elevation(xx,yy)+z]);}A.line(g,o,pts,color);
@@ -216,10 +307,17 @@
     CA.floorFx(g,w,o,time,I.reduced);
 
     V.effects(g,w,o,I.reduced,'floor');
-    if(archive){A.vegetation(g,o,time,I.reduced,(x,y)=>V.foliage(w,x,y,I.reduced));root.AuroraTides.beams(g,o,t);}
+    if(archive)A.vegetation(g,o,time,I.reduced,(x,y)=>V.foliage(w,x,y,I.reduced));
+    if(archive||['tide','vault','sanctum'].includes(w.room.theme))root.AuroraTides.beams(g,o,t);
     CA.doorSeals(g,w,o,t,'back');
     threats(g,w,o);
-    g.save();A.floorPath(g,o);g.clip();CA.threats(g,w,o);g.restore();
+    g.save();
+    try {
+      A.floorPath(g, o); g.clip();
+      CA.threats(g, w, o);
+    } finally {
+      g.restore();
+    }
     if(w.room.traps)for(const tr of w.room.traps)CA.spikes(g,w,o,tr,t);
     if(w.hero.state==='skill'&&!w.hero.skillReleased){const h=w.hero,s=root.AuroraTuning.skills[h.skill];g.save();A.floorPath(g,o);g.clip();arc(g,o,h.x,h.y,s.reach,Math.atan2(h.attackDir.y,h.attackDir.x),s.arc*Math.PI/180,h.skill==='frost'?'#a9ded8':'#d6bd83');g.restore();}
     const hero={...w.hero,screen:point(o,w.hero.x,w.hero.y,M.elevation(w.hero.x,w.hero.y)+root.AuroraGardenTraversal.height(w.hero.platform))},list=[];
@@ -261,8 +359,9 @@
     }});
     list.sort((a,b)=>a.depth-b.depth);for(const it of list)it.draw();
     A.rim(g,w,o);CA.doorSeals(g,w,o,t,'front');lighting(g,w,o,view,time);atmosphere(g,w,o,time);
-    // A gentle warm rim keeps the explorer readable in the blue ambient pass.
-    root.AuroraLumen.glow(g,hero.screen.x,hero.screen.y-19,24,'#ffd790',.12);
+    // A gentle breathing warm rim keeps Aurora readable in the blue ambient pass.
+    const heroPulse = I.reduced ? 0 : Math.sin(t * 2.6) * .025;
+    root.AuroraLumen.glow(g,hero.screen.x,hero.screen.y-19,26,'#ffd790',.14 + heroPulse);
     V.blade(g,w,o);
     root.AuroraDawnArt.charge(g,o,w.hero,I.reduced);
     V.effects(g,w,o,I.reduced,'air');

@@ -12,7 +12,7 @@
   const TAU = Math.PI * 2;
   const INK = '#120a16';
   const HP_PER_HEART = 20;
-  const S = { world: null, hp: null, energy: null, shake: 0, heal: 0, last: 0, hearts: [], cards: [], bits: [], pop: {}, tonics: null };
+  const S = { world: null, hp: null, energy: null, shake: 0, heal: 0, last: 0, hearts: [], cards: [], bits: [], pop: {}, tonics: null, skillCd: {} };
   const jit = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
   const J = (a, b, amp) => (jit(a, b) - 0.5) * 2 * amp;
 
@@ -73,13 +73,51 @@
 
   // ---------- Ícones das ações ----------
   const ICONS = {
-    jump(g,s,lw) {
-      const path = color=>{
-        g.beginPath();g.moveTo(-s*.55,s*.58);g.lineTo(s*.55,s*.58);
-        g.moveTo(0,s*.24);g.lineTo(0,-s*.6);g.moveTo(-s*.4,-s*.2);g.lineTo(0,-s*.6);g.lineTo(s*.4,-s*.2);
-        g.strokeStyle=color;g.stroke();
+    jump(g, s, lw, t) {
+      const bob = Math.sin(t * 4.2) * s * 0.08;
+      // Nuvem / impulso no chão com contorno grosso, combinando com os demais ícones.
+      g.save();
+      g.translate(0, s * 0.56);
+      g.beginPath();
+      g.moveTo(-s * 0.62, s * 0.08);
+      g.quadraticCurveTo(-s * 0.58, -s * 0.16, -s * 0.3, -s * 0.14);
+      g.quadraticCurveTo(-s * 0.14, -s * 0.34, s * 0.12, -s * 0.24);
+      g.quadraticCurveTo(s * 0.42, -s * 0.3, s * 0.56, -s * 0.08);
+      g.quadraticCurveTo(s * 0.68, s * 0.12, s * 0.44, s * 0.18);
+      g.lineTo(-s * 0.44, s * 0.18);
+      g.quadraticCurveTo(-s * 0.64, s * 0.18, -s * 0.62, s * 0.08);
+      g.closePath();
+      inked(g, '#fff3d6', lw * 0.85);
+      g.fillStyle = '#d9bd88';
+      g.beginPath(); g.ellipse(s * 0.12, s * 0.1, s * 0.44, s * 0.08, 0, 0, TAU); g.fill();
+      g.restore();
+
+      // Seta robusta de salto em verde-água com sombra e brilho especular.
+      g.save();
+      g.translate(0, bob - s * 0.08);
+      const arrow = () => {
+        g.beginPath();
+        g.moveTo(0, -s * 0.84);
+        g.lineTo(s * 0.66, -s * 0.12);
+        g.lineTo(s * 0.28, -s * 0.12);
+        g.lineTo(s * 0.28, s * 0.44);
+        g.lineTo(-s * 0.28, s * 0.44);
+        g.lineTo(-s * 0.28, -s * 0.12);
+        g.lineTo(-s * 0.66, -s * 0.12);
+        g.closePath();
       };
-      g.lineWidth=lw*1.7;path('#211829');g.lineWidth=lw;path('#72b5b3');
+      arrow();
+      inked(g, '#4ad6bd', lw);
+      g.save(); arrow(); g.clip();
+      g.fillStyle = '#249488';
+      g.fillRect(s * 0.04, -s, s, s * 2);
+      g.fillStyle = '#c8fff1';
+      g.fillRect(-s * 0.18, -s * 0.6, s * 0.13, s * 0.92);
+      g.fillRect(-s * 0.44, -s * 0.26, s * 0.24, s * 0.11);
+      g.restore();
+      arrow();
+      g.lineJoin = 'round'; g.lineWidth = lw; g.strokeStyle = INK; g.stroke();
+      g.restore();
     },
     whirlwind(g,s,lw) {
       g.lineCap='round';g.lineJoin='round';
@@ -195,11 +233,21 @@
     g.beginPath(); g.arc(0, 0, r, 0, TAU); g.lineWidth = lw; g.strokeStyle = INK; g.stroke();
     // anel de energia (Alvorada)
     if (a.ring !== undefined) {
-      g.beginPath(); g.arc(0, 0, r + lw * 1.6, -Math.PI / 2, -Math.PI / 2 + TAU * a.ring); g.lineWidth = lw * 1.4; g.lineCap = 'round'; g.strokeStyle = a.ready ? '#ffd84a' : '#e8a83a'; g.stroke();
+      g.beginPath(); g.arc(0, 0, r + lw * 1.6, 0, TAU); g.lineWidth = lw * 1.4; g.strokeStyle = 'rgba(18,10,22,.5)'; g.stroke();
+      if (a.ring > 0.005) {
+        g.save();
+        if (a.ready) { g.shadowColor = 'rgba(255,216,74,.9)'; g.shadowBlur = 10 * U; }
+        g.beginPath(); g.arc(0, 0, r + lw * 1.6, -Math.PI / 2, -Math.PI / 2 + TAU * a.ring); g.lineWidth = lw * 1.4; g.lineCap = 'round'; g.strokeStyle = a.ready ? '#ffe36e' : '#e8a83a'; g.stroke();
+        g.restore();
+      }
+    }
+    if (a.warn) {
+      const pulse = 0.5 + 0.5 * Math.sin(t * 10);
+      g.beginPath(); g.arc(0, 0, r + lw * 1.35, 0, TAU); g.lineWidth = lw * (0.9 + pulse * 0.5); g.strokeStyle = `rgba(255,106,118,${0.45 + pulse * 0.45})`; g.stroke();
     }
     g.save(); g.globalAlpha = a.off ? 0.6 : 1; ICONS[a.icon](g, r * 0.74, lw * 0.85, t, !a.off); g.restore();
-    if (a.cool > 0) { g.fillStyle = 'rgba(18,10,22,.55)'; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, r, -Math.PI / 2, -Math.PI / 2 + TAU * a.cool); g.closePath(); g.fill(); }
-    if (a.seconds > 0) label(g,String(Math.ceil(a.seconds)),0,1,19*U,'#ffffff');
+    if (a.cool > 0) { g.fillStyle = 'rgba(18,10,22,.62)'; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, r, -Math.PI / 2, -Math.PI / 2 + TAU * a.cool); g.closePath(); g.fill(); }
+    if (a.seconds > 0) label(g, a.seconds < 1 ? a.seconds.toFixed(1) : String(Math.ceil(a.seconds)), 0, 1, (a.seconds < 1 ? 15 : 19) * U, '#ffffff');
     if (a.count !== undefined) { // contador (tônicos)
       const bx = r * 0.72, by = -r * 0.72, br = 10 * U;
       g.beginPath(); g.arc(bx, by, br, 0, TAU); inked(g, a.count ? '#e8323c' : '#6f6577', lw * 0.8);
@@ -208,8 +256,8 @@
     g.restore();
     // tecla
     const kw = Math.max(18 * U, a.key.length * 9 * U + 8 * U), kh = 17 * U, ky = y + r + 2 * U;
-    roundRect(g, x - kw / 2, ky, kw, kh, 5 * U); inked(g, '#2b2236', lw * 0.8);
-    label(g, a.key, x, ky + kh / 2 + 1, 12 * U, '#f3e5c2');
+    roundRect(g, x - kw / 2, ky, kw, kh, 5 * U); inked(g, a.ready ? '#6e4c14' : '#2b2236', lw * 0.8);
+    label(g, a.key, x, ky + kh / 2 + 1, 12 * U, a.ready ? '#fff3b8' : '#f3e5c2');
   }
 
   function draw(g, world, view, opts) {
@@ -218,7 +266,7 @@
     const boil = Math.floor(t * 12), fast = Math.floor(t * 30);
     const U = Math.max(0.75, Math.min(1.6, Math.min(view.w / 620, view.h / 540)));
     const lw = Math.max(2, 3 * U);
-    if (S.world !== world) Object.assign(S, { world, hp: h.hp, energy: h.energy, hearts: [], cards: [], bits: [], tonics: null });
+    if (S.world !== world) Object.assign(S, { world, hp: h.hp, energy: h.energy, hearts: [], cards: [], bits: [], tonics: null, skillCd: {} });
     const nHearts = Math.ceil(h.maxHp / HP_PER_HEART);
     const quarters = Math.ceil((Math.max(0, h.hp) / HP_PER_HEART) * 4);
     while (S.hearts.length < nHearts) S.hearts.push({ fill: 4, hit: 0, bounce: 0 });
@@ -294,14 +342,19 @@
     S.energy = h.energy;
     if (full) label(g, opts.touch ? 'Alvorada!' : root.AuroraGamepad?.active ? 'RB · Alvorada!' : 'K · Alvorada!', 22 * U + 4 * (cw + 7 * U) + 6 * U + J(71, boil, 1.5 * U), cy0 + chh / 2 + Math.sin(t * 10) * 2 * U, 15 * U, '#ffe08a', 'left');
 
-    // ---------- Ouro ----------
+    // ---------- Ouro e vida ----------
     const gy = cy0 + chh + 20 * U, gx = 22 * U + 10 * U;
     g.save(); g.translate(gx + J(91, boil, U), gy + J(92, boil, U));
     g.beginPath(); g.arc(0, 0, 9 * U, 0, TAU); inked(g, '#f0b440', lw * 0.8);
     g.beginPath(); g.arc(0, 0, 5.5 * U, 0, TAU); g.lineWidth = 1.5 * U; g.strokeStyle = '#b77818'; g.stroke();
     g.fillStyle = '#fff1b0'; g.beginPath(); g.ellipse(-3.5 * U, -4 * U, 2.2 * U, 1.3 * U, -0.6, 0, TAU); g.fill();
     g.restore();
-    label(g, String(world.bag.gold), gx + 16 * U, gy + 1, 17 * U, '#ffe08a', 'left');
+    const goldText = String(world.bag.gold);
+    label(g, goldText, gx + 16 * U, gy + 1, 17 * U, '#ffe08a', 'left');
+    // Leitura numérica discreta de vida ao lado do ouro (nunca colide com o título da sala).
+    const hpX = gx + 16 * U + Math.max(24 * U, goldText.length * 11 * U + 16 * U);
+    label(g, `${Math.ceil(Math.max(0, h.hp))}/${h.maxHp}`, hpX, gy + 1, 13 * U, lowHp ? '#ff8b94' : '#f7e6c4', 'left');
+    S.lootY = gy + 28 * U;
 
     // ---------- Barra de ações (PC) ----------
     if (!opts.touch) {
@@ -310,55 +363,65 @@
       S.tonics = tonics;
       const st = h.state;
       const pad = root.AuroraGamepad?.active;
+      for (const [id] of Object.entries(TUNING.skills)) {
+        const cur = h.cooldowns[id] || 0;
+        if (S.skillCd[id] > 0 && cur <= 0) S.pop[id] = 1;
+        S.skillCd[id] = cur;
+      }
       const acts = [
         { icon: 'sword', key: pad ? 'X' : 'J', on: st === 'attack' },
         { icon: 'roll', key: pad ? 'A' : 'Espaço', on: st === 'roll' || h.running, cool: h.rollCd > 0 ? Math.min(1, h.rollCd / TUNING.roll.cooldown) : 0 },
         { icon: 'shield', key: pad ? 'LB' : 'L', on: st === 'guard' },
-        { icon: 'potion', key: pad ? (world.floor.chapter ? 'LT' : 'B') : 'E', on: st === 'potion', off: !tonics, count: tonics },
+        { icon: 'potion', key: pad ? (world.floor.chapter ? 'LT' : 'B') : 'E', on: st === 'potion', off: !tonics, count: tonics, warn: lowHp && tonics > 0 },
         ...Object.entries(TUNING.skills).filter(([id])=>root.AuroraCombat.knowsSkill(h,id)).map(([id,s])=>({icon:id,key:pad?(id==='frost'?'RS':'RT'):s.key,on:st==='skill'&&h.skill===id,off:h.cooldowns[id]>0,cool:h.cooldowns[id]/s.cooldown,seconds:h.cooldowns[id]})),
         { icon: 'star', key: pad ? 'RB' : 'K', on: st === 'special', ready: full, off: !full, ring: Math.min(1, h.energy / SP.max) },
-        ...(world.floor.chapter ? [{ icon:'jump',key:pad?'B':'V',on:st==='jump',small:true }] : []),
-        { icon: 'book', key: pad ? 'Y' : 'I', small: true },
+        ...(world.floor.chapter ? [{ icon:'jump',key:pad?'B':'V',on:st==='jump' }] : []),
+        { icon: 'book', key: pad ? 'Y' : 'I' },
       ];
-      const r = 25 * U, gap = 16 * U;
-      const widths = acts.map((a) => (a.small ? r * 0.8 : r) * 2);
-      const total = widths.reduce((s, w) => s + w, 0) + gap * (acts.length - 1);
+      const r = 24 * U, gap = 14 * U;
+      const total = acts.length * r * 2 + gap * (acts.length - 1);
       let x = view.w / 2 - total / 2;
       const y = view.h - r - 34 * U;
       acts.forEach((a, i) => {
         a.i = i;
-        const rr = a.small ? r * 0.8 : r;
         const p = (S.pop[a.icon] = Math.max(0, (S.pop[a.icon] || 0) - dt * 4));
         if (a.on && p < 0.5) S.pop[a.icon] = 1;
-        slot(g, x + rr, y + (r - rr), rr, U, a, t, boil, S.pop[a.icon]);
-        x += rr * 2 + gap;
+        slot(g, x + r, y, r, U, a, t, boil, S.pop[a.icon]);
+        x += r * 2 + gap;
       });
     }
   }
 
   function notifications(g,toasts,view,opts){
-    const U=Math.max(.85,Math.min(1.3,view.h/650)),font=Math.max(14,Math.round((opts.touch?14:16)*U)),pad=12*U;
-    const maxWidth=Math.min(opts.touch?view.w*.52:410*U,view.w-28),line=font*1.4;
-    let bottom=opts.touch?Math.min(view.h*.53,205*U):view.h-145*U;
+    const U=Math.max(.78,Math.min(1.15,view.h/680)),font=Math.max(12,Math.round((opts.touch?13:13.5)*U)),pad=7*U;
+    const maxWidth=Math.min(opts.touch?view.w*.48:265*U,view.w-28),line=font*1.25;
+    const stack=toasts.slice(opts.touch?-1:-3);
+    let y=opts.touch?Math.min(view.h*.22,120*U):Math.max(S.lootY||175*U,Math.min(view.h*.38,210*U));
     g.save();g.font=`${font}px Pixelify, monospace`;g.textBaseline='middle';g.textAlign='left';
-    for(const t of toasts.slice(opts.touch?-1:-3).reverse()){
-      const icon=t.icon?34*U:0,limit=maxWidth-pad*2-icon,lines=[];let current='';
+    for(const t of stack){
+      const icon=t.icon?24*U:0,limit=maxWidth-pad*2-icon,lines=[];let current='';
       for(const word of t.message.split(/\s+/)){
         const next=current?current+' '+word:word;
         if(current&&g.measureText(next).width>limit){lines.push(current);current=word;}else current=next;
       }
       if(current)lines.push(current);
-      const width=Math.min(maxWidth,Math.max(160*U,...lines.map(s=>g.measureText(s).width+pad*2+icon)));
-      const height=Math.max(42*U,lines.length*line+pad*2),y=bottom-height;
-      if(y<(opts.touch?55:24))break;
-      const alpha=t.t<.15?t.t/.15:t.t>3.6?Math.max(0,(4.2-t.t)/.6):1;
-      const x=opts.touch?(view.w-width)/2:view.w-width-22*U;
-      g.globalAlpha=alpha;roundRect(g,x,y,width,height,8*U);g.fillStyle='rgba(12,20,29,.96)';g.fill();g.strokeStyle='#627471';g.lineWidth=U;g.stroke();
+      const width=Math.min(maxWidth,Math.max(120*U,...lines.map(s=>g.measureText(s).width+pad*2+icon)));
+      const height=Math.max(28*U,lines.length*line+pad*2);
+      if(y+height>view.h-95*U)break;
+      const enter=Math.min(1,t.t/.16);
+      const ease=1-(1-enter)**3;
+      const alpha=t.t<.16?ease:t.t>2.2?Math.max(0,(2.8-t.t)/.6):1;
+      const slide=opts.touch?0:-(1-ease)*16*U;
+      const x=(opts.touch?(view.w-width)/2:22*U)+slide;
+      g.globalAlpha=alpha;
+      roundRect(g,x,y,width,height,6*U);
+      g.fillStyle='rgba(10,17,26,.78)';g.fill();
+      g.strokeStyle='rgba(108,128,128,.6)';g.lineWidth=Math.max(1,U);g.stroke();
       const color={Incomum:'#9ce7b2',Raro:'#a8d9ff'}[t.rarity]||(t.icon==='coin'?'#ffe49a':'#f8efd9');
-      g.fillStyle=color;g.fillRect(x,y+9*U,3*U,height-18*U);
-      if(t.icon&&root.AuroraTreasure)root.AuroraTreasure.drawIcon(g,t.icon,x+pad+14*U,y+height/2+6*U,30*U);
+      g.fillStyle=color;g.fillRect(x,y+5*U,3*U,height-10*U);
+      if(t.icon&&root.AuroraTreasure)root.AuroraTreasure.drawIcon(g,t.icon,x+pad+10*U,y+height/2+4*U,22*U);
       lines.forEach((s,i)=>label(g,s,Math.round(x+pad+icon),Math.round(y+height/2+(i-(lines.length-1)/2)*line),font,color,'left'));
-      bottom=y-7*U;
+      y+=height+5*U;
     }
     g.restore();
   }

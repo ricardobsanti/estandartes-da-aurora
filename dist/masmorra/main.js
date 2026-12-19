@@ -31,7 +31,11 @@
   let last = 0;
   let time = 0;
   let transition = null;
-  let shake = 0;
+  let shake = 0, shakeMax = 0.01, shakeMag = 0;
+  function kickShake(duration, mag = 2) {
+    if (duration > shake) { shake = duration; shakeMax = Math.max(duration, 0.01); }
+    shakeMag = Math.max(shakeMag, mag);
+  }
   let reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   if(Iso)Iso.reduced=reduced;
   let menuPotion = false;
@@ -238,23 +242,27 @@
     window.AuroraGameMenu?.controllerStatus();
     const hint = Gamepad.active ? '☰ ou B para continuar' : 'Esc para continuar';
     if ($('pauseHint').textContent !== hint) $('pauseHint').textContent = hint;
-    if (document.hidden) return;
+    if (document.hidden) { held.padBlock = false; held.padRoll = false; return; }
     if (window.AuroraGameMenu?.sheetOpen) {
+      held.padBlock = false; held.padRoll = false;
       if (tap.b || tap.menu) window.AuroraGameMenu.closeSheet();
       else Gamepad.navigate(document.querySelector('#gameSheet .sheet:not([hidden])'), padFrame);
       return;
     }
     if (paused) {
+      held.padBlock = false; held.padRoll = false;
       if (tap.b || tap.menu) setPaused(false);
       else Gamepad.navigate(pausePanel, padFrame);
       return;
     }
     if (!running) {
+      held.padBlock = false; held.padRoll = false;
       const arrival=$('portalArrival');
       Gamepad.navigate(arrival&&!arrival.hidden?arrival:$('summary').hidden?$('intro'):$('summary'),padFrame);
       return;
     }
     if (Menu.state.open) {
+      held.padBlock = false; held.padRoll = false;
       if (tap.b || tap.y || tap.view || tap.menu) Menu.key('Escape');
       else if (tap.lb || tap.rb) Menu.key(tap.lb ? 'KeyQ' : 'KeyE');
       else if (nav) Menu.key(Gamepad.arrows[nav]);
@@ -282,7 +290,7 @@
     let y = (keys.has('down') ? 1 : 0) - (keys.has('up') ? 1 : 0);
     if (x && y) { x *= Math.SQRT1_2; y *= Math.SQRT1_2; }
     if (stick.id !== null) { x = stick.x; y = stick.y; }
-    const pad = padFrame.move;
+    const pad = padFrame?.move || { x: 0, y: 0 };
     if (pad.x || pad.y) { x = pad.x; y = pad.y; }
     // O diário pausa o mundo; uma poção escolhida nele começa após fechar o livro.
     if (Menu.isOpen) {
@@ -346,27 +354,30 @@
       else if (ev.type === 'pickup') toast(ev.name, ev.id, ev.rarity);
       else if (ev.type === 'coin') coinToast(ev.qty);
       else if (ev.type === 'chestAppeared') toast('Um baú surgiu!  Golpeie para abrir');
-      else if (ev.type === 'chestOpened') shake = Math.max(shake, 0.1);
+      else if (ev.type === 'chestOpened') kickShake(0.12, 1.8);
       else if (ev.type === 'denied') toast(ev.reason);
       else if (ev.type === 'roomCleared') {
         if (!['challenge','reward'].includes(world.progression?.phase)) {
           toast(world.room.type === 'exit' ? 'O altar despertou. Atravesse a luz.' : 'Sala liberada');
         }
       }
-      else if (ev.type === 'heroHurt') { shake = Math.max(shake, 0.18); post.hurt = 0.45; post.blur = Math.max(post.blur, 0.45); }
+      else if (ev.type === 'heroHurt') { kickShake(0.22, 3.8); post.hurt = 0.45; post.blur = Math.max(post.blur, 0.45); }
       else if (ev.type === 'enemyHit') {
         // Coice de câmera na direção do golpe (mais forte no golpe pesado).
-        const k = ev.heavy ? 4 : 2;
+        const k = ev.heavy ? 4.5 : 2.2;
         post.punch.x += ev.dir.x * k; post.punch.y += ev.dir.y * k;
-        if (ev.heavy) { post.flash = 1; post.blur = 1; }
+        if (ev.heavy) { kickShake(0.16, 2.8); post.flash = Math.max(post.flash, 0.85); post.blur = 1; }
+        else kickShake(0.08, 1.2);
       }
-      else if (ev.type === 'heavy') shake = Math.max(shake, 0.16);
-      else if (ev.type === 'skillRelease') shake = Math.max(shake, ev.skill === 'whirlwind' ? .1 : .05);
-      else if (ev.type === 'parry') { post.flash = Math.max(post.flash, 0.35); shake = Math.max(shake, 0.12); }
-      else if (ev.type === 'block') shake = Math.max(shake, 0.06);
+      else if (ev.type === 'enemyDied') { kickShake(0.14, 2.2); }
+      else if (ev.type === 'interrupt') { kickShake(0.16, 2.6); post.flash = Math.max(post.flash, 0.42); }
+      else if (ev.type === 'heavy') kickShake(0.18, 2.8);
+      else if (ev.type === 'skillRelease') kickShake(ev.skill === 'whirlwind' ? 0.14 : 0.08, ev.skill === 'whirlwind' ? 2.4 : 1.5);
+      else if (ev.type === 'parry') { post.flash = Math.max(post.flash, 0.48); kickShake(0.15, 2.6); }
+      else if (ev.type === 'block') kickShake(0.07, 1.2);
       else if (ev.type === 'specialReady') toast('Alvorada pronta!  ' + (touch ? 'Toque na estrela' : Gamepad.active ? 'Aperte RB' : 'Aperte K'));
-      else if (ev.type === 'specialRelease') { post.flash = Iso?.isSaga ? (reduced?.28:.68) : 0.9; post.blur = 0.9; post.chroma = 1; post.title = 1; shake = Math.max(shake, 0.3); }
-      else if (ev.type === 'potBroken') shake = Math.max(shake, 0.05);
+      else if (ev.type === 'specialRelease') { post.flash = Iso?.isSaga ? (reduced?.28:.68) : 0.9; post.blur = 0.9; post.chroma = 1; post.title = 1; kickShake(0.36, 4.8); }
+      else if (ev.type === 'potBroken') kickShake(0.06, 1.0);
       else if (ev.type === 'heroDied') { Menu.close(); const deadWorld=world; clearTimeout(deathTimer); deathTimer=setTimeout(() => { if(world===deadWorld && world.hero.state==='dead')finish(false); }, 1100); }
       else if (ev.type === 'floorComplete') { Menu.close(); finish(true); }
     }
@@ -394,6 +405,7 @@
     if (paused || document.hidden) return;
     if (Menu.state.open) { pressed.clear(); return; }
     shake = Math.max(0, shake - dt);
+    if (shake <= 0) shakeMag = 0;
     post.blur = Math.max(0, post.blur - dt * 4);
     post.flash = Math.max(0, post.flash - dt * 14);
     post.hurt = Math.max(0, post.hurt - dt);
@@ -402,7 +414,7 @@
     const decay = Math.exp(-18 * dt);
     post.punch.x *= decay; post.punch.y *= decay;
     for (const t of toasts) t.t += dt;
-    while (toasts.length && toasts[0].t > 4.2) toasts.shift();
+    while (toasts.length && toasts[0].t > 2.8) toasts.shift();
     if (transition && Iso) {
       // Isométrico: escurece, troca de sala no meio e clareia.
       transition.t += dt / TUNING.roomTransition;
@@ -506,26 +518,40 @@
     if (!world) {
       if(preview){
         g.save();
-        g.translate(Math.round(view.w*(Iso.isTrial ? .155 : .22)),0);
-        Iso.drawRoom(g,preview,view,time);
-        g.restore();
+        try {
+          g.translate(Math.round(view.w*(Iso.isTrial ? .155 : .22)),0);
+          Iso.drawRoom(g,preview,view,time);
+        } finally {
+          g.restore();
+        }
       }
       return;
     }
     const ox = Math.round((view.w - D.W) / 2), oy = Math.round((view.h - D.H) / 2);
     let sx = 0, sy = 0;
-    if (shake > 0 && !reduced) { sx = Math.round((Math.random() - 0.5) * 3); sy = Math.round((Math.random() - 0.5) * 3); }
+    if (shake > 0 && !reduced) {
+      const k = (shake / shakeMax);
+      const amp = shakeMag * k * k;
+      sx = Math.round((Math.random() * 2 - 1) * amp);
+      sy = Math.round((Math.random() * 2 - 1) * amp);
+    }
     if (Iso) {
       const camera=isoCamera();
       g.save();
-      if(camera.zoom!==1){
-        g.translate(camera.x,camera.y);
-        if(camera.angle)g.rotate(camera.angle);
-        g.scale(camera.zoom,camera.zoom);
-        g.translate(-camera.x,-camera.y);
+      try {
+        const px = reduced ? 0 : Math.round(post.punch.x * 0.55);
+        const py = reduced ? 0 : Math.round(post.punch.y * 0.45);
+        if (sx || sy || px || py) g.translate(sx + px, sy + py);
+        if(camera.zoom!==1){
+          g.translate(camera.x,camera.y);
+          if(camera.angle)g.rotate(camera.angle);
+          g.scale(camera.zoom,camera.zoom);
+          g.translate(-camera.x,-camera.y);
+        }
+        Iso.drawRoom(g,world,view,time);
+      } finally {
+        g.restore();
       }
-      Iso.drawRoom(g,world,view,time);
-      g.restore();
       if(camera.tint>0){
         const glow=g.createRadialGradient(camera.x,camera.y,view.h*.19,camera.x,camera.y,view.h*.75);
         glow.addColorStop(0,'rgba(13,29,30,0)');
@@ -698,7 +724,7 @@
   function start() {
     clearTimeout(deathTimer); deathTimer=null; resetInput(); Menu.close(); menuPotion=false;
     paused=false; pausePanel.hidden=true; document.body.classList.remove('game-paused');
-    toasts.length=0; shake=0; Object.assign(post,{blur:0,flash:0,hurt:0,chroma:0,title:0,punch:{x:0,y:0}});
+    toasts.length=0; shake=0; shakeMag=0; Object.assign(post,{blur:0,flash:0,hurt:0,chroma:0,title:0,punch:{x:0,y:0}});
     preview = null;
     world = C.createWorld(Math.floor(Math.random() * 1e6));
     if (Iso) { world.dirToWorld = Iso.screenToWorld; Iso.cache.clear(); if(Iso.prepareWorld)Iso.prepareWorld(world); }

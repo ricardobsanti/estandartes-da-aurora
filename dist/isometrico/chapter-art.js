@@ -26,7 +26,7 @@
     lantern: { tint: 'rgba(30,24,50,.30)', moss: .15, wall: ['#5c6270', '#3b4252', '#2b3140'], accent: '#e9a35c', banner: 0 },
     coral: { tint: 'rgba(150,60,120,.14)', moss: .35, wall: ['#6d6f7c', '#4a4a5c', '#363548'], accent: '#e783c2', banner: 1 },
     traps: { tint: 'rgba(90,70,50,.14)', moss: .2, wall: ['#6c716b', '#4a5354', '#363f44'], accent: '#e7b16a', banner: 0 },
-    vault: { tint: 'rgba(160,120,40,.12)', moss: .25, wall: ['#727a70', '#4d5a5a', '#38474c'], accent: '#f2cf88', banner: 0 },
+    vault: { tint: 'rgba(120,96,48,.16)', moss: .48, wall: ['#6b736c', '#455153', '#313f45'], accent: '#e7c67e', banner: 1 },
     sanctum: { tint: 'rgba(90,60,150,.18)', moss: .1, wall: ['#666a80', '#444860', '#32344a'], accent: '#c99bff', banner: 1 },
   };
 
@@ -84,18 +84,45 @@
 
   function floorDetails(g, o, room, th) {
     const K = kit();
+    // Moldura arquitetônica interna em todas as salas (acabamento de masmorra trabalhada).
+    const pad = 10;
+    ln(g, o, [[B.x0 + pad, B.y0 + pad, .1], [B.x1 - pad, B.y0 + pad, .1], [B.x1 - pad, B.y1 - pad, .1], [B.x0 + pad, B.y1 - pad, .1], [B.x0 + pad, B.y0 + pad, .1]], 'rgba(19,34,42,.55)');
+    ln(g, o, [[B.x0 + pad + 2, B.y0 + pad + 2, .1], [B.x1 - pad - 2, B.y0 + pad + 2, .1], [B.x1 - pad - 2, B.y1 - pad - 2, .1], [B.x0 + pad + 2, B.y1 - pad - 2, .1], [B.x0 + pad + 2, B.y0 + pad + 2, .1]], 'rgba(176,192,182,.16)');
     if (th.garden) {
       gardenFloor(g,o,room,th);
       root.AuroraGardenTrialsArt.floor(g,o,room);
     }
-    if (room.pools) for (const [x0, y0, x1, y1] of room.pools) {
-      // Bacia rebaixada com a marca da maré alta.
-      const g2 = 28;
-      poly(g, o, [[x0 - g2, y0 - g2 * .7], [x1 + g2, y0 - g2 * .7], [x1 + g2, y1 + g2 * .7], [x0 - g2, y1 + g2 * .7]], 'rgba(20,60,64,.32)');
-      poly(g, o, [[x0 - 4, y0 - 3], [x1 + 4, y0 - 3], [x1 + 4, y1 + 3], [x0 - 4, y1 + 3]], '#1c3a44');
-      poly(g, o, [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], '#16303a');
-      for (let i = 0; i < 18; i++) { const x = x0 - 6 + hash(i, x0) * (x1 - x0 + 12), y = i % 2 ? y0 - 5 : y1 + 5; K.native(g, 'moss2', P(o, x, y), 5); }
+    // Base orgânica de umidade sob toda fonte encostada em parede (sem quadrado rígido).
+    for (const p of room.props || []) if (p.kind === 'fountain') {
+      const seed = Math.round(p.x * 3 + p.y);
+      poly(g, o, puddleShape(p.x - 20, p.y - 20, p.x + 20, p.y + 20, seed, 16), 'rgba(18,48,58,.24)');
+      poly(g, o, puddleShape(p.x - 16, p.y - 16, p.x + 16, p.y + 16, seed + 7, 6), 'rgba(22,64,74,.42)');
+      for (let i = 0; i < 8; i++) {
+        const ang = hash(i, seed, 14) * tau;
+        K.native(g, i % 2 ? 'moss2' : 'moss', P(o, p.x + Math.cos(ang) * 20, p.y + Math.sin(ang) * 18), 5);
+      }
     }
+    if (room.pools) room.pools.forEach(([x0, y0, x1, y1], idx) => {
+      // Poça antiga irregular: mancha de umidade, leito rebaixado, pedras submersas e musgo.
+      const seed = idx * 43 + Math.round(x0 * .7 + y0 * .3);
+      poly(g, o, puddleShape(x0, y0, x1, y1, seed, 16), 'rgba(18,48,54,.24)');
+      poly(g, o, puddleShape(x0, y0, x1, y1, seed, 6), 'rgba(16,42,50,.46)');
+      poly(g, o, puddleShape(x0, y0, x1, y1, seed, 0), '#152e38');
+      // Pedras e fissuras escuras aparecendo no fundo da poça.
+      for (let i = 0; i < 10; i++) {
+        const px = x0 + 8 + hash(i, seed, 21) * Math.max(8, x1 - x0 - 16);
+        const py = y0 + 6 + hash(i, seed, 37) * Math.max(6, y1 - y0 - 12);
+        const q = P(o, px, py);
+        dot(g, q.x - 2, q.y, i % 3 ? '#1e3e46' : '#0f242e', 3 + (i % 4), 2);
+      }
+      // Tufos de musgo e lodo irregulares nas bordas úmidas.
+      const perimeter = puddleShape(x0, y0, x1, y1, seed, 2);
+      for (let i = 0; i < perimeter.length; i++) {
+        if (hash(i, seed, 9) > .42) continue;
+        const [mx, my] = perimeter[i];
+        K.native(g, i % 3 ? 'moss2' : 'moss', P(o, mx, my), 5);
+      }
+    });
     if (room.traps) for (const t of room.traps) {
       const x0 = t.x - t.w / 2, x1 = t.x + t.w / 2, y0 = t.y - t.d / 2, y1 = t.y + t.d / 2;
       poly(g, o, [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], '#2a2f36', '#15191f');
@@ -105,21 +132,77 @@
     }
     if (room.theme === 'sanctum') {
       const q = P(o, 266, 196);
-      seal(g, q.x, q.y, 120, .5, '#9b7fd6', '#b8a379', 12);
-      seal(g, q.x, q.y, 70, .5, '#c99bff', '#d6bf8a', 8);
-      for (let i = 0; i < 24; i++) { const a = i / 24 * tau, r = 150, p = P(o, 266 + Math.cos(a) * r * .72, 196 + Math.sin(a) * r * .72); dot(g, p.x - 1, p.y, i % 3 ? '#7c64ad' : '#e6d29c', 3, 1); }
+      seal(g, q.x, q.y, 128, .5, '#8a6bc9', '#b8a379', 16);
+      seal(g, q.x, q.y, 76, .5, '#c99bff', '#e2c98e', 8);
+      // Linhas cardinais ligando os quatro obeliscos ao selo central.
+      for (const [ox, oy] of [[160, 120], [372, 120], [160, 270], [372, 270]]) {
+        ln(g, o, [[ox, oy, .2], [266, 196, .2]], 'rgba(201,155,255,.35)');
+      }
+      for (let i = 0; i < 28; i++) { const a = i / 28 * tau, r = 154, p = P(o, 266 + Math.cos(a) * r * .72, 196 + Math.sin(a) * r * .72); dot(g, p.x - 1, p.y, i % 3 ? '#7c64ad' : '#f0d8a0', i % 4 === 0 ? 4 : 3, 1); }
     }
     if (room.theme === 'vault') {
-      for (const [w, d, col] of [[64, 40, '#2c2233'], [62, 38, '#7a3443'], [58, 34, '#d8ad66'], [56, 32, '#5a2338'], [50, 27, '#7a3443']]) poly(g, o, [[266 - w, 210 - d], [266 + w, 210 - d], [266 + w, 210 + d], [266 - w, 210 + d]], col);
-      for (let i = 0; i < 40; i++) { const q = P(o, 330 + hash(i, 3) * 120, 250 + hash(i, 4) * 50); dot(g, q.x, q.y, i % 3 ? '#e2b65a' : '#fff1a8', 2, 1); }
+      // Passadeira antiga e desgastada da porta norte até o tapete central (sem passadeira lateral solta).
+      poly(g, o, [[238, B.y0 + 2], [274, B.y0 + 2], [274, 172], [238, 172]], '#3a1f2d');
+      poly(g, o, [[241, B.y0 + 2], [271, B.y0 + 2], [271, 172], [241, 172]], '#5c2a3a');
+      for (let y = B.y0 + 12; y < 168; y += 14) {
+        if (hash(y, 13, 5) < .25) continue;
+        ln(g, o, [[241, y, .1], [271, y, .1]], '#b39054');
+      }
+      // Manchas de desgaste e rasgos na passadeira.
+      for (let i = 0; i < 16; i++) {
+        const rx = 240 + hash(i, 19) * 32, ry = B.y0 + 8 + hash(i, 23) * 88;
+        const q = P(o, rx, ry, .1);
+        dot(g, q.x - 2, q.y, i % 3 === 0 ? '#425254' : '#361b25', 3 + (i % 4), 2);
+      }
+
+      // Tapete principal antigo, gasto e abandonado (franjas irregulares, furos onde aparece a pedra, manchas de pó).
+      for (const [w, d, col] of [[66, 42, '#281d29'], [63, 39, '#5e2b38'], [59, 35, '#a8874e'], [56, 32, '#4a2030'], [49, 26, '#622938'], [41, 19, '#4e2231']]) {
+        poly(g, o, [[266 - w, 210 - d], [266 + w, 210 - d], [266 + w, 210 + d], [266 - w, 210 + d]], col);
+      }
+      // Desenho tecido gasto no tapete (losango duplo e pontas em cruz).
+      ln(g, o, [[266, 185, .1], [298, 210, .1], [266, 235, .1], [234, 210, .1], [266, 185, .1]], '#9c7d48');
+      poly(g, o, [[266, 198], [282, 210], [266, 222], [250, 210]], '#b89456', '#331c28');
+      poly(g, o, [[266, 203], [274, 210], [266, 217], [258, 210]], '#4f2432');
+      // Franjas irregulares e rasgadas nas duas pontas do tapete.
+      for (let i = -36; i <= 36; i += 6) {
+        if (hash(i, 41) < .28) continue;
+        const len = 3 + hash(i, 43) * 5;
+        ln(g, o, [[266 - 66, 210 + i, .1], [266 - 66 - len, 210 + i, .1]], i % 2 ? '#a88c5c' : '#6c5a44');
+        if (hash(i, 47) > .22) ln(g, o, [[266 + 66, 210 + i, .1], [266 + 66 + len, 210 + i, .1]], i % 2 ? '#a88c5c' : '#6c5a44');
+      }
+      // Buracos / rasgos revelando a pedra antiga por baixo + poeira e musgo invadindo o tapete.
+      for (let i = 0; i < 28; i++) {
+        const rx = 204 + hash(i, 53) * 124, ry = 172 + hash(i, 59) * 76;
+        const q = P(o, rx, ry, .1);
+        dot(g, q.x - 2, q.y - 1, i % 5 === 0 ? '#465456' : i % 3 === 0 ? '#2b1a23' : '#736858', 2 + (i % 4), i % 4 === 0 ? 2 : 1);
+      }
+      for (const [mx, my] of [[204, 246], [326, 174], [212, 174], [324, 248]]) {
+        K.native(g, 'moss2', P(o, mx, my), 5);
+      }
+
+      // Moedas antigas e poeira dourada discretamente próximas ao baú na parede norte-direita.
+      for (let i = 0; i < 26; i++) {
+        const q = P(o, 386 + hash(i, 3) * 60, 102 + hash(i, 4) * 34);
+        dot(g, q.x, q.y, i % 4 === 0 ? '#89c9c7' : i % 3 ? '#c9a150' : '#f2da92', i % 5 === 0 ? 3 : 2, 1);
+      }
+      // Pequenos escombros e musgo solto para clima antigo e abandonado.
+      for (let i = 0; i < 20; i++) {
+        const q = P(o, B.x0 + 18 + hash(i, 71) * (B.x1 - B.x0 - 36), B.y0 + 18 + hash(i, 83) * (B.y1 - B.y0 - 36));
+        dot(g, q.x, q.y, i % 4 === 0 ? '#28363c' : i % 3 === 0 ? '#b8a98a' : '#5f7a72', i % 5 === 0 ? 2 : 1, 1);
+      }
     }
-    if (room.theme === 'coral') for (let i = 0; i < 26; i++) {
+    if (room.theme === 'coral') for (let i = 0; i < 36; i++) {
       const q = P(o, B.x0 + 20 + hash(i, 9) * (B.x1 - B.x0 - 40), B.y0 + 20 + hash(i, 10) * (B.y1 - B.y0 - 40));
-      g.globalAlpha = .5; dot(g, q.x - 4, q.y, i % 2 ? '#a3487f' : '#3f8f8a', 8, 3); dot(g, q.x - 2, q.y - 1, i % 2 ? '#e07ab6' : '#6fd3c4', 4, 1); g.globalAlpha = 1;
+      g.globalAlpha = .58; dot(g, q.x - 4, q.y, i % 3 === 0 ? '#5a2b56' : i % 2 ? '#a3487f' : '#3f8f8a', 8 + (i % 4), 3); dot(g, q.x - 2, q.y - 1, i % 2 ? '#f094ca' : '#80e6d6', 4, 1); g.globalAlpha = 1;
     }
     if (room.theme === 'lantern') {
-      for (const [x, y] of [[110, 112], [402, 112], [112, 282], [402, 284]]) { const q = P(o, x, y); g.globalAlpha = .45; g.fillStyle = '#0d0f17'; g.beginPath(); g.ellipse(q.x, q.y + 2, 22, 10, 0, 0, tau); g.fill(); g.globalAlpha = 1; }
-      for (let i = 0; i < 30; i++) { const q = P(o, B.x0 + hash(i, 1, 9) * (B.x1 - B.x0), B.y0 + hash(i, 2, 9) * (B.y1 - B.y0)); dot(g, q.x, q.y, '#8e8a7e', 1, 1); }
+      // Sulcos rituais ligando o sarcófago central aos quatro braseiros apagados.
+      for (const [x, y] of [[110, 112], [402, 112], [112, 282], [402, 284]]) {
+        ln(g, o, [[256, 196, .1], [x, y, .1]], 'rgba(206,162,102,.22)');
+        const q = P(o, x, y); g.globalAlpha = .48; g.fillStyle = '#0d0f17'; g.beginPath(); g.ellipse(q.x, q.y + 2, 22, 10, 0, 0, tau); g.fill(); g.globalAlpha = 1;
+      }
+      seal(g, P(o, 256, 196).x, P(o, 256, 196).y, 44, .5, '#6d5e7a', '#8c7456', 8);
+      for (let i = 0; i < 36; i++) { const q = P(o, B.x0 + hash(i, 1, 9) * (B.x1 - B.x0), B.y0 + hash(i, 2, 9) * (B.y1 - B.y0)); dot(g, q.x, q.y, i % 3 ? '#8e8a7e' : '#c9b38b', 1, 1); }
     }
   }
 
@@ -219,7 +302,43 @@
       const x = B.x0 + 20 + n * 48, y = B.y0 - 1;
       if (nGap(x)) continue;
       const q = P(o, x, y, 66);
-      for (let k = 0; k < 6; k++) { const i = Math.floor(rand() * 18) - 9; ivy(g, q.x + i, q.y + Math.round(i * .5), 5 + Math.floor(rand() ** 2 * 30), k, true); }
+      for (let k = 0; k < 6; k++) { const i = Math.floor(rand() * 18) - 9; ivy(g, q.x + i, q.y + Math.round(i * .5), 6 + Math.floor(rand() ** 2 * 34), k, true); }
+    }
+    // Heras, rachaduras e manchas de umidade antigas também na parede oeste e nos cantos.
+    for (let n = 0; n < 5 && !lookout; n++) {
+      const y = B.y0 + 26 + n * 46, x = B.x0 - 1;
+      if (wGap(y)) continue;
+      const q = P(o, x, y, 62);
+      for (let k = 0; k < 4; k++) { const i = Math.floor(rand() * 14) - 7; ivy(g, q.x + i, q.y + Math.round(i * .5), 5 + Math.floor(rand() ** 2 * 28), k + 3, true); }
+    }
+    if (!lookout) {
+      // Teias de aranha discretas nos cantos das paredes.
+      web(g, P(o, B.x0 + 4, B.y0 + 4, 58).x, P(o, B.x0 + 4, B.y0 + 4, 58).y, 1);
+      web(g, P(o, B.x1 - 12, B.y0 + 4, 58).x, P(o, B.x1 - 12, B.y0 + 4, 58).y, -1);
+      // Manchas verticais de infiltração escorrendo pela alvenaria velha.
+      for (let i = 0; i < 6; i++) {
+        const sx = B.x0 + 40 + hash(i, 12, room.gx + room.gy) * (B.x1 - B.x0 - 80);
+        if (nGap(sx)) continue;
+        const p = P(o, sx, B.y0 + 1, 52 - hash(i, 5) * 16);
+        g.globalAlpha = .22;
+        dot(g, p.x, p.y, '#182830', 3, 18 + Math.floor(hash(i, 9) * 20));
+        dot(g, p.x + 1, p.y + 4, '#243c3e', 1, 16);
+        g.globalAlpha = 1;
+      }
+      // Tijolos escuros/faltando e fissuras espalhadas nas duas paredes.
+      for (let i = 0; i < 10; i++) {
+        const nx = B.x0 + 24 + hash(i, 31, room.gx) * (B.x1 - B.x0 - 48);
+        if (!nGap(nx)) {
+          const p = P(o, nx, B.y0 + 1, 12 + hash(i, 33) * 44);
+          dot(g, p.x, p.y, '#1b2730', 5, 2);
+          dot(g, p.x + 1, p.y + 2, '#0e171e', 2, 1);
+        }
+        const wy = B.y0 + 24 + hash(i, 37, room.gy) * (B.y1 - B.y0 - 60);
+        if (!wGap(wy)) {
+          const p = P(o, B.x0 + 1, wy, 12 + hash(i, 41) * 40);
+          dot(g, p.x, p.y, '#1b2730', 4, 2);
+        }
+      }
     }
     for (const [x, y, s] of [[60, 90, 1.3], [450, 92, 1], [58, 290, 1], [300, 84, .9]]) if (room.theme !== 'lantern') garden(g, ...xy(P(o, x, y)), x + y + room.gx, s);
   }
@@ -302,48 +421,100 @@
   /* ---------- Camadas vivas no piso ---------- */
   function floorFx(g, w, o, time, reduced) {
     const room = w.room, t = reduced ? 0 : time;
-    g.save(); A.floorPath(g, o); g.clip();
-    if (room.pools) water(g, w, o, t);
-    root.AuroraGardenTrialsArt.effects(g,o,room,t);
-    if (room.traps) traps(g, w, o, t);
-    for (const z of w.hazards || []) if (z.kind === 'ring' && z.r > 0) ring(g, o, z, t);
-    if (w.bossState?.cast) {
-      const e = w.enemies.find(e => e.boss && e.dying < 0);
-      if (e) {
-        const k = clamp(w.bossState.cast.t / .85), p = w.floor.encounter ? root.AuroraGardensArt.palette(w.bossState.phase) : root.AuroraVigia.palette(w.bossState.phase);
-        g.globalAlpha = .25 + k * .5; ellipse(g,o,e.x,e.y,14+k*30,p.light,2);
-        g.globalAlpha = k*.8; ellipse(g,o,e.x,e.y,6+k*10,p.white,1); g.globalAlpha = 1;
+    g.save();
+    try {
+      A.floorPath(g, o); g.clip();
+      if (room.pools) water(g, w, o, t);
+      root.AuroraGardenTrialsArt.effects(g,o,room,t);
+      if (room.traps) traps(g, w, o, t);
+      for (const z of w.hazards || []) if (z.kind === 'ring' && z.r > 0) ring(g, o, z, t);
+      if (w.bossState?.cast) {
+        const e = w.enemies.find(e => e.boss && e.dying < 0);
+        if (e) {
+          const k = clamp(w.bossState.cast.t / .85), p = w.floor.encounter ? root.AuroraGardensArt.palette(w.bossState.phase) : root.AuroraVigia.palette(w.bossState.phase);
+          g.globalAlpha = .25 + k * .5; ellipse(g,o,e.x,e.y,14+k*30,p.light,2);
+          g.globalAlpha = k*.8; ellipse(g,o,e.x,e.y,6+k*10,p.white,1); g.globalAlpha = 1;
+        }
       }
+      if (w.chapterPortal && room.boss) portalBase(g, w, o, t);
+    } finally {
+      g.restore();
     }
-    if (w.chapterPortal && room.boss) portalBase(g, w, o, t);
-    g.restore();
   }
   function ellipse(g, o, x, y, r, color, width = 1) {
     const pts = []; for (let i = 0; i <= 40; i++) { const a = i / 40 * tau; pts.push(P(o, x + Math.cos(a) * r, y + Math.sin(a) * r)); }
     g.strokeStyle = color; g.lineWidth = width; g.beginPath(); pts.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](p.x, p.y)); g.stroke();
   }
+  // Forma orgânica determinística para poças velhas (cada poça é única).
+  function puddleShape(x0, y0, x1, y1, seed, pad = 0) {
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    const rx = Math.max(8, (x1 - x0) / 2 + pad), ry = Math.max(6, (y1 - y0) / 2 + pad * .82);
+    const pts = [], steps = 28;
+    const p1 = hash(seed, 1, 7) * tau, p2 = hash(seed, 2, 13) * tau, p3 = hash(seed, 3, 29) * tau;
+    for (let i = 0; i < steps; i++) {
+      const a = (i / steps) * tau;
+      // Mistura leve de harmônicos para criar contornos naturais sem perder a área útil da poça.
+      const wave = 1 + Math.sin(a * 2 + p1) * .085 + Math.cos(a * 3 + p2) * .065 + Math.sin(a * 5 + p3) * .038;
+      pts.push([cx + Math.cos(a) * rx * wave, cy + Math.sin(a) * ry * wave]);
+    }
+    return pts;
+  }
   function water(g, w, o, t) {
     const room = w.room, level = w.tide?.level || 0;
-    room.pools.forEach((_, i) => {
+    room.pools.forEach(([bx0, by0], i) => {
       const [x0, y0, x1, y1] = Ch.poolRect(room, i, level);
-      const pts = rounded(x0, y0, x1, y1, 10, 8).map(([x, y]) => { const q = P(o, x, y, .3); return [q.x, q.y]; });
-      g.beginPath(); pts.forEach(([x, y], k) => g[k ? 'lineTo' : 'moveTo'](x, y)); g.closePath();
-      g.fillStyle = `rgba(38,120,140,${.55 + level * .15})`; g.fill();
-      g.strokeStyle = 'rgba(160,230,230,.55)'; g.lineWidth = 1; g.stroke();
+      const seed = i * 43 + Math.round(bx0 * .7 + by0 * .3);
+      const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+      const outer = puddleShape(x0, y0, x1, y1, seed, 0).map(([x, y]) => { const q = P(o, x, y, .3); return [q.x, q.y]; });
+      // Borda rasa e escura/esverdeada de água parada.
+      g.beginPath(); outer.forEach(([x, y], k) => g[k ? 'lineTo' : 'moveTo'](x, y)); g.closePath();
+      g.fillStyle = `rgba(38,94,102,${.54 + level * .16})`; g.fill();
       g.save(); g.clip();
-      for (let n = 0; n < 14; n++) {
-        const x = x0 + ((n * 37 + t * 9 * (n % 2 ? 1 : -1)) % (x1 - x0 + 40) + (x1 - x0 + 40)) % (x1 - x0 + 40) - 20, y = y0 + (n * 23) % Math.max(10, y1 - y0);
-        const q = P(o, x, y, .3); g.globalAlpha = .25 + .2 * Math.sin(t * 2 + n); dot(g, q.x - 4, q.y, '#a7ecea', 8, 1); dot(g, q.x - 1, q.y + 1, '#5fb9c6', 3, 1);
+      // Miolo mais fundo e turvo (sem brilho artificial de piscina).
+      const inner = puddleShape(x0, y0, x1, y1, seed + 5, -Math.min(x1 - x0, y1 - y0) * .19).map(([x, y]) => { const q = P(o, x, y, .3); return [q.x, q.y]; });
+      g.beginPath(); inner.forEach(([x, y], k) => g[k ? 'lineTo' : 'moveTo'](x, y)); g.closePath();
+      g.fillStyle = `rgba(18,54,68,${.58 + level * .16})`; g.fill();
+      // Manchas leves de limo/algas boiando próximas às bordas.
+      for (let m = 0; m < 6; m++) {
+        const ang = hash(m, seed, 51) * tau;
+        const rad = .6 + hash(m, seed, 63) * .28;
+        const ax = cx + Math.cos(ang) * (x1 - x0) * .42 * rad;
+        const ay = cy + Math.sin(ang) * (y1 - y0) * .42 * rad;
+        const q = P(o, ax + Math.sin(t * .7 + m) * 1.5, ay, .3);
+        g.globalAlpha = .34;
+        dot(g, q.x - 3, q.y - 1, m % 2 ? '#3d6958' : '#2f5850', 5 + (m % 3), 2);
       }
+      // Reflexos quebrados e lentos da pedra/luz fria na água.
+      for (let n = 0; n < 16; n++) {
+        const span = x1 - x0 + 24;
+        const speed = 4.5 + (n % 3) * 2.2;
+        const x = x0 + ((n * 37 + t * speed * (n % 2 ? 1 : -1) + seed * 3) % span + span) % span - 12;
+        const y = y0 + (n * 17 + seed + Math.sin(t * 1.2 + n) * 1.6) % Math.max(10, y1 - y0);
+        const q = P(o, x, y, .3);
+        const wave = .16 + .22 * Math.sin(t * 1.8 + n * 1.7 + i);
+        g.globalAlpha = wave;
+        dot(g, q.x - 3, q.y, n % 5 === 0 ? '#b7e3e0' : '#6ea8b0', 4 + (n % 4) * 2, 1);
+      }
+      // Gota lenta pingando em posição única por poça.
+      const drip = (t * .38 + i * .41) % 1;
+      const dx = cx + (hash(i, 7, seed) - .5) * (x1 - x0) * .55;
+      const dy = cy + (hash(i, 11, seed) - .5) * (y1 - y0) * .45;
+      g.globalAlpha = (1 - drip) * .42;
+      ellipse(g, o, dx, dy, 2 + drip * 11, '#b6e7e3', 1);
       g.restore(); g.globalAlpha = 1;
+      // Borda irregular com brilho sutil só em trechos (parecendo umidade natural).
+      for (let k = 0; k < outer.length; k++) {
+        if (hash(k, seed, 88) < .38) continue;
+        const [px, py] = outer[k], [nx, ny] = outer[(k + 1) % outer.length];
+        g.globalAlpha = hash(k, seed, 92) > .6 ? .42 : .2;
+        g.strokeStyle = hash(k, seed, 92) > .6 ? '#a7d6d4' : '#5e969c';
+        g.lineWidth = 1;
+        g.beginPath(); g.moveTo(px, py); g.lineTo(nx, ny); g.stroke();
+      }
+      g.globalAlpha = 1;
     });
     // Ondulações onde Aurora pisa na água.
     if (Ch.wet(w, w.hero.x, w.hero.y)) { const k = (t * 1.6) % 1; g.globalAlpha = 1 - k; ellipse(g, o, w.hero.x, w.hero.y, 4 + k * 12, '#c6f3ef'); g.globalAlpha = 1; }
-  }
-  function rounded(x0, y0, x1, y1, rx, ry) {
-    const pts = [], corner = (cx, cy, a0) => { for (let i = 0; i <= 5; i++) { const a = a0 + i / 5 * Math.PI / 2; pts.push([cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]); } };
-    corner(x1 - rx, y1 - ry, 0); corner(x0 + rx, y1 - ry, Math.PI / 2); corner(x0 + rx, y0 + ry, Math.PI); corner(x1 - rx, y0 + ry, Math.PI * 1.5);
-    return pts;
   }
   function traps(g, w, o, t) {
 
@@ -449,22 +620,36 @@
     const S = SP().cascudo, f = M.worldToScreen(e.face || { x: 0, y: 1 }), flip = f.x < 0, st = e.state;
     const cfg = root.AuroraTuning.enemies.cascudo, fx = fxOf(c);
     shadow(g, q.x, q.y, 15);
-    let img = S.walk[0], dx = 0;
+    let img = S.walk[0], dx = 0, dy = 0;
     if (st === 'tuck') { img = S.tuck; dx = reduced ? 0 : Math.round(Math.sin(time * 60) * clamp(e.t / cfg.tuck) * 1.5); }
-    else if (st === 'roll') img = S.roll[reduced ? 0 : Math.floor(Math.abs(e.spin || 0) / 6) % S.roll.length];
-    else if (st === 'windup') img = S.raise;
+    else if (st === 'roll') {
+      img = S.roll[reduced ? 0 : Math.floor(Math.abs(e.spin || 0) / 5) % S.roll.length];
+      if (!reduced) {
+        for (let i = 0; i < 3; i++) {
+          const k = (time * 9 + i * .33) % 1;
+          dot(g, q.x - f.x * (6 + k * 14) + (i - 1) * 3, q.y - 2 - k * 8, i % 2 ? '#ffd28a' : '#b7d1ce', 2, 1);
+        }
+      }
+    }
+    else if (st === 'windup') { img = S.raise; dy = reduced ? 0 : -1; }
     else if (st === 'snap') img = S.snap;
     else if (st === 'dizzy') img = S.dizzy;
     else if (st === 'stagger' && e.t < 0) img = S.broken;
-    else if (st === 'walk' && !reduced) img = S.walk[Math.floor(time * 9 + e.id) % 4];
-    else if (!reduced) img = S.walk[Math.floor(time * 2 + e.id) % 2 ? 0 : 2];
-    sprite(g,'cascudo',img,q.x+dx,q.y+1,flip,fx);
+    else if (st === 'walk' && !reduced) {
+      img = S.walk[Math.floor(time * 11 + e.id) % 4];
+      dy = Math.round(Math.sin(time * 11 + e.id) * .8);
+    }
+    else if (!reduced) {
+      img = S.walk[Math.floor(time * 2.6 + e.id) % 2 ? 0 : 2];
+      dy = Math.round(Math.sin(time * 3.2 + e.id) * .7);
+    }
+    sprite(g,'cascudo',img,q.x+dx,q.y+1+dy,flip,fx);
     if (st === 'tuck') glow(g, q.x, q.y - 10, 18, '#ff9a4a', .35 * clamp(e.t / cfg.tuck));
     if (st === 'dizzy' && !reduced) for (let i = 0; i < 3; i++) { const a = time * 5 + i * tau / 3; dot(g, q.x + Math.cos(a) * 10, q.y - 26 + Math.sin(a) * 3, '#ffe08a', 2, 2); }
   }
   function mothPose(e,q,time,reduced){
     const diving=e.state==='dive', tele=e.state==='telegraph', dir=M.worldToScreen(e.dir || {x:1,y:0});
-    const bob=reduced?0:Math.round(Math.sin(time*4+e.id)*2);
+    const bob=reduced?0:Math.sin(time*4.8+e.id)*2.6;
     return {x:q.x,y:q.y-Math.round(e.fly??20)-8+bob,diving,tele,dir,flip:diving&&dir.x<0};
   }
   function mothEyes(g,e,q,time,reduced) {
@@ -488,8 +673,17 @@
       g.restore();
     }
     if(p.tele)glow(g,p.x,p.y-2,16,'#ff8a4a',.5*clamp(e.t/root.AuroraTuning.enemies.mariposa.telegraph));
-    const flap=Math.floor((e.flap??time*14)*4/tau)%S.flap.length;
+    const flap=Math.floor((e.flap??time*16)*4/tau)%S.flap.length;
     const img=p.tele?S.tele:p.diving?S.dive:S.flap[reduced?1:flap];
+    if(!reduced&&!p.diving){
+      g.save();
+      for(let i=0;i<3;i++){
+        const k=(time*1.3+e.id*.7+i*.33)%1;
+        g.globalAlpha=(1-k)*.55;
+        dot(g,p.x+Math.sin(time*3+i*2.1)*7,p.y+2+k*14,i%2?'#ffe6a8':'#c9a6f0',1,1);
+      }
+      g.restore();
+    }
     sprite(g,'mariposa',img,p.x,p.y,p.flip,fxOf(c));
     if(e.burn>0&&!reduced)for(let i=0;i<3;i++)dot(g,p.x-4+i*4,p.y-10-((time*20+i*5)%8),'#ffb347',1,2);
   }
@@ -501,12 +695,22 @@
     const img=pulsing?S.pulse[stage]:S.idle[reduced?0:Math.floor(time*1.6+e.id)%S.idle.length];
     sprite(g,'ninho',img,q.x,q.y+2,false,fxOf(c));
     glow(g,q.x,q.y-17,20+pulse*10,'#ff7ac0',.16+pulse*.34);
+    if(!reduced){
+      g.save();
+      for(let i=0;i<4;i++){
+        const k=(time*(.65+pulse*.6)+i*.25+e.id)%1;
+        g.globalAlpha=(1-k)*(.45+pulse*.35);
+        dot(g,q.x+Math.sin(time*2+i*1.9)*11,q.y-8-k*24,i%2?'#ffaad8':'#ffe1f2',i%3===0?2:1,1);
+      }
+      g.restore();
+    }
   }
   function larva(g, e, q, time, reduced, c) {
     const S=SP().larva, d=M.worldToScreen(e.dir||{x:1,y:0});
     shadow(g,q.x,q.y,7);
-    const img=e.state==='windup'?S.rear:e.state==='lunge'?S.lunge:S.crawl[reduced?0:Math.floor(time*12+e.id)%S.crawl.length];
-    sprite(g,'larva',img,q.x,q.y+1,d.x<0,fxOf(c));
+    const hop=!reduced&&e.state==='lunge'?-2:!reduced&&e.state==='crawl'?Math.round(Math.sin(time*15+e.id)*.8):0;
+    const img=e.state==='windup'?S.rear:e.state==='lunge'?S.lunge:S.crawl[reduced?0:Math.floor(time*15+e.id)%S.crawl.length];
+    sprite(g,'larva',img,q.x,q.y+1+hop,d.x<0,fxOf(c));
   }
   function seg(g, x, y, xx, yy, col) {
     const n = Math.max(1, Math.ceil(Math.max(Math.abs(xx - x), Math.abs(yy - y))));
@@ -520,26 +724,47 @@
       if (e.dying >= 0) continue;
       const cfg = C.enemyTuning(e);
       if (e.type === 'cascudo' && e.state === 'tuck') {
-        const k = clamp(e.t / cfg.tuck), d = e.dir, end = D.sweep(w.room, e.x, e.y, d.x * 200, d.y * 200, cfg.radius - 2, false);
-        g.globalAlpha = .2 + k * .5; ln(g, o, [[e.x, e.y, .5], [end.x, end.y, .5]], k > .7 ? '#fff5af' : '#ff995f');
+        const d = e.dir || e.face || { x: 1, y: 0 };
+        const k = clamp(e.t / cfg.tuck), end = D.sweep(w.room, e.x, e.y, d.x * 200, d.y * 200, cfg.radius - 2, false);
         const nx = -d.y * 10, ny = d.x * 10;
-        ln(g, o, [[e.x + nx, e.y + ny, .5], [end.x + nx, end.y + ny, .5]], '#ff995f'); ln(g, o, [[e.x - nx, e.y - ny, .5], [end.x - nx, end.y - ny, .5]], '#ff995f');
+        const flash = k > .7 && Math.floor(k * 28) % 2 === 0;
+        g.globalAlpha = .10 + k * .14;
+        poly(g, o, [[e.x + nx, e.y + ny, .5], [end.x + nx, end.y + ny, .5], [end.x - nx, end.y - ny, .5], [e.x - nx, e.y - ny, .5]], flash ? '#fff2b8' : '#ff8c4c');
+        g.globalAlpha = .35 + k * .55;
+        ln(g, o, [[e.x, e.y, .5], [end.x, end.y, .5]], flash ? '#fffbe0' : '#ff995f');
+        ln(g, o, [[e.x + nx, e.y + ny, .5], [end.x + nx, end.y + ny, .5]], flash ? '#fffbe0' : '#ff995f');
+        ln(g, o, [[e.x - nx, e.y - ny, .5], [end.x - nx, end.y - ny, .5]], flash ? '#fffbe0' : '#ff995f');
       }
       if (e.type === 'cascudo' && e.state === 'windup') {
-        const k = clamp(e.t / cfg.windup), a = Math.atan2(e.face.y, e.face.x), span = cfg.snapArc * Math.PI / 180, pts = [[e.x, e.y, .5]];
+        const face = e.face || e.dir || { x: 1, y: 0 };
+        const k = clamp(e.t / cfg.windup), a = Math.atan2(face.y, face.x), span = cfg.snapArc * Math.PI / 180, pts = [[e.x, e.y, .5]];
+        const flash = k > .7 && Math.floor(k * 28) % 2 === 0;
         for (let i = 0; i <= 12; i++) { const b = a - span / 2 + span * i / 12; pts.push([e.x + Math.cos(b) * cfg.snapReach, e.y + Math.sin(b) * cfg.snapReach, .5]); }
-        g.globalAlpha = .12 + k * .16; poly(g, o, pts, '#efb16c'); g.globalAlpha = .6 + k * .4; ln(g, o, [...pts, pts[0]], k > .7 ? '#fff5af' : '#ff995f');
+        g.globalAlpha = .16 + k * .22; poly(g, o, pts, flash ? '#fff0b3' : '#efb16c');
+        g.globalAlpha = .68 + k * .32; ln(g, o, [...pts, pts[0]], flash ? '#fffbe0' : '#ff995f');
       }
       if (e.type === 'mariposa' && e.state === 'telegraph') {
-        const k = clamp(e.t / cfg.telegraph), d = e.dir, len = cfg.diveSpeed * cfg.dive;
-        g.globalAlpha = .25 + k * .55;
-        for (let r = 6; r < len; r += 6) { const q = P(o, e.x + d.x * r, e.y + d.y * r, .5); dot(g, q.x, q.y, k > .7 ? '#fff0c4' : '#ff9a6a', r % 12 ? 1 : 2, 1); }
+        const d = e.dir || { x: 1, y: 0 };
+        const k = clamp(e.t / cfg.telegraph), len = cfg.diveSpeed * cfg.dive;
+        const flash = k > .7 && Math.floor(k * 28) % 2 === 0;
+        g.globalAlpha = .3 + k * .6;
+        for (let r = 6; r < len; r += 6) { const q = P(o, e.x + d.x * r, e.y + d.y * r, .5); dot(g, q.x, q.y, flash ? '#fffbe0' : k > .7 ? '#ffd28a' : '#ff8e58', r % 12 ? 1 : 2, 1); }
+        const tip = P(o, e.x + d.x * len, e.y + d.y * len, .5);
+        dot(g, tip.x - 1, tip.y - 1, flash ? '#fffbe0' : '#ff8e58', 3, 2);
       }
       if (e.type === 'larva' && e.state === 'windup') {
-        const k = clamp(e.t / cfg.windup), d = e.dir, len = cfg.lungeSpeed * cfg.lunge;
-        g.globalAlpha = .3 + k * .5; ln(g, o, [[e.x, e.y, .5], [e.x + d.x * len, e.y + d.y * len, .5]], k > .7 ? '#fff5af' : '#ff995f');
+        const d = e.dir || { x: 1, y: 0 };
+        const k = clamp(e.t / cfg.windup), len = cfg.lungeSpeed * cfg.lunge;
+        const flash = k > .7 && Math.floor(k * 28) % 2 === 0;
+        g.globalAlpha = .38 + k * .56; ln(g, o, [[e.x, e.y, .5], [e.x + d.x * len, e.y + d.y * len, .5]], flash ? '#fffbe0' : '#ff995f');
+        const tip = P(o, e.x + d.x * len, e.y + d.y * len, .5);
+        dot(g, tip.x - 1, tip.y - 1, flash ? '#fffbe0' : '#ff995f', 2, 2);
       }
-      if (e.type === 'ninho' && e.state === 'pulse') { const k = clamp(e.t / cfg.pulse); g.globalAlpha = .7 * (1 - k); ellipse(g, o, e.x, e.y, 16 + k * 22, '#ff9ad0', 1); }
+      if (e.type === 'ninho' && e.state === 'pulse') {
+        const k = clamp(e.t / cfg.pulse);
+        g.globalAlpha = .78 * (1 - k); ellipse(g, o, e.x, e.y, 16 + k * 24, '#ff9ad0', 1);
+        g.globalAlpha = .45 * (1 - k); ellipse(g, o, e.x, e.y, 10 + k * 14, '#ffe1f1', 1);
+      }
       g.globalAlpha = 1;
     }
   }

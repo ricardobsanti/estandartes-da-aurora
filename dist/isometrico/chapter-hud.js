@@ -74,11 +74,22 @@
       g.fillStyle = here ? `rgba(242,160,74,${.75 + .25 * pulse})` : r.visited ? (r.cleared ? '#6f8a86' : '#8a5c4a') : 'rgba(111,138,134,.28)';
       g.fillRect(p.x, p.y, cell, cell);
       g.strokeStyle = '#050810'; g.lineWidth = 2 * u; g.strokeRect(p.x, p.y, cell, cell);
+      if (r.boss && !r.cleared && !here) {
+        g.save();
+        g.strokeStyle = `rgba(231,184,255,${0.35 + 0.45 * pulse})`;
+        g.lineWidth = 2 * u;
+        g.strokeRect(p.x - 2 * u, p.y - 2 * u, cell + 4 * u, cell + 4 * u);
+        g.restore();
+      }
       if (here) { g.strokeStyle = '#fff3d6'; g.lineWidth = 1.5 * u; g.strokeRect(p.x - 3 * u, p.y - 3 * u, cell + 6 * u, cell + 6 * u); }
       g.font = `${Math.round(12 * u)}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
       const icon = r.boss ? '♛' : r.secret ? '✧' : ['vault', 'dew'].includes(r.theme) ? '◆' : r.sealed && r.visited ? '✦' : '';
       if (icon && (r.visited || r.boss)) outline(g, icon, p.x + cell / 2, p.y + cell / 2 + 1, r.boss ? '#e7b8ff' : '#f2cf88', 3 * u);
     }
+    const maxY = Math.max(...rooms.map(r => r.gy));
+    const cleared = rooms.filter(r => r.cleared).length;
+    g.font = `${Math.round(11 * u)}px ${FONT}`; g.textAlign = 'right'; g.textBaseline = 'top';
+    outline(g, `${cleared}/${rooms.length} salas`, hud.w - 18 * u, oy + (maxY - minY + 1) * (cell + gap) + 2 * u, '#c7dcdf', 2.5 * u);
     g.restore();
   }
 
