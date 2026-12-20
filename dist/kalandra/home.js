@@ -68,6 +68,7 @@
   function showTitle(opening = false) {
     switchView(title);
     title.classList.remove('title-entering');
+    $('title-error').hidden=true;
     route('');
     const seen = C.read().prologue;
     $('start-story').textContent = seen ? 'Continuar jornada' : 'Iniciar jornada';
@@ -91,6 +92,7 @@
   /* Prólogo em tela cheia (kalandra/intro.js). No fim, o quadro se quebra e o Pátio já está por baixo. */
   function playStory() {
     if (Intro.running) return;
+    $('title-error').hidden=true;
     S.unlock();
     if (S.musicName === 'musica-titulo') S.stopMusic(.9);   // o prólogo tem a sua própria trilha
     title.hidden = true;
@@ -104,6 +106,7 @@
         showHub(first?'landed':'standing',false,true);
       },
       onDone() { $('courtyard').focus?.({ preventScroll: true }); },
+      onError() { showTitle();$('title-error').hidden=false;$('start-story').focus({preventScroll:true}); },
     });
   }
   function locationCard() {
@@ -133,7 +136,7 @@
 
   $('start-story').onclick = () => { S.unlock(); S.sfx('click'); C.read().prologue ? showHub() : playStory(); };
   $('replay-story').onclick = () => { S.sfx('click'); playStory(); };
-  Intro.load();
+  Intro.load().catch(()=>{});
   // Áudio bloqueado até o primeiro gesto (ex.: ao voltar de um capítulo direto para o Pátio).
   const wake = () => { S.unlock(); if(memories.active||root.AuroraChapterCine?.running)return; if (!hub.hidden) { S.startMusic(); S.startAmbience(); } else if (!title.hidden && !Intro.running && !splash) S.startMusic(3, 'musica-titulo', 5, .95); };
   addEventListener('pointerdown', wake, { once: true });

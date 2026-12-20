@@ -2,13 +2,15 @@
 
 RPG indie de fantasia em pixel art para navegador, com suporte a **PC (teclado/mouse e controles Xbox e PlayStation)** e **celular em paisagem**.
 
-- **Versão atual:** `0.38.12`
+- **Versão atual:** `0.38.13`
 - **Execução local:** `npm run dev` → http://127.0.0.1:4173/
 - **Publicação:** GitHub Actions testa e publica `dist/` no GitHub Pages (`.github/workflows/pages.yml`).
 
 ---
 
 ## Atualizações recentes
+
+- **0.38.13** — Auditoria da sequência Ribs → menu → prólogo → Pátio e das cenas completas dos capítulos. Bloqueia início duplicado do prólogo durante carregamento, trata imagem ausente/atrasada com aviso e nova tentativa, protege o fade final das cenas contra reentrada e congela a dungeon durante a cutscene. Testes de ordem natural, falhas de rede e retorno real após vitória, sem duplicar recompensas. [Relatório](docs/AUDITORIA-CINEMATICAS-0.38.13.md).
 
 - **0.38.12** — Prólogo com cabelo, camiseta e tecido animados nas próprias ilustrações, respiração suave no quarto, piscadas e pequenas expressões. Legendas de cinema substituem balões, caixas e digitação; luz, vórtice, grito e queda acompanham os sons. Efeitos respeitam o volume e o movimento reduzido, com transição para o Pátio preservada. A abertura RibS recebe **by Dona Sogra!!** no canto inferior direito, menor, dourado e com a mesma animação de letras acendendo de GAMES. Testes: `npm run test:prologue` e `npm run test:studio-credit`.
 

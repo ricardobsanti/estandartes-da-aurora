@@ -14,7 +14,7 @@
   const rnd = n => { const x = Math.sin(n * 127.1 + 31.7) * 43758.5453; return x - Math.floor(x); };
 
   let el, canvas, g, art, W = 0, H = 0, dpr = 1, raf = 0, last = 0, clock = 0, shotIndex = -1, shotStart = 0;
-  let running = false, onReveal = null, onDone = null, shake = 0, particles = [], snapshot = null, blocks = null;
+  let running = false, loading=false, onReveal = null, onDone = null, shake = 0, particles = [], snapshot = null, blocks = null;
   let hold = 0, holding = false, holdKeys = new Set(), sceneTime = 0;
   let grain, voiceCue=false;
 
@@ -339,6 +339,7 @@
   let lastInput = 0;
   function advance() { lastInput = clock; if (!blocks && shotIndex < SHOTS.length) goto(shotIndex + 1); }
   function finish() {
+    if(!running)return;
     running = false; padSkip = false;holding=false;holdKeys.clear(); cancelAnimationFrame(raf);
     $('intro-subtitle').hidden=true;S.stopScene(.2);
     el.hidden = true; blocks = snapshot = null; particles = [];
@@ -375,12 +376,19 @@
   let bound = false, ready = null;
   function load() {
     if (ready) return ready;
-    art = new Image();
-    art.src = 'kalandra/assets/prologo.png';
-    ready = Promise.all([art.decode().catch(() => new Promise(r => { art.onload = r; })), document.fonts?.load('40px Pixelify').catch(() => {})]);
+    const image=new Image();art=image;
+    const imageReady=new Promise((resolve,reject)=>{
+      const timer=setTimeout(()=>{image.onload=image.onerror=null;reject(new Error('Prólogo: tempo de carregamento excedido'));},8000);
+      image.onload=()=>{clearTimeout(timer);image.onload=image.onerror=null;image.naturalWidth===1536&&image.naturalHeight===1024?resolve():reject(new Error('Prólogo: imagem inválida'));};
+      image.onerror=()=>{clearTimeout(timer);image.onload=image.onerror=null;reject(new Error('Prólogo: imagem indisponível'));};
+      image.src='kalandra/assets/prologo.png';
+    });
+    const fonts=Promise.race([document.fonts?.load('40px Pixelify').catch(()=>{}),new Promise(resolve=>setTimeout(resolve,1200))]);
+    ready=Promise.all([imageReady,fonts]).catch(error=>{ready=null;throw error;});
     return ready;
   }
   async function play(opts = {}) {
+    if(running||loading)return false;loading=true;
     el = $('intro-cine'); canvas = $('cine'); g = canvas.getContext('2d');
     if (!grain) makeTextures();
     if (!bound) { bind(); bound = true; }
@@ -390,11 +398,15 @@
     fill('#000');
     syncSound();
     S.unlock();
-    await load();
+    try{await load();}catch(error){
+      loading=false;running=false;el.hidden=true;removeEventListener('resize',resize);S.stopScene(.2);S.stopMusic(.2);opts.onError?.(error);return false;
+    }
+    loading=false;
     clock = 0; hold = 0; holding = false;padSkip=false; holdKeys.clear(); blocks = snapshot = null; lastInput = 0;
     running = true; last = performance.now();
     goto(0);
     raf = requestAnimationFrame(frame);
+    return true;
   }
   function skip() { if (running && !blocks) shatter(); }
   function gamepad(next, skipHeld) {
@@ -406,5 +418,5 @@
     const label = root.AuroraGamepad?.active ? `Segure ${lbl} para pular` : 'Segure para pular';
     if (hint.textContent !== label) hint.textContent = label;
   }
-  root.KalandraIntro = { play, skip, load, gamepad, get running() { return running; }, TOTAL };
+  root.KalandraIntro = { play, skip, load, gamepad, get running() { return running||loading; }, TOTAL };
 })(window);

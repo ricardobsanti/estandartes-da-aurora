@@ -456,7 +456,7 @@
   /* ---------- Modo folha ilustrada (igual à intro) ---------- */
   const PW=768,PH=512,PANEL=[[0,0],[768,0],[0,512],[768,512]];
   const BASE=(document.currentScript?.src||location.href).replace(/[^/]*$/,'')+'assets/';
-  let art=null,endingArt=null,chapterId=null,sceneTime=0;
+  let art=null,endingArt=null,chapterId=null,sceneTime=0,finishing=false;
   // Quadro com câmera (zoom, foco, inclinação) na camada de baixo; devolve o mapeador para a tela.
   function panel(i,z,fx,fy,rot=0,source=art){
     if(reduced.matches){z=1.04;fx=.5;fy=.5;rot=0;}
@@ -571,6 +571,7 @@
     if(!running)return;
     const dt=Math.min(.05,(now-last)/1000||0);last=now;clock+=dt;
     pollPad(dt);
+    if(!running)return;
     if(holding){hold+=dt;if(hold>.9){finish();return;}}else hold=Math.max(0,hold-dt*3);
     const ring=el.querySelector('.cine-skip');ring.style.setProperty('--hold',Math.min(1,hold/.9).toFixed(3));ring.classList.toggle('is-holding',hold>.05);
     let t=clock-shotAt;
@@ -602,10 +603,10 @@
     if(bHeld){padHold+=dt;holding=true;}else if(padHold){padHold=0;holding=false;}
   }
   function finish(){
-    if(!running)return;running=false;cancelAnimationFrame(raf);stopSceneSound();
+    if(!running)return;running=false;finishing=true;cancelAnimationFrame(raf);stopSceneSound();
     removeEventListener('resize',resize);removeEventListener('keydown',onKey,true);removeEventListener('keyup',onKeyUp,true);
-    el.classList.add('is-leaving');
-    setTimeout(()=>{el.remove();onDone?.();},350);
+    const closing=el,done=onDone;closing.classList.add('is-leaving');
+    setTimeout(()=>{closing.remove();finishing=false;onDone=null;done?.();},350);
   }
   function onKey(e){
     if(!running)return;e.preventDefault();e.stopImmediatePropagation();
@@ -618,7 +619,7 @@
     if(['Space','Enter','Escape','NumpadEnter'].includes(e.code)){holding=false;if(clock-pressAt<.3)go(shot+1);}
   }
   function play(id,opts={}){
-    if(!STORIES[id]||running)return false;
+    if(!STORIES[id]||running||finishing)return false;
     onDone=opts.onDone;story=STORIES[id];chapterId=id;
     running=true;
     Promise.all([loadArt('capitulo-'+id+'.png'),loadArt('capitulos-epilogos.png?v=0.38.10')]).then(([img,ending])=>{art=img;endingArt=ending;if(img)story=[...SHEETS[id],...endingPlans(id)];start();});
@@ -636,13 +637,13 @@
     buf=document.createElement('canvas');b=buf.getContext('2d');
     resize();addEventListener('resize',resize);
     addEventListener('keydown',onKey,true);addEventListener('keyup',onKeyUp,true);
-    el.addEventListener('pointerdown',()=>{holding=true;pressAt=clock;});
-    el.addEventListener('pointerup',()=>{if(!holding)return;holding=false;if(clock-pressAt<.3)go(shot+1);});
+    el.addEventListener('pointerdown',()=>{if(running){holding=true;pressAt=clock;}});
+    el.addEventListener('pointerup',()=>{if(!running||!holding)return;holding=false;if(clock-pressAt<.3)go(shot+1);});
     el.addEventListener('pointercancel',()=>{holding=false;});
     root.AuroraSound?.stop?.();
     try{K()?.startMusic?.(2.5,'musica-patio',14,.8);}catch{}
     clock=0;hold=0;holding=false;padPrev=true;padHold=0;shake=0;last=performance.now();
     go(0);raf=requestAnimationFrame(frame);
   }
-  root.AuroraChapterCine={play,has:id=>!!STORIES[id],get running(){return running;},get sheet(){return !!art;},get illustratedEnding(){return !!endingArt;},STORIES,SHEETS};
+  root.AuroraChapterCine={play,has:id=>!!STORIES[id],get running(){return running||finishing;},get sheet(){return !!art;},get illustratedEnding(){return !!endingArt;},STORIES,SHEETS};
 })(window);
