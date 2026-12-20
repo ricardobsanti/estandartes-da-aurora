@@ -15,6 +15,8 @@
   const $ = (id) => document.getElementById(id);
 
   const stage = $('stage');
+  const guide = window.AuroraTutorial?.mount(stage);
+  let guideInput = null;
   const canvas = $('game');
   const g = canvas.getContext('2d');
   // Camada do HUD em alta resolução (desenho cartoon liso, acima do pixel art).
@@ -158,6 +160,7 @@
     pausePanel.hidden = !paused; document.body.classList.toggle('game-paused', paused);
     if (was !== paused) { window.AuroraSound?.pause(paused); window.AuroraSound?.ui(paused ? 'open' : 'close'); }
     if (!paused) window.AuroraGameMenu?.closeSheet();
+    if(paused){window.AuroraTutorial?.session.complete('pause');guide?.hide();}
     if (paused) $('resumeGame').focus();
     else canvas.focus({preventScroll:true});
   }
@@ -325,6 +328,9 @@
     if (!running || world.hero.state === 'dead') return;
     resetInput();
     Menu.open(world, tab);
+    window.AuroraTutorial?.session.complete('journal');
+    if(tab==='records')window.AuroraTutorial?.session.complete('interact');
+    guide?.hide();
   }
   Menu.onUse = (id) => { if (id === 'tonic') { menuPotion = true; Menu.close(); } };
   Menu.onRestart = () => start();
@@ -399,6 +405,16 @@
       render();
       updateButtons();
       Menu.tick();
+      if(guide){
+        const blocked=!running||paused||document.hidden||Menu.state.open||!!transition||world?.hero.hp<=0;
+        if(blocked)guide.hide();
+        else guide.update({scene:'dungeon',roomId:world.room.id,chapter:world.floor.id,
+          hero:world.hero,input:guideInput,events:world.events,
+          enemies:world.enemies.filter(e=>e.dying<0).length,
+          threat:world.enemies.some(e=>e.dying<0&&['windup','telegraph','lunge'].includes(e.state)),
+          canInteract:!!interaction(world),tonics:Bag.count(world.bag,'tonic'),
+          points:world.progression?.points,learned:world.hero.learnedSkills},dt);
+      }
     } catch (err) {
       console.error(err);
     }
@@ -443,6 +459,7 @@
     }
     if (world.finished) return;
     let input=readInput();
+    guideInput=input;
     if(Menu.state.open)return;
     if (input.interact && Iso?.collect?.(world)) {
       openMenu('techniques');
@@ -740,7 +757,7 @@
     clearTimeout(deathTimer); deathTimer=null; resetInput(); Menu.close(); menuPotion=false;
     paused=false; pausePanel.hidden=true; document.body.classList.remove('game-paused');
     toasts.length=0; shake=0; shakeMag=0; Object.assign(post,{blur:0,flash:0,hurt:0,chroma:0,title:0,punch:{x:0,y:0}});
-    preview = null;
+    preview = null;guideInput=null;
     world = C.createWorld(Math.floor(Math.random() * 1e6));
     if (Iso) { world.dirToWorld = Iso.screenToWorld; Iso.cache.clear(); if(Iso.prepareWorld)Iso.prepareWorld(world); }
     window.auroraDungeon.world = world;

@@ -70,7 +70,7 @@
         <nav class="sheet-tabs">${Object.keys(CONTROLS).map(k => `<button data-tab="${k}">${{ teclado: 'Teclado e mouse', controle: 'Controle (Xbox / PS)', toque: 'Toque' }[k]}</button>`).join('')}</nav>
         <p id="controllerStatus" role="status" hidden></p>
         <ul class="control-list"></ul>
-        <nav class="game-menu compact"><button data-close class="primary">Voltar</button></nav>
+        <nav class="game-menu compact"><button data-toggle-tutorial>Dicas de comandos</button><button data-replay-tutorial>Rever dicas de comandos</button><button data-close class="primary">Voltar</button></nav>
       </section>
       <section class="sheet" data-sheet="sound">
         <small>MENU</small><h2>Som</h2><div class="flourish"></div>
@@ -84,6 +84,7 @@
       list.innerHTML=controlsHtml(kind);
       el.querySelector('#controllerStatus').hidden=kind!=='controle';
       controllerStatus(el);
+      const coach=el.querySelector('[data-toggle-tutorial]');if(coach)coach.textContent='Dicas de comandos: '+(root.AuroraTutorial?.session.read().enabled?'ligadas':'desligadas');
       el.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === kind));
     };
     el.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { S()?.ui('click'); show(b.dataset.tab); }));
@@ -99,6 +100,8 @@
     const label = () => { toggle.textContent = K()?.enabled === false ? 'Som: desligado' : 'Som: ligado'; };
     label();
     toggle.addEventListener('click', () => { K()?.setEnabled(!K()?.enabled); label(); S()?.ui('click'); });
+    el.querySelector('[data-toggle-tutorial]')?.addEventListener('click',()=>{const t=root.AuroraTutorial?.session;if(t?.read().enabled)t.disable();else t?.reset();S()?.ui('click');closeSheet();});
+    el.querySelector('[data-replay-tutorial]')?.addEventListener('click',()=>{root.AuroraTutorial?.session.reset();S()?.ui('click');closeSheet();});
     el.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closeSheet));
     el.addEventListener('click', e => { if (e.target === el) closeSheet(); });
     return el;
@@ -108,6 +111,7 @@
     sheet = sheet || buildSheet();
     opener = from || document.activeElement;
     sheet.hidden = false;
+    const coach=sheet.querySelector('[data-toggle-tutorial]');if(coach)coach.textContent='Dicas de comandos: '+(root.AuroraTutorial?.session.read().enabled?'ligadas':'desligadas');
     sheet.querySelectorAll('.sheet').forEach(s => { s.hidden = s.dataset.sheet !== id; });
     document.body.classList.add('sheet-open');
     S()?.ui('open');

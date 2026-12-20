@@ -8,6 +8,8 @@
   const padLabel = button => Gamepad.label(button);
   const title = $('main-menu'), hub = $('hub'), veil = $('station-veil'), pause = $('pause'), prompt = $('hud-prompt');
   const dialogue = $('mentor-dialog');
+  const guide=root.AuroraTutorial?.mount(hub);
+  let guideSteps=0,guideLast=0;
   const ORDER = ['mentor', 'gate', 'forge', 'rune', 'nest'];
   const INFO = {
     mentor: { icon: 'star', verb: 'Conversar com Iara' },
@@ -40,7 +42,7 @@
   }
   const courtyard = World.create($('courtyard'), {
     markers, portrait:$('mentor-portrait'), gamepad: () => !openId && pause.hidden && dialogue.hidden ? padFrame?.stick : null, onInteract: id => openId === id ? closeStation() : openStation(id), onNear,
-    onStep: () => S.sfx('step'), onListen: m => S.listen(m),
+    onStep: () => {S.sfx('step');if(++guideSteps>=1)root.AuroraTutorial?.session.complete('move');}, onListen: m => S.listen(m),
   });
   let openingMentor = false, mentorLine = 0, mentorPages = [];
   let openId = null, near = null, gearSlot = 'weapon', noticeTimer, cardTimer, questText = '', purse = null;
@@ -204,6 +206,8 @@
     courtyard.setConversation(gift?'gift':mentorLine===2?'guide':'talk');
   }
   function openMentor() {
+    root.AuroraTutorial?.session.complete('mentor');
+    guide?.hide();
     closeStation(true);
     if (!dialogue.hidden) return;
     const state=C.read();
@@ -459,6 +463,7 @@
   function setPause(on, silent = false) {
     if (on === !pause.hidden) return;
     pause.hidden = !on;
+    if(on){root.AuroraTutorial?.session.complete('pause');guide?.hide();}
     courtyard.freeze(on);
     hub.classList.toggle('is-paused', on);
     S.duck(on ? 2 : openId ? 1 : 0);
@@ -466,6 +471,7 @@
     if (on) {
       $('vol-music').value = Math.round(S.volume.music * 100); $('vol-sfx').value = Math.round(S.volume.sfx * 100);
       fill($('vol-music')); fill($('vol-sfx'));
+      $('toggle-tutorial').textContent='Dicas de comandos: '+(root.AuroraTutorial?.session.read().enabled?'ligadas':'desligadas');
       $('resume-archive').hidden=!C.unlocked(C.read(),'glasshouse');
       pause.querySelector('button').focus({ preventScroll: true });
     }
@@ -476,7 +482,7 @@
     const b = e.target.closest('[data-pause]');
     if (!b) { if (e.target === pause) setPause(false); return; }
     S.sfx('click');
-    ({ archive: () => travel('archive'), resume: () => setPause(false), prologue: () => { setPause(false, true); playStory(); }, title: showTitle })[b.dataset.pause]();
+    ({ tutorialToggle:()=>{const session=root.AuroraTutorial?.session;if(session?.read().enabled)session.disable();else{session?.reset();guideSteps=0;}setPause(false);}, tutorial:()=>{root.AuroraTutorial?.session.reset();guideSteps=0;setPause(false);notice('Dicas de comandos reativadas.','star',1800);}, archive: () => travel('archive'), resume: () => setPause(false), prologue: () => { setPause(false, true); playStory(); }, title: showTitle })[b.dataset.pause]();
   });
   const fill = el => el.style.setProperty('--v', el.value);
   $('vol-music').oninput = e => { S.setVolume('music', e.target.value / 100); fill(e.target); };
@@ -500,6 +506,12 @@
   function pollPad(now) {
     requestAnimationFrame(pollPad);
     padFrame = Gamepad.read(now);
+    const guideDt=Math.min(.1,(now-guideLast)/1000);guideLast=now;
+    if(guide){
+      const blocked=hub.hidden||document.hidden||!pause.hidden||!dialogue.hidden||!!openId||Intro.running||hub.classList.contains('is-leaving');
+      if(blocked)guide.hide();
+      else guide.update({scene:'hub',mantle:C.read().mantle},guideDt);
+    }
     if (Gamepad.active !== usingPad || Gamepad.kind !== padKind) {
       padKind = Gamepad.kind;
       usingPad = Gamepad.active;

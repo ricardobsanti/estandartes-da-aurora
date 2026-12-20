@@ -2,13 +2,15 @@
 
 RPG indie de fantasia em pixel art para navegador, com suporte a **PC (teclado/mouse e controles Xbox e PlayStation)** e **celular em paisagem**.
 
-- **Versão atual:** `0.37.3`
+- **Versão atual:** `0.37.4`
 - **Execução local:** `npm run dev` → http://127.0.0.1:4173/
 - **Publicação:** GitHub Actions testa e publica `dist/` no GitHub Pages (`.github/workflows/pages.yml`).
 
 ---
 
 ## Atualizações recentes
+
+- **0.37.4** — tutorial gradual de comandos com Iara no Pátio e nas primeiras salas, reconhecimento de ações, rótulos de teclado/Xbox/PlayStation/toque e opções para rever ou ocultar dicas. [Detalhes](docs/TUTORIAL-0.37.4.md).
 
 - **0.37.3** — golpes e combos com poses sincronizadas ao contato, Brasa móvel com aceleração/freada e rastros de fogo, Gelo com cristais em pixel art, árvore de Fogo/Água/Vento/Terra, menu inicial e pausas animados. [Detalhes](docs/POLIMENTO-0.37.3.md).
 
@@ -17,7 +19,7 @@ RPG indie de fantasia em pixel art para navegador, com suporte a **PC (teclado/m
 - **0.37.0** — portal de expedições, bestiário persistente, reciclagem, dash fantasma e atributos de RPG.
 - **0.36.5** — fluidez, HUD, atmosfera, poças e Cofre da Maré.
 
-## Fluxo principal (0.37.3)
+## Fluxo principal (0.37.4)
 
 1. **Prólogo animado** (`dist/index.html` → `dist/kalandra/intro.js`): apresenta Aurora, estudante do ensino médio na Terra, numa introdução cinematográfica em tela cheia com câmera, balões, onomatopeias, partículas e trilha própria. Toque/clique avança; segurar pula.
 2. **Pátio da Travessia — Lobby de Kalandra** (`dist/kalandra/courtyard.js`): ilha flutuante jogável com HUD, aurora boreal, som ambiente posicional e salvamento em `localStorage`.
@@ -126,3 +128,5 @@ Música e efeitos do Pátio e do Capítulo I usam gravações CC0 do OpenGameArt
 Execute `npm run test:web-current` para validar o Pátio com controles Xbox/PlayStation emulados, a reciclagem pelo diário e o dash. Requer Microsoft Edge no Windows; `EDGE_PATH` permite informar outro executável Chromium. `AURORA_SCREENSHOTS` define a pasta da captura. O controle físico ainda exige validação manual.
 
 Execute `npm run test:combat-polish` para verificar os três golpes do combo, a Brasa móvel, os efeitos elementais, aprendizado pela árvore, menus e movimento reduzido no Edge. As capturas vão para a pasta temporária ou para `AURORA_SCREENSHOTS`.
+
+Execute `npm run test:tutorial` para validar o aprendizado nas primeiras telas, a troca de dispositivo, pausa, repetição, persistência e apresentação em celular.
