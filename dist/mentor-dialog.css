@@ -1,0 +1,82 @@
+/* Shared pixel-art dialogue frame for Iara and her tutorial. */
+.mentor-dialog {
+  --dialog-edge:clamp(24px,3vw,42px);
+  position:absolute;z-index:8;left:50%;bottom:clamp(22px,6.2vh,70px);translate:-50% 0;
+  width:min(790px,calc(100% - 36px));max-height:calc(100% - 24px);
+  display:grid;grid-template-columns:124px minmax(0,1fr);gap:22px;align-items:center;
+  padding:22px 27px 22px 23px;
+  color:#352038;isolation:isolate;image-rendering:pixelated;
+  background:linear-gradient(#f4d9a7,#f4d9a7) center / calc(100% - 24px) calc(100% - 24px) no-repeat;
+  filter:drop-shadow(0 6px 0 #1113219c) drop-shadow(0 13px 18px #090d1b83);
+}
+.mentor-dialog::before {
+  content:"";position:absolute;z-index:-1;inset:0;border:var(--dialog-edge) solid transparent;
+  border-image:url("kalandra/assets/mentor-frame.png?v=0.36.1") 20 fill stretch;
+}
+.mentor-portrait {
+  position:relative;padding:5px;background:#392a33;border:2px solid #553232;
+  box-shadow:0 0 0 1px #aa734a,0 3px #ba8359,inset 0 0 0 2px #c59154,inset 0 0 0 3px #e3b370;
+  align-self:center;
+}
+.mentor-portrait::before,.mentor-portrait::after {
+  content:"";position:absolute;z-index:1;width:7px;height:7px;background:#eac684;
+  box-shadow:inset 0 2px #ffe3a8,inset 2px 0 #e9b368,2px 2px #533635;
+}
+.mentor-portrait::before {top:-2px;left:-2px}
+.mentor-portrait::after {right:-2px;bottom:-2px;rotate:180deg}
+.mentor-portrait canvas {image-rendering:pixelated;display:block;width:100%;height:auto;background:#213042}
+.mentor-label {
+  display:flex;align-items:baseline;gap:.65em;flex-wrap:wrap;width:fit-content;min-width:136px;
+  max-width:100%;padding:.31em 1.36em .37em .65em;
+  color:#fff0ce;background:#5e374c;
+  box-shadow:inset 0 2px #a36361,inset 0 -2px #311f39,inset 2px 0 #dda472;
+  clip-path:polygon(0 0,100% 0,100% 14%,98% 14%,98% 28%,96% 28%,96% 72%,98% 72%,98% 86%,100% 86%,100% 100%,0 100%);
+}
+.mentor-label h2 {
+  margin:0;font-size:clamp(1.25rem,2.6vw,1.65rem);font-weight:400;line-height:1;
+  color:#ffdb9d;text-shadow:0 2px #2e2037;
+}
+.mentor-label p {
+  color:#ebd6ba;margin:0;font-size:clamp(.73rem,1.3vw,.9rem);
+  text-shadow:0 1px #3c253c;
+}
+:is(#mentor-line,.mentor-line) {
+  margin:12px 0 9px;min-height:4.17em;max-width:51ch;
+  line-height:1.39;font-size:clamp(.97rem,1.55vw,1.23rem);color:#352038;
+}
+.mentor-actions {display:flex;justify-content:flex-end}
+:is(#mentor-next,.mentor-next) {
+  display:inline-flex;justify-content:center;align-items:center;gap:.6em;min-height:39px;padding:.3em .6em .35em .87em;
+  border:2px solid #8b563c;border-radius:0;background:#2d5758;color:#ffeaca;text-shadow:0 2px #1c2c3c;
+  box-shadow:inset 0 2px #71a69a,inset 0 -3px #223647,0 2px #d4a374;line-height:1.1;
+}
+:is(#mentor-next,.mentor-next):hover {background:#376c65}
+:is(#mentor-next,.mentor-next):focus-visible {outline:2px dashed #79506a;outline-offset:3px}
+:is(#mentor-next,.mentor-next) kbd {
+  display:none;place-items:center;min-width:1.43em;height:1.45em;padding:0 .16em;
+  border:1px solid #92633f;background:#f6dba7;color:#34223b;box-shadow:0 2px #233043;
+  font:inherit;font-size:.83em;text-shadow:none;
+}
+.using-gamepad :is(#mentor-next,.mentor-next) kbd {display:grid}
+.mentor-next-arrow {
+  width:9px;height:11px;background:#f3c985;flex:none;
+  clip-path:polygon(0 0,33% 0,33% 20%,55% 20%,55% 38%,80% 38%,80% 45%,100% 45%,100% 55%,80% 55%,80% 62%,55% 62%,55% 80%,33% 80%,33% 100%,0 100%);
+}
+.using-gamepad .mentor-next-arrow {display:none}
+.map-station[data-station="mentor"] span {color:#cdebd9}
+.hub.is-conversing :is(.hud-keys,.station-map) {visibility:hidden}
+@media (max-width:540px) {
+  .mentor-dialog {
+    width:calc(100% - 18px);grid-template-columns:62px minmax(0,1fr);gap:10px;
+    padding:16px 16px 16px 15px;bottom:max(20px,env(safe-area-inset-bottom));
+  }
+  .mentor-portrait {padding:3px}
+  .mentor-label {gap:.25em .6em;min-width:0;margin-right:2px}
+  :is(#mentor-line,.mentor-line) {margin-top:8px;min-height:0;font-size:clamp(.9rem,4vw,1.05rem)}
+  :is(#mentor-next,.mentor-next) {min-height:41px;font-size:.9em}
+}
+@media (max-height:430px) and (orientation:landscape) {
+  .mentor-dialog {width:min(680px,calc(100% - 30px));grid-template-columns:68px 1fr;bottom:12px;gap:13px;padding:15px 20px}
+  :is(#mentor-line,.mentor-line) {font-size:.94rem;min-height:0;margin:7px 0}
+  :is(#mentor-next,.mentor-next) {min-height:34px}
+}

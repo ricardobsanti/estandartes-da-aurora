@@ -13,7 +13,7 @@ const server=fork(path.join(root,'tools/serve.cjs'),[],{env:{...process.env,PORT
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
   page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url())});
-  await page.addInitScript(()=>localStorage.setItem('estandartes-kalandra:v1',JSON.stringify({version:1,revision:3,prologue:true,mantle:true,completed:['archive']})));
+  await page.addInitScript(()=>{localStorage.setItem('estandartes-tutorial:v1',JSON.stringify({version:1,enabled:false,done:[]}));localStorage.setItem('estandartes-kalandra:v1',JSON.stringify({version:1,revision:3,prologue:true,mantle:true,completed:['archive']}));});
   await page.goto('http://127.0.0.1:4189/');await page.waitForTimeout(900);
   const first=await page.locator('#main-menu .menu-life').getAttribute('data-frames');
   await page.waitForTimeout(160);assert.ok(Number(await page.locator('#main-menu .menu-life').getAttribute('data-frames'))>Number(first));

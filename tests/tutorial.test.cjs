@@ -32,7 +32,7 @@ test('interação sem objeto e botão de tônico sem cura não concluem a dica',
  t.update(ctx({input:{interact:true},canInteract:true,hero:{state:'potion'}}),.05);
  assert.ok(t.read().done.includes('interact'));assert.ok(t.read().done.includes('potion'));
 });
-test('uma dica não bloqueia a sala: expira e pode retornar em outra sala',()=>{
+test('a etapa de prática expira e pode retornar em outra sala',()=>{
  const t=create(memory());skip(t,'move','journal');assert.equal(advance(t,ctx()).id,'attack');
  advance(t,ctx(),11);assert.equal(advance(t,ctx()),null);
  assert.equal(advance(t,ctx({roomId:'tide'})).id,'attack');
@@ -59,4 +59,22 @@ test('vida baixa ganha prioridade sobre uma dica de prática sem pausar o combat
  const t=create(memory());skip(t,'move');assert.equal(advance(t,ctx()).id,'attack');
  advance(t,ctx(),2.1);const c=ctx({hero:{x:200,y:160,state:'move',hp:35,maxHp:100,energy:0}});
  assert.equal(t.update(c,.05).id,'potion');assert.ok(!t.read().done.includes('attack'));
+});
+
+test('explicação confirmada persiste sem fingir que o comando foi praticado',()=>{
+ const storage=memory(),t=create(storage);skip(t,'move');assert.equal(advance(t,ctx()).id,'attack');
+ assert.equal(t.explain('attack'),true);assert.equal(t.explain('attack'),false);
+ assert.ok(!t.read().done.includes('attack'));assert.ok(create(storage).read().explained.includes('attack'));
+ t.update(ctx({hero:{state:'attack',combo:0}}),.05);assert.ok(t.read().done.includes('attack'));
+});
+test('rever libera os diálogos novamente, preservando o save da campanha',()=>{
+ const storage=memory();storage.entries['estandartes-kalandra:v1']='campanha intacta';
+ const t=create(storage);t.explain('move');t.complete('roll');t.reset();
+ assert.deepEqual(t.read().explained,[]);assert.deepEqual(t.read().done,[]);
+ assert.equal(storage.entries['estandartes-kalandra:v1'],'campanha intacta');
+});
+test('save anterior de dicas migra e listas devolvidas não alteram a memória interna',()=>{
+ const storage=memory();storage.entries[KEY]=JSON.stringify({version:1,enabled:true,done:['roll']});
+ const t=create(storage);assert.deepEqual(t.read().explained,[]);assert.deepEqual(t.read().done,['roll']);
+ t.read().explained.push('move');assert.deepEqual(t.read().explained,[]);assert.equal(t.explain('unknown'),false);
 });

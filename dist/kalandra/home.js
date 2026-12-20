@@ -8,7 +8,7 @@
   const padLabel = button => Gamepad.label(button);
   const title = $('main-menu'), hub = $('hub'), veil = $('station-veil'), pause = $('pause'), prompt = $('hud-prompt');
   const dialogue = $('mentor-dialog');
-  const guide=root.AuroraTutorial?.mount(hub);
+  const guide=root.AuroraTutorial?.mount(hub,{onBlock:on=>{courtyard.suspendTutorial(on);S.duck(on?2:!pause.hidden?2:openId?1:0);}});
   let guideSteps=0,guideLast=0;
   const ORDER = ['mentor', 'gate', 'forge', 'rune', 'nest'];
   const INFO = {
@@ -41,7 +41,7 @@
     markers[id] = b;
   }
   const courtyard = World.create($('courtyard'), {
-    markers, portrait:$('mentor-portrait'), gamepad: () => !openId && pause.hidden && dialogue.hidden ? padFrame?.stick : null, onInteract: id => openId === id ? closeStation() : openStation(id), onNear,
+    markers, portrait:$('mentor-portrait'), gamepad: () => !openId && pause.hidden && dialogue.hidden && !guide?.capturing ? padFrame?.stick : null, onInteract: id => openId === id ? closeStation() : openStation(id), onNear,
     onStep: () => {S.sfx('step');if(++guideSteps>=1)root.AuroraTutorial?.session.complete('move');}, onListen: m => S.listen(m),
   });
   let openingMentor = false, mentorLine = 0, mentorPages = [];
@@ -489,7 +489,7 @@
   $('vol-sfx').oninput = e => { S.setVolume('sfx', e.target.value / 100); fill(e.target); };
   $('vol-sfx').onchange = () => S.sfx('tab');
   addEventListener('keydown', e => {
-    if (hub.hidden || Intro.running || e.repeat) return;
+    if (hub.hidden || Intro.running || e.repeat || guide?.blocking) return;
     if (!dialogue.hidden && e.code==='Tab'){
       e.preventDefault();
       $('mentor-next').focus({preventScroll:true});
@@ -528,6 +528,7 @@
       keys[2].textContent = padLabel('menu');
     }
     if (document.hidden) return;
+    if(guide?.pad(padFrame)){padFrame={...padFrame,stick:{x:0,y:0},held:{},tap:{}};return;}
     const {tap, held, dpad} = padFrame;
     if (Intro.running) {
       if (tap.a) S.unlock();

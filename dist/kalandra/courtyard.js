@@ -288,6 +288,7 @@
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     const keys = new Set(), vectors = { KeyW: [0, -1], KeyS: [0, 1], KeyA: [-1, 0], KeyD: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
     let wearingMantle = false, conversation = null;
+    let tutorialSuspended=false;
     let active = false, frozen = false, fall = 1, time = 0, last = 0, target = null, arrive = null, near = null, frame = 0, look = 99;
     let W = 600, H = 365, zoom = 1, back = null, vignette = null, cssW = 0, cssH = 0, listenAt = 0, stepCount = 0, beacon = null, portalFlash = 0;
     const cam = { x: 0, y: 0, tx: 0, ty: 0 };
@@ -521,6 +522,7 @@
 
     let lastDt = 0;
     function tick(now) {
+      if(tutorialSuspended){last=now;if(active)frame=requestAnimationFrame(tick);return;}
       if (!active) return;
       resize();
       const dt = Math.min(.04, (now - last) / 1000 || 0); last = now; time += dt; fall += dt; lastDt = dt;
@@ -626,6 +628,7 @@
         if (!active) { active = true; last = performance.now(); frame = requestAnimationFrame(tick); }
       },
       stop() { active = false; keys.clear(); cancelAnimationFrame(frame); },
+      suspendTutorial(on){tutorialSuspended=!!on;keys.clear();},
       freeze(on) { frozen = !!on; if (on) { keys.clear(); target = null; arrive = null; } },
       walkTo(id, fn) {
         if (!stations[id]) return;

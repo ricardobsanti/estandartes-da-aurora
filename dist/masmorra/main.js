@@ -15,7 +15,7 @@
   const $ = (id) => document.getElementById(id);
 
   const stage = $('stage');
-  const guide = window.AuroraTutorial?.mount(stage);
+  const guide = window.AuroraTutorial?.mount(stage,{onBlock:on=>{resetInput();window.AuroraSound?.pause(on||paused);}});
   let guideInput = null;
   const canvas = $('game');
   const g = canvas.getContext('2d');
@@ -108,6 +108,7 @@
     KeyJ: 'attack', KeyK: 'special', KeyQ: 'whirlwind', KeyR: 'frost', KeyF: 'interact', KeyV: 'jump', Space: 'roll', ShiftLeft: 'roll', KeyE: 'potion', KeyL: 'block',
   };
   addEventListener('keydown', (e) => {
+    if(guide?.blocking)return;
     if (e.code === 'Escape' && window.AuroraGameMenu?.sheetOpen) { e.preventDefault(); window.AuroraGameMenu.closeSheet(); return; }
     if (e.code === 'Escape' && running && (paused || !Menu.state.open)) { e.preventDefault(); if (!e.repeat) setPaused(!paused); return; }
     if (paused || !running) return;
@@ -245,6 +246,7 @@
     window.AuroraGameMenu?.controllerStatus();
     const hint = Gamepad.active ? '☰ ou B para continuar' : 'Esc para continuar';
     if ($('pauseHint').textContent !== hint) $('pauseHint').textContent = hint;
+    if(guide?.pad(padFrame)){held.padBlock=false;held.padRoll=false;padFrame={...padFrame,stick:{x:0,y:0},move:{x:0,y:0},held:{},tap:{}};return;}
     if (document.hidden) { held.padBlock = false; held.padRoll = false; return; }
     if (window.AuroraGameMenu?.sheetOpen) {
       held.padBlock = false; held.padRoll = false;
@@ -398,12 +400,11 @@
     requestAnimationFrame(frame);
     const dt = Math.min(0.05, (now - last) / 1000 || 0);
     last = now;
-    if (!paused && !Menu.state.open) time += dt;
+    if (!paused && !Menu.state.open && !guide?.blocking) time += dt;
     try {
       pollPad(now);
       if (running) update(dt);
-      render();
-      updateButtons();
+      if(!guide?.blocking){render();updateButtons();}
       Menu.tick();
       if(guide){
         const blocked=!running||paused||document.hidden||Menu.state.open||!!transition||world?.hero.hp<=0;
@@ -421,7 +422,7 @@
   }
 
   function update(dt) {
-    if (paused || document.hidden) return;
+    if (paused || document.hidden || guide?.blocking) return;
     if (Menu.state.open) { pressed.clear(); return; }
     shake = Math.max(0, shake - dt);
     if (shake <= 0) shakeMag = 0;

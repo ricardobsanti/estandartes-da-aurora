@@ -15,14 +15,14 @@ const server=fork(path.join(root,'tools/serve.cjs'),[],{env:{...process.env,PORT
     const page=await browser.newPage({viewport:{width:1280,height:800}});
     page.on('pageerror',error=>errors.push(error.message));
     page.on('response',response=>{if(response.status()>=400)errors.push(response.status()+' '+response.url())});
-    await page.addInitScript(()=>{
+    await page.addInitScript(()=>{localStorage.setItem('estandartes-tutorial:v1',JSON.stringify({version:1,enabled:false,done:[]}));
       localStorage.setItem('estandartes-kalandra:v1',JSON.stringify({version:1,revision:3,prologue:true,mantle:true,completed:['archive']}));
       window.testPad={index:0,id:'DualSense Wireless Controller',mapping:'standard',connected:true,axes:[0,0,0,0],
         buttons:Array.from({length:17},()=>({pressed:false,value:0}))};
       Object.defineProperty(navigator,'getGamepads',{value:()=>[testPad]});
     });
     await page.goto('http://127.0.0.1:4188/');
-    assert.equal(await page.locator('.menu-version').innerText(),'v0.37.4');
+    assert.equal(await page.locator('.menu-version').innerText(),'v0.37.5');
     await page.locator('#start-story').click();
     await page.locator('#hub').waitFor({state:'visible'});
     await page.evaluate(()=>testPad.axes[0]=.8);

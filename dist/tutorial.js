@@ -20,27 +20,10 @@
     {id:'ice',title:'O frio abre uma brecha',text:'Olhe na direção dos inimigos e lance o Sopro Boreal. O cone de gelo retarda quem for atingido.',keyboard:['R'],pad:['rs'],touch:['Sopro'],tip:'Lançar gelo'},
     {id:'jump',title:'Um novo jeito de atravessar',text:'Pule sobre os perigos baixos dos Jardins. Use a direção no salto para alcançar plataformas e caminhos elevados.',keyboard:['V'],pad:['b'],touch:['Pular'],tip:'Direção + pulo'},
   ];
-  const COMPACT={
-    move:'Mova Aurora e explore os caminhos.',mentor:'Aproxime-se de Iara e converse com ela.',
-    attack:'Golpeie inimigos, potes e caixas com sua lâmina.',
-    roll:'Escolha uma direção e role para atravessar o perigo.',
-    combo:'Três toques seguidos: corte, estocada e golpe pesado.',
-    guard:'Segure para defender. Na hora do impacto, a guarda apara.',
-    run:'Segure após rolar para correr. Ataque correndo para o dash.',
-    interact:'Use livros, fontes e braseiros quando o aviso aparecer.',
-    journal:'Equipe seus itens e consulte mapa, registros e bestiário.',
-    pause:'Ajuste som e controles ou reveja as dicas na pausa.',
-    potion:'Sua vida está baixa. Um tônico recupera 45 de vida.',
-    special:'Energia cheia! Libere a Alvorada nos inimigos ao redor.',
-    tree:'Abra Habilidades no diário para gastar seu ponto.',
-    fire:'Ative o giro e mova a direção para alcançar outros alvos.',
-    ice:'Olhe para os inimigos e lance o cone de gelo.',
-    jump:'Pule os perigos baixos e alcance as plataformas.',
-  };
   const ids=new Set(LESSONS.map(l=>l.id));
   function create(storage,{veteran=false}={}){
-    let data={version:1,enabled:true,done:[]},raw=null;
-    try{raw=storage?.getItem(KEY);const saved=JSON.parse(raw);if(saved?.version===1)data={version:1,enabled:saved.enabled!==false,done:[...new Set((Array.isArray(saved.done)?saved.done:[]).filter(id=>ids.has(id)))]};}catch{}
+    let data={version:1,enabled:true,done:[],explained:[]},raw=null;
+    try{raw=storage?.getItem(KEY);const saved=JSON.parse(raw);if(saved?.version===1)data={version:1,enabled:saved.enabled!==false,done:[...new Set((Array.isArray(saved.done)?saved.done:[]).filter(id=>ids.has(id)))],explained:[...new Set((Array.isArray(saved.explained)?saved.explained:[]).filter(id=>ids.has(id)))]};}catch{}
     if(!raw&&veteran)data.done=LESSONS.filter(l=>!['fire','ice','jump'].includes(l.id)).map(l=>l.id);
     const persist=()=>{try{storage?.setItem(KEY,JSON.stringify(data));}catch{}};
     if(!raw&&veteran)persist();
@@ -112,40 +95,118 @@
       }
       return feedback||active;
     }
-    function reset(){data={version:1,enabled:true,done:[]};active=feedback=null;age=gap=settle=distance=0;previous=null;snoozed.clear();seen.clear();persist();}
+    function reset(){data={version:1,enabled:true,done:[],explained:[]};active=feedback=null;age=gap=settle=distance=0;previous=null;snoozed.clear();seen.clear();persist();}
+    function explain(id){if(!ids.has(id)||data.explained.includes(id))return false;data.explained.push(id);persist();age=0;return true;}
     function disable(){data.enabled=false;active=feedback=null;persist();}
-    return {update,complete,reset,disable,read:()=>({...data,done:[...data.done]})};
+    return {update,complete,explain,reset,disable,read:()=>({...data,done:[...data.done],explained:[...data.explained]})};
   }
   const api={KEY,LESSONS,create};
   if(root.document){
     let storage;try{storage=root.localStorage;}catch{}
     const session=api.session=create(storage,{veteran:!!root.AuroraCampaign?.read().completed.length});
-    api.mount=function(parent){
-      const box=document.createElement('aside');box.className='tutorial-card';box.hidden=true;
-      box.setAttribute('role','status');box.setAttribute('aria-live','polite');
-      parent.append(box);box.addEventListener('pointerdown',e=>e.stopPropagation());let painted='';
-      const hide=()=>{box.hidden=true;};
-      function update(context,dt){
-        const lesson=session.update(context,dt);if(!lesson){hide();return;}
-        const pad=root.AuroraGamepad?.active,touch=!pad&&(matchMedia('(pointer:coarse)').matches||'ontouchstart'in root);
-        const compact=touch&&matchMedia('(max-height:590px)').matches;
-        const keys=pad?lesson.pad.map(k=>k==='stick'?'Analógico':root.AuroraGamepad.label(k)):touch?(context.scene==='hub'&&lesson.id==='move'?['Toque no chão']:lesson.touch):lesson.keyboard;
-        const marker=lesson.id+':'+!!lesson.success+':'+keys.join(',')+':'+compact;
-        if(marker!==painted){
-          painted=marker;box.classList.toggle('is-done',!!lesson.success);
-          box.innerHTML='<div class="tutorial-overline">'+(lesson.success?'Praticado':'Iara · Guia da Travessia')+'</div><h3></h3><p></p><div class="tutorial-keys"></div><div class="tutorial-footer"><span></span><button type="button" data-coach="done">Entendi</button><button type="button" data-coach="off" aria-label="Ocultar dicas de comandos">×</button></div>';
-          box.querySelector('h3').textContent=lesson.title;
-          box.querySelector('p').textContent=compact?COMPACT[lesson.id]:lesson.text;
-          for(const key of keys){const el=document.createElement('kbd');el.textContent=key;box.querySelector('.tutorial-keys').append(el);}
-          box.querySelector('.tutorial-footer span').textContent=lesson.tip;
-          box.querySelector('[data-coach=done]').onclick=()=>{session.complete(lesson.id);hide();};
-          box.querySelector('[data-coach=off]').onclick=()=>{session.disable();hide();};
-        }
-        box.hidden=false;
+    api.mount=function(parent,{onBlock}={}){
+      const layer=document.createElement('div');layer.className='tutorial-layer';layer.hidden=true;
+      layer.innerHTML=`<section class="mentor-dialog tutorial-dialog" role="dialog" aria-modal="true" aria-labelledby="tutorial-speaker" aria-describedby="tutorial-line">
+        <div class="mentor-portrait" aria-hidden="true"><canvas width="68" height="70"></canvas></div>
+        <div class="mentor-copy"><header class="mentor-label"><h2 id="tutorial-speaker">Iara</h2><p>Tecelã do Limiar</p></header>
+          <h3 class="tutorial-lesson"></h3><p id="tutorial-line" class="mentor-line"></p>
+          <div class="tutorial-keys" aria-label="Comandos"></div>
+          <div class="mentor-actions"><button type="button" class="mentor-next" data-coach="done"><span>Continuar</span><kbd>Enter</kbd><i class="mentor-next-arrow" aria-hidden="true"></i></button>
+          <button type="button" class="tutorial-off" data-coach="off">Ocultar dicas</button></div>
+        </div></section>`;
+      parent.append(layer);
+      const dialog=layer.querySelector('section'),confirm=layer.querySelector('[data-coach=done]');
+      const heldKeys=new Set(),blockedKeys=new Set();
+      let lesson=null,blocking=false,release=false,previousFocus=null,lastKeys='',portraitTime=0;
+      const reduced=matchMedia('(prefers-reduced-motion:reduce)');
+      function close(acknowledge=false){
+        if(!blocking)return;
+        if(acknowledge)session.explain(lesson.id);
+        blocking=false;layer.hidden=true;release=true;lesson=null;
+        document.body.classList.remove('tutorial-open');onBlock?.(false);
+        if(previousFocus?.isConnected)previousFocus.focus?.({preventScroll:true});
       }
-      return {update,hide};
+      confirm.onclick=()=>close(true);
+      layer.querySelector('[data-coach=off]').onclick=()=>{session.disable();close(false);};
+      layer.addEventListener('pointerdown',e=>e.stopPropagation());
+      function keys(context){
+        if(!lesson)return;
+        const pad=root.AuroraGamepad?.active,touch=!pad&&(matchMedia('(pointer:coarse)').matches||'ontouchstart'in root);
+        const labels=pad?lesson.pad.map(k=>k==='stick'?'Analógico':root.AuroraGamepad.label(k)):
+          touch?(context.scene==='hub'&&lesson.id==='move'?['Toque no chão']:lesson.touch):lesson.keyboard;
+        const marker=labels.join(',')+':'+(pad?'pad':touch?'touch':'keyboard');
+        layer.dataset.input=pad?'pad':touch?'touch':'keyboard';
+        if(marker===lastKeys)return;lastKeys=marker;
+        const list=layer.querySelector('.tutorial-keys');list.replaceChildren();
+        const caption=document.createElement('span');caption.textContent=lesson.tip;list.append(caption);
+        labels.forEach(text=>{const key=document.createElement('kbd');key.textContent=text;list.append(key);});
+        confirm.querySelector('kbd').textContent=pad?root.AuroraGamepad.label('a'):'Enter';
+      }
+      const lines={
+        move:'Respire, Aurora. Dê alguns passos e se acostume com este lugar. Você pode explorar os caminhos com a direção.',
+        mentor:'Venha até mim, Aurora. Tenho algo que vai ajudar você a resistir aos efeitos da travessia.',
+        attack:'Comece com um golpe de lâmina, Aurora. Potes e caixas também podem guardar recursos para a sua jornada.',
+        roll:'Escolha uma direção e role para sair do perigo. Você também pode atravessar as ondas do Vigia durante o rolamento.',
+        combo:'Não pare no primeiro golpe. Aperte de novo durante o ataque: corte, estocada e golpe pesado. Três toques, um combo.',
+        guard:'A lâmina também protege. Segure a guarda para defender; se a erguer no instante do impacto, poderá aparar e devolver projéteis.',
+        run:'Continue segurando depois de rolar para ganhar velocidade. Quando estiver correndo, ataque: o impulso fortalece seu dash.',
+        interact:'Observe o que há ao seu redor. Livros, fontes e braseiros podem ajudar. Aproxime-se e use o comando indicado.',
+        journal:'Guarde suas descobertas no diário. Ali você pode equipar seus achados e consultar mapa, registros e bestiário.',
+        pause:'Você pode fazer uma pausa, Aurora. Nesse menu estão os controles, os ajustes de som e estas explicações.',
+        potion:'Você está ferida. Espere uma brecha e beba um tônico: ele recupera 45 de vida.',
+        special:'Sente essa energia? A Alvorada está pronta. Libere-a para atingir os inimigos ao seu redor.',
+        tree:'Este ponto abre um caminho para você. Vá até Habilidades no diário e escolha um ramo de Fogo ou Água.',
+        fire:'Deixe a Brasa acompanhar seus passos. Ative o giro e use a direção para avançar entre os inimigos, levando as chamas com você.',
+        ice:'Olhe na direção dos inimigos e lance o Sopro Boreal. O cone de gelo vai retardar quem for atingido.',
+        jump:'Os Jardins pedem outro tipo de passo. Pule os perigos baixos e use a direção no salto para alcançar plataformas e caminhos elevados.',
+      };
+      function update(context,dt){
+        if(blocking){
+          keys(context);portraitTime+=Math.min(.05,dt||0);
+          root.KalandraArrivalArt?.portrait(layer.querySelector('canvas'),portraitTime,'talk',reduced.matches);
+          return;
+        }
+        const next=session.update(context,dt);
+        if(!next||next.success||session.read().explained.includes(next.id))return;
+        if(context.hero?.state&&!['move','guard'].includes(context.hero.state))return;
+        lesson=next;portraitTime=0;lastKeys='';previousFocus=document.activeElement;
+        layer.querySelector('.tutorial-lesson').textContent=lesson.title;
+        layer.querySelector('.mentor-line').textContent=lines[lesson.id]||lesson.text;
+        root.KalandraArrivalArt?.portrait(layer.querySelector('canvas'),0,'talk',reduced.matches);
+        for(const code of heldKeys)blockedKeys.add(code);
+        blocking=true;layer.hidden=false;document.body.classList.add('tutorial-open');
+        keys(context);onBlock?.(true);confirm.focus({preventScroll:true});
+      }
+      function pad(frame){
+        if(blocking){
+          if(frame.tap?.b||frame.tap?.menu)close(true);
+          else root.AuroraGamepad?.navigate(dialog,frame);
+          return true;
+        }
+        if(release){
+          if(!Object.values(frame.held||{}).some(Boolean)&&Math.hypot(frame.stick?.x||0,frame.stick?.y||0)<.01)release=false;
+          return true;
+        }
+        return false;
+      }
+      root.addEventListener('keydown',e=>{
+        if(e.altKey||e.ctrlKey||e.metaKey)return;heldKeys.add(e.code);
+        if(!blocking&&!blockedKeys.has(e.code))return;
+        if(blocking)blockedKeys.add(e.code);
+        e.preventDefault();e.stopImmediatePropagation();if(!blocking||e.repeat)return;
+        if(e.code==='Tab'){
+          const buttons=[...dialog.querySelectorAll('button')],i=buttons.indexOf(document.activeElement);
+          buttons[(i+(e.shiftKey?-1:1)+buttons.length)%buttons.length].focus();
+        }else if(['Enter','NumpadEnter','Space'].includes(e.code)){
+          if(dialog.contains(document.activeElement)&&document.activeElement.tagName==='BUTTON')document.activeElement.click();else close(true);
+        }else if(e.code==='Escape')close(true);
+      },true);
+      root.addEventListener('keyup',e=>{heldKeys.delete(e.code);blockedKeys.delete(e.code);},true);
+      root.addEventListener('blur',()=>{heldKeys.clear();blockedKeys.clear();});
+      return {update,hide:()=>close(false),pad,get blocking(){return blocking;},get capturing(){return blocking||release;}};
     };
   }
+
   root.AuroraTutorial=api;
   if(typeof module!=='undefined')module.exports=api;
 })(typeof window==='undefined'?globalThis:window);
