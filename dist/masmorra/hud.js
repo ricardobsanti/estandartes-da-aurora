@@ -340,7 +340,8 @@
       g.restore();
     }
     S.energy = h.energy;
-    if (full) label(g, opts.touch ? 'Alvorada!' : root.AuroraGamepad?.active ? 'RB · Alvorada!' : 'K · Alvorada!', 22 * U + 4 * (cw + 7 * U) + 6 * U + J(71, boil, 1.5 * U), cy0 + chh / 2 + Math.sin(t * 10) * 2 * U, 15 * U, '#ffe08a', 'left');
+    const padLbl = (b) => root.AuroraGamepad?.label ? root.AuroraGamepad.label(b) : b.toUpperCase();
+    if (full) label(g, opts.touch ? 'Alvorada!' : root.AuroraGamepad?.active ? `${padLbl('rb')} · Alvorada!` : 'K · Alvorada!', 22 * U + 4 * (cw + 7 * U) + 6 * U + J(71, boil, 1.5 * U), cy0 + chh / 2 + Math.sin(t * 10) * 2 * U, 15 * U, '#ffe08a', 'left');
 
     // ---------- Ouro e vida ----------
     const gy = cy0 + chh + 20 * U, gx = 22 * U + 10 * U;
@@ -369,14 +370,14 @@
         S.skillCd[id] = cur;
       }
       const acts = [
-        { icon: 'sword', key: pad ? 'X' : 'J', on: st === 'attack' },
-        { icon: 'roll', key: pad ? 'A' : 'Espaço', on: st === 'roll' || h.running, cool: h.rollCd > 0 ? Math.min(1, h.rollCd / TUNING.roll.cooldown) : 0 },
-        { icon: 'shield', key: pad ? 'LB' : 'L', on: st === 'guard' },
-        { icon: 'potion', key: pad ? (world.floor.chapter ? 'LT' : 'B') : 'E', on: st === 'potion', off: !tonics, count: tonics, warn: lowHp && tonics > 0 },
-        ...Object.entries(TUNING.skills).filter(([id])=>root.AuroraCombat.knowsSkill(h,id)).map(([id,s])=>({icon:id,key:pad?(id==='frost'?'RS':'RT'):s.key,on:st==='skill'&&h.skill===id,off:h.cooldowns[id]>0,cool:h.cooldowns[id]/s.cooldown,seconds:h.cooldowns[id]})),
-        { icon: 'star', key: pad ? 'RB' : 'K', on: st === 'special', ready: full, off: !full, ring: Math.min(1, h.energy / SP.max) },
-        ...(world.floor.chapter ? [{ icon:'jump',key:pad?'B':'V',on:st==='jump' }] : []),
-        { icon: 'book', key: pad ? 'Y' : 'I' },
+        { icon: 'sword', key: pad ? padLbl('x') : 'J', on: st === 'attack' },
+        { icon: 'roll', key: pad ? padLbl('a') : 'Espaço', on: st === 'roll' || h.running, cool: h.rollCd > 0 ? Math.min(1, h.rollCd / TUNING.roll.cooldown) : 0 },
+        { icon: 'shield', key: pad ? padLbl('lb') : 'L', on: st === 'guard' },
+        { icon: 'potion', key: pad ? (world.floor.chapter ? padLbl('lt') : padLbl('b')) : 'E', on: st === 'potion', off: !tonics, count: tonics, warn: lowHp && tonics > 0 },
+        ...Object.entries(TUNING.skills).filter(([id])=>root.AuroraCombat.knowsSkill(h,id)).map(([id,s])=>({icon:id,key:pad?padLbl(id==='frost'?'rs':'rt'):s.key,on:st==='skill'&&h.skill===id,off:h.cooldowns[id]>0,cool:h.cooldowns[id]/s.cooldown,seconds:h.cooldowns[id]})),
+        { icon: 'star', key: pad ? padLbl('rb') : 'K', on: st === 'special', ready: full, off: !full, ring: Math.min(1, h.energy / SP.max) },
+        ...(world.floor.chapter ? [{ icon:'jump',key:pad?padLbl('b'):'V',on:st==='jump' }] : []),
+        { icon: 'book', key: pad ? padLbl('y') : 'I' },
       ];
       const r = 24 * U, gap = 14 * U;
       const total = acts.length * r * 2 + gap * (acts.length - 1);

@@ -499,7 +499,8 @@
     if (next) advance();
     padSkip = skipHeld;
     const hint = $('cine-skip').querySelector('.cine-hint');
-    const label = root.AuroraGamepad?.active ? 'Segure B para pular' : 'Segure para pular';
+    const lbl = root.AuroraGamepad?.label ? root.AuroraGamepad.label('b') : 'B';
+    const label = root.AuroraGamepad?.active ? `Segure ${lbl} para pular` : 'Segure para pular';
     if (hint.textContent !== label) hint.textContent = label;
   }
   root.KalandraIntro = { play, skip, load, gamepad, get running() { return running; }, TOTAL };

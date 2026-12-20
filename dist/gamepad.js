@@ -13,8 +13,14 @@
   const directions=['up','down','left','right'];
   const arrows={up:'ArrowUp',down:'ArrowDown',left:'ArrowLeft',right:'ArrowRight'};
   const neutral={connected:false,stick:{x:0,y:0},move:{x:0,y:0},held:{},tap:{},dpad:null,nav:null};
+  const LABELS = {
+    xbox: { a:'A', b:'B', x:'X', y:'Y', lb:'LB', rb:'RB', lt:'LT', rt:'RT', ls:'LS', rs:'RS', view:'View', menu:'Menu' },
+    ps:   { a:'✕', b:'○', x:'□', y:'△', lb:'L1', rb:'R1', lt:'L2', rt:'R2', ls:'L3', rs:'R3', view:'Share', menu:'Options' },
+  };
+  const isPlayStation = id => /dualshock|dualsense|playstation|sony|\b054c\b|wireless controller/i.test(id || '');
+  const padKind = p => isPlayStation(p?.id) && !/xbox|x[- ]?input/i.test(p?.id || '') ? 'ps' : 'xbox';
   const supported=p=>p.mapping==='standard'||(
-    !p.mapping && /xbox|x[- ]?input/i.test(p.id||'') && p.buttons.length>=16 && p.axes.length===4
+    !p.mapping && (/xbox|x[- ]?input/i.test(p.id||'') || isPlayStation(p.id)) && p.buttons.length>=16 && p.axes.length>=4
   );
 
   function sample(p,previous){
@@ -29,7 +35,7 @@
       moving:Math.hypot(stick.x,stick.y)>.38||directions.some(dir=>held[dir])};
   }
   function create(getPads){
-    let device=null,lastDir=null,repeatAt=0,active=false,status='waiting';
+    let device=null,lastDir=null,repeatAt=0,active=false,status='waiting',kind='xbox';
     let history=new Map();
     function forget(index){
       history.delete(index);
@@ -52,6 +58,7 @@
         (previous?.moving?previous:connected.find(s=>s.moving))||previous||connected[0];
       status=pick?'connected':pads.length?'unsupported':'waiting';
       if(!pick){device=null;lastDir=null;active=false;return neutral;}
+      kind=padKind(pick);
       const {held,tap,stick}=pick;
       const changed=pick.index!==device;
       const dpad=directions.find(name=>held[name])||null;
@@ -68,7 +75,8 @@
       device=pick.index;lastDir=dir;
       return {connected:true,stick,move,held,tap,dpad,nav};
     }
-    return {read,forget,usePointerOrKeyboard(){active=false;},get active(){return active;},get status(){return status;}};
+    const label = btn => (LABELS[kind] || LABELS.xbox)[btn] || btn.toUpperCase();
+    return {read,forget,label,usePointerOrKeyboard(){active=false;},get active(){return active;},get status(){return status;},get kind(){return kind;}};
   }
 
   function navigate(scope,input,selector='button, a[href], input[type="range"]'){

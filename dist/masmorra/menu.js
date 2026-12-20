@@ -337,9 +337,10 @@
       compare = `<div class="compare"><div><small>Em uso</small><span class="cmp-text">${statText(d)}</span></div></div>`;
     }
     const pad = root.AuroraGamepad?.active;
+    const lbl = (b) => root.AuroraGamepad?.label ? root.AuroraGamepad.label(b) : b.toUpperCase();
     const btns = [
-      label ? `<button class="detail-act" id="detailAct">${touch ? '' : `<kbd>${pad ? 'A' : 'J'}</kbd>`}${label}</button>` : '',
-      stones ? `<button class="detail-act recycle" id="detailRecycle" title="Transformar em Cobre Bruto para upgrades">${touch ? '' : `<kbd>${pad ? 'Y' : 'F'}</kbd>`}Reciclar +${stones} ◆</button>` : '',
+      label ? `<button class="detail-act" id="detailAct">${touch ? '' : `<kbd>${pad ? lbl('a') : 'J'}</kbd>`}${label}</button>` : '',
+      stones ? `<button class="detail-act recycle" id="detailRecycle" title="Transformar em Cobre Bruto para upgrades">${touch ? '' : `<kbd>${pad ? lbl('y') : 'F'}</kbd>`}Reciclar +${stones} ◆</button>` : '',
     ].filter(Boolean).join('');
     el.innerHTML = `
       <div class="detail-head">
@@ -586,7 +587,7 @@
         <p>${detail.description}</p>
         <div class="technique-meta">
           <span>Recarga <b>${skill.cooldown} s</b></span>
-          ${learned ? `<span>${root.AuroraGamepad?.active ? 'Controle' : 'Tecla'} <kbd>${root.AuroraGamepad?.active ? (selected === 'frost' ? 'RS' : 'RT') : skill.key}</kbd></span>` : ''}
+          ${learned ? `<span>${root.AuroraGamepad?.active ? 'Controle' : 'Tecla'} <kbd>${root.AuroraGamepad?.active ? (root.AuroraGamepad.label ? root.AuroraGamepad.label(selected === 'frost' ? 'rs' : 'rt') : (selected === 'frost' ? 'RS' : 'RT')) : skill.key}</kbd></span>` : ''}
         </div>
         ${learn ? `<button class="technique-learn" data-learn="${selected}">Aprender por 1 ponto</button>` :
           `<p class="technique-status">${learned ? 'Técnica aprendida' : 'Requer 1 ponto de habilidade'}</p>`}
@@ -680,16 +681,17 @@
     const touch = document.body.classList.contains('touch');
     const cmds = [];
     const pad = root.AuroraGamepad?.active;
+    const lbl = (b) => root.AuroraGamepad?.label ? root.AuroraGamepad.label(b) : b.toUpperCase();
     if (state.tab === 'bag') {
       const a = actionLabel();
-      if (a) cmds.push([pad ? 'A' : 'J', a, 'act']);
+      if (a) cmds.push([pad ? lbl('a') : 'J', a, 'act']);
       const it = focusedItem();
       if (it && it.from === 'slot' && recycleValue(it.def) > 0) {
-        cmds.push([pad ? 'Y' : 'F', `Reciclar (+${recycleValue(it.def)} ◆)`, 'recycle']);
+        cmds.push([pad ? lbl('y') : 'F', `Reciclar (+${recycleValue(it.def)} ◆)`, 'recycle']);
       }
-      cmds.push([pad ? 'X' : 'R', 'Organizar', 'sort']);
+      cmds.push([pad ? lbl('x') : 'R', 'Organizar', 'sort']);
     }
-    cmds.push([pad ? 'LB' : 'Q', 'Aba anterior', 'prev'], [pad ? 'RB' : 'E', 'Próxima aba', 'next'], [pad ? 'B' : 'I', 'Fechar', 'close']);
+    cmds.push([pad ? lbl('lb') : 'Q', 'Aba anterior', 'prev'], [pad ? lbl('rb') : 'E', 'Próxima aba', 'next'], [pad ? lbl('b') : 'I', 'Fechar', 'close']);
     const bar = $('menuCommands');
     bar.innerHTML = cmds.map(([k, label, id]) => `<button class="cmd" data-c="${id}">${touch ? '' : `<kbd>${k}</kbd>`}<span>${label}</span></button>`).join('');
     bar.querySelectorAll('.cmd').forEach((b) => b.addEventListener('click', () => command(b.dataset.c)));

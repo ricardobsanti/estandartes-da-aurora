@@ -84,3 +84,29 @@ test('layout desconhecido tem status próprio e não dispara comandos',()=>{
   assert.equal(controller.read(0).connected,false);
   assert.equal(controller.status,'unsupported');
 });
+
+test('controles PS4 (DualShock 4) e PS5 (DualSense) são reconhecidos com ícones PlayStation',()=>{
+  const ds5={...xbox(),id:'DualSense Wireless Controller (Vendor: 054c Product: 0ce6)',mapping:'',axes:[0,0,0,0,0,0]};
+  const ds4={...xbox(),id:'Sony Computer Entertainment Wireless Controller',mapping:''};
+  const c5=create(()=>[ds5]);
+  assert.equal(c5.read(0).connected,true);
+  assert.equal(c5.status,'connected');
+  assert.equal(c5.kind,'ps');
+  assert.equal(c5.label('a'),'✕');
+  assert.equal(c5.label('b'),'○');
+  assert.equal(c5.label('x'),'□');
+  assert.equal(c5.label('y'),'△');
+  assert.equal(c5.label('rb'),'R1');
+  assert.equal(c5.label('rt'),'R2');
+
+  const c4=create(()=>[ds4]);
+  assert.equal(c4.read(0).connected,true);
+  assert.equal(c4.kind,'ps');
+  assert.equal(c4.label('lb'),'L1');
+
+  const cx=create(()=>[{...xbox(),id:'Xbox Wireless Controller'}]);
+  assert.equal(cx.read(0).connected,true);
+  assert.equal(cx.kind,'xbox');
+  assert.equal(cx.label('a'),'A');
+  assert.equal(cx.label('y'),'Y');
+});

@@ -67,7 +67,7 @@
     el.innerHTML = `
       <section class="sheet" data-sheet="controls">
         <small>MENU</small><h2>Controles</h2><div class="flourish"></div>
-        <nav class="sheet-tabs">${Object.keys(CONTROLS).map(k => `<button data-tab="${k}">${{ teclado: 'Teclado e mouse', controle: 'Controle Xbox', toque: 'Toque' }[k]}</button>`).join('')}</nav>
+        <nav class="sheet-tabs">${Object.keys(CONTROLS).map(k => `<button data-tab="${k}">${{ teclado: 'Teclado e mouse', controle: 'Controle (Xbox / PS)', toque: 'Toque' }[k]}</button>`).join('')}</nav>
         <p id="controllerStatus" role="status" hidden></p>
         <ul class="control-list"></ul>
         <nav class="game-menu compact"><button data-close class="primary">Voltar</button></nav>
@@ -178,7 +178,8 @@
     const node=container.querySelector('#controllerStatus');
     if(!node||node.hidden)return;
     const state=root.AuroraGamepad?.status;
-    const label=state==='connected'?'Controle detectado.':
+    const kind=root.AuroraGamepad?.kind;
+    const label=state==='connected'?(kind==='ps'?'Controle PlayStation (PS4/PS5) detectado.':'Controle Xbox detectado.'):
       state==='unsupported'?'O navegador detectou um controle com outro mapeamento.':
       'Controle ainda não detectado. Com o jogo em foco, pressione um botão do controle.';
     if(node.textContent!==label)node.textContent=label;
