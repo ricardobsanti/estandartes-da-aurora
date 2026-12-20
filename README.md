@@ -2,7 +2,7 @@
 
 RPG indie de fantasia em pixel art para navegador, com suporte a **PC (teclado/mouse e controles Xbox e PlayStation)** e **celular em paisagem**.
 
-- **Versão atual:** `0.38.6`
+- **Versão atual:** `0.38.7`
 - **Execução local:** `npm run dev` → http://127.0.0.1:4173/
 - **Publicação:** GitHub Actions testa e publica `dist/` no GitHub Pages (`.github/workflows/pages.yml`).
 
@@ -10,6 +10,7 @@ RPG indie de fantasia em pixel art para navegador, com suporte a **PC (teclado/m
 
 ## Atualizações recentes
 
+- **0.38.7** — Abertura do estúdio "RibS Games apresenta" ao iniciar o jogo, em pixel art: aurora e estrelas surgem do preto, o emblema de pedra com o monograma R se monta em espiral, há um impacto com onda de choque, o nome é revelado por uma varredura de luz e "apresenta" é datilografado. Depois o título entra de forma cinematográfica: a capa acorda do preto, o logo se materializa em pixels e o caderno pousa. Qualquer tecla, clique, toque ou botão pula a abertura.
 - **0.38.6** — Tela de título com música: "Fantasy Orchestral Theme" (Joth, CC0, OpenGameArt), tema de abertura que começa sereno e cresce. Ela entra em fade no primeiro clique ou tecla, dá lugar à trilha do prólogo ou do Pátio e volta quando se retorna ao título pela pausa.
 - **0.38.5** — Expedições como cartões-postais colados no caderno: cada capítulo tem uma ilustração em pixel art animada (o Arquivo com janela gótica, estantes, braseiros e água refletindo; os Jardins com a estufa em cúpula, trepadeiras e a semente acesa), fita adesiva, lacre de cera, carimbo de "Concluído", salas, guardião e recompensas. Ao atravessar o portal, um vórtice em pixel art nasce do portal do Pátio e gira até o clarão. O X do diário virou uma aba de couro do próprio livro.
 - **0.38.4** — interface padronizada como o caderno da Aurora: painéis do Pátio (Expedições, Forja, Encantos, Incubadora) e as pausas do Pátio e dos capítulos viram páginas de pergaminho com moldura, espiral e fita; botões viram placas de pergaminho com tinta e losangos na cor da estação; medalhas de som/menu iguais às da sala. Tela cheia e pausa da sala aparecem só em telas de toque (no teclado há Esc/F11, no controle, Menu).

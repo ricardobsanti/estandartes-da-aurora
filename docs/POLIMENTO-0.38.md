@@ -107,3 +107,38 @@
 - **Onde toca:** `showTitle()` chama `S.startMusic(3, 'musica-titulo', 5, .95)`. Enquanto o navegador não libera o áudio, o contexto fica suspenso; o primeiro gesto (`wake`) o libera. `playStory()` corta a faixa para o prólogo, e `showHub()` a troca pela música do Pátio.
 - **Repetição** (`kalandra/audio.js`): a próxima volta de uma faixa agora é agendada no `onended` da fonte, ou seja, no relógio do áudio. Antes era agendada por `setTimeout` no relógio do navegador. Assim, uma faixa que esperou suspensa pelo primeiro gesto não se sobrepõe a si mesma. Isso vale também para a música do Pátio.
 - Créditos em `credits.html` e `kalandra/sons/ORIGEM.md`.
+
+## 0.38.7 — Abertura "RibS Games apresenta"
+
+- **Módulo:** `kalandra/studio-splash.js` (`AuroraStudioSplash.play({ onDone, onGesture, audio })`).
+  - O quadro é de baixa resolução (1 px lógico = 2 a 5 px de tela), com paleta fechada, pontilhado Bayer e sem desfoque.
+  - Sprites gerados em código: emblema em losango de pedra chanfrada, com gema teal facetada, monograma R dourado e lâminas laterais. "RibS" usa a fonte Pixelify, recortada e pintada como pedra com luz teal e contorno fino. "GAMES" e "APRESENTA" usam uma fonte própria de 5×7.
+- **Linha do tempo:**
+
+  | Tempo | O que acontece |
+  |---|---|
+  | 0,2 s | Céu e aurora surgem |
+  | 0,5 s | Montagem do emblema em espiral |
+  | 1,9 s | Impacto, com clarão, onda de choque e faíscas |
+  | 2,15 s | Varredura de luz revela RibS |
+  | 2,55 s | GAMES acende letra a letra |
+  | 2,95 s | APRESENTA é datilografado |
+  | 3,3 s | Reflexo atravessa emblema e nome |
+  | 5,0 s | Dissolve em blocos 2×2 até o preto |
+
+  Ao todo são cerca de 5,8 s.
+- **Pulo:** tecla, clique, toque ou botão do controle (A/B/Menu) pulam para o desfecho em 0,45 s.
+  - As teclas são capturadas para não acionarem o menu que está por baixo.
+  - O gesto também libera o áudio.
+- **Som:** sinos, impacto grave e teclas sintetizados. Só tocam se o navegador já liberou o áudio; cada som só é agendado se o seu momento ainda não passou.
+- **Quando aparece:**
+  - Aparece a cada abertura de `index.html` que leva à tela de título.
+  - Não aparece em `#patio`, `#retorno` nem pela opção "título" da pausa.
+  - Com `?abertura=0` não aparece.
+  - Sob automação (`navigator.webdriver`) só aparece com `?abertura=1`, para os testes irem direto ao título.
+  - Uma camada preta `#studio-splash` já vem no HTML, para o menu não piscar antes do script carregar.
+- **Entrada do título** (`home.js` `enterTitle()`, `menu-life.css`, `title-cine.js`):
+  - A capa acorda do preto (`cover-wake`: brilho em 13 degraus e leve aproximação).
+  - O logo se materializa da esquerda para a direita com pontilhado e frente teal (`scene.reveal(1.0, 1.5)`).
+  - O caderno pousa com leve giro aos 2,3 s, e a versão aparece em seguida. A música do título entra junto.
+- **Movimento reduzido:** a abertura mostra o quadro pronto por 1,8 s e sai.

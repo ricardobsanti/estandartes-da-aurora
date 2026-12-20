@@ -13,6 +13,7 @@
  */
 (function(root){
   'use strict';
+  const BAYER4=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16);
   const TAU=Math.PI*2;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   // Paletas do túnel, do mais escuro ao mais claro. A cena passa por elas em sequência.
@@ -290,6 +291,7 @@
     let g=canvas.getContext('2d',{alpha:cover});
     let CY=.34,logoBottom=-1,W=0,H=0,P=3,image=null,lookU=null,lookV=null,shade=null,logo=null,fontReady=false;
     let stars=[],frags=[],bolts=[],last=0,running=false,frame=0,time0=performance.now();
+    let revealAt=0,revealDur=0;   // entrada após a abertura do estúdio: o logo se materializa em pixels
     function resize(){
       const cw=canvas.clientWidth||innerWidth,ch=canvas.clientHeight||innerHeight;
       P=Math.max(2,Math.round(Math.min(ch/270,cw/400)));
@@ -480,6 +482,20 @@
       logo.tips.forEach(([tx,ty],i)=>{const k=(t*.7+hash(i)*6)%6;if(k>.35)return;const s=Math.round(1+Math.sin(k/.35*Math.PI)*2);
         g.fillStyle='#c8fdff';g.fillRect(x+tx-s,y+ty,s*2+1,1);g.fillRect(x+tx,y+ty-s,1,s*2+1);});
     }
+    // Revela o logo da esquerda para a direita com pontilhado Bayer; a frente da varredura brilha em teal.
+    function materialize(now){
+      const k=(now-revealAt)/1000/revealDur;
+      if(k>=1.12||reduced.matches){revealDur=0;return;}
+      if(k<=0||!logo){g.clearRect(0,0,W,H);return;}
+      const x0=Math.round(LX-logo.W/2),span=logo.W*1.05,im=g.getImageData(0,0,W,H),d=im.data;
+      for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+        const o=(y*W+x)*4;if(!d[o+3])continue;
+        const th=(x-x0)/span*.78+BAYER4[(y&3)*4+(x&3)]*.22;
+        if(th>k)d[o+3]=0;
+        else if(th>k-.07){d[o]=216;d[o+1]=255;d[o+2]=255;d[o+3]=255;}
+      }
+      g.putImageData(im,0,0);
+    }
     function render(now){
       if(!running)return;
       requestAnimationFrame(render);
@@ -494,7 +510,7 @@
       const dt=Math.min(.1,(now-last)/1000||0);last=now;
       resize();
       const t=reduced.matches?2.2:(now-time0)/1000,info=palette(t);
-      if(cover){g.clearRect(0,0,W,H);drawLogo(t);}
+      if(cover){g.clearRect(0,0,W,H);drawLogo(t);if(revealDur)materialize(now);}
       else{
         drawTunnel(t,info);drawAurora_(t,info);drawStars(t,reduced.matches?0:dt,info);drawRings(t,info);drawCore(t,info);
         drawBolts(t,info);if(!reduced.matches)drawFragments(t,dt);drawShock(info);drawLogo(t);drawForeground(t,info);
@@ -512,6 +528,7 @@
       start(){if(running)return;running=true;last=0;requestAnimationFrame(render);},
       stop(){running=false;},
       // A capa não carregou: volta ao túnel procedural (W=0 força refazer tabelas e logo).
+      reveal(delay=0,dur=1.4){revealAt=performance.now()+delay*1000;revealDur=dur;},
       setCover(v){cover=!!v;W=0;if(reduced.matches&&!running){running=true;requestAnimationFrame(render);}},
       get cover(){return cover;},
       get running(){return running;},

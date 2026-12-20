@@ -6,6 +6,7 @@
   const Gamepad = root.AuroraGamepad;
   let padFrame, usingPad=false, padKind=null, replayArrival=false;
   const padLabel = button => Gamepad.label(button);
+  let splash = null;   // abertura do estúdio em andamento
   const title = $('main-menu'), hub = $('hub'), veil = $('station-veil'), pause = $('pause'), prompt = $('hud-prompt');
   const dialogue = $('mentor-dialog');
   const guide=root.AuroraTutorial?.mount(hub,{onBlock:on=>{courtyard.suspendTutorial(on);S.duck(on?2:!pause.hidden?2:openId?1:0);}});
@@ -57,15 +58,28 @@
     window.scrollTo(0, 0);
   }
   function route(hash) { history.replaceState(null, '', location.pathname + location.search + hash); }
-  function showTitle() {
+  function showTitle(opening = false) {
     switchView(title);
+    title.classList.remove('title-entering');
     route('');
     const seen = C.read().prologue;
     $('start-story').textContent = seen ? 'Continuar jornada' : 'Iniciar jornada';
     $('replay-story').hidden = !seen;
+    // Ao abrir o jogo: "RibS Games apresenta" (kalandra/studio-splash.js) e depois a entrada do título.
+    if (opening && root.AuroraStudioSplash?.wanted()) {
+      splash = root.AuroraStudioSplash.play({ audio: S, onGesture: () => S.unlock(), onDone: () => { splash = null; enterTitle(); } });
+      return;
+    }
+    $('studio-splash')?.remove();
     // Tema de abertura ("Fantasy Orchestral Theme", Joth, CC0). Sem gesto do jogador o áudio fica
     // suspenso; o primeiro clique/tecla (wake) o libera e a faixa entra em fade.
     S.startMusic(3, 'musica-titulo', 5, .95);
+  }
+  /* Entrada cinematográfica: a capa acorda do preto, o logo se materializa e o caderno pousa. */
+  function enterTitle() {
+    title.classList.remove('title-entering'); void title.offsetWidth; title.classList.add('title-entering');
+    root.KalandraTitle?.scene?.reveal?.(1.0, 1.5);
+    S.startMusic(3.5, 'musica-titulo', 5, .95);
   }
   /* Prólogo em tela cheia (kalandra/intro.js). No fim, o quadro se quebra e o Pátio já está por baixo. */
   function playStory() {
@@ -114,7 +128,7 @@
   $('replay-story').onclick = () => { S.sfx('click'); playStory(); };
   Intro.load();
   // Áudio bloqueado até o primeiro gesto (ex.: ao voltar de um capítulo direto para o Pátio).
-  const wake = () => { S.unlock(); if (!hub.hidden) { S.startMusic(); S.startAmbience(); } else if (!title.hidden && !Intro.running) S.startMusic(3, 'musica-titulo', 5, .95); };
+  const wake = () => { S.unlock(); if (!hub.hidden) { S.startMusic(); S.startAmbience(); } else if (!title.hidden && !Intro.running && !splash) S.startMusic(3, 'musica-titulo', 5, .95); };
   addEventListener('pointerdown', wake, { once: true });
   addEventListener('keydown', wake, { once: true });
   // Som de foco nos elementos interativos (menu, HUD, painéis).
@@ -561,6 +575,7 @@
     if (document.hidden) return;
     if(guide?.pad(padFrame)){padFrame={...padFrame,stick:{x:0,y:0},held:{},tap:{}};return;}
     const {tap, held, dpad} = padFrame;
+    if (splash) { if (tap.a || tap.b || tap.menu) { S.unlock(); splash.skip(); } return; }
     if (Intro.running) {
       if (tap.a) S.unlock();
       Intro.gamepad(tap.a, !!held.b);
@@ -603,5 +618,5 @@
     replayArrival=saved.mantle;
     showHub('standing');
   }else if(['#patio','#retorno'].includes(location.hash) && saved.prologue)showHub(false,location.hash==='#retorno');
-  else showTitle();
+  else showTitle(true);
 })(window);
