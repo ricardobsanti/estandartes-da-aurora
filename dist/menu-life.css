@@ -48,7 +48,7 @@
 /* 0.38.1 — Capa ilustrada (kalandra/capa-animada.js): portal, Aurora ao vento e estrelas cadentes.
    A imagem-base aparece de imediato enquanto as folhas de sprites carregam. */
 .title-cover { display:none;pointer-events:none;position:absolute;inset:0;width:100%;height:100%;z-index:0;image-rendering:pixelated;image-rendering:crisp-edges;
-  background:#070c16 url("kalandra/assets/capa/capa-base.jpg?v=0.38.3") 62% center / cover no-repeat; }
+  background:#070c16 url("kalandra/assets/capa/capa-base.jpg?v=0.38.4") 62% center / cover no-repeat; }
 .main-menu.has-cover .title-cover { display:block; }
 /* Leitura do logo e do caderno: escurece só o terço esquerdo (em pé, só o alto da tela). */
 .main-menu.has-cover::before { content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
@@ -106,3 +106,49 @@
   .notebook-ribbon { height:26px;bottom:-18px; }
 }
 @media (prefers-reduced-motion:reduce) { .main-menu.title-cine .menu-content,.notebook-ribbon,.main-menu.title-cine .menu-actions :is(button,a)::before,.main-menu.title-cine .menu-actions :is(button,a)::after { animation:none; } }
+
+/* 0.38.4 — Pausas (Pátio #pause e capítulos #pausePanel) no mesmo caderno da tela de título:
+   pergaminho com a moldura da Iara, espiral, fita, itens em tinta com pauta própria e losangos. */
+#pause .pause-col,#pausePanel .pause-col { --edge:22px;--ink:#4a2c1e;position:relative;isolation:isolate;box-sizing:border-box;
+  display:flex;flex-direction:column;align-items:stretch;width:min(380px,90vw);padding:30px 34px 26px;clip-path:none;border:0;box-shadow:none;text-align:center;color:var(--ink);image-rendering:pixelated;
+  background:linear-gradient(#f4d9a7,#f4d9a7) center / calc(100% - 22px) calc(100% - 22px) no-repeat;
+  filter:drop-shadow(0 5px 0 #1113219c) drop-shadow(0 14px 18px #090d1b99);animation:notebook-in .4s steps(8,end) both; }
+#pause .pause-col::before,#pausePanel .pause-col::before { content:"";position:absolute;z-index:-1;inset:0;display:block;animation:none;
+  border:var(--edge) solid transparent;border-image:url("kalandra/assets/mentor-frame.png?v=0.36.1") 20 fill stretch;text-shadow:none; }
+#pause .pause-col::after,#pausePanel .pause-col::after { content:"";position:absolute;left:26px;right:26px;top:-9px;height:18px;order:0;
+  background:repeating-linear-gradient(90deg,#0000 0 8px,#1d1218 8px 10px,#f0cf86 10px 12px,#b88442 12px 14px,#1d1218 14px 16px,#0000 16px 26px); }
+#pause .pause-col *,#pausePanel .pause-col * { text-shadow:none; }
+#pause .hud-region,#pausePanel .pause-col small { margin:0;color:#7a5a3c;font:11px/1.2 Pixelify,monospace;letter-spacing:.32em;text-transform:uppercase; }
+#pause h2,#pausePanel h1 { margin:.1em 0 .2em;font:clamp(34px,4.4vw,52px)/1 Pixelify,monospace;color:#5e374c; }
+#pause .sv-flourish { width:100%;height:2px;margin:0 0 10px;background:#4a2c1e59; }
+#pause .sv-flourish::after { display:none; }
+#pausePanel h1 + .game-menu { padding-top:10px;margin-top:0;border-top:2px solid #4a2c1e59; }
+#pausePanel h1 + .game-menu::before { display:none; }
+#pause .pause-menu,#pausePanel .game-menu { display:flex;flex-direction:column;align-items:stretch;gap:0;width:100%;margin:0; }
+#pause .pause-menu button,#pausePanel .game-menu :is(button,a) { position:relative;display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:100%;
+  min-height:0;height:34px;margin:0;padding:0 30px 2px;border:0;translate:none;white-space:nowrap;cursor:pointer;text-decoration:none;
+  background:linear-gradient(#7a5a3c2e,#7a5a3c2e) left bottom / 100% 2px no-repeat;
+  font:clamp(17px,1.5vw,20px)/1 Pixelify,monospace;color:var(--ink);transition:color .1s; }
+#pause .pause-menu [data-pause="resume"],#pausePanel .game-menu .primary { color:#8a2e2e;font-size:clamp(19px,1.7vw,23px);background:linear-gradient(#7a5a3c2e,#7a5a3c2e) left bottom / 100% 2px no-repeat; }
+#pausePanel .game-menu a { font-size:clamp(15px,1.3vw,18px);color:#7a5a3c; }
+#pause .pause-menu button::before,#pause .pause-menu button::after,
+#pausePanel .game-menu :is(button,a)::before,#pausePanel .game-menu :is(button,a)::after { content:'';position:absolute;top:50%;left:auto;right:auto;width:7px;height:7px;margin-top:-4px;
+  background:#a8443a;box-shadow:0 0 0 2px var(--ink);rotate:45deg;opacity:0;translate:0 0;color:transparent;transition:opacity .1s; }
+#pause .pause-menu button::before,#pausePanel .game-menu :is(button,a)::before { left:10px; }
+#pause .pause-menu button::after,#pausePanel .game-menu :is(button,a)::after { right:10px; }
+#pause .pause-menu button:is(:hover,:focus-visible),#pausePanel .game-menu :is(button,a):is(:hover,:focus-visible) { color:#2c1810;outline:none;translate:none;filter:none;
+  background:#c9935a3d;box-shadow:inset 0 -2px #a8443a; }
+#pause .pause-menu button:is(:hover,:focus-visible)::before,#pause .pause-menu button:is(:hover,:focus-visible)::after,
+#pausePanel .game-menu :is(button,a):is(:hover,:focus-visible)::before,#pausePanel .game-menu :is(button,a):is(:hover,:focus-visible)::after { opacity:1;translate:0 0;animation:title-cursor 1s steps(4,end) infinite; }
+#pause .pause-menu button[hidden] { display:none; }
+#pausePanel .muted { margin:10px 0 0;color:#7a5a3c;font:12px Pixelify,monospace; }
+/* Volume em tinta: trilho de papel escuro, preenchimento vermelho do diário, cursor de tinta. */
+#pause .pause-slider { display:grid;grid-template-columns:auto minmax(0,1fr);min-width:0;width:100%;box-sizing:border-box;gap:12px;padding:7px 10px 9px;color:#7a5a3c;font:15px Pixelify,monospace;
+  background:linear-gradient(#7a5a3c2e,#7a5a3c2e) left bottom / 100% 2px no-repeat; }
+#pause .pause-slider input { height:10px;background:linear-gradient(#c45a4a,#8a2e2e) 0/calc(var(--v,80) * 1%) 100% no-repeat,#e2c48e;box-shadow:0 0 0 2px #4a2c1e; }
+#pause .pause-slider input::-webkit-slider-thumb { width:10px;height:20px;background:#f4d9a7;border:2px solid #4a2c1e;box-shadow:none; }
+#pause .pause-slider input::-moz-range-thumb { width:8px;height:18px;background:#f4d9a7;border:2px solid #4a2c1e; }
+#pause .pause-slider:focus-within { color:#2c1810; }
+#pause .pause-slider input:focus-visible { box-shadow:0 0 0 2px #4a2c1e,0 0 0 5px #a8443a88; }
+@media (max-height:560px) { #pause .pause-col,#pausePanel .pause-col { padding:20px 28px 16px; } #pause h2,#pausePanel h1 { font-size:30px; }
+  #pause .pause-menu button,#pausePanel .game-menu :is(button,a) { height:28px;font-size:16px; } }

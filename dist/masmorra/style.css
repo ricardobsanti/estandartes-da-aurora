@@ -409,6 +409,8 @@ body.touch #stage .read-record { min-height:44px; }
   box-shadow:inset -2px -3px 0 #d8b876,2px 3px 0 #130e1c; }
 #topActions :is(#btnPause,#fullscreen) svg,#btnJump svg { width:58%;height:58%; }
 #topActions :is(#btnPause,#fullscreen):hover { filter:brightness(1.15); }
+/* Tela cheia e pausa só fazem sentido no toque: no teclado há Esc/F11 e no controle, Menu. */
+body:not(.touch) #topActions :is(#btnPause,#fullscreen) { display:none; }
 body.touch #touchActions #btnJump { position:absolute;right:calc(100% + 9px);bottom:0;color:#effad8; }
 .record-list { display:grid;gap:calc(var(--u)*1.5); }
 .record-entry { padding:calc(var(--u)*1.7);border:1px solid #a58b63;border-radius:3px;background:#e6d4ad;color:#3d302d;text-align:left;font:inherit;min-height:44px; }

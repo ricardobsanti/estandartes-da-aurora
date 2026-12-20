@@ -125,15 +125,18 @@ button:focus-visible,a:focus-visible { outline:2px solid #f5dfad;outline-offset:
 .purse-item em.minus { color:#ff8a7a; } .purse-item em.plus { color:#9ff0a8; }
 @keyframes bump { 30% { scale:1.45;color:#ffe08a; } }
 @keyframes floatUp { from { opacity:1;translate:-50% 0; } to { opacity:0;translate:-50% -26px; } }
+/* 0.38.4 — Padrão único de botões: medalhões e placas de pergaminho com tinta escura, como a barra
+   de ações da sala e o caderno do menu (nada de gradientes metálicos ou formatos de "app"). */
 .hud-medal {
-  width:44px;height:44px;border-radius:50%;display:grid;place-items:center;padding:0;cursor:pointer;
-  background:radial-gradient(circle at 50% 35%,#243653,#0a1222 72%);border:2px solid #c9a46a;
-  box-shadow:0 0 0 2px #04070e,inset 0 2px #ffffff26,0 5px 12px #000a;transition:transform .15s,box-shadow .15s,filter .15s;
+  width:44px;height:44px;border-radius:50%;display:grid;place-items:center;padding:0;cursor:pointer;color:#252136;
+  border:3px solid #15111d;background:radial-gradient(ellipse at 27% 20%,#fffbed 0 11%,transparent 13%),#f5e8c4;
+  box-shadow:inset -2px -3px 0 #d8b876,2px 3px 0 #130e1c;transition:transform .1s,filter .1s,box-shadow .1s;
 }
 .hud-medal .px { width:22px;height:22px; }
-.hud-medal:hover,.hud-medal:focus-visible { transform:translateY(-2px) scale(1.06);box-shadow:0 0 0 2px #04070e,inset 0 2px #ffffff33,0 0 18px #f2cf8888;outline:none; }
-.hud-medal:active { transform:translateY(1px) scale(.97); }
-.hud-medal[aria-pressed="false"] { filter:saturate(.3);border-color:#7d7a72; }
+.hud-medal:hover,.hud-medal:focus-visible { transform:translateY(-2px);filter:brightness(1.06);outline:none;
+  box-shadow:inset -2px -3px 0 #d8b876,2px 5px 0 #130e1c,0 0 0 3px #f2cf88; }
+.hud-medal:active { transform:translateY(1px);box-shadow:inset -2px -3px 0 #d8b876,1px 1px 0 #130e1c; }
+.hud-medal[aria-pressed="false"] { filter:grayscale(.85) brightness(.78); }
 
 /* Etiquetas das estações: texto contornado sobre a cena, sem caixas. */
 .station-map { position:absolute;inset:0;pointer-events:none;overflow:hidden; }
@@ -237,26 +240,36 @@ button:focus-visible,a:focus-visible { outline:2px solid #f5dfad;outline-offset:
 .sv-cost .lack b { color:#ff8a7a; }
 
 .banner-btn,.rune-btn {
-  --c1:#ffd88a;--c2:#e5933f;--c3:#a64f22;
-  position:relative;display:flex;align-items:center;justify-content:center;gap:14px;width:100%;min-height:58px;margin-top:.3rem;padding:0 34px;cursor:pointer;
-  border:0;font:inherit;font-size:1.2rem;color:#2b1305;text-shadow:0 1px #ffeccb;text-decoration:none;
-  clip-path:polygon(16px 0,calc(100% - 16px) 0,100% 50%,calc(100% - 16px) 100%,16px 100%,0 50%);
-  background:linear-gradient(#fff2c4 0 3px,var(--c1) 3px,var(--c2) 58%,var(--c3)) ;transition:filter .15s,transform .1s;overflow:hidden;
+  --ink:#15111d;--mark:var(--accent,#a8443a);
+  position:relative;display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:50px;margin:.55rem 0 .3rem;padding:0 38px;cursor:pointer;
+  border:0;font:inherit;font-size:1.15rem;color:#3a2414;text-shadow:none;text-decoration:none;white-space:nowrap;image-rendering:pixelated;
+  /* Face de pergaminho: brilho de 3 px no alto, sombra de 5 px embaixo. */
+  background:linear-gradient(#fff6dc 0 3px,#f2dfb4 3px calc(100% - 5px),#d4b27a calc(100% - 5px));
+  /* Contorno de tinta com cantos em degrau (as sombras laterais não se encontram) e base escura. */
+  box-shadow:0 -3px 0 var(--ink),0 3px 0 var(--ink),-3px 0 0 var(--ink),3px 0 0 var(--ink),0 8px 0 #0b0812b0;
+  transition:filter .1s,transform .1s,box-shadow .1s;
 }
-.station-veil[data-station="gate"] .banner-btn { --c1:#b9fff4;--c2:#43c7bd;--c3:#1b6d73;color:#04201f;text-shadow:0 1px #e6fffb; }
-.station-veil[data-station="rune"] :is(.banner-btn,.rune-btn) { --c1:#e6d4ff;--c2:#9f74ef;--c3:#4f348f;color:#170830;text-shadow:0 1px #f3eaff; }
-.banner-btn::after,.rune-btn::after { content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,#ffffff70 45%,transparent 60%);translate:-120% 0;animation:shine 3.2s ease-in-out infinite; }
-@keyframes shine { 55%,100% { translate:120% 0; } }
-.banner-btn kbd { background:#2b1305;color:#ffe3a4;box-shadow:none;min-width:44px;height:22px;font-size:.7rem;text-shadow:none; }
-.banner-btn:hover,.rune-btn:hover { filter:brightness(1.12) saturate(1.1); }
-.banner-btn:focus-visible,.rune-btn:focus-visible { outline:none;filter:brightness(1.18);box-shadow:inset 0 0 0 3px #fff8e2,inset 0 0 0 5px #2b130555; }
-.banner-btn:active,.rune-btn:active { transform:translateY(2px); }
-.banner-btn[aria-disabled="true"],.rune-btn[aria-disabled="true"] { filter:grayscale(.9) brightness(.62);cursor:not-allowed; }
-.banner-btn[aria-disabled="true"]::after,.rune-btn[aria-disabled="true"]::after { display:none; }
+/* Marcadores em losango na cor da estação, como o cursor do caderno. */
+.banner-btn::before,.banner-btn::after,.rune-btn::before,.rune-btn::after { content:'';position:absolute;top:50%;width:8px;height:8px;margin-top:-5px;
+  background:var(--mark);box-shadow:0 0 0 2px var(--ink);rotate:45deg;opacity:.55;transition:opacity .1s,translate .1s; }
+.banner-btn::before,.rune-btn::before { left:14px; } .banner-btn::after,.rune-btn::after { right:14px; }
+.banner-btn kbd { background:var(--ink);color:#f2dfb4;box-shadow:none;min-width:44px;height:22px;font-size:.7rem;text-shadow:none; }
+.banner-btn:hover,.rune-btn:hover,.banner-btn:focus-visible,.rune-btn:focus-visible { outline:none;filter:brightness(1.05);color:#1f120a;transform:translateY(-1px);
+  box-shadow:0 -3px 0 var(--ink),0 3px 0 var(--ink),-3px 0 0 var(--ink),3px 0 0 var(--ink),0 9px 0 #0b0812b0,0 0 0 6px color-mix(in srgb,var(--mark) 55%,transparent); }
+.banner-btn:is(:hover,:focus-visible)::before,.rune-btn:is(:hover,:focus-visible)::before,
+.banner-btn:is(:hover,:focus-visible)::after,.rune-btn:is(:hover,:focus-visible)::after { opacity:1;animation:title-cursor 1s steps(4,end) infinite; }
+.banner-btn:active,.rune-btn:active { transform:translateY(3px);box-shadow:0 -3px 0 var(--ink),0 3px 0 var(--ink),-3px 0 0 var(--ink),3px 0 0 var(--ink),0 5px 0 #0b0812b0; }
+/* Indisponível: placa desbotada, como tinta apagada no papel. */
+.banner-btn[aria-disabled="true"],.rune-btn[aria-disabled="true"] { filter:saturate(.25) brightness(.97);opacity:.6;color:#6a5440;cursor:not-allowed;transform:none; }
+.banner-btn[aria-disabled="true"]::before,.banner-btn[aria-disabled="true"]::after,.rune-btn[aria-disabled="true"]::before,.rune-btn[aria-disabled="true"]::after { display:none; }
+@keyframes title-cursor { 50% { scale:.7; } }
 .is-shaking { animation:shake .38s ease; }
 @keyframes shake { 20% { transform:translateX(-7px); } 40% { transform:translateX(6px); } 60% { transform:translateX(-4px); } 80% { transform:translateX(2px); } }
 
-.rune-btn { width:auto;min-height:38px;padding:0 22px;font-size:.92rem;margin:0;flex:none;clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,10px 100%,0 50%); }
+.rune-btn { width:auto;min-height:34px;padding:0 26px;font-size:.92rem;margin:0 3px 5px;flex:none;
+  background:linear-gradient(#fff6dc 0 2px,#f2dfb4 2px calc(100% - 4px),#d4b27a calc(100% - 4px)); }
+.rune-btn::before,.rune-btn::after { width:6px;height:6px;margin-top:-4px; }
+.rune-btn::before { left:9px; } .rune-btn::after { right:9px; }
 
 .sv-runes { list-style:none;margin:0;padding:0;display:grid; }
 .sv-rune { display:flex;align-items:center;gap:14px;padding:.8rem 0;background:linear-gradient(90deg,#ffffff14,transparent) bottom/100% 1px no-repeat; }
@@ -338,7 +351,7 @@ button:focus-visible,a:focus-visible { outline:2px solid #f5dfad;outline-offset:
   .pause-slider { grid-template-columns:1fr;justify-items:center;gap:6px; } .pause-slider span { text-align:center; }
 }
 @media (prefers-reduced-motion:reduce) {
-  .quest-mark,.map-station kbd,.hud-prompt kbd,.banner-btn::after,.rune-btn::after,.sv-egg .px,.hud-quest .px { animation:none!important; }
+  .quest-mark,.map-station kbd,.hud-prompt kbd,.banner-btn::before,.banner-btn::after,.rune-btn::before,.rune-btn::after,.sv-egg .px,.hud-quest .px { animation:none!important; }
 }
 
 /* ---------- Introdução cinematográfica 0.30 ---------- */
@@ -368,3 +381,85 @@ button:focus-visible,a:focus-visible { outline:2px solid #f5dfad;outline-offset:
 #hud-xbox:not([hidden]) { display:flex; }
 html.using-gamepad .map-station:focus span { color:#fff3c4;text-decoration:underline 2px #f2cf88;text-underline-offset:5px; }
 html.using-gamepad :is(.menu-actions,.station-veil,.pause-menu) :is(button,a,input):focus { outline:2px solid #f5dfad;outline-offset:3px; }
+
+/* ===== 0.38.4 — Estações como página do caderno da Aurora =====
+   Mesma moldura de pergaminho, espiral e fita do menu e da pausa. O conteúdo vira tinta sobre papel;
+   a cor de cada estação aparece em tinta mais escura (--ink-accent) e nos losangos dos botões. */
+.hub .station-veil { top:clamp(74px,10vh,100px);right:clamp(12px,2vw,34px);bottom:14px;width:min(450px,46vw);padding:14px 6px 30px;
+  background:none;scrollbar-width:thin;scrollbar-color:#4a2c1e66 transparent;
+  --ink:#4a2c1e;--ink-soft:#7a5a3c;--ink-strong:#2c1810;--paper:#f4d9a7; }
+.hub .station-veil::before { display:none; }
+.station-veil[data-station="gate"] { --ink-accent:#1d6f76; } .station-veil[data-station="forge"] { --ink-accent:#a5502a; }
+.station-veil[data-station="rune"] { --ink-accent:#6a48b8; } .station-veil[data-station="nest"] { --ink-accent:#9a5f22; }
+.hub .station-veil.is-in > * { animation:notebook-in .4s steps(8,end) both; }
+.sv-page { --edge:22px;position:relative;isolation:isolate;box-sizing:border-box;padding:26px 30px 26px;color:var(--ink);image-rendering:pixelated;
+  background:linear-gradient(var(--paper),var(--paper)) center / calc(100% - 22px) calc(100% - 22px) no-repeat;
+  filter:drop-shadow(0 5px 0 #1113219c) drop-shadow(0 14px 18px #090d1b99); }
+.sv-page::before { content:"";position:absolute;z-index:-1;inset:0;border:var(--edge) solid transparent;
+  border-image:url("assets/mentor-frame.png?v=0.36.1") 20 fill stretch; }
+.sv-page::after { content:"";position:absolute;left:26px;right:26px;top:-9px;height:18px;
+  background:repeating-linear-gradient(90deg,#0000 0 8px,#1d1218 8px 10px,#f0cf86 10px 12px,#b88442 12px 14px,#1d1218 14px 16px,#0000 16px 26px); }
+.sv-page .notebook-ribbon { right:38px;bottom:-24px; }
+.sv-page,.sv-page * { text-shadow:none!important; }
+@keyframes notebook-in { from { opacity:0;translate:0 18px;rotate:-1.5deg; } to { opacity:1;translate:0 0;rotate:0deg; } }
+
+.sv-page .sv-back { margin:0 0 .8rem;color:var(--ink-soft);font:.85rem Pixelify,monospace; }
+.sv-page .sv-back kbd,.sv-page .banner-btn kbd { background:var(--ink);color:var(--paper);box-shadow:none; }
+.sv-page .sv-back:is(:hover,:focus-visible) { color:var(--ink-strong); }
+.sv-page .sv-head { margin-bottom:1rem;padding-right:46px; }
+.sv-page .sv-emblem { left:auto;right:0;top:4px;width:30px;height:30px;background:#f5e8c4;border:2px solid var(--ink-accent);box-shadow:0 0 0 2px var(--ink); }
+.sv-page .sv-emblem .px { width:20px;height:20px; }
+.sv-page .sv-kicker { color:var(--ink-accent);font:11px Pixelify,monospace;letter-spacing:.3em; }
+.sv-page .sv-head h2 { margin:.25rem 0 .55rem;font:clamp(1.6rem,2.4vw,2.2rem)/1.05 Pixelify,monospace;color:#5e374c; }
+.sv-page .sv-flourish { width:100%;height:2px;background:#4a2c1e59; }
+.sv-page .sv-flourish::after { width:7px;height:7px;top:-3px;left:-2px;background:var(--ink-accent);box-shadow:0 0 0 2px var(--ink); }
+.sv-page .sv-body { color:var(--ink);gap:.9rem; }
+.sv-page :is(.sv-note,.sv-empty) { color:var(--ink-soft); }
+.sv-page .sv-letter { border-left-color:var(--ink-accent);color:var(--ink); }
+/* Seletor arma/traje: medalhões de pergaminho */
+.sv-page .slot-medal { color:var(--ink-soft); }
+.sv-page .slot-medal .px { background:var(--i) center/26px no-repeat,#f5e8c4;border:2px solid var(--ink-soft);box-shadow:0 0 0 2px #0000,inset -2px -2px 0 #d8b876; }
+.sv-page .slot-medal[aria-pressed="true"] { color:var(--ink-strong); }
+.sv-page .slot-medal[aria-pressed="true"] .px { border-color:var(--ink);box-shadow:0 0 0 3px var(--ink-accent),inset -2px -2px 0 #d8b876; }
+.sv-page .slot-medal:is(:hover,:focus-visible) { color:var(--ink-strong); }
+.sv-page .slot-medal:focus-visible span { text-decoration-color:var(--ink-accent); }
+/* Item: moldura em losango como um selo carimbado */
+.sv-page .sv-item-icon { background:radial-gradient(#3b2a3a,#1d1420 75%);border-color:var(--rar-ink,var(--ink-soft));box-shadow:0 0 0 3px var(--ink); }
+.rarity-incomum { --rar-ink:#3d7a4c; } .rarity-raro { --rar-ink:#2f6aa8; } .rarity-épico,.rarity-epico { --rar-ink:#6a48b8; } .rarity-comum { --rar-ink:#6d7f8a; }
+.sv-page .sv-item b { color:var(--ink-strong); } .sv-page .sv-item b em { color:var(--ink-accent); }
+.sv-page .sv-item small { color:var(--rar-ink,var(--ink-soft)); }
+.sv-page .pips i { background:#e2c48e;border-color:var(--ink-soft); }
+.sv-page .pips i.on { background:#e0a23a;border-color:var(--ink);box-shadow:none; }
+.sv-page .sv-stats div { background:linear-gradient(#7a5a3c40,#7a5a3c40) bottom/100% 2px no-repeat; }
+.sv-page .sv-stats dt { color:var(--ink-soft); } .sv-page .sv-stats dd { color:var(--ink-strong); }
+.sv-page .sv-stats .arrow { color:#a08868; } .sv-page .sv-stats em { color:#2f7a3c; }
+.sv-page .sv-cost b { color:var(--ink-strong); } .sv-page .sv-cost small { color:var(--ink-soft); }
+.sv-page .sv-cost .lack b { color:#b03a2a; }
+/* Listas (expedições, runas, companheiros): linhas pautadas */
+.sv-page .sv-rune { background:linear-gradient(#7a5a3c40,#7a5a3c40) bottom/100% 2px no-repeat; }
+.sv-page .sv-rune b,.sv-page .sv-rune.is-on b { color:var(--ink-strong); }
+.sv-page .sv-rune small,.sv-page .sv-tag,.sv-page .sv-sub { color:var(--ink-accent); }
+.sv-page .sv-rune p { color:var(--ink-soft); }
+.sv-page .sv-glyph { background:#f5e8c4;border-color:var(--ink-soft);box-shadow:0 0 0 2px var(--ink); }
+.sv-page .sv-rune.is-on .sv-glyph { border-color:var(--ink-accent);box-shadow:0 0 0 2px var(--ink),0 0 0 4px color-mix(in srgb,var(--ink-accent) 45%,transparent); }
+/* Incubadora */
+.sv-page .sv-egg { background:radial-gradient(closest-side,#e0a23a40,transparent); }
+.sv-page .sv-egg .px { filter:drop-shadow(0 4px 0 #4a2c1e66); }
+.sv-page .sv-status { color:var(--ink); } .sv-page .sv-timer { color:var(--ink-accent); }
+.sv-page .sv-bar { background:#e2c48e;box-shadow:0 0 0 2px var(--ink); }
+.sv-page .sv-bar i { box-shadow:none; }
+/* Botões sobre o papel: placa um tom mais quente, para destacar do fundo */
+.sv-page :is(.banner-btn,.rune-btn) { --mark:var(--ink-accent);--ink:#2a1a14;
+  background:linear-gradient(#fff3d2 0 3px,#ecca8c 3px calc(100% - 5px),#c39058 calc(100% - 5px)); }
+.sv-page .rune-btn { background:linear-gradient(#fff3d2 0 2px,#ecca8c 2px calc(100% - 4px),#c39058 calc(100% - 4px)); }
+html.using-gamepad .sv-page :is(button,a,input):focus { outline:2px solid var(--ink-accent);outline-offset:3px; }
+@media (max-width:760px),(max-aspect-ratio:4/5) {
+  .hub .station-veil { top:auto;left:8px;right:8px;bottom:8px;width:auto;max-height:58svh;padding:12px 2px 4px; }
+  .sv-page { padding:20px 22px 18px; } .sv-page .notebook-ribbon { display:none; }
+  .sv-page .sv-emblem { position:absolute;margin:0; }
+}
+@media (max-height:520px) and (min-aspect-ratio:4/5) {
+  .hub .station-veil { top:64px;bottom:6px;width:min(420px,52vw);padding-top:12px; }
+  .sv-page { padding:18px 22px 16px; } .sv-page .notebook-ribbon { display:none; }
+  .sv-page .sv-head h2 { font-size:1.35rem; } .sv-page .sv-head { margin-bottom:.6rem; }
+}

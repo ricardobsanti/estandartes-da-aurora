@@ -6,11 +6,11 @@
   <meta name="theme-color" content="#0a1420">
   <link rel="icon" href="data:,">
     <link rel="preload" as="image" href="kalandra/assets/mentor-frame.png?v=0.36.1">
-  <link rel="stylesheet" href="kalandra/style.css?v=0.38.3">
+  <link rel="stylesheet" href="kalandra/style.css?v=0.38.4">
   <title>Estandartes da Aurora</title>
-  <link rel="stylesheet" href="menu-life.css?v=0.38.3">
-  <link rel="stylesheet" href="tutorial.css?v=0.38.3">
-  <link rel="stylesheet" href="mentor-dialog.css?v=0.38.3">
+  <link rel="stylesheet" href="menu-life.css?v=0.38.4">
+  <link rel="stylesheet" href="tutorial.css?v=0.38.4">
+  <link rel="stylesheet" href="mentor-dialog.css?v=0.38.4">
 </head>
 <body>
   <main id="main-menu" class="main-menu title-cine" aria-labelledby="menu-title">
@@ -26,7 +26,7 @@
       </nav>
       <span class="notebook-ribbon" aria-hidden="true"></span>
     </section>
-    <small class="menu-version" aria-label="Versão 0.38.3">v0.38.3</small>
+    <small class="menu-version" aria-label="Versão 0.38.4">v0.38.4</small>
   </main>
 
   <section id="intro-cine" class="intro-cine" aria-label="Prólogo: a noite em que Aurora foi levada para Kalandra" hidden>
@@ -62,14 +62,17 @@
     <p class="hud-keys" id="hud-xbox" hidden><kbd>Analógico</kbd> mover <b>·</b> <kbd>A</kbd> interagir <b>·</b> <kbd>☰</kbd> menu</p>
 
     <aside id="station-veil" class="station-veil" aria-labelledby="sv-title" hidden>
-      <button type="button" class="sv-back" id="sv-back"><span aria-hidden="true">◂</span> Voltar ao Pátio <kbd>Esc</kbd></button>
-      <header class="sv-head">
-        <span class="sv-emblem" id="sv-emblem" aria-hidden="true"><i class="px"></i></span>
-        <p class="sv-kicker" id="sv-kicker"></p>
-        <h2 id="sv-title"></h2>
-        <span class="sv-flourish" aria-hidden="true"></span>
-      </header>
-      <div id="hub-detail" class="sv-body"></div>
+      <div class="sv-page">
+        <button type="button" class="sv-back" id="sv-back"><span aria-hidden="true">◂</span> Voltar ao Pátio <kbd>Esc</kbd></button>
+        <header class="sv-head">
+          <span class="sv-emblem" id="sv-emblem" aria-hidden="true"><i class="px"></i></span>
+          <p class="sv-kicker" id="sv-kicker"></p>
+          <h2 id="sv-title"></h2>
+          <span class="sv-flourish" aria-hidden="true"></span>
+        </header>
+        <div id="hub-detail" class="sv-body"></div>
+        <span class="notebook-ribbon" aria-hidden="true"></span>
+      </div>
     </aside>
 
     <section id="mentor-dialog" class="mentor-dialog" role="dialog" aria-modal="true" aria-labelledby="mentor-name" hidden>
@@ -113,24 +116,24 @@
     <div id="portal-fade" class="portal-fade" hidden></div>
   </section>
 
-  <script src="santuario/bag.js?v=0.38.3" defer></script>
-  <script src="masmorra/items.js?v=0.38.3" defer></script>
-  <script src="kalandra/campaign.js?v=0.38.3" defer></script>
-  <script src="isometrico/room-progression.js?v=0.38.3" defer></script>
-  <script src="isometrico/room-model.js?v=0.38.3" defer></script>
-  <script src="masmorra/tuning.js?v=0.38.3" defer></script>
-  <script src="masmorra/dungeon.js?v=0.38.3" defer></script>
-  <script src="isometrico/lumen.js?v=0.38.3" defer></script>
-  <script src="kalandra/icons.js?v=0.38.3" defer></script>
-  <script src="kalandra/audio.js?v=0.38.3" defer></script>
-  <script src="kalandra/intro.js?v=0.38.3" defer></script>
-  <script src="kalandra/arrival-art.js?v=0.38.3" defer></script>
-  <script src="kalandra/courtyard.js?v=0.38.3" defer></script>
-  <script src="gamepad.js?v=0.38.3" defer></script>
-  <script src="tutorial.js?v=0.38.3" defer></script>
-  <script src="kalandra/capa-animada.js?v=0.38.3" defer></script>
-  <script src="kalandra/title-cine.js?v=0.38.3" defer></script>
-  <script src="kalandra/home.js?v=0.38.3" defer></script>
-  <script src="menu-life.js?v=0.38.3" defer></script>
+  <script src="santuario/bag.js?v=0.38.4" defer></script>
+  <script src="masmorra/items.js?v=0.38.4" defer></script>
+  <script src="kalandra/campaign.js?v=0.38.4" defer></script>
+  <script src="isometrico/room-progression.js?v=0.38.4" defer></script>
+  <script src="isometrico/room-model.js?v=0.38.4" defer></script>
+  <script src="masmorra/tuning.js?v=0.38.4" defer></script>
+  <script src="masmorra/dungeon.js?v=0.38.4" defer></script>
+  <script src="isometrico/lumen.js?v=0.38.4" defer></script>
+  <script src="kalandra/icons.js?v=0.38.4" defer></script>
+  <script src="kalandra/audio.js?v=0.38.4" defer></script>
+  <script src="kalandra/intro.js?v=0.38.4" defer></script>
+  <script src="kalandra/arrival-art.js?v=0.38.4" defer></script>
+  <script src="kalandra/courtyard.js?v=0.38.4" defer></script>
+  <script src="gamepad.js?v=0.38.4" defer></script>
+  <script src="tutorial.js?v=0.38.4" defer></script>
+  <script src="kalandra/capa-animada.js?v=0.38.4" defer></script>
+  <script src="kalandra/title-cine.js?v=0.38.4" defer></script>
+  <script src="kalandra/home.js?v=0.38.4" defer></script>
+  <script src="menu-life.js?v=0.38.4" defer></script>
 </body>
 </html>

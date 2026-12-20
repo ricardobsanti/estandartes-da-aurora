@@ -72,3 +72,17 @@
   - Depois ela reaparece golpeando (`active` .2).
 - **Visual do passo-relâmpago** (`room-motion.js`, `dashTrail`): colunas de luz na saída e na chegada (`blink`), faixa de luz no chão e um fio de luz à altura do corpo (`streak`), e 3 a 5 vultos teal espaçados pelo caminho, que somem do início para o fim. Durante o salto, `room-scene.js` não desenha a Aurora.
 - **Sons** (`som.js`): `dashAttack` (zunido que sobe) e `dashArrive` (sino curto).
+
+## 0.38.4 — Tudo no caderno
+
+- **Botões** (`kalandra/style.css`):
+  - `.banner-btn`/`.rune-btn` são placas de pergaminho com contorno de tinta em degrau (sombras laterais que não se encontram) e base escura. Os losangos marcadores usam a cor da estação.
+  - Indisponível aparece desbotado, como tinta apagada.
+  - `.hud-medal` (som/menu) usa o mesmo medalhão de pergaminho da sala.
+- **Estações:**
+  - O conteúdo de `#station-veil` fica dentro de `.sv-page`: moldura da Iara, espiral e fita.
+  - Cores de tinta: `--ink`, `--ink-soft`, `--ink-strong` e `--ink-accent`, este último variando por estação.
+  - No PC e no celular deitado o painel é lateral; em telas estreitas ou em pé, vira uma folha embaixo.
+- **Pausas** (`menu-life.css`): `#pause` (Pátio) e `#pausePanel` (capítulos) usam o caderno da tela de título, com itens pautados e cursor em losango. O volume tem trilho de papel e preenchimento em vermelho do diário.
+- **Sala** (`masmorra/style.css`): `#btnPause` e `#fullscreen` só aparecem com `body.touch`.
+- **Teste preexistente:** `npm run test:gameplay` já falhava antes desta versão (espera `#roomFight`, que não aparece mais nesse fluxo) e não faz parte do CI.

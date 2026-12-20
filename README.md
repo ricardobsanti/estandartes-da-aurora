@@ -2,7 +2,7 @@
 
 RPG indie de fantasia em pixel art para navegador, com suporte a **PC (teclado/mouse e controles Xbox e PlayStation)** e **celular em paisagem**.
 
-- **Versão atual:** `0.38.3`
+- **Versão atual:** `0.38.4`
 - **Execução local:** `npm run dev` → http://127.0.0.1:4173/
 - **Publicação:** GitHub Actions testa e publica `dist/` no GitHub Pages (`.github/workflows/pages.yml`).
 
@@ -10,6 +10,7 @@ RPG indie de fantasia em pixel art para navegador, com suporte a **PC (teclado/m
 
 ## Atualizações recentes
 
+- **0.38.4** — interface padronizada como o caderno da Aurora: painéis do Pátio (Expedições, Forja, Encantos, Incubadora) e as pausas do Pátio e dos capítulos viram páginas de pergaminho com moldura, espiral e fita; botões viram placas de pergaminho com tinta e losangos na cor da estação; medalhas de som/menu iguais às da sala. Tela cheia e pausa da sala aparecem só em telas de toque (no teclado há Esc/F11, no controle, Menu).
 - **0.38.3** — logo da tela de título flutua de forma fluida (deslocamento do canvas em pixels de tela, 60 fps) em vez de saltar de pixel lógico em pixel lógico.
 - **0.38.2** — novo logo no idioma da capa (letras de pedra entalhada como o portal, musgo, luz teal do vórtice, arco e anel armilar de bronze com gema, "DA AURORA" em runas acesas); caderno do menu alinhado (cada item com a própria pauta, sem quebra de linha); dash virou **passo-relâmpago**: Aurora some num lampejo, cruza o caminho quase de uma vez ferindo quem estiver nele e reaparece golpeando, deixando uma faixa de luz e vultos no trajeto.
 - **0.38.1** — capa ilustrada animada na tela de título: pátio com o portal em vórtice (48 quadros), Aurora com capa ao vento (24 quadros), estrelas cadentes atrás das torres, lanternas e partículas do portal (`dist/kalandra/capa-animada.js` + `dist/kalandra/assets/capa/`). Logo e caderno vão para o terço esquerdo em telas deitadas; em pé ficam centralizados. Se as imagens não carregarem, o túnel procedural da 0.38.0 volta como reserva.
