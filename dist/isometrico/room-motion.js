@@ -112,6 +112,15 @@
       const strikeSpan = Math.max(.01, step.duration - step.windup);
       const release = clamp(1 - (h.t - step.windup) / strikeSpan);
       const weight = h.t < step.windup ? -(step.heavy ? 3.5 : 2.5) * windup : (step.heavy ? 7 : 4.8) * release * release;
+      if (step.dash) {
+        const k=clamp(h.t/step.duration);
+        const slide=Math.sin(Math.PI*k);
+        out.x=dir.x*(3.5*slide);
+        out.y=dir.y*slide*.6+1.5*slide;
+        out.width=reduced?0:2*slide;
+        out.height=reduced?0:-2*slide;
+        return out;
+      }
       out.x = dir.x * weight;
       out.y = dir.y * weight / 2 - (step.heavy && h.t < step.windup ? 3 : 0);
       if (!reduced) {

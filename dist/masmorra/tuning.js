@@ -72,6 +72,8 @@
       frost: { name: 'Sopro Boreal', key: 'R', windup: .32, recover: .3, cooldown: 7.2, reach: 92, arc: 75, mult: .8, knock: 45, slow: 3, slowFactor: .55 },
     },
 
+    dash: { duration: .48, zoom: .055, slow: .76, heroSlow: .90 },
+
     hitstop: 0.072,
     flash: { red: 0.05, white: 0.05 },
     numbers: { life: 0.8, rise: 12 },

@@ -1,14 +1,21 @@
 # Estandartes da Aurora
 
-RPG indie de fantasia em pixel art para navegador, com suporte a **PC (teclado/mouse e controle Xbox)** e **celular em paisagem**.
+RPG indie de fantasia em pixel art para navegador, com suporte a **PC (teclado/mouse e controles Xbox e PlayStation)** e **celular em paisagem**.
 
-- **Versão atual:** `0.36.4`
+- **Versão atual:** `0.37.2`
 - **Execução local:** `npm run dev` → http://127.0.0.1:4173/
 - **Publicação:** GitHub Actions testa e publica `dist/` no GitHub Pages (`.github/workflows/pages.yml`).
 
 ---
 
-## Fluxo principal (0.36.4)
+## Atualizações recentes
+
+- **0.37.2** — reciclagem sem perda de itens com mochila cheia, comandos PlayStation no Pátio, dash cinematográfico com zoom suave, câmera lenta curta e deslizamento, e testes de reciclagem, críticos, dash e persistência do bestiário.
+- **0.37.1** — identificação e ícones para controles PlayStation.
+- **0.37.0** — portal de expedições, bestiário persistente, reciclagem, dash fantasma e atributos de RPG.
+- **0.36.5** — fluidez, HUD, atmosfera, poças e Cofre da Maré.
+
+## Fluxo principal (0.37.2)
 
 1. **Prólogo animado** (`dist/index.html` → `dist/kalandra/intro.js`): apresenta Aurora, estudante do ensino médio na Terra, numa introdução cinematográfica em tela cheia com câmera, balões, onomatopeias, partículas e trilha própria. Toque/clique avança; segurar pula.
 2. **Pátio da Travessia — Lobby de Kalandra** (`dist/kalandra/courtyard.js`): ilha flutuante jogável com HUD, aurora boreal, som ambiente posicional e salvamento em `localStorage`.
@@ -84,7 +91,7 @@ npm run test:gameplay
 - `dist/index.html` e `dist/kalandra/`: menu principal, prólogo, áudio CC0 e Pátio da Travessia (lobby).
 - `dist/isometrico/sala.html` e módulos `chapter*.js`, `garden-*.js`, `room-*.js`, `creatures.js`, `vigia.js`: Capítulos I e II em projeção isométrica 2:1.
 - `dist/masmorra/`: motor compartilhado de combate, itens, bestiário, HUD, menu/diário, tuning e renderização.
-- `dist/gamepad.js`: camada padronizada de suporte a controles (Xbox / standard mapping).
+- `dist/gamepad.js`: camada padronizada de suporte a controles Xbox e PlayStation com standard mapping.
 - `dist/santuario/bag.js`: modelo de inventário/equipamento ainda reutilizado pela jornada principal.
 - `tools/serve.cjs`: servidor estático local de desenvolvimento (com suporte completo a MIME types de áudio, fontes e vídeo).
 - `tests/`: testes unitários (`node:test`) e testes automatizados em navegador (Playwright).
@@ -111,3 +118,7 @@ Mantidos no repositório para referência histórica e compatibilidade de URLs:
 ## Som e licenças
 
 Música e efeitos do Pátio e do Capítulo I usam gravações CC0 do OpenGameArt (lista em [dist/kalandra/sons/ORIGEM.md](dist/kalandra/sons/ORIGEM.md) e créditos em `dist/credits.html`), tocadas via Web Audio com fallback sintetizado. Fontes incluem licenças OFL em `dist/assets/fonts/`. Recursos extraídos de jogos de terceiros (`dist/isometrico/assets/moonlighter/` e `otherworld/`) **não** são versionados nem publicados.
+
+### Regressão da versão Web atual
+
+Execute `npm run test:web-current` para validar o Pátio com controles Xbox/PlayStation emulados, a reciclagem pelo diário e o dash. Requer Microsoft Edge no Windows; `EDGE_PATH` permite informar outro executável Chromium. `AURORA_SCREENSHOTS` define a pasta da captura. O controle físico ainda exige validação manual.

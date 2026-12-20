@@ -4,7 +4,8 @@
   const C = root.AuroraCampaign, World = root.KalandraCourtyard, S = root.KalandraAudio, Intro = root.KalandraIntro;
   const $ = id => document.getElementById(id);
   const Gamepad = root.AuroraGamepad;
-  let padFrame, usingPad=false, replayArrival=false;
+  let padFrame, usingPad=false, padKind=null, replayArrival=false;
+  const padLabel = button => Gamepad.label(button);
   const title = $('main-menu'), hub = $('hub'), veil = $('station-veil'), pause = $('pause'), prompt = $('hud-prompt');
   const dialogue = $('mentor-dialog');
   const ORDER = ['mentor', 'gate', 'forge', 'rune', 'nest'];
@@ -180,7 +181,7 @@
     prompt.hidden = !show;
     if (show) {
       prompt.querySelector('span').textContent = INFO[near].verb;
-      prompt.querySelector('kbd').textContent = usingPad ? 'A' : 'F';
+      prompt.querySelector('kbd').textContent = usingPad ? padLabel('a') : 'F';
     }
   }
   prompt.onclick = () => { if (near) openStation(near); };
@@ -327,7 +328,7 @@
       `<span class="${have < need ? 'lack' : ''}">${icon(ic)}<b>${need}</b><small>${label} · você tem ${have}</small></span>`).join('')}</div>`;
   }
   function banner(label, action, ok, reason, extra = '') {
-    return `<button type="button" class="banner-btn" data-hub-action="${action}" ${extra} aria-disabled="${!ok}" ${ok ? '' : `data-reason="${esc(reason)}"`}><span>${label}</span><kbd>${usingPad ? 'A' : 'Enter'}</kbd></button>`;
+    return `<button type="button" class="banner-btn" data-hub-action="${action}" ${extra} aria-disabled="${!ok}" ${ok ? '' : `data-reason="${esc(reason)}"`}><span>${label}</span><kbd>${usingPad ? padLabel('a') : 'Enter'}</kbd></button>`;
   }
   function forgeReason(state, info) {
     if (!state.bag) return 'Conclua o primeiro capítulo para trazer a mochila ao Pátio.';
@@ -499,16 +500,20 @@
   function pollPad(now) {
     requestAnimationFrame(pollPad);
     padFrame = Gamepad.read(now);
-    if (Gamepad.active !== usingPad) {
+    if (Gamepad.active !== usingPad || Gamepad.kind !== padKind) {
+      padKind = Gamepad.kind;
       usingPad = Gamepad.active;
       document.documentElement.classList.toggle('using-gamepad', usingPad);
       syncPrompt();
-      for (const id of ORDER) markers[id].querySelector('kbd').textContent = usingPad ? 'A' : 'F';
+      for (const id of ORDER) markers[id].querySelector('kbd').textContent = usingPad ? padLabel('a') : 'F';
       const back = $('sv-back').querySelector('kbd');
-      back.textContent = usingPad ? 'B' : 'Esc';
-      for (const key of $('hub-detail').querySelectorAll('.banner-btn kbd')) key.textContent = usingPad ? 'A' : 'Enter';
+      back.textContent = usingPad ? padLabel('b') : 'Esc';
+      for (const key of $('hub-detail').querySelectorAll('.banner-btn kbd')) key.textContent = usingPad ? padLabel('a') : 'Enter';
       $('hud-keys').hidden = usingPad;
       $('hud-xbox').hidden = !usingPad;
+      const keys = $('hud-xbox').querySelectorAll('kbd');
+      keys[1].textContent = padLabel('a');
+      keys[2].textContent = padLabel('menu');
     }
     if (document.hidden) return;
     const {tap, held, dpad} = padFrame;

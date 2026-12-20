@@ -9,5 +9,22 @@ function unequip(b,type){const id=b.equipment[type];if(!id||!add(b,id))return fa
 function swap(b,a,c){if(!Number.isInteger(a)||!Number.isInteger(c)||a<0||c<0||a>=b.slots.length||c>=b.slots.length)return false;[b.slots[a],b.slots[c]]=[b.slots[c],b.slots[a]];return true}
 function stats(b){return{attack:items[b.equipment.weapon]?.attack||10,defense:items[b.equipment.armor]?.defense||0,regen:5+(items[b.equipment.charm]?.energy||0)}}
 function sort(b){b.slots.sort((a,c)=>!a&&!c?0:!a?1:!c?-1:items[a.id].type.localeCompare(items[c.id].type)||items[a.id].name.localeCompare(items[c.id].name))}
-const api={items,create,count,add,remove,equip,unequip,swap,stats,sort};root.SanctuaryBag=api;if(typeof module!=='undefined')module.exports=api;
+
+function recycleValue(id) {
+  const item = items[id];
+  if (!item || id === 'ore' || id === 'tonic') return 0;
+  return item.rarity === 'Raro' ? 4 : item.rarity === 'Incomum' ? 2 : 1;
+}
+function recycle(bag, index) {
+  if (!Number.isInteger(index) || index < 0 || index >= bag.slots.length) return 0;
+  const slot = bag.slots[index];
+  const gain = slot ? recycleValue(slot.id) : 0;
+  if (!gain) return 0;
+  const candidate = { ...bag, slots: bag.slots.map(item => item ? { ...item } : null) };
+  if (--candidate.slots[index].qty === 0) candidate.slots[index] = null;
+  if (!add(candidate, 'ore', gain)) return 0;
+  bag.slots = candidate.slots;
+  return gain;
+}
+const api={recycle,recycleValue,items,create,count,add,remove,equip,unequip,swap,stats,sort};root.SanctuaryBag=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window==='undefined'?globalThis:window);

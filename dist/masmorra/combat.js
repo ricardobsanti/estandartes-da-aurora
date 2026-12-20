@@ -85,6 +85,7 @@
   function enterRoom(world, room, fromDir) {
     world.room = room;
     world.finishBeat = null;
+    world.dashBeat = null;
     room.visited = true;
     const h = world.hero;
     if (fromDir) Object.assign(h, D.entryPoint(fromDir));
@@ -164,6 +165,7 @@
     if (dash) {
       h.invul = Math.max(h.invul, 0.28);
       h.dashDust = 0;
+      world.dashBeat = { t: 0 };
       world.fx.push({ kind: 'dust', x: h.x - h.attackDir.x * 8, y: h.y, t: 0 });
       world.events.push({ type: 'dashAttack' });
     }
@@ -416,6 +418,7 @@
           ? step.slideSpeed * (1 - k * 0.45)
           : step.slideSpeed * 0.75 * Math.pow(1 - (k - 0.55) / 0.45, 1.5);
         moveHero(world, h.attackDir.x * speed * dt, h.attackDir.y * speed * dt, dt);
+        if (k > .55) h.lift = Math.max(0, (h.lift || 0) - dt * 24);
         h.dashDust = (h.dashDust || 0) + dt;
         if (k < 0.8 && h.dashDust >= 0.045) {
           h.dashDust = 0;
@@ -606,11 +609,17 @@
   }
 
   // Escala de tempo do mundo durante o especial (câmera lenta "matrix" e retorno suave).
+  function dashEnvelope(world) {
+    if (!world.dashBeat) return 0;
+    const k = Math.max(0, Math.min(1, world.dashBeat.t / TUNING.dash.duration));
+    return Math.sin(Math.PI * k) ** 2;
+  }
+
   function timeScale(world) {
     const h = world.hero, S = TUNING.special;
     const beat = world.finishBeat, F = TUNING.finishing;
     const finishing = beat ? F.slow + (1-F.slow)*(beat.t/F.duration)**2 : 1;
-    if (h.state !== 'special') return finishing;
+    if (h.state !== 'special') return Math.min(finishing, 1 - (1-TUNING.dash.slow)*dashEnvelope(world));
     const k = Math.max(0,Math.min(1,(h.t-S.charge)/S.recover));
     if(world.floor.chapter){
       const anticipation=Math.max(0,Math.min(1,h.t/S.charge));
@@ -1009,6 +1018,7 @@
   function step(world, input, dt) {
     dt = Math.min(dt, 1 / 20);
     world.events = [];
+    if (world.dashBeat && (world.dashBeat.t += dt) >= TUNING.dash.duration) world.dashBeat = null;
     if (world.finishBeat && (world.finishBeat.t+=dt)>=TUNING.finishing.duration) world.finishBeat=null;
     if (world.hitstop > 0) {
       world.hitstop -= dt;
@@ -1020,7 +1030,9 @@
     }
     const terrain=root.AuroraGardenTraversal;
     terrain?.advance(world,dt,dt*timeScale(world));
-    updateHero(world,input,dt);
+    const heroDt = dt * (world.hero.state === 'attack' && world.hero.attackStep?.dash
+      ? 1 - (1-TUNING.dash.heroSlow)*dashEnvelope(world) : 1);
+    updateHero(world,input,heroDt);
     terrain?.footing(world);
     const sdt = dt * timeScale(world);
     world.timeScale = timeScale(world);
@@ -1043,7 +1055,7 @@
     return world.doorsOpen && h.state!=='jump' && h.state!=='sinking' && !world.finishBeat ? D.exitDirection(world.room,h.x,h.y) : null;
   }
 
-  const api = { registerEnemy, AI, updateEco, spawnEnemy, updateSentinela, splatter, spawnLoot, openChest, spawnRewardChest, timeScale, gainEnergy, knowsSkill, enemyTuning, sentinelVolley, createWorld, createHero, createBag, heroStats, enterRoom, step, hurtHero, damageEnemy, faceOf, FACE_VEC, rollSpeed };
+  const api = { registerEnemy, AI, updateEco, spawnEnemy, updateSentinela, splatter, spawnLoot, openChest, spawnRewardChest, timeScale, dashEnvelope, gainEnergy, knowsSkill, enemyTuning, sentinelVolley, createWorld, createHero, createBag, heroStats, enterRoom, step, hurtHero, damageEnemy, faceOf, FACE_VEC, rollSpeed };
   root.AuroraCombat = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window === 'undefined' ? globalThis : window);

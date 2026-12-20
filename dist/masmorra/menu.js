@@ -288,23 +288,16 @@
     bindSlots();
   }
 
-  function recycleValue(def) {
-    if (!def || def.id === 'ore' || def.id === 'tonic') return 0;
-    if (def.rarity === 'Raro') return 4;
-    if (def.rarity === 'Incomum') return 2;
-    return 1;
-  }
   function recycleFocused() {
     const it = focusedItem();
     if (!it || it.from !== 'slot') return false;
-    const gain = recycleValue(it.def);
+    const gain = Bag.recycleValue(it.id);
     if (!gain) return false;
     const bag = state.world.bag;
-    const slot = bag.slots[state.focus];
-    if (!slot) return false;
-    if (slot.qty > 1) slot.qty -= 1;
-    else bag.slots[state.focus] = null;
-    Bag.add(bag, 'ore', gain);
+    if (!Bag.recycle(bag, state.focus)) {
+      flash('Mochila cheia: abra espaço para receber o Cobre Bruto.', false);
+      return false;
+    }
     flash(`Reciclado: +${gain} ${gain === 1 ? 'pedra' : 'pedras'} (Cobre Bruto)`, true);
     render();
     return true;
@@ -323,7 +316,7 @@
     const extra = EQUIPPABLE.includes(d.type) ? bonusText(d) : '';
     const effect = EQUIPPABLE.includes(d.type) ? [statText(d), extra].filter(Boolean).join(' · ') : d.id === 'tonic' ? 'Recupera 45 de vida' : '';
     const label = actionLabel();
-    const stones = it.from === 'slot' ? recycleValue(d) : 0;
+    const stones = it.from === 'slot' ? Bag.recycleValue(it.id) : 0;
     const touch = document.body.classList.contains('touch');
     let compare = '';
     if (it.from === 'slot' && EQUIPPABLE.includes(d.type)) {
@@ -686,8 +679,8 @@
       const a = actionLabel();
       if (a) cmds.push([pad ? lbl('a') : 'J', a, 'act']);
       const it = focusedItem();
-      if (it && it.from === 'slot' && recycleValue(it.def) > 0) {
-        cmds.push([pad ? lbl('y') : 'F', `Reciclar (+${recycleValue(it.def)} ◆)`, 'recycle']);
+      if (it && it.from === 'slot' && Bag.recycleValue(it.id) > 0) {
+        cmds.push([pad ? lbl('y') : 'F', `Reciclar (+${Bag.recycleValue(it.id)} ◆)`, 'recycle']);
       }
       cmds.push([pad ? lbl('x') : 'R', 'Organizar', 'sort']);
     }

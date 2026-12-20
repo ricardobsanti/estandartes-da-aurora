@@ -471,7 +471,7 @@
     readButton.hidden=!prompt;
     if(prompt){
       const [key,label]=readButton.children;
-      const hint=touch?'':Gamepad.active?'A':'F';
+      const hint=touch?'':Gamepad.active?Gamepad.label('a'):'F';
       key.hidden=!hint;
       if(key.textContent!==hint)key.textContent=hint;
       if(label.textContent!==prompt.text)label.textContent=prompt.text;
@@ -593,7 +593,7 @@
 
   function isoCamera() {
     const h=world.hero, beat=world.finishBeat, half={x:view.w/2,y:view.h/2};
-    if(reduced||transition||(!beat && h.state!=='special')||!Iso.screenPoint)return {...half,zoom:1,tint:0};
+    if(reduced||transition||(!beat && !world.dashBeat && h.state!=='special')||!Iso.screenPoint)return {...half,zoom:1,tint:0};
     const prev=Iso.lastOrigin;
     if (Iso.isSaga && h.state==='special') {
       const S=TUNING.special;
@@ -606,6 +606,12 @@
         angle:h.released?-.024*echo*Math.sin(release*Math.PI*2):.018*build,
         zoom:h.released?1+echo**2*.13+echo*Math.cos(release*13)*-.065:1+.24*build,
         tint:.48*strength,alvorada:{bars:strength,release,charge}};
+    }
+    if (world.dashBeat && !beat && h.state !== 'special') {
+      const amount=C.dashEnvelope(world);
+      const point=prev?Iso.screenPoint(h.x,h.y,12):half;
+      return {x:point.x*.55+half.x*.45,y:point.y*.55+half.y*.45,
+        zoom:1+TUNING.dash.zoom*amount,tint:amount*.055};
     }
     const target=beat||h;
     const point=prev?Iso.screenPoint(target.x,target.y,12):half;
