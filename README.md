@@ -2,13 +2,15 @@
 
 RPG indie de fantasia em pixel art para navegador, com suporte a **PC (teclado/mouse e controles Xbox e PlayStation)** e **celular em paisagem**.
 
-- **Versão atual:** `0.38.10`
+- **Versão atual:** `0.38.11`
 - **Execução local:** `npm run dev` → http://127.0.0.1:4173/
 - **Publicação:** GitHub Actions testa e publica `dist/` no GitHub Pages (`.github/workflows/pages.yml`).
 
 ---
 
 ## Atualizações recentes
+
+- **0.38.11** — Cabelo e manto animados diretamente nas texturas das cenas, piscadas e fala discreta da Iara, sinos reagindo aos toques e efeitos de magia/quebra sincronizados ao áudio. Balões e caixas de diálogo substituídos por legendas de cinema em frases completas, em ambos os capítulos. Sons são encerrados ao trocar/pular planos. Movimento reduzido mantém as ilustrações estáticas e desliga partículas/tremores. Testes: `npm run test:chapter-motion` e `npm run test:chapter-endings`.
 
 - **0.38.10** — Os encerramentos dos capítulos agora mantêm seis planos ilustrados: quatro quadros principais, conversa com Iara no Pátio e plano de conclusão. Aurora conserva o Manto da Travessia; o diálogo não volta aos sprites do jogo. Nova folha `capitulos-epilogos.png` e teste completo `npm run test:chapter-endings`.
 
