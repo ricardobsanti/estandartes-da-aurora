@@ -16,7 +16,7 @@
     { id: 'bag', label: 'Mochila', icon: 'bag' },
     { id: 'bestiary', label: 'Bestiário', icon: 'skull' },
     { id: 'map', label: 'Mapa', icon: 'map' },
-    ...(root.AuroraRoomRecords ? [{ id: 'records', label: 'Registros', icon: 'bag' }] : []),
+    ...(root.AuroraRoomRecords ? [{ id: 'records', label: 'Registros', icon: 'scroll' }] : []),
     ...(Progression ? [{ id: 'techniques', label: 'Habilidades', icon: 'star' }] : []),
     { id: 'options', label: 'Opções', icon: 'gear' },
   ];
@@ -591,8 +591,8 @@
           <div class="technique-breadcrumb">${element.name} <span>›</span> ${definition.school}</div>
           <div class="technique-plate"><img src="${art}${selected}.png" alt=""></div>
           <p>${definition.description}</p>
-          <div class="technique-meta"><span>Recarga <b>${skill.cooldown} s</b></span>
-            ${learned?`<span>Comando <kbd>${root.AuroraGamepad?.active?root.AuroraGamepad.label(selected==='frost'?'rs':'rt'):skill.key}</kbd></span>`:''}
+          <div class="technique-meta"><span>Custo <b>${Math.round(skill.cost/(root.AuroraTuning.technique?.card||25))} ${skill.cost>25?'cartas':'carta'} de energia</b></span>
+            ${learned?`<span>Lançar <kbd>${root.AuroraGamepad?.active?root.AuroraGamepad.label('rt'):'Q'}</kbd> · Trocar <kbd>${root.AuroraGamepad?.active?root.AuroraGamepad.label('y'):'R'}</kbd></span>`:''}
           </div>
           ${learn?`<button class="technique-learn" data-learn="${selected}">Aprender por 1 ponto</button>`:
             `<p class="technique-status">${learned?'Técnica aprendida':'Requer 1 ponto de habilidade'}</p>`}

@@ -389,8 +389,13 @@ body.touch #touchActions { width: 260px; }
 .act.skill svg { width: 27px; height: 27px; pointer-events: none; }
 .act.skill b { position: absolute; inset: 0; display: grid; place-items: center; font: 22px Pixelify, monospace; color: #fff; text-shadow: 2px 2px #120a16; pointer-events: none; }
 .act.skill .coolmask { position: absolute; inset: 3px; border-radius: 50%; background: conic-gradient(rgba(12,16,25,.7) var(--cool,0%), transparent 0); pointer-events: none; }
-body.touch #btnSkill-whirlwind { right: 196px; bottom: 110px; width: 54px; height: 54px; }
-body.touch #btnSkill-frost { right: 128px; bottom: 180px; width: 54px; height: 54px; }
+body.touch #btnTechnique { right: 196px; bottom: 110px; width: 58px; height: 58px; }
+body.touch #btnSwap { right: 134px; bottom: 186px; width: 42px; height: 42px; }
+.act.swap { color: #f3e5c2; background: #3a2c46; }
+.act.swap svg { width: 20px; height: 20px; pointer-events: none; }
+.act.skill .cost { position: absolute; left: 50%; top: -9px; display: flex; gap: 3px; transform: translateX(-50%); pointer-events: none; }
+.act.skill .cost i { width: 9px; height: 12px; border: 2px solid #120a16; background: #4a4052; transform: rotate(8deg); }
+.act.skill .cost i.on { background: linear-gradient(#ffe7a0, #e8a83a); }
 .read-record { position:absolute;left:50%;bottom:28px;transform:translateX(-50%);min-height:44px;padding:8px 18px;border:2px solid #a7b498;border-radius:4px;background:#1c3038;color:#efe8c9;font:17px Pixelify,monospace;touch-action:none; }
 .read-record[hidden] { display:none!important; }
 #stage .read-record { z-index:6;display:flex;align-items:center;gap:8px;min-height:37px;padding:5px 12px;

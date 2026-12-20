@@ -172,5 +172,5 @@
     return true;
   }
 
-  root.AuroraGardensArt = { enemy, portrait, palette };
+  root.AuroraGardensArt = { enemy, portrait, palette, sheet };
 })(window);

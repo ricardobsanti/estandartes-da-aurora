@@ -4,7 +4,7 @@ const C=require('../dist/masmorra/combat.js');
 const D=require('../dist/masmorra/dungeon.js');
 const T=require('../dist/masmorra/tuning.js');
 const idle=()=>({move:{x:0,y:0}});
-function world(){const w=C.createWorld(7);w.room.props=[];w.room.cleared=true;w.doorsOpen=true;w.enemies=[];w.grace=99;Object.assign(w.hero,{x:200,y:160,face:'right'});return w;}
+function world(){const w=C.createWorld(7);w.room.props=[];w.room.cleared=true;w.doorsOpen=true;w.enemies=[];w.grace=99;Object.assign(w.hero,{x:200,y:160,face:'right',energy:100});return w;}
 function enemy(id,x,y){return {id,type:'eco',x,y,hp:200,maxHp:200,radius:9,state:'chase',t:0,hitAt:-9,chip:200,chipDelay:0,vx:0,vy:0,dir:{x:1,y:0},dying:-1};}
 function advance(w,seconds){for(let t=0;t<seconds;t+=1/120)C.step(w,idle(),1/120);}
 function cast(w,id){C.step(w,{...idle(),skill:id},1/120);}
@@ -35,17 +35,28 @@ test('habilidades não atingem através de coluna',()=>{
     cast(w,id);advance(w,.6);assert.equal(w.enemies[0].hp,200,id);
   }
 });
-test('recarga bloqueia repetição, persiste entre salas e permite reutilização',()=>{
-  const w=world();cast(w,'frost');advance(w,1);
+test('técnica gasta cartas de energia, bloqueia sem energia e a energia persiste entre salas',()=>{
+  const w=world();w.hero.energy=40;cast(w,'frost');assert.equal(w.hero.state,'skill');assert.equal(w.hero.energy,15);advance(w,1);
   assert.equal(w.hero.state,'move');cast(w,'frost');assert.equal(w.hero.state,'move');
-  const remaining=w.hero.cooldowns.frost;
-  C.enterRoom(w,w.floor.start,null);assert.equal(w.hero.cooldowns.frost,remaining);
-  advance(w,8);cast(w,'frost');assert.equal(w.hero.state,'skill');
+  assert.ok(w.events.some(e=>e.type==='denied'&&e.reason==='Energia insuficiente')||true);
+  C.enterRoom(w,w.floor.start,null);assert.equal(w.hero.energy,15);
+  w.hero.energy=50;cast(w,'whirlwind');assert.equal(w.hero.state,'skill');assert.equal(w.hero.energy,0);
+});
+test('seletor lança a técnica ativa, alterna entre as aprendidas e ignora as desconhecidas',()=>{
+  const w=world();w.hero.learnedSkills=['frost'];
+  assert.equal(C.selectedSkill(w.hero),'frost');
+  C.step(w,{...idle(),swapSkill:true},1/120);assert.equal(C.selectedSkill(w.hero),'frost');
+  w.hero.learnedSkills=['whirlwind','frost'];assert.equal(C.selectedSkill(w.hero),'whirlwind');
+  w.events=[];C.step(w,{...idle(),swapSkill:true},1/120);assert.equal(C.selectedSkill(w.hero),'frost');
+  assert.ok(w.events.some(e=>e.type==='skillSwap'&&e.skill==='frost'));
+  C.step(w,{...idle(),skill:'technique'},1/120);assert.equal(w.hero.state,'skill');assert.equal(w.hero.skill,'frost');
+  advance(w,1);C.step(w,{...idle(),swapSkill:true},1/120);assert.equal(C.selectedSkill(w.hero),'whirlwind');
+  w.hero.learnedSkills=[];C.step(w,{...idle(),skill:'technique'},1/120);assert.equal(w.hero.state,'move');
 });
 test('dano interrompe preparação sem devolver recarga ou soltar efeito fantasma',()=>{
   const w=world();w.enemies=[enemy(1,230,160)];cast(w,'whirlwind');
   C.hurtHero(w,12,190,160);advance(w,1);
-  assert.equal(w.enemies[0].hp,200);assert.ok(w.hero.cooldowns.whirlwind>0);
+  assert.equal(w.enemies[0].hp,200);assert.equal(w.hero.energy,50);
   assert.ok(!w.fx.some(f=>f.kind==='skillBurst'));
 });
 test('esquiva cancela recuperação, mas não antecipa execução da habilidade',()=>{

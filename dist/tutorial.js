@@ -11,23 +11,27 @@
     {id:'guard',title:'A lâmina também protege',text:'Segure para defender. Erga a guarda no instante do impacto para aparar e devolver projéteis.',keyboard:['L'],pad:['lb'],touch:['Escudo'],tip:'Segurar para defender'},
     {id:'run',title:'Ganhe impulso',text:'Continue segurando depois de rolar para correr. Ataque durante a corrida para desferir o dash.',keyboard:['Espaço','J'],pad:['a','x'],touch:['Rolar','Espada'],tip:'Segurar após rolar → atacar'},
     {id:'interact',title:'O cenário guarda respostas',text:'Livros, braseiros e fontes podem ser usados de perto. Observe o aviso que aparece ao se aproximar.',keyboard:['F'],pad:['a'],touch:['Interagir'],tip:'Usar / ler'},
-    {id:'journal',title:'Tudo fica no diário',text:'Consulte a mochila, equipe seus achados e veja mapa, registros e bestiário. Procure um lugar seguro.',keyboard:['I'],pad:['y'],touch:['Diário'],tip:'Abrir o diário'},
+    {id:'journal',title:'Tudo fica no diário',text:'Consulte a mochila, equipe seus achados e veja mapa, registros e bestiário. Procure um lugar seguro.',keyboard:['I'],pad:['view'],touch:['Diário'],tip:'Abrir o diário'},
     {id:'pause',title:'Um momento para respirar',text:'A pausa permite ajustar o som, consultar os controles e rever estas dicas.',keyboard:['Esc'],pad:['menu'],touch:['Pausa'],tip:'Pausar'},
     {id:'potion',title:'Recupere o fôlego',text:'Sua vida está baixa. Um tônico recupera 45 de vida; use quando houver espaço entre os ataques.',keyboard:['E'],pad:['lt'],touch:['Frasco'],tip:'Usar tônico'},
     {id:'special',title:'A Alvorada despertou',text:'A energia está cheia. Libere a Alvorada para atingir os inimigos ao seu redor.',keyboard:['K'],pad:['rb'],touch:['Estrela'],tip:'Liberar Alvorada'},
-    {id:'tree',title:'Seu primeiro caminho elemental',text:'Você tem um ponto. Abra o diário e escolha Habilidades para estudar um ramo de Fogo ou Água.',keyboard:['I'],pad:['y'],touch:['Diário'],tip:'Diário → Habilidades'},
-    {id:'fire',title:'Dance com a Brasa',text:'Ative o giro e use a direção para avançar entre os inimigos. As chamas acompanham você.',keyboard:['Q','WASD'],pad:['rt','stick'],touch:['Giro','Joystick'],tip:'Girar e mover'},
-    {id:'ice',title:'O frio abre uma brecha',text:'Olhe na direção dos inimigos e lance o Sopro Boreal. O cone de gelo retarda quem for atingido.',keyboard:['R'],pad:['rs'],touch:['Sopro'],tip:'Lançar gelo'},
+    {id:'tree',title:'Seu primeiro caminho elemental',text:'Você tem um ponto. Abra o diário e escolha Habilidades para estudar um ramo de Fogo ou Água.',keyboard:['I'],pad:['view'],touch:['Diário'],tip:'Diário → Habilidades'},
+    {id:'technique',title:'Técnicas elementais',text:'Lance a técnica escolhida. Cada uso gasta cartas de energia, que voltam a encher quando seus golpes acertam.',keyboard:['Q'],pad:['rt'],touch:['Técnica'],tip:'Lançar técnica'},
+    {id:'swap',title:'Duas técnicas, uma escolha',text:'Troque a técnica ativa conforme o confronto: a Brasa gira entre vários inimigos, o Sopro congela quem está à frente.',keyboard:['R'],pad:['y'],touch:['Trocar'],tip:'Trocar técnica'},
     {id:'jump',title:'Um novo jeito de atravessar',text:'Pule sobre os perigos baixos dos Jardins. Use a direção no salto para alcançar plataformas e caminhos elevados.',keyboard:['V'],pad:['b'],touch:['Pular'],tip:'Direção + pulo'},
   ];
   const ids=new Set(LESSONS.map(l=>l.id));
   function create(storage,{veteran=false}={}){
     let data={version:1,enabled:true,done:[],explained:[]},raw=null;
     try{raw=storage?.getItem(KEY);const saved=JSON.parse(raw);if(saved?.version===1)data={version:1,enabled:saved.enabled!==false,done:[...new Set((Array.isArray(saved.done)?saved.done:[]).filter(id=>ids.has(id)))],explained:[...new Set((Array.isArray(saved.explained)?saved.explained:[]).filter(id=>ids.has(id)))]};}catch{}
-    if(!raw&&veteran)data.done=LESSONS.filter(l=>!['fire','ice','jump'].includes(l.id)).map(l=>l.id);
+    if(!raw&&veteran)data.done=LESSONS.filter(l=>!['technique','swap','jump'].includes(l.id)).map(l=>l.id);
     const persist=()=>{try{storage?.setItem(KEY,JSON.stringify(data));}catch{}};
     if(!raw&&veteran)persist();
-    let active=null,feedback=null,age=0,gap=0,place=null,settle=0,previous=null,distance=0;
+    let active=null,feedback=null,age=0,gap=0,place=null,settle=0,previous=null,distance=0,quiet=0;
+    // Uma conversa nunca interrompe o perigo: só em momentos calmos e com intervalo entre uma e outra.
+    const QUIET=14,URGENT_QUIET=5;
+    const COMBAT=new Set(['roll','combo','guard','special','technique','swap']);
+    const SAFE=new Set(['run','interact','journal','pause','tree']);
     const snoozed=new Set(),seen=new Set();
     function complete(id){
       if(!ids.has(id)||data.done.includes(id))return false;
@@ -38,22 +42,26 @@
     function eligible(id,c){
       const h=c.hero||{},dungeon=c.scene==='dungeon',hub=c.scene==='hub';
       const done=id=>data.done.includes(id),advanced=c.roomId!=='archive';
+      if(dungeon&&c.calm===false)return false;
+      if(dungeon&&COMBAT.has(id)&&!(c.enemies>0))return false;
+      if(dungeon&&SAFE.has(id)&&c.enemies>0)return false;
+      const cost=c.techniqueCost??25;
       switch(id){
         case 'move':return hub||dungeon;
         case 'mentor':return hub&&done('move')&&!c.mantle;
         case 'attack':return dungeon;
-        case 'roll':return dungeon&&done('attack')&&(advanced||c.threat);
-        case 'combo':return dungeon&&done('attack')&&(c.enemies>0||advanced)&&(!c.threat||done('roll'));
+        case 'combo':return dungeon&&done('attack');
+        case 'roll':return dungeon&&done('combo');
         case 'guard':return dungeon&&done('roll')&&advanced;
-        case 'run':return dungeon&&done('roll')&&!c.enemies&&advanced;
+        case 'run':return dungeon&&done('roll')&&advanced;
         case 'interact':return dungeon&&c.canInteract;
-        case 'journal':return dungeon&&!c.enemies&&done('attack');
-        case 'pause':return dungeon&&!c.enemies&&seen.size>=2;
+        case 'journal':return dungeon&&done('attack')&&seen.size>=2;
+        case 'pause':return dungeon&&seen.size>=3;
         case 'potion':return dungeon&&h.hp>0&&h.hp<=h.maxHp*.65&&c.tonics>0;
         case 'special':return dungeon&&h.energy>=100;
         case 'tree':return dungeon&&c.points>0;
-        case 'fire':return dungeon&&c.learned?.includes('whirlwind');
-        case 'ice':return dungeon&&c.learned?.includes('frost');
+        case 'technique':return dungeon&&c.learned?.length>0&&h.energy>=cost;
+        case 'swap':return dungeon&&c.learned?.length>1&&done('technique');
         case 'jump':return dungeon&&c.chapter==='glasshouse';
         default:return false;
       }
@@ -63,7 +71,7 @@
       dt=Math.max(0,Math.min(.1,dt||0));
       const next=c.scene+':'+(c.roomId||'patio');
       if(next!==place){place=next;settle=0;snoozed.clear();previous=null;if(c.scene==='dungeon')seen.add(next);}
-      settle+=dt;gap=Math.max(0,gap-dt);
+      settle+=dt;gap=Math.max(0,gap-dt);quiet=Math.max(0,quiet-dt);
       if(!gap)feedback=null;
       const h=c.hero||{},events=c.events||[],input=c.input||{};
       if(Number.isFinite(h.x)&&Number.isFinite(h.y)){
@@ -80,23 +88,25 @@
       if(h.state==='special')complete('special');
       if(h.state==='jump')complete('jump');
       if(c.learned?.length)complete('tree');
-      if(h.state==='skill'&&h.skillReleased)complete(h.skill==='whirlwind'?'fire':'ice');
+      if(h.state==='skill'&&h.skillReleased)complete('technique');
+      if(events.some(e=>e.type==='skillSwap'))complete('swap');
       if(active&&!eligible(active.id,c)){active=null;age=0;}
-      const urgent=['potion','special'].find(id=>!data.done.includes(id)&&!snoozed.has(id)&&eligible(id,c));
+      const urgent=quiet<=URGENT_QUIET&&['potion','special'].find(id=>!data.done.includes(id)&&!snoozed.has(id)&&eligible(id,c));
       if(urgent&&active&&active.id!==urgent&&age>=2){
         snoozed.add(active.id);active=LESSONS.find(l=>l.id===urgent);age=0;
       }
       if(active){age+=dt;if(age>=10){snoozed.add(active.id);active=null;age=0;gap=2;}}
-      if(!active&&!gap&&settle>=2){
+      if(!active&&!gap&&settle>=(c.scene==='dungeon'?.8:2)){
         // Contextual help outranks safe-room practice, without interrupting an active card.
-        const order=['potion','special','jump','tree','fire','ice',...LESSONS.map(l=>l.id)];
-        const id=order.find(id=>!data.done.includes(id)&&!snoozed.has(id)&&eligible(id,c));
+        const order=['potion','special','jump','tree','technique','swap',...LESSONS.map(l=>l.id)];
+        const ready=id=>quiet<=(['potion','special'].includes(id)?URGENT_QUIET:0)||data.explained.includes(id);
+        const id=order.find(id=>!data.done.includes(id)&&!snoozed.has(id)&&ready(id)&&eligible(id,c));
         active=LESSONS.find(l=>l.id===id)||null;
       }
       return feedback||active;
     }
-    function reset(){data={version:1,enabled:true,done:[],explained:[]};active=feedback=null;age=gap=settle=distance=0;previous=null;snoozed.clear();seen.clear();persist();}
-    function explain(id){if(!ids.has(id)||data.explained.includes(id))return false;data.explained.push(id);persist();age=0;return true;}
+    function reset(){data={version:1,enabled:true,done:[],explained:[]};active=feedback=null;age=gap=settle=distance=quiet=0;previous=null;snoozed.clear();seen.clear();persist();}
+    function explain(id){if(!ids.has(id)||data.explained.includes(id))return false;data.explained.push(id);persist();age=0;quiet=QUIET;return true;}
     function disable(){data.enabled=false;active=feedback=null;persist();}
     return {update,complete,explain,reset,disable,read:()=>({...data,done:[...data.done],explained:[...data.explained]})};
   }
@@ -156,8 +166,8 @@
         potion:'Você está ferida. Espere uma brecha e beba um tônico: ele recupera 45 de vida.',
         special:'Sente essa energia? A Alvorada está pronta. Libere-a para atingir os inimigos ao seu redor.',
         tree:'Este ponto abre um caminho para você. Vá até Habilidades no diário e escolha um ramo de Fogo ou Água.',
-        fire:'Deixe a Brasa acompanhar seus passos. Ative o giro e use a direção para avançar entre os inimigos, levando as chamas com você.',
-        ice:'Olhe na direção dos inimigos e lance o Sopro Boreal. O cone de gelo vai retardar quem for atingido.',
+        technique:'Sua técnica está pronta. Cada uso consome cartas de energia, as mesmas da Alvorada, e elas voltam quando seus golpes acertam. Escolha bem o momento.',
+        swap:'Agora você conhece duas técnicas. Troque a ativa conforme o confronto: a Brasa gira entre muitos inimigos e você pode guiá-la; o Sopro congela e retarda quem estiver à frente.',
         jump:'Os Jardins pedem outro tipo de passo. Pule os perigos baixos e use a direção no salto para alcançar plataformas e caminhos elevados.',
       };
       function update(context,dt){
@@ -168,7 +178,8 @@
         }
         const next=session.update(context,dt);
         if(!next||next.success||session.read().explained.includes(next.id))return;
-        if(context.hero?.state&&!['move','guard'].includes(context.hero.state))return;
+        if(context.hero?.state&&context.hero.state!=='move')return;
+        if(context.calm===false)return;
         lesson=next;portraitTime=0;lastKeys='';previousFocus=document.activeElement;
         layer.querySelector('.tutorial-lesson').textContent=lesson.title;
         layer.querySelector('.mentor-line').textContent=lines[lesson.id]||lesson.text;

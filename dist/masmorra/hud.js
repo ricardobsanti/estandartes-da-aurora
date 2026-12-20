@@ -248,6 +248,25 @@
     g.save(); g.globalAlpha = a.off ? 0.6 : 1; ICONS[a.icon](g, r * 0.74, lw * 0.85, t, !a.off); g.restore();
     if (a.cool > 0) { g.fillStyle = 'rgba(18,10,22,.62)'; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, r, -Math.PI / 2, -Math.PI / 2 + TAU * a.cool); g.closePath(); g.fill(); }
     if (a.seconds > 0) label(g, a.seconds < 1 ? a.seconds.toFixed(1) : String(Math.ceil(a.seconds)), 0, 1, (a.seconds < 1 ? 15 : 19) * U, '#ffffff');
+    if (a.cost) { // cartas de energia que a técnica consome
+      const n = a.cost.cards, cw = 7 * U, ch = 10 * U, gap2 = 3 * U, x0 = -((n - 1) * (cw + gap2)) / 2;
+      for (let k = 0; k < n; k++) {
+        g.save(); g.translate(x0 + k * (cw + gap2), -r - 5 * U); g.rotate(.14);
+        g.fillStyle = k < a.cost.have ? '#ffd76e' : '#4a4052'; g.fillRect(-cw / 2, -ch / 2, cw, ch);
+        g.lineWidth = lw * .6; g.strokeStyle = INK; g.strokeRect(-cw / 2, -ch / 2, cw, ch);
+        if (k < a.cost.have) { g.fillStyle = '#fff6cf'; g.fillRect(-cw / 2 + 1.5 * U, -ch / 2 + 1.5 * U, cw * .35, ch * .3); }
+        g.restore();
+      }
+    }
+    if (a.swap) { // próxima técnica do seletor, com a tecla de troca
+      const bx = -r * 0.9, by = -r * 0.72, br = r * 0.44;
+      g.fillStyle = 'rgba(0,0,0,.4)'; g.beginPath(); g.arc(bx + 2 * U, by + 2 * U, br, 0, TAU); g.fill();
+      g.beginPath(); g.arc(bx, by, br, 0, TAU); inked(g, '#3a2c46', lw * 0.7);
+      g.save(); g.translate(bx, by); g.globalAlpha = .9; ICONS[a.swap.icon](g, br * 0.78, lw * 0.55, t, true); g.restore();
+      const kw2 = Math.max(13 * U, a.swap.key.length * 7 * U + 6 * U), kh2 = 12 * U;
+      roundRect(g, bx - kw2 / 2, by + br - 3 * U, kw2, kh2, 4 * U); inked(g, '#2b2236', lw * 0.55);
+      label(g, a.swap.key, bx, by + br - 3 * U + kh2 / 2 + 1, 9.5 * U, '#f3e5c2');
+    }
     if (a.count !== undefined) { // contador (tônicos)
       const bx = r * 0.72, by = -r * 0.72, br = 10 * U;
       g.beginPath(); g.arc(bx, by, br, 0, TAU); inked(g, a.count ? '#e8323c' : '#6f6577', lw * 0.8);
@@ -364,20 +383,25 @@
       S.tonics = tonics;
       const st = h.state;
       const pad = root.AuroraGamepad?.active;
-      for (const [id] of Object.entries(TUNING.skills)) {
-        const cur = h.cooldowns[id] || 0;
-        if (S.skillCd[id] > 0 && cur <= 0) S.pop[id] = 1;
-        S.skillCd[id] = cur;
-      }
+      const Cb = root.AuroraCombat, tech = Cb.selectedSkill(h), techList = Cb.knownSkills(h);
+      const techCost = tech ? TUNING.skills[tech].cost : 0, card = TUNING.technique?.card || 25;
+      const affordable = tech ? Cb.canAfford(h, tech) : false;
+      // Pulso quando a técnica volta a caber na energia ou quando o seletor muda.
+      if (tech && S.skillCd.afford === false && affordable) S.pop.technique = 1;
+      if (tech && S.skillCd.tech && S.skillCd.tech !== tech) S.pop.technique = 1;
+      S.skillCd.afford = affordable; S.skillCd.tech = tech;
+      const next = techList.length > 1 ? techList[(techList.indexOf(tech) + 1) % techList.length] : null;
       const acts = [
         { icon: 'sword', key: pad ? padLbl('x') : 'J', on: st === 'attack' },
         { icon: 'roll', key: pad ? padLbl('a') : 'Espaço', on: st === 'roll' || h.running, cool: h.rollCd > 0 ? Math.min(1, h.rollCd / TUNING.roll.cooldown) : 0 },
         { icon: 'shield', key: pad ? padLbl('lb') : 'L', on: st === 'guard' },
         { icon: 'potion', key: pad ? (world.floor.chapter ? padLbl('lt') : padLbl('b')) : 'E', on: st === 'potion', off: !tonics, count: tonics, warn: lowHp && tonics > 0 },
-        ...Object.entries(TUNING.skills).filter(([id])=>root.AuroraCombat.knowsSkill(h,id)).map(([id,s])=>({icon:id,key:pad?padLbl(id==='frost'?'rs':'rt'):s.key,on:st==='skill'&&h.skill===id,off:h.cooldowns[id]>0,cool:h.cooldowns[id]/s.cooldown,seconds:h.cooldowns[id]})),
+        ...(tech ? [{ icon: tech, id: 'technique', key: pad ? padLbl('rt') : (TUNING.technique?.cast || 'Q'), on: st === 'skill', off: !affordable,
+          cost: { cards: Math.round(techCost / card), have: Math.floor(h.energy / card + 1e-6) },
+          swap: next ? { icon: next, key: pad ? padLbl('y') : (TUNING.technique?.swap || 'R') } : null }] : []),
         { icon: 'star', key: pad ? padLbl('rb') : 'K', on: st === 'special', ready: full, off: !full, ring: Math.min(1, h.energy / SP.max) },
         ...(world.floor.chapter ? [{ icon:'jump',key:pad?padLbl('b'):'V',on:st==='jump' }] : []),
-        { icon: 'book', key: pad ? padLbl('y') : 'I' },
+        { icon: 'book', key: pad ? padLbl('view') : 'I' },
       ];
       const r = 24 * U, gap = 14 * U;
       const total = acts.length * r * 2 + gap * (acts.length - 1);
@@ -386,10 +410,11 @@
       const prevOn = S.prevOn || (S.prevOn = {});
       acts.forEach((a, i) => {
         a.i = i;
-        const p = (S.pop[a.icon] = Math.max(0, (S.pop[a.icon] || 0) - dt * 4));
-        if (a.on && !prevOn[a.icon]) S.pop[a.icon] = 1;
-        prevOn[a.icon] = !!a.on;
-        slot(g, x + r, y, r, U, a, t, boil, S.pop[a.icon]);
+        const id = a.id || a.icon;
+        S.pop[id] = Math.max(0, (S.pop[id] || 0) - dt * 4);
+        if (a.on && !prevOn[id]) S.pop[id] = 1;
+        prevOn[id] = !!a.on;
+        slot(g, x + r, y, r, U, a, t, boil, S.pop[id]);
         x += r * 2 + gap;
       });
     }

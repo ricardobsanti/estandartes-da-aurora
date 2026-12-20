@@ -14,17 +14,21 @@ test('aprendizado depende da ação real: movimento, combo completo e habilidade
  t.update(ctx({hero:{x:225,y:160,state:'move'}}),.05);assert.ok(t.read().done.includes('move'));
  t.update(ctx({hero:{state:'attack',combo:1}}),.05);assert.ok(!t.read().done.includes('combo'));
  t.update(ctx({hero:{state:'attack',combo:2}}),.05);assert.ok(t.read().done.includes('combo'));
- t.update(ctx({hero:{state:'skill',skill:'whirlwind',skillReleased:false}}),.05);assert.ok(!t.read().done.includes('fire'));
- t.update(ctx({hero:{state:'skill',skill:'whirlwind',skillReleased:true}}),.05);assert.ok(t.read().done.includes('fire'));
+ t.update(ctx({hero:{state:'skill',skill:'whirlwind',skillReleased:false}}),.05);assert.ok(!t.read().done.includes('technique'));
+ t.update(ctx({hero:{state:'skill',skill:'whirlwind',skillReleased:true}}),.05);assert.ok(t.read().done.includes('technique'));
+ t.update(ctx({events:[{type:'skillSwap',skill:'frost'}]}),.05);assert.ok(t.read().done.includes('swap'));
 });
 test('tônico, Alvorada, pulo e elementos só aparecem no contexto correto',()=>{
  const setup=()=>{const t=create(memory());skip(t,'move','attack','journal');return t;};
  for(const c of [ctx(),ctx({tonics:0,hero:{hp:30,maxHp:100,energy:0}})])assert.equal(advance(setup(),c),null);
  assert.equal(advance(setup(),ctx({hero:{hp:50,maxHp:100,energy:0}})).id,'potion');
- assert.equal(advance(setup(),ctx({hero:{hp:100,maxHp:100,energy:100}})).id,'special');
+ assert.equal(advance(setup(),ctx({hero:{hp:100,maxHp:100,energy:100}})),null,'Alvorada só com alvos');
+ assert.equal(advance(setup(),ctx({enemies:2,hero:{hp:100,maxHp:100,energy:100}})).id,'special');
  assert.equal(advance(setup(),ctx({chapter:'glasshouse'})).id,'jump');
- assert.equal(advance(setup(),ctx({learned:['whirlwind']})).id,'fire');
- assert.equal(advance(setup(),ctx({learned:['frost']})).id,'ice');
+ assert.notEqual(advance(setup(),ctx({enemies:2,learned:['whirlwind']}))?.id,'technique','técnica sem energia não é ensinada');
+ assert.equal(advance(setup(),ctx({enemies:2,learned:['whirlwind'],hero:{hp:100,maxHp:100,energy:60}})).id,'technique');
+ const both=setup();both.complete('technique');
+ assert.equal(advance(both,ctx({enemies:2,learned:['whirlwind','frost'],hero:{hp:100,maxHp:100,energy:0}})).id,'swap');
 });
 test('interação sem objeto e botão de tônico sem cura não concluem a dica',()=>{
  const t=create(memory());t.update(ctx({input:{interact:true,potion:true}}),.05);
@@ -77,4 +81,18 @@ test('save anterior de dicas migra e listas devolvidas não alteram a memória i
  const storage=memory();storage.entries[KEY]=JSON.stringify({version:1,enabled:true,done:['roll']});
  const t=create(storage);assert.deepEqual(t.read().explained,[]);assert.deepEqual(t.read().done,['roll']);
  t.read().explained.push('move');assert.deepEqual(t.read().explained,[]);assert.equal(t.explain('unknown'),false);
+});
+
+test('nenhuma conversa abre em momento de perigo e há intervalo entre explicações',()=>{
+ const t=create(memory());skip(t,'move','attack');
+ assert.equal(advance(t,ctx({enemies:2,calm:false}),4),null);
+ assert.equal(advance(t,ctx({enemies:2})).id,'combo');
+ t.explain('combo');t.complete('combo');
+ assert.equal(advance(t,ctx({enemies:2}),4),null,'intervalo após uma explicação');
+ assert.equal(advance(t,ctx({enemies:2}),12).id,'roll');
+});
+test('lições de exploração esperam a sala limpa e de combate esperam inimigos',()=>{
+ const t=create(memory());skip(t,'move','attack','combo','roll','guard');
+ assert.equal(advance(t,ctx({roomId:'tide',enemies:3}),3)?.id,undefined);
+ assert.equal(advance(t,ctx({roomId:'tide',enemies:0})).id,'run');
 });

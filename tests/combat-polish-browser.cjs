@@ -15,12 +15,12 @@ const server=fork(path.join(root,'tools/serve.cjs'),[],{env:{...process.env,PORT
   page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url())});
   await page.addInitScript(()=>{localStorage.setItem('estandartes-tutorial:v1',JSON.stringify({version:1,enabled:false,done:[]}));localStorage.setItem('estandartes-kalandra:v1',JSON.stringify({version:1,revision:3,prologue:true,mantle:true,completed:['archive']}));});
   await page.goto('http://127.0.0.1:4189/');await page.waitForTimeout(900);
-  const first=await page.locator('#main-menu .menu-life').getAttribute('data-frames');
-  await page.waitForTimeout(160);assert.ok(Number(await page.locator('#main-menu .menu-life').getAttribute('data-frames'))>Number(first));
+  const first=await page.locator('#title-canvas').getAttribute('data-frames');
+  await page.waitForTimeout(160);assert.ok(Number(await page.locator('#title-canvas').getAttribute('data-frames'))>Number(first));
   await page.screenshot({path:path.join(output,'menu.png')});
   await page.locator('#start-story').click();await page.locator('#hub').waitFor({state:'visible'});
-  await page.waitForTimeout(180);const stopped=await page.locator('#main-menu .menu-life').getAttribute('data-frames');
-  await page.waitForTimeout(140);assert.equal(await page.locator('#main-menu .menu-life').getAttribute('data-frames'),stopped);
+  await page.waitForTimeout(180);const stopped=await page.locator('#title-canvas').getAttribute('data-frames');
+  await page.waitForTimeout(140);assert.equal(await page.locator('#title-canvas').getAttribute('data-frames'),stopped);
   await page.locator('#open-pause').click();await page.locator('#pause').waitFor({state:'visible'});
   await page.waitForTimeout(250);await page.screenshot({path:path.join(output,'pause-hub.png')});
   await page.goto('http://127.0.0.1:4189/isometrico/sala.html?jornada=kalandra&entrada=portal&capitulo=glasshouse');
@@ -41,7 +41,7 @@ const server=fork(path.join(root,'tools/serve.cjs'),[],{env:{...process.env,PORT
   assert.equal(await page.evaluate(()=>AuroraCombat.timeScale(auroraDungeon.world)),1);
   await page.screenshot({path:path.join(output,'impacto-combo.png')});
   await page.waitForFunction(()=>auroraDungeon.world.hero.state==='move');
-  await page.evaluate(()=>{const w=auroraDungeon.world;w.enemies=[];Object.assign(w.hero,{x:220,y:190,aimDir:{x:1,y:0}});});
+  await page.evaluate(()=>{const w=auroraDungeon.world;w.enemies=[];Object.assign(w.hero,{x:220,y:190,aimDir:{x:1,y:0},energy:100,technique:'whirlwind'});});
   await page.keyboard.down('d');await page.keyboard.press('q');
   await page.waitForFunction(()=>auroraDungeon.world.hero.skillReleased&&auroraDungeon.world.hero.state==='skill');
   const start=await page.evaluate(()=>({x:auroraDungeon.world.hero.x,y:auroraDungeon.world.hero.y}));

@@ -308,9 +308,9 @@ button:focus-visible,a:focus-visible { outline:2px solid #f5dfad;outline-offset:
 .pause-menu button::before { content:"▸";left:0; } .pause-menu button::after { content:"◂";right:0; }
 .pause-menu button:is(:hover,:focus-visible) { color:#fff3d6;outline:none; }
 .pause-menu button:is(:hover,:focus-visible)::before,.pause-menu button:is(:hover,:focus-visible)::after { opacity:1; }
-.pause-slider { display:grid;grid-template-columns:auto 180px;align-items:center;gap:16px;padding:.35rem 0;color:#9fb0b2;font-size:1.05rem; }
-.pause-slider span { text-align:right; }
-.pause-slider input { appearance:none;-webkit-appearance:none;width:180px;height:14px;margin:0;cursor:pointer;
+.pause-slider { display:grid;grid-template-columns:minmax(0,11.5rem) minmax(0,1fr);align-items:center;gap:18px;width:100%;box-sizing:border-box;padding:.45rem .9rem;color:#9fb0b2;font-size:1.05rem; }
+.pause-slider span { text-align:right;white-space:nowrap; }
+.pause-slider input { appearance:none;-webkit-appearance:none;width:100%;min-width:0;height:14px;margin:0;cursor:pointer;
   background:linear-gradient(#ffd98a,#d8893c) 0/calc(var(--v,80) * 1%) 100% no-repeat,#0b1424;box-shadow:0 0 0 2px #2a3a52,0 0 0 4px #050810; }
 .pause-slider input::-webkit-slider-thumb { -webkit-appearance:none;width:14px;height:22px;background:#fff3d6;border:2px solid #050810;box-shadow:0 0 8px #ffd98a; }
 .pause-slider input::-moz-range-thumb { width:12px;height:20px;border-radius:0;background:#fff3d6;border:2px solid #050810; }

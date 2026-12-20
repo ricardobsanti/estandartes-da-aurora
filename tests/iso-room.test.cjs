@@ -111,7 +111,8 @@ test('o Vigia muda de fase, invoca e solta ondas; depois o pergaminho ensina uma
   assert.equal(w.progression.points,1);
   assert.equal(P.learn(w,chosen),true);assert.equal(P.learn(w,other),false);
   assert.equal(P.learn(w,chosen),false);
-  tick(w,{skill:chosen},1);assert.equal(w.hero.state,'skill');
+  w.hero.energy=0;tick(w,{skill:'technique'},1);assert.equal(w.hero.state,'move');
+  w.hero.energy=100;tick(w,{skill:'technique'},1);assert.equal(w.hero.state,'skill');assert.equal(w.hero.skill,chosen);
   assert.equal(C.knowsSkill(w.hero,other),false);
   tick(w,{},90);assert.ok(w.chapterPortal);
   Object.assign(w.hero,{x:w.chapterPortal.x,y:w.chapterPortal.y,state:'move'});w.chapterPortal.t=2;Ch.update(w,1/60);assert.equal(w.leaving,true);

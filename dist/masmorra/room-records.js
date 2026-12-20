@@ -3,7 +3,7 @@
   'use strict';
   const entries={
     'entry:pedestal':{id:'watch',title:'O último vigia',place:'Pórtico da Vigília',text:'A água subiu depois que os sinos se calaram. Deixamos provisões nos cantos e seguimos pela passagem ao norte. Quem vier depois: não confie no silêncio das pedras.',tip:'A cisterna ao norte guarda um baú. Derrube os guardiões da galeria para liberar a passagem seguinte.'},
-    'sanctum:desk':{id:'boreal',title:'Anotações sobre os ecos',place:'Santuário da Maré',text:'O frio retarda as memórias presas à pedra. Uma lâmina em movimento abre espaço quando os ecos cercam o portador. Força sem intervalo apenas alimenta a cripta.',tip:'Sopro Boreal (R) reduz a velocidade dos inimigos. Giro da Brasa (Q) atinge ao redor; esquive após o contato para sair da recuperação.'},
+    'sanctum:desk':{id:'boreal',title:'Anotações sobre os ecos',place:'Santuário da Maré',text:'O frio retarda as memórias presas à pedra. Uma lâmina em movimento abre espaço quando os ecos cercam o portador. Força sem intervalo apenas alimenta a cripta.',tip:'Q (RT no controle) lança a técnica ativa; R (Y) troca entre Sopro Boreal e Giro da Brasa. Cada uso gasta cartas de energia, que voltam com golpes certeiros.'},
     'sanctum:pedestal':{id:'tide',title:'O altar da maré',place:'Santuário da Maré',text:'Não falta uma chave. Falta uma vigília inteira. Quando o último guardião se desfizer, a maré deixará um caminho de luz no coração da sala.',tip:'Vença os guardiões do santuário e atravesse o portal para concluir a jornada.'},
   };
   function definition(room,p){return p.record||entries[room.isoTheme+':'+p.kind]||null;}

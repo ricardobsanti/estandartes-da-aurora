@@ -2,13 +2,15 @@
 
 RPG indie de fantasia em pixel art para navegador, com suporte a **PC (teclado/mouse e controles Xbox e PlayStation)** e **celular em paisagem**.
 
-- **Versão atual:** `0.37.5`
+- **Versão atual:** `0.38.0`
 - **Execução local:** `npm run dev` → http://127.0.0.1:4173/
 - **Publicação:** GitHub Actions testa e publica `dist/` no GitHub Pages (`.github/workflows/pages.yml`).
 
 ---
 
 ## Atualizações recentes
+
+- **0.38.0** — tela de título cinematográfica (logo grande, túnel dimensional em loop, menu em forma de caderno), técnicas com seletor e cartas de energia (`Q`/`RT` lança, `R`/`Y` troca), Sopro Boreal redesenhado, tutorial da Iara só em momentos calmos e coerentes, cenas de fim de capítulo e correções de interface. [Detalhes](docs/POLIMENTO-0.38.md).
 
 - **0.37.5** — tutorial com diálogo da Iara, mesma moldura e retrato em pixel art, cenário congelado até confirmar e retomada sem ações acidentais. [Detalhes](docs/TUTORIAL-0.37.5.md).
 
@@ -21,7 +23,7 @@ RPG indie de fantasia em pixel art para navegador, com suporte a **PC (teclado/m
 - **0.37.0** — portal de expedições, bestiário persistente, reciclagem, dash fantasma e atributos de RPG.
 - **0.36.5** — fluidez, HUD, atmosfera, poças e Cofre da Maré.
 
-## Fluxo principal (0.37.5)
+## Fluxo principal (0.38.0)
 
 1. **Prólogo animado** (`dist/index.html` → `dist/kalandra/intro.js`): apresenta Aurora, estudante do ensino médio na Terra, numa introdução cinematográfica em tela cheia com câmera, balões, onomatopeias, partículas e trilha própria. Toque/clique avança; segurar pula.
 2. **Pátio da Travessia — Lobby de Kalandra** (`dist/kalandra/courtyard.js`): ilha flutuante jogável com HUD, aurora boreal, som ambiente posicional e salvamento em `localStorage`.
@@ -46,9 +48,10 @@ RPG indie de fantasia em pixel art para navegador, com suporte a **PC (teclado/m
 | Pular (Jardins de Vidro) | `V` | `B` | Botão Salto |
 | Usar tônico | `E` | `LT` (Cap. I/II) / `B` (modo clássico) | Botão Tônico |
 | Alvorada (especial) | `K` | `RB` | Botão Alvorada |
-| Giro da Brasa / Sopro Boreal | `Q` / `R` | `RT` / `RS` | Botões Giro / Sopro |
+| Lançar técnica ativa (gasta cartas de energia) | `Q` | `RT` | Botão Técnica |
+| Trocar técnica (Brasa ↔ Sopro) | `R` | `Y` | Botão Trocar |
 | Interagir / Ler livros | `F` (ou clicar) | `LS` ou `A` próximo | Botão / toque direto |
-| Diário / Inventário | `I` | `Y` ou `View` | Botão Diário |
+| Diário / Inventário | `I` | `View` | Botão Diário |
 | Pausar / Menu | `Esc` | `Menu` (`☰`) | Botão Pausa |
 
 > No controle Xbox: conecte o controle e pressione qualquer botão na página para ativá-lo. Nos menus, `A` confirma, `B` volta e o direcional/analógico navega. No Pátio, o direcional escolhe estações.

@@ -105,7 +105,7 @@
   const stick = { x: 0, y: 0, id: null };
   const KEYMAP = {
     KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right',
-    KeyJ: 'attack', KeyK: 'special', KeyQ: 'whirlwind', KeyR: 'frost', KeyF: 'interact', KeyV: 'jump', Space: 'roll', ShiftLeft: 'roll', KeyE: 'potion', KeyL: 'block',
+    KeyJ: 'attack', KeyK: 'special', KeyQ: 'technique', KeyR: 'swapSkill', KeyF: 'interact', KeyV: 'jump', Space: 'roll', ShiftLeft: 'roll', KeyE: 'potion', KeyL: 'block',
   };
   addEventListener('keydown', (e) => {
     if(guide?.blocking)return;
@@ -227,17 +227,20 @@
     const feature=Iso?.interactionTarget?.(w);
     return feature?{text:feature.text,at:w.hero}:null;
   }
-  for (const id of ['whirlwind','frost']) {
-    const el = document.createElement('button'), s = TUNING.skills[id];
-    el.id='btnSkill-'+id;el.className='act small skill '+id;el.setAttribute('aria-label',s.name);
-    const path=id==='frost'?'M7 1h2v4l3-3 2 2-3 3h4v2h-4l3 3-2 2-3-3v4H7v-4l-3 3-2-2 3-3H1V7h4L2 4l2-2 3 3z':'M3 2h9v2H3v7h8V7H7v2H5V5h8v8H1V4h2z';
-    el.innerHTML='<span class="coolmask"></span><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path d="'+path+'" fill="currentColor"/></svg><b></b><small>'+(id==='frost'?'Sopro':'Giro')+'</small>';
-    $('touchActions').appendChild(el);
-    el.addEventListener('pointerdown',e=>{e.preventDefault();pressFx(el);if(running&&!Menu.isOpen)pressed.add(id);});
-  }
+  // Técnicas (0.38): um botão lança a técnica selecionada e outro, menor, alterna entre as aprendidas.
+  const SKILL_PATHS={frost:'M7 1h2v4l3-3 2 2-3 3h4v2h-4l3 3-2 2-3-3v4H7v-4l-3 3-2-2 3-3H1V7h4L2 4l2-2 3 3z',whirlwind:'M3 2h9v2H3v7h8V7H7v2H5V5h8v8H1V4h2z'};
+  const techniqueButton=document.createElement('button');
+  techniqueButton.id='btnTechnique';techniqueButton.className='act small skill';techniqueButton.setAttribute('aria-label','Técnica');
+  techniqueButton.innerHTML='<span class="coolmask"></span><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path d="" fill="currentColor"/></svg><span class="cost"></span><small>Técnica</small>';
+  const swapButton=document.createElement('button');
+  swapButton.id='btnSwap';swapButton.className='act small swap';swapButton.setAttribute('aria-label','Trocar técnica');
+  swapButton.innerHTML='<svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path d="M3 3h8V1l4 3-4 3V5H3zM13 11H5v2l-4-3 4-3v2h8z" fill="currentColor"/></svg><small>Trocar</small>';
+  $('touchActions').append(techniqueButton,swapButton);
+  techniqueButton.addEventListener('pointerdown',e=>{e.preventDefault();pressFx(techniqueButton);if(running&&!Menu.isOpen)pressed.add('technique');});
+  swapButton.addEventListener('pointerdown',e=>{e.preventDefault();pressFx(swapButton);if(running&&!Menu.isOpen)pressed.add('swapSkill');});
 
   const Gamepad = window.AuroraGamepad;
-  const padActions = { a:'roll', x:'attack', rb:'special', rt:'whirlwind', ls:'interact', rs:'frost' };
+  const padActions = { a:'roll', x:'attack', rb:'special', rt:'technique', y:'swapSkill', ls:'interact' };
   let padFrame;
   function pollPad(now) {
     padFrame = Gamepad.read(now);
@@ -276,7 +279,7 @@
       return;
     }
     if (tap.menu) return setPaused(true);
-    if (tap.y || tap.view) return openMenu();
+    if (tap.view) return openMenu();
     held.padBlock = buttons.lb || (!world.floor.chapter && buttons.lt);
     held.padRoll = buttons.a;
     if (transition) return;
@@ -307,7 +310,7 @@
     }
     const input = {
       move: { x, y }, attack: pressed.has('attack'), roll: pressed.has('roll'), potion: pressed.has('potion') || menuPotion, special: pressed.has('special'),
-      skill: pressed.has('whirlwind') ? 'whirlwind' : pressed.has('frost') ? 'frost' : null,
+      skill: pressed.has('technique') ? 'technique' : null, swapSkill: pressed.has('swapSkill'),
       interact: pressed.has('interact'), jump: pressed.has('jump'),
       block: keys.has('block') || held.mouseBlock || held.touchBlock || held.padBlock,
       rollHeld: keys.has('roll') || held.touchRoll || held.padRoll,
@@ -365,12 +368,13 @@
       else if (ev.type === 'chestAppeared') toast('Um baú surgiu!  Golpeie para abrir');
       else if (ev.type === 'chestOpened') kickShake(0.12, 1.8);
       else if (ev.type === 'denied') toast(ev.reason);
+      else if (ev.type === 'skillSwap') toast('Técnica ativa: ' + TUNING.skills[ev.skill].name);
       else if (ev.type === 'roomCleared') {
         if (!['challenge','reward'].includes(world.progression?.phase)) {
           toast(world.room.type === 'exit' ? 'O altar despertou. Atravesse a luz.' : 'Sala liberada');
         }
       }
-      else if (ev.type === 'heroHurt') { kickShake(0.22, 3.8); post.hurt = 0.45; post.blur = Math.max(post.blur, 0.45); }
+      else if (ev.type === 'heroHurt') { lastHurtAt = world.time; kickShake(0.22, 3.8); post.hurt = 0.45; post.blur = Math.max(post.blur, 0.45); }
       else if (ev.type === 'enemyHit') {
         // Coice de câmera na direção do golpe (mais forte no golpe pesado).
         const k = ev.heavy ? 4.5 : 2.2;
@@ -413,12 +417,23 @@
           hero:world.hero,input:guideInput,events:world.events,
           enemies:world.enemies.filter(e=>e.dying<0).length,
           threat:world.enemies.some(e=>e.dying<0&&['windup','telegraph','lunge'].includes(e.state)),
+          calm:calmMoment(world),techniqueCost:TUNING.skills[C.selectedSkill(world.hero)]?.cost,
           canInteract:!!interaction(world),tonics:Bag.count(world.bag,'tonic'),
           points:world.progression?.points,learned:world.hero.learnedSkills},dt);
       }
     } catch (err) {
       console.error(err);
     }
+  }
+
+  // Momento calmo para Iara falar: ninguém perto ou preparando golpe, nada voando e sem dano recente.
+  let lastHurtAt = -9;
+  function calmMoment(w) {
+    const h = w.hero;
+    if (h.state !== 'move' || w.hitstop > 0 || w.time - lastHurtAt < 1.6) return false;
+    if ((w.projectiles || []).length) return false;
+    return !w.enemies.some(e => e.dying < 0 && (['windup','telegraph','lunge','attack','dive','charge'].includes(e.state) ||
+      Math.hypot(e.x - h.x, e.y - h.y) < 115));
   }
 
   function update(dt) {
@@ -506,16 +521,20 @@
     if (!world || !touch) return;
     const h = world.hero;
     const combo = h.state === 'attack' ? h.combo : -1;
-    for (const id of ['whirlwind','frost']) {
-      const el = document.getElementById('btnSkill-'+id);
-      if (!el) continue;
-      el.hidden = !C.knowsSkill(h, id);
-      if (el.hidden) continue;
-      const cd = h.cooldowns[id];
-      el.classList.toggle('cooling',cd>0);
-      el.style.setProperty('--cool',cd/TUNING.skills[id].cooldown*100+'%');
-      el.querySelector('b').textContent = cd>0 ? Math.ceil(cd) : '';
-      el.setAttribute('aria-label',TUNING.skills[id].name+(cd>0?' — recarga '+Math.ceil(cd)+' segundos':' — pronta'));
+    {
+      const id=C.selectedSkill(h),known=C.knownSkills(h).length;
+      techniqueButton.hidden=!id;swapButton.hidden=known<2;
+      if(id){
+        const sk=TUNING.skills[id],card=TUNING.technique.card,cost=Math.round(sk.cost/card),have=Math.min(cost,Math.floor(h.energy/card+1e-6));
+        techniqueButton.classList.toggle('frost',id==='frost');
+        if(techniqueButton.dataset.skill!==id){techniqueButton.dataset.skill=id;techniqueButton.querySelector('path').setAttribute('d',SKILL_PATHS[id]);techniqueButton.querySelector('small').textContent=id==='frost'?'Sopro':'Giro';}
+        const short=!C.canAfford(h,id);
+        techniqueButton.classList.toggle('cooling',short);
+        techniqueButton.style.setProperty('--cool',short?(1-h.energy/sk.cost)*100+'%':'0%');
+        const pips=Array.from({length:cost},(_,i)=>'<i class="'+(i<have?'on':'')+'"></i>').join('');
+        const costEl=techniqueButton.querySelector('.cost');if(costEl.innerHTML!==pips)costEl.innerHTML=pips;
+        techniqueButton.setAttribute('aria-label',sk.name+' — custa '+cost+(cost>1?' cartas':' carta')+' de energia'+(short?', energia insuficiente':''));
+      }
     }
     if (combo !== lastCombo) {
       document.querySelectorAll('#btnAttack .pips i').forEach((p, i) => p.classList.toggle('on', i <= combo));

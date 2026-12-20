@@ -51,7 +51,7 @@
   }
   function start(){if(!pending)pending=requestAnimationFrame(frame);}
   function scan(){
-    document.querySelectorAll('#main-menu,#pause,#pausePanel').forEach(el=>{
+    document.querySelectorAll('#pause,#pausePanel').forEach(el=>{
       if(surfaces.has(el))return;
       const c=document.createElement('canvas');c.className='menu-life';c.setAttribute('aria-hidden','true');
       el.prepend(c);surfaces.set(el,c);new ResizeObserver(start).observe(el);

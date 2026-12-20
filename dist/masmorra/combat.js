@@ -52,7 +52,7 @@
       state: 'move', t: 0, combo: 0, hits: new Set(), attackDir: { x: 0, y: 1 },
       rollDir: { x: 0, y: 1 }, rollCd: 0, lift: 0, invul: 0, walk: 0, moving: false,
       attackBuffer: 0, rollBuffer: 0, healed: false, energy: 0, released: false, running: false, runReady: false, knock: { x: 0, y: 0 }, chipHp: TUNING.hero.maxHp, chipDelay: 0,
-      cooldowns: { whirlwind: 0, frost: 0 }, skill: null, skillReleased: false, skillBuffer: null, skillBufferTime: 0, aimDir: null, attackStep: null,
+      cooldowns: { whirlwind: 0, frost: 0 }, technique: null, skill: null, skillReleased: false, skillBuffer: null, skillBufferTime: 0, aimDir: null, attackStep: null,
     };
   }
 
@@ -71,6 +71,20 @@
   function registerEnemy(type, def) { AI[type] = def; }
   const enemyTuning = e => e.boss ? (TUNING.bosses?.[e.type] || TUNING.sentinelBoss) : TUNING.enemies[e.type];
   const knowsSkill = (h, id) => Object.hasOwn(TUNING.skills, id) && (h.learnedSkills?.includes(id) ?? true);
+  const knownSkills = h => Object.keys(TUNING.skills).filter(id => knowsSkill(h, id));
+  // Técnica ativa do seletor; recai na primeira aprendida se a escolhida não estiver disponível.
+  function selectedSkill(h) {
+    const list = knownSkills(h);
+    return list.includes(h.technique) ? h.technique : list[0] || null;
+  }
+  function swapSkill(world) {
+    const h = world.hero, list = knownSkills(h);
+    if (list.length < 2) { if (list.length) world.events.push({ type: 'denied', reason: 'Aprenda outra técnica para alternar' }); return false; }
+    h.technique = list[(list.indexOf(selectedSkill(h)) + 1) % list.length];
+    world.events.push({ type: 'skillSwap', skill: h.technique });
+    return true;
+  }
+  const canAfford = (h, id) => h.energy >= (TUNING.skills[id]?.cost || 0) - 1e-6;
 
   function spawnEnemy(s, i) {
     const cfg = enemyTuning(s);
@@ -118,7 +132,8 @@
   }
 
   function bufferSkill(h, id) {
-    if (!knowsSkill(h, id)) return;
+    if (id === 'technique') id = selectedSkill(h);
+    if (!id || !knowsSkill(h, id)) return;
     h.skillBuffer = id; h.skillBufferTime = .24;
   }
 
@@ -127,7 +142,7 @@
     if (!id) return false;
     h.skillBuffer = null; h.skillBufferTime = 0;
     if (startSkill(world, id, input)) return true;
-    world.events.push({ type: 'denied', reason: TUNING.skills[id].name + ' recarregando' });
+    if (!canAfford(h, id)) world.events.push({ type: 'denied', reason: 'Energia insuficiente', skill: id });
     return false;
   }
 
@@ -183,7 +198,7 @@
 
   function startSkill(world, id, input) {
     const h = world.hero, s = TUNING.skills[id];
-    if (!knowsSkill(h, id) || h.cooldowns[id] > 0) return false;
+    if (!knowsSkill(h, id) || h.cooldowns[id] > 0 || !canAfford(h, id)) return false;
     const look = input.faceMove || input.move;
     if (Math.hypot(look.x, look.y) > .3) h.face = faceOf(look.x, look.y);
     h.attackDir = aim(world, input);
@@ -194,6 +209,7 @@
     h.spinVelocity = { x: 0, y: 0 };
     h.emberDistance = 0;
     world.skillBeat = { skill: id, t: 0 };
+    h.energy = Math.max(0, h.energy - (s.cost || 0));
     h.cooldowns[id] = s.cooldown; h.attackBuffer = h.rollBuffer = 0;
     world.events.push({ type: 'skillStart', skill: id });
     return true;
@@ -219,7 +235,7 @@
       h.skillHits.add(e.id);
       damageEnemy(world,e,Math.round(h.skillAttack*s.mult),s.knock,{x:dx/(d||1),y:dy/(d||1)},
         {element:h.skill==='frost'?'frost':'ember',weight:1.2,hitstop:.064});
-      if (s.slow && e.dying < 0) e.chilled = s.slow;
+      if (s.chill && e.dying < 0) e.chilled = s.chill;
     }
   }
 
@@ -334,6 +350,7 @@
     h.rollBuffer = Math.max(0, h.rollBuffer - dt);
     h.skillBufferTime = Math.max(0, h.skillBufferTime - dt);
     if (!h.skillBufferTime) h.skillBuffer = null;
+    if (input.swapSkill) swapSkill(world);
     if (input.skill) bufferSkill(h, input.skill);
     if (input.attack) h.attackBuffer = TUNING.attack.buffer;
     if (input.roll) h.rollBuffer = 0.15;
@@ -1095,6 +1112,7 @@
       updateFx(world, dt);
       if (input.attack) world.hero.attackBuffer = TUNING.attack.buffer;
       if (input.roll) world.hero.rollBuffer = 0.15;
+      if (input.swapSkill) swapSkill(world);
       if (input.skill) bufferSkill(world.hero, input.skill);
       return null;
     }
@@ -1125,7 +1143,7 @@
     return world.doorsOpen && h.state!=='jump' && h.state!=='sinking' && !world.finishBeat ? D.exitDirection(world.room,h.x,h.y) : null;
   }
 
-  const api = { registerEnemy, AI, updateEco, spawnEnemy, updateSentinela, splatter, spawnLoot, openChest, spawnRewardChest, timeScale, dashEnvelope, skillEnvelope, spinProgress, gainEnergy, knowsSkill, enemyTuning, sentinelVolley, createWorld, createHero, createBag, heroStats, enterRoom, step, hurtHero, damageEnemy, faceOf, FACE_VEC, rollSpeed };
+  const api = { registerEnemy, AI, updateEco, spawnEnemy, updateSentinela, splatter, spawnLoot, openChest, spawnRewardChest, timeScale, dashEnvelope, skillEnvelope, spinProgress, gainEnergy, knowsSkill, knownSkills, selectedSkill, swapSkill, canAfford, enemyTuning, sentinelVolley, createWorld, createHero, createBag, heroStats, enterRoom, step, hurtHero, damageEnemy, faceOf, FACE_VEC, rollSpeed };
   root.AuroraCombat = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window === 'undefined' ? globalThis : window);

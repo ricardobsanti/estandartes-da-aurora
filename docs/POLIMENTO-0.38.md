@@ -1,0 +1,52 @@
+# Polimento 0.38.0
+
+## Tela de título
+- **Logo:** "Estandartes da Aurora" ganhou um logo grande em pixel art:
+  - letras Cinzel convertidas em pixels, com rampa dourada, chanfro e contorno;
+  - estrela de oito pontas;
+  - faixa de tecido "da Aurora";
+  - dois estandartes cruzados tremulando;
+  - brilho que varre as letras.
+- **Fundo** (`dist/kalandra/title-cine.js`): loop de viagem dimensional:
+  - um túnel com quatro mundos (Terra, Kalandra, Marés e Jardins) que se alternam com onda de choque;
+  - estrelas em dobra, anéis de runas, portal e raios;
+  - fragmentos flutuantes (ilhota com torre, livro, lanterna, cristal);
+  - Aurora de costas em primeiro plano, sobre uma rocha flutuante, com o estandarte.
+- **Menu:** é o caderno da Aurora, com o mesmo pergaminho, pautas, espiral e marcador de fita dos outros menus do jogo.
+- **Movimento reduzido:** com essa preferência ativa, a tela mostra um quadro parado.
+
+## Técnicas: seletor + energia
+- **Botões:** um só botão lança a técnica ativa (`Q`/`RT`/Técnica) e outro troca a técnica (`R`/`Y`/Trocar).
+- **Custo:** cada técnica gasta cartas de energia. Giro da Brasa custa 2 cartas e Sopro Boreal custa 1. As cartas voltam com golpes certeiros; não há mais recarga por tempo.
+- **HUD:** mostra um slot único com as cartas de custo e um selo com o ícone da próxima técnica.
+- **Correção:** a câmera lenta do Sopro não funcionava porque uma chave duplicada (`slow`) era sobrescrita; ela foi renomeada para `chill`.
+
+## Sopro Boreal redesenhado
+- **Carga:** um cone pontilhado aparece no chão e flocos espiralam até a mão de Aurora.
+- **Disparo:**
+  - o chão congela acompanhando a onda;
+  - fileiras de cristais facetados brotam e se estilhaçam em cacos;
+  - fitas de vento correm em hélice.
+
+## Tutorial da Iara
+- **Quando a Iara fala:** só em momentos calmos, isto é, sem inimigos atacando ou por perto, sem projéteis e sem dano recente.
+- **Intervalo:** há 14 s entre uma conversa e outra, ou 5 s para o tônico e a Alvorada.
+- **Lições de combate** (rolar, combo, defesa, especial, técnica, troca) aparecem só com inimigos na sala.
+- **Lições tranquilas** (correr, interagir, diário, pausa, árvore) aparecem só com a sala limpa.
+- **Diário e pausa** são ensinados a partir da 2ª e da 3ª sala.
+- **Técnicas:** a lição da técnica só aparece quando há energia para usá-la; a da troca, quando Aurora conhece duas.
+
+## Cenas de fim de capítulo
+- **Quando tocam:** na primeira conclusão de cada capítulo, antes de voltar ao Pátio.
+- **O que contam:**
+  - Arquivo: o Vigia descansa, os sinos tocam e a visão do quarto na Terra racha.
+  - Jardins: o vidro mostra a cidade da Aurora, Orven, o Regente Vazio, aparece e o vidro estilhaça.
+- **Encerramento:** a Iara comenta e um cartão de título fecha a cena.
+- **Controles:** toque, clique, `Espaço` ou `A` avança; segurar pula.
+- **Arte:** a qualidade final depende das folhas ilustradas descritas em [CENAS-DE-CAPITULO.md](CENAS-DE-CAPITULO.md). Até elas existirem, o jogo usa uma reserva procedural (ver a nota no topo de `chapter-cine.js`).
+
+## Interface
+- **Diário:** a aba de Registros ganhou um ícone próprio de pergaminho; antes repetia o da mochila.
+- **Pausa do Pátio:** os controles deslizantes de volume foram alinhados.
+- **Contador de salas:** o "n/N salas" agora fica logo abaixo do minimapa.
+- **Dica do Santuário:** o texto foi atualizado para o novo esquema de técnicas.

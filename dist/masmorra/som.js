@@ -77,6 +77,7 @@
     potBroken() { s('casca', .45, { rate: rnd(.8, 1.1) }); },
     doorsLock() { s('porta-fecha', .45, { rate: .85 }); setTimeout(() => s('corrente', .35, { rate: .9 }), 120); },
     roomCleared() { s('porta-abre', .4, { rate: .9 }); s('selo', .35); setTimeout(() => s('vinheta-objetivo', .3), 250); },
+    skillSwap(ev) { s('trava', .3, { rate: ev.skill === 'frost' ? 1.35 : 1.1 }); E.bell(sfx(), ev.skill === 'frost' ? 88 : 81, now(), .03, 0, .9); },
     skillStart(ev) { if (ev.skill === 'frost') air(5000, 9000, .04, .3); else air(600, 1800, .06, .25); },
     skillRelease(ev) {
       if (ev.skill === 'whirlwind') { s('giro-brasa', .4); s('golpe-1', .45, { rate: .75 }); }

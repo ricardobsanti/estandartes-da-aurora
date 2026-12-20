@@ -50,14 +50,14 @@ body.touch #btnBag{width:40px;height:40px}
 body.touch #btnBag small{display:none}
 body.touch #touchActions small{font-size:13px;letter-spacing:0;bottom:-20px}
 body.touch #btnPotion{bottom:128px;right:15px}
-body.touch #btnSkill-whirlwind{bottom:121px;right:184px}
-body.touch #btnSkill-frost{bottom:193px;right:112px}
+body.touch #btnTechnique{bottom:121px;right:184px}
+body.touch #btnSwap{bottom:196px;right:122px}
 body.touch #btnSpecial{bottom:100px;right:106px}
 body.touch #touchActions .pips i:nth-child(3){top:-5px}
 body.touch #touchActions .pips i:nth-child(2){top:1px}
 body.touch #touchActions .pips i:nth-child(1){top:16px}
 body.touch #btnAttack small{bottom:-18px}
-body.touch #btnSkill-frost svg,body.touch #btnSkill-whirlwind svg{width:32px;height:32px}
+body.touch #btnTechnique svg{width:32px;height:32px}
 body.touch #joystick{opacity:.82}
 body.touch #joystick.active{opacity:1}
 @container (max-width:760px){
@@ -88,5 +88,5 @@ body.touch #joystick.active{opacity:1}
 }
 @container (max-height:320px){
   body.touch #touchActions{transform:scale(.65)}
-  body.touch #btnSkill-frost{right:142px}
+  body.touch #btnSwap{right:150px}
 }

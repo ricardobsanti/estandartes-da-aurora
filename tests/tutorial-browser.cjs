@@ -52,7 +52,11 @@ const server=fork(path.join(root,'tools/serve.cjs'),[],{env:{...process.env,PORT
   assert.ok(!await page.evaluate(()=>AuroraTutorial.session.read().done.includes('attack')));
   await page.keyboard.up('j');await page.evaluate(()=>{testPad.axes[0]=0;testPad.buttons[0]={pressed:false,value:0};auroraDungeon.world.enemies=[];});
   await page.waitForTimeout(120);await page.keyboard.press('j');await page.waitForFunction(()=>AuroraTutorial.session.read().done.includes('attack'));
-  await layer.waitFor({state:'visible'});assert.match(await layer.locator('.tutorial-lesson').innerText(),/diário/);
+  // O diário só é ensinado depois da segunda sala, e nunca logo após outra conversa (intervalo de 14 s).
+  await page.waitForTimeout(1500);assert.ok(await layer.isHidden());
+  const roomId=await page.evaluate(()=>{const w=auroraDungeon.world,id=w.room.id;w.room.id=id+'-segunda';return id;});
+  await layer.waitFor({state:'visible',timeout:25000});assert.match(await layer.locator('.tutorial-lesson').innerText(),/diário/);
+  await page.evaluate(id=>{auroraDungeon.world.room.id=id;},roomId);
   await confirm.click();await page.keyboard.press('i');await page.waitForFunction(()=>AuroraMenu.isOpen);
   assert.ok(await layer.isHidden());await page.keyboard.press('Escape');await page.locator('#menu').waitFor({state:'hidden'});
   await page.keyboard.press('Escape');await page.locator('#pausePanel').waitFor({state:'visible'});

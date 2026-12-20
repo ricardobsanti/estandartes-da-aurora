@@ -5,7 +5,7 @@ const D=require('../dist/masmorra/dungeon.js');
 const T=require('../dist/masmorra/tuning.js');
 const P=require('../dist/isometrico/room-progression.js');
 const input=(move={x:0,y:0})=>({move});
-function world(){const w=C.createWorld(9);w.room.props=[];w.enemies=[];w.grace=99;w.room.cleared=true;w.doorsOpen=true;Object.assign(w.hero,{x:180,y:150,face:'right'});return w;}
+function world(){const w=C.createWorld(9);w.room.props=[];w.enemies=[];w.grace=99;w.room.cleared=true;w.doorsOpen=true;Object.assign(w.hero,{x:180,y:150,face:'right',energy:100});return w;}
 function enemy(id,x,y){return {id,type:'eco',x,y,hp:200,maxHp:200,radius:9,state:'chase',t:0,hitAt:-9,chip:200,chipDelay:0,vx:0,vy:0,dir:{x:1,y:0},dying:-1};}
 function run(w,seconds,move={x:0,y:0},dt=1/120){for(let t=0;t<seconds;t+=dt)C.step(w,input(move),dt);}
 function cast(w,id){C.step(w,{...input(),skill:id},1/120);}

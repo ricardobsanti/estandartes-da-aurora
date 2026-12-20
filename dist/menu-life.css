@@ -41,3 +41,55 @@
 .main-menu .menu-version { position:fixed;bottom:14px;right:18px;z-index:2; }
 
 #hub.is-paused .location-card { display:none; }
+
+/* ---------- Título cinematográfico 0.38 ---------- */
+.main-menu.title-cine { display:block;background:#04070f; }
+.title-canvas { position:absolute;inset:0;width:100%;height:100%;z-index:0;image-rendering:pixelated;image-rendering:crisp-edges; }
+/* O menu é o caderno da Aurora: mesma moldura de pergaminho da Iara, tinta do diário, espiral e fita. */
+.main-menu.title-cine .menu-content { --edge:22px;position:absolute;z-index:1;left:0;right:0;margin:0 auto;
+  top:calc(var(--logo-bottom,56%) + 22px);width:min(330px,78vw);box-sizing:border-box;padding:24px 30px 20px;
+  display:flex;flex-direction:column;align-items:stretch;text-align:center;color:#4a2c1e;isolation:isolate;image-rendering:pixelated;
+  background:repeating-linear-gradient(#0000 0 25px,#7a5a3c2e 25px 27px) 0 52px / 100% calc(100% - 64px) no-repeat,
+    linear-gradient(#f4d9a7,#f4d9a7) center / calc(100% - 22px) calc(100% - 22px) no-repeat;
+  filter:drop-shadow(0 5px 0 #1113219c) drop-shadow(0 12px 16px #090d1b99);animation:notebook-in .5s .25s steps(10,end) both; }
+.main-menu.title-cine .menu-content::before { content:"";position:absolute;z-index:-1;inset:0;border:var(--edge) solid transparent;
+  border-image:url("kalandra/assets/mentor-frame.png?v=0.36.1") 20 fill stretch; }
+/* Espiral do caderno */
+.main-menu.title-cine .menu-content::after { content:"";position:absolute;left:24px;right:24px;top:-9px;height:18px;
+  background:repeating-linear-gradient(90deg,#0000 0 8px,#1d1218 8px 10px,#f0cf86 10px 12px,#b88442 12px 14px,#1d1218 14px 16px,#0000 16px 26px); }
+.notebook-head { display:flex;flex-direction:column;align-items:center;gap:2px;margin:2px 0 8px;padding-bottom:6px;border-bottom:2px solid #4a2c1e59; }
+.notebook-head span { font:clamp(17px,1.6vw,22px)/1.1 Pixelify,monospace;color:#5e374c;letter-spacing:.02em; }
+.main-menu.title-cine .menu-tagline { margin:0;max-width:none;font:11px/1.35 Pixelify,monospace;color:#7a5a3c;text-shadow:none;letter-spacing:0; }
+.main-menu.title-cine .menu-actions { display:flex;flex-direction:column;align-items:stretch;gap:0;margin:0;width:auto; }
+.main-menu.title-cine .menu-actions :is(button,a) { position:relative;display:block;width:100%;min-height:0;margin:0;padding:3px 28px 4px;border:0;background:none;box-shadow:none;
+  font:clamp(18px,1.7vw,23px)/20px Pixelify,monospace;color:#4a2c1e;letter-spacing:.01em;text-align:center;text-decoration:none;text-shadow:none;
+  transition:color .1s;cursor:pointer;box-sizing:border-box;height:27px; }
+.main-menu.title-cine .menu-actions a { font-size:clamp(15px,1.3vw,18px);color:#7a5a3c; }
+.main-menu.title-cine .menu-actions .primary { color:#8a2e2e; }
+.main-menu.title-cine .menu-actions :is(button,a)::before,
+.main-menu.title-cine .menu-actions :is(button,a)::after { content:'';position:absolute;top:50%;width:7px;height:7px;margin-top:-4px;background:#a8443a;
+  box-shadow:0 0 0 2px #4a2c1e;rotate:45deg;opacity:0;transition:opacity .1s,translate .1s;translate:0 0; }
+.main-menu.title-cine .menu-actions :is(button,a)::before { left:10px;translate:-5px 0; }
+.main-menu.title-cine .menu-actions :is(button,a)::after { right:10px;translate:5px 0; }
+.main-menu.title-cine .menu-actions :is(button,a):is(:hover,:focus-visible) { color:#2c1810;translate:0 0;outline:none;background:#c9935a3d;box-shadow:inset 0 -2px #a8443a; }
+.main-menu.title-cine .menu-actions :is(button,a):is(:hover,:focus-visible)::before,
+.main-menu.title-cine .menu-actions :is(button,a):is(:hover,:focus-visible)::after,
+.main-menu.title-cine .menu-actions:not(:hover):not(:focus-within) .primary::before,
+.main-menu.title-cine .menu-actions:not(:hover):not(:focus-within) .primary::after { opacity:1;translate:0 0;animation:title-cursor 1s steps(4,end) infinite; }
+.notebook-ribbon { position:absolute;right:38px;bottom:-26px;width:12px;height:38px;background:linear-gradient(90deg,#8a2e2e 0 3px,#b8433f 3px 9px,#6e1f2a 9px);
+  clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%);filter:drop-shadow(0 2px 0 #1d1218);animation:ribbon-sway 3.2s steps(6,end) infinite;transform-origin:top center; }
+.main-menu.title-cine .menu-version { z-index:1;font-family:Pixelify,monospace; }
+@keyframes title-cursor { 50% { scale:.7; } }
+@keyframes notebook-in { from { opacity:0;translate:0 18px;rotate:-2deg; } to { opacity:1;translate:0 0;rotate:0deg; } }
+@keyframes ribbon-sway { 50% { rotate:4deg; } }
+@media (max-height:520px) {
+  .main-menu.title-cine .menu-content { top:calc(var(--logo-bottom,52%) + 14px);padding:16px 26px 12px;width:min(280px,70vw);
+    background:repeating-linear-gradient(#0000 0 22px,#7a5a3c2e 22px 24px) 0 34px / 100% calc(100% - 44px) no-repeat,linear-gradient(#f4d9a7,#f4d9a7) center / calc(100% - 22px) calc(100% - 22px) no-repeat; }
+  .notebook-head { margin:0 0 4px;padding-bottom:3px; }
+  .notebook-head span { font-size:15px; }
+  .main-menu.title-cine .menu-tagline { display:none; }
+  .main-menu.title-cine .menu-actions :is(button,a) { height:24px;font-size:17px; }
+  .main-menu.title-cine .menu-actions a { font-size:14px; }
+  .notebook-ribbon { height:26px;bottom:-18px; }
+}
+@media (prefers-reduced-motion:reduce) { .main-menu.title-cine .menu-content,.notebook-ribbon,.main-menu.title-cine .menu-actions :is(button,a)::before,.main-menu.title-cine .menu-actions :is(button,a)::after { animation:none; } }

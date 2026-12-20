@@ -2,7 +2,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const C=require('../dist/masmorra/combat.js'),D=require('../dist/masmorra/dungeon.js'),T=require('../dist/masmorra/tuning.js');
 const idle=()=>({move:{x:0,y:0}});
-function world(){const w=C.createWorld(7);w.room.props=[];w.room.cleared=true;w.doorsOpen=true;w.enemies=[];w.grace=99;Object.assign(w.hero,{x:150,y:150,face:'right'});return w;}
+function world(){const w=C.createWorld(7);w.room.props=[];w.room.cleared=true;w.doorsOpen=true;w.enemies=[];w.grace=99;Object.assign(w.hero,{x:150,y:150,face:'right',energy:100});return w;}
 function enemy(x,y,type='eco'){const cfg=T.enemies[type];return{id:1,type,x,y,hp:200,maxHp:200,radius:cfg.radius,state:'chase',t:0,hitAt:-9,chip:200,chipDelay:0,vx:0,vy:0,dir:{x:1,y:0},dying:-1};}
 function advance(w,t){for(let n=0;n<Math.ceil(t*120);n++)C.step(w,idle(),1/120);}
 
@@ -10,7 +10,7 @@ test('habilidade antecipada aguarda contato do ataque, cancela só recuperação
  const w=world();C.step(w,{...idle(),attack:true},.01);advance(w,.12);
  C.step(w,{...idle(),skill:'frost'},.01);assert.equal(w.hero.state,'attack');
  advance(w,.08);assert.equal(w.hero.state,'skill');assert.equal(w.hero.skill,'frost');
- advance(w,1);assert.equal(w.hero.state,'move');assert.ok(w.hero.cooldowns.frost>6);
+ advance(w,1);assert.equal(w.hero.state,'move');assert.ok(w.hero.energy<=75);
 });
 test('comando de habilidade durante impacto sobrevive à recuperação do golpe',()=>{
  const w=world();C.step(w,{...idle(),attack:true},.01);advance(w,.1);w.hitstop=.06;
@@ -19,12 +19,12 @@ test('comando de habilidade durante impacto sobrevive à recuperação do golpe'
 });
 test('comando antigo expira durante esquiva e dano limpa ações pendentes',()=>{
  const w=world();C.step(w,{...idle(),roll:true},.01);C.step(w,{...idle(),skill:'frost'},.01);advance(w,.6);
- assert.equal(w.hero.state,'move');assert.equal(w.hero.cooldowns.frost,0);
+ assert.equal(w.hero.state,'move');assert.equal(w.hero.energy,100);
  C.step(w,{...idle(),attack:true},.01);C.step(w,{...idle(),skill:'frost'},.01);C.hurtHero(w,12,130,150);advance(w,.6);
- assert.equal(w.hero.state,'move');assert.equal(w.hero.cooldowns.frost,0);
+ assert.equal(w.hero.state,'move');assert.equal(w.hero.energy,100);
 });
 test('esquiva tem prioridade sobre habilidade quando ambos os comandos chegam juntos',()=>{
- const w=world();C.step(w,{...idle(),roll:true,skill:'frost'},.01);assert.equal(w.hero.state,'roll');advance(w,.6);assert.equal(w.hero.cooldowns.frost,0);
+ const w=world();C.step(w,{...idle(),roll:true,skill:'frost'},.01);assert.equal(w.hero.state,'roll');advance(w,.6);assert.equal(w.hero.energy,100);
 });
 test('golpe e cone mantêm direção diagonal mesmo após soltar movimento',()=>{
  for(const skill of [null,'frost']){

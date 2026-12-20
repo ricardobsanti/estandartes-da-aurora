@@ -254,7 +254,161 @@
       if(xs.length>=2)g.fillRect(Math.floor(Math.min(...xs)),y,Math.ceil(Math.max(...xs))-Math.floor(Math.min(...xs))+1,1);
     }
   }
+  // ---------- Sopro Boreal (0.38): vento espiralado, onda de cristais e chão congelado ----------
+  const frostHash=n=>{const v=Math.sin(n*127.1+311.7)*43758.5453;return v-Math.floor(v);};
+  const ICE={ink:'#17304f',deep:'#3f7fb7',mid:'#7cc7e6',light:'#c4f1fb',white:'#f4ffff'};
+  // Cristal facetado desenhado linha a linha em pixels: face clara à esquerda, sombra à direita, contorno escuro.
+  function iceSpike(g,x,y,height,width,lean,alpha){
+    if(height<2)return;
+    x=Math.round(x);y=Math.round(y);g.globalAlpha=alpha;
+    const shoulder=Math.max(1,Math.round(height*.22));
+    for(let r=0;r<=height;r++){
+      const k=r<shoulder?.72+.28*r/shoulder:1-(r-shoulder)/(height-shoulder+1);
+      const hw=Math.max(0,Math.round(width*k)),cx=x+Math.round(lean*r),yy=y-r;
+      g.fillStyle=ICE.ink;g.fillRect(cx-hw-1,yy,hw*2+3,1);
+      if(hw>0){g.fillStyle=ICE.mid;g.fillRect(cx-hw,yy,hw,1);g.fillStyle=ICE.deep;g.fillRect(cx+1,yy,hw,1);}
+      g.fillStyle=r>height*.35?ICE.white:ICE.light;g.fillRect(cx,yy,1,1);
+      if(hw>2&&r%4===1){g.fillStyle=ICE.light;g.fillRect(cx-hw,yy,1,1);}
+    }
+    const tip=x+Math.round(lean*(height+1));g.fillStyle=ICE.ink;g.fillRect(tip,y-height-1,1,1);
+    g.fillStyle=ICE.ink;g.fillRect(x-width-1,y+1,width*2+3,1);
+  }
+  function flake(g,x,y,color,big){
+    x=Math.round(x);y=Math.round(y);g.fillStyle=color;
+    if(!big){g.fillRect(x,y,1,1);return;}
+    g.fillRect(x-1,y,3,1);g.fillRect(x,y-1,1,3);g.fillStyle=ICE.white;g.fillRect(x,y,1,1);
+  }
+  function frostCharge(g,w,o){
+    const h=w.hero,s=root.AuroraTuning.skills.frost,k=Math.min(1,h.t/s.windup),t=w.time;
+    const angle=Math.atan2(h.attackDir.y,h.attackDir.x),fan=s.arc*Math.PI/180;
+    // Prévia do cone: pontos gelados acendendo no chão, do herói para fora.
+    g.save();A.floorPath(g,o);g.clip();
+    for(let ring=1;ring<=5;ring++)for(let j=-3;j<=3;j++){
+      const d=ring*s.reach/5.4,a=angle+j/6*fan,grow=Math.max(0,Math.min(1,k*1.6-ring*.18));
+      if(!grow)continue;
+      const q=point(o,h.x+Math.cos(a)*d,h.y+Math.sin(a)*d,M.elevation(h.x+Math.cos(a)*d,h.y+Math.sin(a)*d)+1);
+      g.globalAlpha=grow*.55*(1-ring/7);g.fillStyle=(ring+j)%2?ICE.mid:ICE.light;g.fillRect(Math.round(q.x),Math.round(q.y),(ring+j)%3?1:2,1);
+    }
+    g.restore();
+    // Flocos espiralando para a mão e uma esfera fria crescendo.
+    const hand={x:h.x+Math.cos(angle)*7,y:h.y+Math.sin(angle)*7};
+    const count=I.reduced?6:16;
+    for(let i=0;i<count;i++){
+      const a=i*2.399+t*5,r=(1-((k+i/count)%1))*26+3,q=point(o,hand.x+Math.cos(a)*r,hand.y+Math.sin(a)*r*.7,M.elevation(hand.x,hand.y)+10+Math.sin(a*2)*5);
+      g.globalAlpha=.4+.6*k;flake(g,q.x,q.y,i%3?ICE.light:ICE.mid,i%5===0);
+    }
+    const c=point(o,hand.x,hand.y,M.elevation(hand.x,hand.y)+10),r=Math.round(1+k*3);
+    g.globalAlpha=.35*k;g.fillStyle=ICE.mid;g.fillRect(Math.round(c.x)-r-1,Math.round(c.y)-r-1,r*2+3,r*2+3);
+    g.globalAlpha=.9;g.fillStyle=ICE.light;g.fillRect(Math.round(c.x)-r,Math.round(c.y)-r+1,r*2+1,r*2-1);g.fillRect(Math.round(c.x)-r+1,Math.round(c.y)-r,r*2-1,r*2+1);
+    g.fillStyle=ICE.white;g.fillRect(Math.round(c.x)-1,Math.round(c.y)-1,2,2);
+    g.globalAlpha=1;
+  }
+  function frostEffect(g,w,o,f){
+    const s=root.AuroraTuning.skills.frost,t=f.t;
+    if(t>=s.fxLife)return;
+    const ease=n=>{n=Math.max(0,Math.min(1,n));return n*n*(3-2*n);};
+    const angle=Math.atan2(f.dir.y,f.dir.x),fan=s.arc*Math.PI/180,y=f.y+8,reach=s.reach;
+    const front=reach*1.04*ease(t/.22),fade=1-ease((t-.46)/.3);
+    const seed=(f.cast||1)*17.3;
+    const at=(a,d)=>({x:f.x+Math.cos(a)*d,y:y+Math.sin(a)*d});
+    // 1) Chão congelado: geada pontilhada que avança com a onda e derrete no fim.
+    g.save();A.floorPath(g,o);g.clip();
+    for(let d=12;d<reach;d+=4.5){
+      const steps=Math.max(2,Math.round(d*fan/5));
+      for(let j=0;j<=steps;j++){
+        const a=angle+(j/steps-.5)*fan,p=at(a,d);
+        if(d>front)continue;
+        const n=frostHash(seed+d*7.1+j*3.3),edge=1-Math.abs(j/steps-.5)*2;
+        if(n>.35+edge*.45)continue;
+        const q=point(o,p.x,p.y,M.elevation(p.x,p.y)+1),fresh=Math.max(0,1-(front-d)/24);
+        g.globalAlpha=fade*(.32+.4*fresh)*(1-d/reach*.45);
+        g.fillStyle=fresh>.5?ICE.white:n<.12?ICE.light:ICE.mid;
+        g.fillRect(Math.round(q.x),Math.round(q.y),n<.08?2:1,1);
+      }
+    }
+    // Trincas de gelo partindo dos pés.
+    if(!I.reduced)for(let c=0;c<5;c++){
+      let a=angle+(c/4-.5)*fan*.8,d=6,p=at(a,d),len=Math.min(front,reach*(.55+frostHash(seed+c)*.35));
+      g.globalAlpha=fade*.7;g.fillStyle=ICE.light;
+      while(d<len){d+=2;a+=(frostHash(seed+c*13+d)-.5)*.22;p=at(a,d);const q=point(o,p.x,p.y,M.elevation(p.x,p.y)+1);g.fillRect(Math.round(q.x),Math.round(q.y),1,1);}
+    }
+    g.restore();
+    // 2) Cristais: brotam quando a frente da onda passa e estilhaçam em sequência.
+    const crystals=[];
+    const rows=I.reduced?3:4;
+    for(let r=0;r<rows;r++){
+      const d=reach*(.34+.64*r/(rows-1)),n=2+r;
+      for(let j=0;j<n;j++){
+        const id=r*11+j,h0=frostHash(seed+id*1.7);
+        const a=angle+((j+.5)/n-.5)*fan*.92+(h0-.5)*.12,dd=d+(frostHash(seed+id*2.9)-.5)*9;
+        const born=.03+.17*dd/reach+h0*.02,shatter=.32+.15*dd/reach+h0*.05;
+        crystals.push({a,d:dd,born,shatter,size:1-r/(rows+1.5),id,h0});
+      }
+    }
+    crystals.sort((p,q)=>at(p.a,p.d).y-at(q.a,q.d).y);
+    for(const c of crystals){
+      if(t<c.born)continue;
+      const p=at(c.a,c.d),q=point(o,p.x,p.y,M.elevation(p.x,p.y));
+      const grow=Math.min(1,(t-c.born)/.07),spring=grow<1?ease(grow)*1.18:1+.18*Math.exp(-(t-c.born-.07)*30)*Math.cos((t-c.born-.07)*40);
+      const height=Math.round((9+c.h0*10)*(.6+c.size*.55)*spring),width=Math.max(1,Math.round((2+c.h0*1.6)*(.65+c.size*.45)));
+      const lean=(q.x-point(o,f.x,y,0).x)>0?.2:-.2;
+      if(t<c.shatter){
+        // Pequenas pontas laterais formam um aglomerado.
+        iceSpike(g,q.x,q.y,height,width,lean,1);
+        if(c.h0>.55){iceSpike(g,q.x-width-2,q.y+1,Math.round(height*.55),Math.max(1,width-1),lean-.25,1);iceSpike(g,q.x+width+2,q.y+1,Math.round(height*.45),Math.max(1,width-1),lean+.25,1);}
+        if(t-c.born<.07){const k=(t-c.born)/.07;g.globalAlpha=1-k;g.fillStyle=ICE.white;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]])for(let n=1;n<=2+Math.round(k*3);n++)g.fillRect(Math.round(q.x)+dx*n*2,Math.round(q.y-height*.6)+dy*n,1,1);}
+      } else {
+        const k=(t-c.shatter);
+        const sink=Math.max(0,1-k/.08);
+        if(sink>0)iceSpike(g,q.x,q.y,Math.round(height*sink),width,lean,1);
+        const shards=I.reduced?3:6;
+        for(let i=0;i<shards;i++){
+          const a=frostHash(c.id*5+i)*Math.PI*2,v=22+frostHash(c.id*9+i)*30;
+          const sx=q.x+Math.cos(a)*v*k,sy=q.y-height*.5+(-38-frostHash(c.id+i)*24)*k+150*k*k;
+          if(sy>q.y+2)continue;
+          g.globalAlpha=Math.max(0,1-k/.3);g.fillStyle=i%3?ICE.light:ICE.white;
+          g.fillRect(Math.round(sx),Math.round(sy),i%2?2:1,i%2?1:2);
+        }
+        if(k<.05){g.globalAlpha=1-k/.05;flake(g,q.x,q.y-height*.5,ICE.white,true);}
+      }
+    }
+    // 3) Correntes de vento em hélice: cada fita gira em volta do próprio eixo enquanto avança.
+    const ribbons=I.reduced?2:4,head=reach*1.08*ease(t/.24),tail=Math.max(6,head-reach*.75+Math.max(0,t-.2)*200);
+    for(let i=0;i<ribbons;i++){
+      const base=angle+(i/(ribbons-1||1)-.5)*fan*.7;
+      for(let d=tail;d<=head;d+=1.4){
+        const rel=(d-tail)/Math.max(1,head-tail),amp=2.5+d/reach*7;
+        const phase=d*.19-t*26+i*2.2,side=Math.cos(phase)*amp,lift=Math.sin(phase)*amp*.75;
+        const a=base+side/Math.max(16,d),p=at(a,d),z=10-d/reach*4+lift;
+        const q=point(o,p.x,p.y,M.elevation(p.x,p.y)+z);
+        const front=Math.sin(phase)>0;
+        g.globalAlpha=fade*Math.min(1,rel*2.4)*(front?.95:.4);
+        g.fillStyle=rel>.82?ICE.white:front?ICE.light:ICE.deep;
+        const size=rel>.82&&front?2:1;
+        g.fillRect(Math.round(q.x),Math.round(q.y),size,size);
+      }
+    }
+    // 4) Flocos carregados pela rajada, com redemoinho e brilho.
+    const flakes=I.reduced?8:30;
+    for(let i=0;i<flakes;i++){
+      const h0=frostHash(seed+i*3.7),a=angle+(h0-.5)*fan*1.05,speed=150+frostHash(i*7.1)*120;
+      const d=8+Math.min(reach*1.15,(t-h0*.08)*speed);
+      if(t<h0*.08)continue;
+      const swirl=Math.sin(t*16+i)*5,p=at(a+swirl/Math.max(20,d),d);
+      const z=9+Math.sin(i*2.1+t*9)*5+t*10*(h0-.3);
+      const q=point(o,p.x,p.y,M.elevation(p.x,p.y)+z);
+      g.globalAlpha=fade*(.45+.55*Math.abs(Math.sin(t*20+i)));
+      flake(g,q.x,q.y,i%3?ICE.light:ICE.white,i%6===0);
+    }
+    // 5) Bafo gelado na mão no instante do disparo.
+    if(t<.22){
+      const c=point(o,f.x+Math.cos(angle)*9,y+Math.sin(angle)*9,M.elevation(f.x,y)+10),k=t/.22;
+      for(let n=0;n<10;n++){const a=angle+(n/9-.5)*1.6,r=3+k*14*(.6+frostHash(n)*.6);g.globalAlpha=(1-k)*.8;g.fillStyle=n%2?ICE.light:ICE.white;g.fillRect(Math.round(c.x+Math.cos(a)*r),Math.round(c.y+Math.sin(a)*r*.6),2,2);}
+    }
+    g.globalAlpha=1;
+  }
   function skillCharge(g,w,o) {
+    if(w.hero.skill==='frost')return frostCharge(g,w,o);
     const h=w.hero,s=root.AuroraTuning.skills[h.skill];
     const k=Math.min(1,h.t/s.windup),fire=h.skill==='whirlwind';
     const colors=fire?['#ffe4a2','#f4a047','#c75c32']:['#e7ffff','#8edee9','#559cbe'];
@@ -270,6 +424,7 @@
     g.restore();
   }
   function skillEffect(g,w,o,f) {
+    if(f.skill==='frost')return frostEffect(g,w,o,f);
     const s=root.AuroraTuning.skills[f.skill],k=Math.min(1,f.t/s.fxLife);
     if(k>=1)return;
     const angle=Math.atan2(f.dir.y,f.dir.x),y=f.y+8;
@@ -306,25 +461,6 @@
         skillPixel(g,o,f.x+Math.cos(a)*r,y+Math.sin(a)*r,5+age*27,
           i%3?'#f39b41':'#ffe6a4',i%4?1:2);
       }
-    } else {
-      const reach=s.reach*ease(f.t/.19),fade=(1-ease((f.t-.24)/.38));
-      const fan=s.arc*Math.PI/180;
-      for(let i=0;i<(I.reduced?5:11);i++) {
-        const a=angle+(i/(I.reduced?4:10)-.5)*fan;
-        const r=reach*(.7+(i%3)*.11),x=f.x+Math.cos(a)*r,yy=y+Math.sin(a)*r;
-        const size=(5+i%3*2)*ease(f.t/.12),z=M.elevation(x,yy);
-        const dx=-Math.sin(a)*size*.35,dy=Math.cos(a)*size*.35;
-        g.globalAlpha=fade*.78;
-        skillLine(g,o,[[f.x+Math.cos(a)*10,y+Math.sin(a)*10,10],[x,yy,z+5]],'#79bdce');
-        skillFacet(g,o,[[x-dx,yy-dy,z+2],[x,yy,z+size+5],[x+dx,yy+dy,z+3]],'#93d7e4');
-        skillFacet(g,o,[[x,yy,z+size+5],[x+dx,yy+dy,z+3],[x+Math.cos(a)*3,yy+Math.sin(a)*3,z+1]],'#e3ffff');
-        if(!I.reduced) {
-          g.globalAlpha=fade*.6;
-          skillPixel(g,o,x+Math.sin(i)*f.t*12,yy+Math.cos(i)*f.t*10,8+f.t*11,'#c8f5ff',1);
-        }
-      }
-      g.globalAlpha=fade*.6;
-      arc(g,o,f.x,y,reach,angle,fan,'#cbf9ff',1);
     }
     g.restore();
   }
@@ -527,7 +663,13 @@
   // Itens ainda no chão (inclusive o ovo) vão para a mochila antes do retorno.
   function goHome(w){
     for(const it of w.loot.splice(0)){if(it.id==='coin')w.bag.gold+=it.qty;else root.SanctuaryBag.add(w.bag,it.id,it.qty);}
-    if(Campaign.returnFromChapter(w))location.assign('../#retorno');
+    const id=w.campaignRun?.id,first=!!id&&!Campaign.read().completed.includes(id);
+    if(Campaign.returnFromChapter(w)){
+      const home=()=>location.assign('../#retorno'),cine=root.AuroraChapterCine;
+      // Primeira conclusão: a história continua numa cena antes de voltar ao Pátio.
+      if(first&&cine?.has(id)&&!cine.running){root.AuroraSound?.stop?.();cine.play(id,{onDone:home});}
+      else if(!cine?.running)home();
+    }
     else if(w.campaignRun)w.campaignRun.conflict=true;
   }
   fight.onclick=()=>{const w=root.auroraDungeon.world;if(Campaign.canReturn(w))goHome(w);};

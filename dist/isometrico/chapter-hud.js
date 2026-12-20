@@ -86,10 +86,16 @@
       const icon = r.boss ? '♛' : r.secret ? '✧' : ['vault', 'dew'].includes(r.theme) ? '◆' : r.sealed && r.visited ? '✦' : '';
       if (icon && (r.visited || r.boss)) outline(g, icon, p.x + cell / 2, p.y + cell / 2 + 1, r.boss ? '#e7b8ff' : '#f2cf88', 3 * u);
     }
-    const maxY = Math.max(...rooms.map(r => r.gy));
+    // Contador colado ao mapa: centralizado sob as salas já conhecidas, não na borda da tela.
+    const seen = known.length ? known : [w.room], pts = seen.map(at);
+    const left = Math.min(...pts.map(p => p.x)), right = Math.max(...pts.map(p => p.x)) + cell;
+    const bottom = Math.max(...pts.map(p => p.y)) + cell;
     const cleared = rooms.filter(r => r.cleared).length;
-    g.font = `${Math.round(11 * u)}px ${FONT}`; g.textAlign = 'right'; g.textBaseline = 'top';
-    outline(g, `${cleared}/${rooms.length} salas`, hud.w - 18 * u, oy + (maxY - minY + 1) * (cell + gap) + 2 * u, '#c7dcdf', 2.5 * u);
+    g.font = `${Math.round(11 * u)}px ${FONT}`; g.textBaseline = 'top';
+    const text = `${cleared}/${rooms.length} salas`, half = g.measureText(text).width / 2 + 4 * u;
+    const tx = Math.min(hud.w - 10 * u - half, Math.max((left + right) / 2, left + half - cell / 2));
+    g.textAlign = 'center';
+    outline(g, text, tx, bottom + 7 * u, '#c7dcdf', 2.5 * u);
     g.restore();
   }
 
