@@ -20,6 +20,7 @@
   I.returnToHub=fromKalandra&&!state.mantle;
   I.autoStart=I.portalArrival&&!I.returnToHub;
   if(chapter==='glasshouse')I.playLabel='Entrar nos Jardins';
+  if(chapter==='forest'){I.playLabel='Entrar na Floresta';I.load=()=>Promise.all([A.load(),root.AuroraForestArt.load()]);}
   I.prepareWorld=w=>{
     M.prepare(w,chapter);
     if(fromKalandra&&!w.preview)Campaign.enterChapter(w);
@@ -541,16 +542,17 @@
     const o=origin(view);I.lastOrigin=o;
     M.setRoom(w.room);w.studyLights=Ch.lights(w);
     const archive=w.room.id==='archive',t=I.reduced?0:time;
-    root.AuroraTides.backdrop(g,view,o,t);
-    if(!cache.has(w.room))cache.set(w.room,archive?bakeArchive(w.room):CA.bake(w.room));const b=cache.get(w.room);g.drawImage(b.canvas,o.x-b.origin.x,o.y-b.origin.y);
+    const forest=!!w.room.forest;
+    if(forest)root.AuroraForestArt.backdrop(g,view,o,t,w.room);else root.AuroraTides.backdrop(g,view,o,t);
+    if(!cache.has(w.room))cache.set(w.room,forest?root.AuroraForestArt.bake(w.room):archive?bakeArchive(w.room):CA.bake(w.room));const b=cache.get(w.room);g.drawImage(b.canvas,o.x-b.origin.x,o.y-b.origin.y);
     shadows(g,w,o);
     root.AuroraGardenTraversalArt.floor(g,o,w,time,I.reduced);
-    CA.floorFx(g,w,o,time,I.reduced);
+    if(forest)root.AuroraForestArt.floorFx(g,w,o,time,I.reduced);else CA.floorFx(g,w,o,time,I.reduced);
 
     V.effects(g,w,o,I.reduced,'floor');
     if(archive)A.vegetation(g,o,time,I.reduced,(x,y)=>V.foliage(w,x,y,I.reduced));
     if(archive||['tide','vault','sanctum'].includes(w.room.theme))root.AuroraTides.beams(g,o,t);
-    CA.doorSeals(g,w,o,t,'back');
+    if(!forest)CA.doorSeals(g,w,o,t,'back');
     threats(g,w,o);
     g.save();
     try {
@@ -571,7 +573,7 @@
       const q=point(o,p.x,p.y,M.elevation(p.x,p.y));
       list.push({depth:p.x+p.y,draw:()=>{
         g.save();
-        if((p.kind==='column'||p.kind==='glassstalk')&&actors.some(actor=>covered(p,q,actor)))g.globalAlpha=.28;
+        if((p.kind==='column'||p.kind==='glassstalk'||p.kind==='forestTree')&&actors.some(actor=>covered(p,q,actor)))g.globalAlpha=.28;
         A.prop(g,o,p,I.reduced&&!p.chest?0:time);
         g.restore();
       }});
@@ -580,7 +582,7 @@
     for (const e of w.enemies) {
       const q=point(o,e.x,e.y,M.elevation(e.x,e.y));
       list.push({depth:e.x+e.y,draw:()=>{
-        if(!Gardens.enemy(g,e,q,w,I.reduced)){
+        if(!root.AuroraForestArt.enemy(g,e,q,w,I.reduced)&&!Gardens.enemy(g,e,q,w,I.reduced)){
           if(e.boss) Vigia.draw(g,e,q,w,I.reduced);
           else if(!CA.enemy(g,e,q,w,I.reduced)) V[e.type==='eco'?'echo':'sentinel'](g,e,q,w,I.reduced);
         }
@@ -603,7 +605,7 @@
       g.restore();
     }});
     list.sort((a,b)=>a.depth-b.depth);for(const it of list)it.draw();
-    A.rim(g,w,o);CA.doorSeals(g,w,o,t,'front');lighting(g,w,o,view,time);atmosphere(g,w,o,time);
+    if(!forest){A.rim(g,w,o);CA.doorSeals(g,w,o,t,'front');lighting(g,w,o,view,time);atmosphere(g,w,o,time);}else{g.save();g.globalAlpha=.07;g.fillStyle='#f1df91';g.fillRect(0,0,view.w,view.h);g.restore();}
     // A gentle breathing warm rim keeps Aurora readable in the blue ambient pass.
     const heroPulse = I.reduced ? 0 : Math.sin(t * 2.6) * .025;
     root.AuroraLumen.glow(g,hero.screen.x,hero.screen.y-19,26,'#ffd790',.14 + heroPulse);
@@ -611,11 +613,11 @@
     root.AuroraDawnArt.charge(g,o,w.hero,I.reduced);
     V.effects(g,w,o,I.reduced,'air');
     root.AuroraGardenTraversalArt.life(g,o,w,time,I.reduced);
-    for(const p of w.projectiles)V.projectile(g,o,p,I.reduced);
+    for(const p of w.projectiles)if(!forest||!root.AuroraForestArt.projectile(g,o,p))V.projectile(g,o,p,I.reduced);
     for(const e of w.enemies){
       if(e.boss)continue;
       const q=point(o,e.x,e.y,M.elevation(e.x,e.y));
-      R.drawEnemyBar(g,{...e,x:q.x,y:q.y,barLift:{sentinela:51,cascudo:39,mariposa:54,ninho:43,larva:22}[e.type]||46});
+      R.drawEnemyBar(g,{...e,x:q.x,y:q.y,barLift:{guardiaoPonte:96,louvaOrquidea:65,loboMusgo:44,javaliCasca:51,sapoRibeiro:57,vespaAmbar:62,tocoVivo:57,sentinela:51,cascudo:39,mariposa:54,ninho:43,larva:22}[e.type]||46});
     }
     for(const f of w.fx)effect(g,w,o,f);
     const labels=root.AuroraIsoScenery.labels;labels.length=0;
@@ -627,7 +629,7 @@
     const boss=w.enemies.find(e=>e.boss&&e.dying<0);
     bossBar.hidden=!boss;
     if(boss){
-      const p=boss.type==='regente'?Gardens.palette(w.bossState?.phase):Vigia.palette(w.bossState?.phase);
+      const p=boss.type==='cervalAntigo'?root.AuroraForest.encounter.phases[(w.bossState?.phase||1)-1]:boss.type==='regente'?Gardens.palette(w.bossState?.phase):Vigia.palette(w.bossState?.phase);
       const name=w.floor.encounter?.title||P.TITLE;
       if(bossTitle.textContent!==name)bossTitle.textContent=name;
       if(bossPhase.textContent!==p.name)bossPhase.textContent=p.name;
@@ -640,6 +642,7 @@
     if(w.campaignRun?.conflict)text='O progresso mudou em outra aba';
     else if(phase==='reward')text='Recolha o pergaminho';
     else if(phase==='mastered'&&room.boss)text='Capítulo concluído · entre no portal';
+    else if(room.forest?.puzzle&&!room.forest.solved)text='Totens da floresta · '+room.forest.step+'/3 · leia o registro';
     else if(room.sealed&&!count)text=room.garden?.plates.length?
       'Salte sobre as placas · '+room.garden.plates.filter(p=>p.lit).length+'/'+room.garden.plates.length:
       'Acenda os braseiros para abrir o selo';

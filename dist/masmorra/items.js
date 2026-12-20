@@ -7,6 +7,9 @@
   const Bag = root.SanctuaryBag || require('../santuario/bag.js');
 
   const NEW_ITEMS = {
+    forestSpear: {name:'Lança da Chuva',type:'weapon',icon:'sword',rarity:'Raro',attack:32,description:'Lâmina das ruínas da floresta, temperada pela água das quedas.'},
+    forestMantle: {name:'Manto das Copas',type:'armor',icon:'hero',rarity:'Raro',defense:9,description:'Trama de fibras das copas antigas. Reduz o dano recebido em 9.'},
+    forestCharm: {name:'Semente de Âmbar',type:'charm',icon:'magic',rarity:'Raro',energy:7,description:'A memória de uma estação. Concede +7 de energia de Alvorada por golpe.'},
     crossingMantle: { name: 'Manto da Travessia', type: 'armor', icon: 'hero', rarity: 'Comum', defense: 2,
       description: 'Presente de Iara, tecido para dissipar os ecos da viagem entre mundos. Reduz o dano recebido em 2.' },
     thornSpear: { name: 'Lança de Espinho', type: 'weapon', icon: 'sword', rarity: 'Raro', attack: 26,

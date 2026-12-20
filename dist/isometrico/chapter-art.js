@@ -771,6 +771,7 @@
 
   // Usa o quadro real da criatura, ajustado à área do diário.
   function portrait(g,type,size){
+    if(root.AuroraForestArt?.portrait(g,type,size))return true;
     const sheets=SP();
     const img={cascudo:sheets.cascudo.walk[0],mariposa:sheets.mariposa.flap[1],
       ninho:sheets.ninho.idle[0],larva:sheets.larva.crawl[0]}[type];

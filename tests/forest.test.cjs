@@ -1,0 +1,33 @@
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const Bag=require('../dist/santuario/bag.js'),D=require('../dist/masmorra/dungeon.js'),C=require('../dist/masmorra/combat.js'),M=require('../dist/isometrico/room-model.js'),Ch=require('../dist/isometrico/chapter.js'),F=require('../dist/isometrico/chapter-forest.js'),P=require('../dist/isometrico/room-progression.js'),{create}=require('../dist/kalandra/campaign.js');
+Object.assign(D.INNER,M.B);Object.assign(D.DOOR.n,{x:256,y:M.B.y0});Object.assign(D.DOOR.s,{x:256,y:M.B.y1});Object.assign(D.DOOR.w,{x:M.B.x0,y:192});Object.assign(D.DOOR.e,{x:M.B.x1,y:192});
+const world=()=>{const w=C.createWorld(47);M.prepare(w,'forest');return w};
+test('floresta tem 23 salas conectadas, portas recíprocas e entradas transitáveis',()=>{
+ const w=world();assert.equal(w.floor.rooms.size,23);const seen=new Set(),visit=r=>{const k=D.key(r.gx,r.gy);if(seen.has(k))return;seen.add(k);for(const d of Object.keys(r.doors)){const [dx,dy]=D.STEP[d],n=w.floor.rooms.get(D.key(r.gx+dx,r.gy+dy));assert.ok(n);assert.ok(n.doors[D.OPPOSITE[d]]);const p=D.entryPoint(d);assert.equal(D.blockedLocal(r,p.x,p.y,6,true),false,`${r.id}: ${d}`);visit(n)}};visit(w.floor.start);assert.equal(seen.size,23);assert.equal([...w.floor.rooms.values()].filter(r=>r.secret).length,3);assert.equal([...w.floor.rooms.values()].filter(r=>r.boss).length,1);assert.equal([...w.floor.rooms.values()].filter(r=>r.forest.miniboss).length,1);
+});
+test('totens reiniciam erro, mostram progresso e abrem passagem somente na sequência certa',()=>{
+ const w=world(),r=[...w.floor.rooms.values()].find(r=>r.id==='seedCircle');C.enterRoom(w,r,null);const touch=i=>{const p=r.props.find(p=>p.kind==='forestTotem'&&p.symbol===i);w.hero.x=p.x;w.hero.y=p.y+15;w.hero.state='move';assert.ok(F.target(w));F.target(w).act();};touch(0);assert.equal(r.forest.step,0);assert.equal(r.sealed,true);for(const n of r.forest.puzzle)touch(n);assert.equal(r.sealed,false);assert.equal(r.forest.solved,true);assert.equal(F.target(w),null);
+});
+test('oito espécies têm IA registrada, vida finita e conseguem combater por vários segundos',()=>{
+ const w=world();for(const type of Object.keys(F.enemyData)){const r=[...w.floor.rooms.values()].find(r=>r.spawns.some(s=>s.type===type));C.enterRoom(w,r,null);w.hero.hp=w.hero.maxHp=9999;for(let n=0;n<240;n++){C.step(w,{move:{x:0,y:0}},1/60);Ch.update(w,1/60);}for(const e of w.enemies){assert.ok(Number.isFinite(e.x)&&Number.isFinite(e.y)&&Number.isFinite(e.hp),type);}}
+});
+test('chefe final tem três fases e ataques da floresta sem depender das ondas dos Jardins',()=>{
+ const w=world(),r=[...w.floor.rooms.values()].find(r=>r.boss);C.enterRoom(w,r,null);w.grace=0;const e=w.enemies[0];e.hp=e.maxHp*.6;Ch.update(w,.02);assert.equal(w.bossState.phase,2);e.hp=e.maxHp*.25;Ch.update(w,.02);assert.equal(w.bossState.phase,3);F.cast(w,3);assert.ok(w.hazards.length>=4);assert.equal(r.garden,undefined);
+});
+test('capítulo III exige concluir o II e salva a conclusão uma vez',()=>{
+ const data=new Map(),storage={getItem:k=>data.get(k)||null,setItem:(k,v)=>data.set(k,v)},campaign=create(storage,Bag);campaign.finishPrologue();campaign.acceptMantle();assert.equal(campaign.unlocked(campaign.read(),'forest'),false);let saved=campaign.read();saved.completed=['archive','glasshouse'];storage.setItem('estandartes-kalandra:v1',JSON.stringify(saved));assert.equal(campaign.unlocked(campaign.read(),'forest'),true);const w=world();assert.ok(campaign.enterChapter(w));const r=[...w.floor.rooms.values()].find(r=>r.boss);C.enterRoom(w,r,null);r.cleared=true;w.progression.phase='mastered';assert.ok(campaign.returnFromChapter(w));assert.equal(campaign.returnFromChapter(w),false);assert.ok(campaign.read().completed.includes('forest'));
+});
+
+test('erupções de água avisam antes do dano e o salto evita a área ativa',()=>{
+ const w=world(),r=[...w.floor.rooms.values()].find(r=>r.boss);C.enterRoom(w,r,null);w.hero.invul=0;w.hero.state='move';w.hero.x=240;w.hero.y=190;const hp=w.hero.hp;F.cast(w,1);const z=w.hazards[0];w.hero.x=z.x;w.hero.y=z.y;F.update(w,.5);assert.equal(w.hero.hp,hp);w.hero.lift=20;F.update(w,.65);assert.equal(w.hero.hp,hp);w.hero.lift=0;F.update(w,.01);assert.ok(w.hero.hp<hp);
+});
+
+test('correntes usam duas orientações e deixam as pontes sem penalidade',()=>{
+ const w=world();for(const axis of ['x','y']){const r=[...w.floor.rooms.values()].find(r=>r.forest.riverAxis===axis&&['river','bridge','falls'].includes(r.forest.biome));C.enterRoom(w,r,null);w.hero.lift=0;w.hero.slow=1;Object.assign(w.hero,axis==='x'?{x:250,y:115}:{x:110,y:190});F.update(w,.01);assert.equal(w.hero.slow,.7);w.hero.slow=1;Object.assign(w.hero,{x:256,y:192});F.update(w,.01);assert.equal(w.hero.slow,1);}
+});
+
+test('equipamentos da floresta pertencem ao catálogo compartilhado do Pátio e dungeon',()=>{
+ const shared=require('../dist/masmorra/items.js');
+ for(const id of ['forestSpear','forestMantle','forestCharm'])assert.equal(shared.NEW_ITEMS[id].name,Bag.items[id].name);
+});
+

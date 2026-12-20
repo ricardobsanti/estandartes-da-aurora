@@ -1,0 +1,13 @@
+# Arte original — Floresta dos Ecos
+
+Ferramenta: `image_gen` integrado ao Codex. Duas gerações PNG transparentes, 1536×1024. Referências visuais fornecidas pelo usuário orientaram a atmosfera; personagens e interface de outros jogos não são usados.
+
+Arquivos finais: `props.png` e `creatures.png`, nesta pasta. O jogo recorta as células em canvas com nearest neighbor e remove pixels de alpha residual. Os arquivos gerados são preservados. Cenário, pontes transitáveis, água, iluminação e animação de sprites são compostos em `forest-art.js`.
+
+## Especificações dos prompts usados
+
+### props.png
+Original production pixel-art sprite atlas for an isometric fantasy forest action RPG. Transparent background, 1536×1024, sixteen separate sprites in a 4×4 arrangement of 384×256 cells, no visible grid or borders. Each complete sprite fits its cell, feet centered near x192 y224. Hand-crafted crisp pixel clusters, thin colored outlines, no vector look, no blur. Consistent above-view 2:1 isometric perspective, moss and teal greens, warm amber accents. Inspired by lush forest ruins, waterfalls and bridges; original designs, no copied game characters or UI. Row 1: broad oak, evergreen, drooping willow, ancient hollow root tree. Row 2: lush ferns, flowering bush, orange mushrooms, fallen log. Row 3: mossy boulders, ruined stone doorway, broken wall and pillar, wooden amber rune totem. Row 4: timber footbridge, isolated rocky waterfall, lantern on stump, hollow woodland burrow. No text, labels or interface. Full silhouettes and clear separation between cells.
+
+### creatures.png
+Original production pixel-art creature atlas for the same isometric forest RPG. Transparent background, 1536×1024, 4×4 cells of 384×256 pixels. Eight creatures, two consecutive cells per creature, idle and clearly different attack pose. Full bodies contained in each cell, feet near x192 y224. Crisp pixel clusters, thin colored outlines, above-view isometric perspective, coherent moss/teal/amber palette, no blur/vector gradients, no text or UI. In order: briar moss wolf; armored bark boar; teal frog reed archer; amber wasp; living mushroom stump; orchid mantis; formidable wood-and-stone gorilla guardian with log club, miniboss; majestic ancient root-and-branch stag with cyan watery heart, final boss. Strong distinct silhouettes and readable attack poses. Original designs, not copied existing game characters.

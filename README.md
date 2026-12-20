@@ -2,13 +2,16 @@
 
 RPG indie de fantasia em pixel art para navegador, com suporte a **PC (teclado/mouse e controles Xbox e PlayStation)** e **celular em paisagem**.
 
-- **Versão atual:** `0.38.13`
+- **Versão atual:** `0.39.0`
 - **Execução local:** `npm run dev` → http://127.0.0.1:4173/
 - **Publicação:** GitHub Actions testa e publica `dist/` no GitHub Pages (`.github/workflows/pages.yml`).
 
 ---
 
 ## Atualizações recentes
+
+- **0.39.0** — Capítulo III, **Floresta dos Ecos**: 23 salas (20 principais e três secretas), mata, ruínas, rios, pontes e cachoeiras, seis espécies, o miniboss Velho Guardião e o Cerval das Cachoeiras em três fases. Dois puzzles de totens, correntes, erupções de água evitáveis com pulo e três equipamentos próprios. Atlas originais, vegetação com movimento, ambiência de água e assinatura **by Thizzuda!** na abertura. [Detalhes e validação](docs/CAPITULO-III-0.39.0.md).
+
 
 - **0.38.13** — Auditoria da sequência Ribs → menu → prólogo → Pátio e das cenas completas dos capítulos. Bloqueia início duplicado do prólogo durante carregamento, trata imagem ausente/atrasada com aviso e nova tentativa, protege o fade final das cenas contra reentrada e congela a dungeon durante a cutscene. Testes de ordem natural, falhas de rede e retorno real após vitória, sem duplicar recompensas. [Relatório](docs/AUDITORIA-CINEMATICAS-0.38.13.md).
 

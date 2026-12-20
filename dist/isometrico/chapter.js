@@ -109,12 +109,13 @@
     if (def.secret) room.secret=true;
     Trials.setup(room, def.garden);
     Traversal.setup(room, def.traversal);
+    if(def.forest)(root.AuroraForest||require('./chapter-forest.js')).setup(room,def.forest);
     return room;
   }
 
   /* Monta o andar do capítulo; a sala inicial (o Arquivo) vem do modelo da sala. */
   function build(w, archive, chapterId = 'archive') {
-    const second = chapterId === 'glasshouse' ? gardens() : null;
+    const second = chapterId==='forest'?(root.AuroraForest||require('./chapter-forest.js')):chapterId === 'glasshouse' ? gardens() : null;
     const rooms = new Map();
     if (!second) {
       Object.assign(archive, { id: 'archive', theme: 'archive', doors: { e: true }, subtitle: 'Leia o registro dos vigias e siga a passagem a leste', lights: archive.lights || [] });
@@ -124,7 +125,7 @@
     w.floor = {
       id: second?.id || 'archive', seed: second ? 3233 : 2525, rooms,
       start: rooms.get(D.key(0, 0)), exit: [...rooms.values()].find(r=>r.boss),
-      label: second ? second.title + ' · Capítulo II' : 'Arquivo das Marés · Capítulo I',
+      label: second ? second.title + (second.id==='forest'?' · Capítulo III':' · Capítulo II') : 'Arquivo das Marés · Capítulo I',
       chapter: true, encounter: second?.encounter,
     };
     w.recordCatalog = second ? Object.values(second.records) :
@@ -295,7 +296,7 @@
     if (st.cast) {
       st.cast.t += dt;
       if (st.cast.t >= 0.85) {
-        if (encounter) Trials.regent(w.room,w.hero,st.phase);
+        if(w.floor.id==='forest')root.AuroraForest.cast(w,st.phase);else if (encounter) Trials.regent(w.room,w.hero,st.phase);
         else {
           const rings = st.phase === 3 ? 2 : 1;
           for (let i = 0; i < rings; i++) w.hazards.push({ kind:'ring',phase:st.phase,x:e.x,y:e.y,r:10-i*42,
@@ -340,6 +341,7 @@
   /* ---------- Interação (F) ---------- */
   function target(w) {
     if (!w?.hazards || !['move', 'guard'].includes(w.hero.state)) return null;
+    const forest=root.AuroraForest?.target(w);if(forest)return forest;
     const h = w.hero;
     for (const p of w.room.props) {
       const d = Math.hypot(p.x - h.x, p.y - h.y);
@@ -373,6 +375,7 @@
     updateBraziers(w);
     updateBoss(w, sdt);
     Trials.update(w, sdt);
+    if(w.room.forest)root.AuroraForest.update(w,sdt);
     updateHazards(w, sdt);
     updatePortal(w, sdt);
     if (w.room.boss && w.room.cleared && w.progression?.phase === 'mastered' && !w.chapterPortal) { openPortal(w); w.events.push({ type: 'chapterDone' }); }

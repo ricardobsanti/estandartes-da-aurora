@@ -1,0 +1,83 @@
+/* Capítulo III — Floresta dos Ecos. Percurso em três regiões, 23 salas e criaturas próprias. */
+(function(root){
+ 'use strict';
+ const C=root.AuroraCombat||require('../masmorra/combat.js'),D=root.AuroraDungeon||require('../masmorra/dungeon.js'),T=root.AuroraTuning||require('../masmorra/tuning.js'),Items=root.AuroraItems||require('../masmorra/items.js');
+ const records={
+  trail:{id:'forest-trail',title:'A floresta que esqueceu a chuva',place:'Limiar dos Ecos',text:'A água ainda corre, mas a mata perdeu a lembrança das estações. Alguém retirou o nome de cada nascente. Os animais guardam caminhos que antes dividiam conosco.',tip:'Siga as lanternas. Árvores e troncos cortam a linha de tiro; as clareiras dão espaço para desviar.'},
+  altar:{id:'forest-altar',title:'A canção da nascente',place:'Círculo das Sementes',text:'Primeiro a água acorda. Depois nasce a folha. Por último, a raiz se lembra. A mata escuta os três sinais, nessa ordem.',tip:'Interaja com os totens: Água → Folha → Raiz. Uma tentativa errada reinicia somente a sequência.'},
+  bridge:{id:'forest-bridge',title:'O velho guardião',place:'Ponte das Raízes',text:'A ponte não cai pelo peso. Cai quando a corrente perde o compasso. Ao norte, o velho guardião ainda cobra a travessia.',tip:'Use as pontes. A corrente fora delas reduz seus passos. O Guardião se expõe após a pancada do tronco.'},
+  shrine:{id:'forest-shrine',title:'A ordem do ano',place:'Santuário das Estações',text:'Da raiz à folha, da folha à água. O caminho inverso devolve à floresta uma estação que lhe foi roubada.',tip:'Interaja: Raiz → Folha → Água. Os símbolos acesos mostram o progresso.'},
+  elder:{id:'forest-elder',title:'A memória das quedas',place:'Coroa das Cachoeiras',text:'O Cerval não protege um tesouro: protege a última lembrança da chuva. Orven chamou isso de descanso. Iara chamaria de esquecimento.',tip:'Observe a preparação dos chifres. Saia das áreas marcadas e ataque durante a recuperação. Reserve espaço para os reforços.'}
+ };
+ const rooms={};
+ const defs=[
+  ['forestEntry',0,0,'Limiar dos Ecos','moss',[],{calm:true,record:'trail'}],
+  ['fernTrail',1,0,'Trilha das Samambaias','moss',['loboMusgo','loboMusgo','tocoVivo']],
+  ['spring',1,-1,'Nascente Serena','spring',[],{calm:true,heal:true,chest:true}],
+  ['grove',2,0,'Clareira dos Carvalhos','moss',['javaliCasca','loboMusgo','vespaAmbar','loboMusgo']],
+  ['seedCircle',2,-1,'Círculo das Sementes','ruins',[],{puzzle:[1,2,0],record:'altar'}],
+  ['oldRuins',3,-1,'Ruínas da Primeira Chuva','ruins',['louvaOrquidea','tocoVivo','sapoRibeiro','loboMusgo']],
+  ['riverBend',3,0,'Curva do Rio Cantante','river',['sapoRibeiro','sapoRibeiro','vespaAmbar']],
+  ['rootBridge',4,0,'Ponte das Raízes','bridge',['javaliCasca','vespaAmbar','sapoRibeiro'],{record:'bridge'}],
+  ['ferry',4,-1,'Travessia do Salgueiro','river',['vespaAmbar','vespaAmbar','tocoVivo']],
+  ['lanternCamp',5,0,'Acampamento das Lanternas','camp',[],{calm:true,heal:true,chest:true}],
+  ['warden',5,-1,'Terreiro do Velho Guardião','ruins',['guardiaoPonte'],{miniboss:true}],
+  ['highCanopy',6,-1,'Mirante das Copas','canopy',['louvaOrquidea','louvaOrquidea','vespaAmbar','tocoVivo']],
+  ['falls',6,0,'Véu das Cachoeiras','falls',['sapoRibeiro','sapoRibeiro','javaliCasca','vespaAmbar']],
+  ['hollow',2,1,'Bosque dos Troncos Ocos','autumn',['tocoVivo','tocoVivo','loboMusgo','loboMusgo']],
+  ['den',3,1,'Toca dos Espinheiros','autumn',['javaliCasca','javaliCasca','loboMusgo','louvaOrquidea'],{chest:true}],
+  ['cistern',6,1,'Lago das Pedras Antigas','river',['sapoRibeiro','vespaAmbar','tocoVivo','louvaOrquidea']],
+  ['seasons',5,1,'Santuário das Estações','ruins',[],{puzzle:[0,2,1],record:'shrine'}],
+  ['maze',4,1,'Labirinto das Raízes','canopy',['louvaOrquidea','tocoVivo','javaliCasca','vespaAmbar']],
+  ['lastGate',4,2,'Portão da Chuva Perdida','ruins',['loboMusgo','sapoRibeiro','louvaOrquidea','vespaAmbar','tocoVivo']],
+  ['elder',5,2,'Coroa das Cachoeiras','falls',['cervalAntigo'],{boss:true,record:'elder'}],
+  ['behindFalls',7,0,'Gruta Atrás do Véu','cave',[],{calm:true,secret:true,chest:true}],
+  ['moonPool',7,1,'Poço do Luar','spring',['vespaAmbar','louvaOrquidea'],{secret:true,chest:true}],
+  ['rootVault',3,2,'Relicário das Raízes','autumn',[],{calm:true,secret:true,chest:true}]
+ ];
+ const spots=[[206,133],[353,246],[369,145],[184,250],[286,178]];
+ for(let i=0;i<defs.length;i++){
+  const [key,gx,gy,title,biome,types,extra={}]=defs[i];
+  const props=[['forestTree',77,111,{variant:i%4,height:80,r:13}],['forestTree',437,119,{variant:(i+1)%4,height:80,r:13}],['forestFern',110,274,{blockers:[],variant:4}],['forestFern',405,276,{blockers:[],variant:5}],['forestLog',99,158,{variant:i%2?7:8,height:18}],['forestLantern',444,251,{variant:14,height:34}]];
+  props.push(['forestTree',60,279,{variant:(i+2)%3,height:75,r:11}],['forestTree',443,82,{variant:(i+2)%3,height:75,r:11}],['forestFern',169,91,{variant:4,blockers:[]}],['forestFern',361,299,{variant:6,blockers:[]}]);
+  if(biome==='ruins')props.push(['forestRuin',134,110,{variant:10,height:45}]);
+  if(biome==='falls')props.push(['forestWaterfall',389,107,{variant:13,blockers:[],height:64}]);
+  if(extra.record)props.push(['pedestal',124,234,{record:records[extra.record]}]);
+  if(extra.heal)props.push(['forestSpring',309,110,{variant:13,healing:true,height:26}]);
+  if(extra.chest)props.push(['chest',369,227,{lootTable:extra.secret?'forestSecret':'forestChest'}]);
+  if(extra.puzzle)for(const [n,[x,y]]of [[151,150],[258,190],[359,244]].entries())props.push(['forestTotem',x,y,{variant:11,symbol:n,height:36}]);
+  rooms[key]={gx,gy,title,subtitle:extra.puzzle?'Escute o registro e faça os totens ressoarem':extra.miniboss?'Miniboss · o Velho Guardião protege a travessia':extra.secret?'Um caminho escondido entre as raízes':'Siga as lanternas entre a mata e o rio',doors:[],theme:'forest-'+biome,ambient:'#b7cc9b',calm:!!extra.calm,sealed:!!extra.puzzle,boss:!!extra.boss,secret:!!extra.secret,props,lights:[{x:444,y:251,z:26,radius:100,color:[240,191,111]}],spawns:types.map((type,n)=>[type,...(extra.boss?[282,176]:extra.miniboss?[285,178]:spots[n]),...(extra.boss?[{boss:true}]:[])]),forest:{biome,riverAxis:(gx+gy)%2?'x':'y',puzzle:extra.puzzle||null,miniboss:!!extra.miniboss}};
+ }
+ const links=[['forestEntry','fernTrail'],['fernTrail','spring'],['fernTrail','grove'],['spring','seedCircle'],['seedCircle','oldRuins'],['grove','riverBend'],['grove','hollow'],['hollow','den'],['riverBend','rootBridge'],['riverBend','oldRuins'],['oldRuins','ferry'],['rootBridge','ferry'],['rootBridge','lanternCamp'],['ferry','warden'],['lanternCamp','warden'],['warden','highCanopy'],['highCanopy','falls'],['falls','behindFalls'],['falls','cistern'],['behindFalls','moonPool'],['moonPool','cistern'],['cistern','seasons'],['seasons','maze'],['maze','lastGate'],['lastGate','elder'],['lastGate','rootVault']];
+ for(const [a,b]of links){const p=rooms[a],q=rooms[b],dx=q.gx-p.gx,dy=q.gy-p.gy;if(Math.abs(dx)+Math.abs(dy)!==1)throw Error('Passagem florestal inválida: '+a);const d=dx===1?'e':dx===-1?'w':dy===1?'s':'n';p.doors.push(d);q.doors.push({e:'w',w:'e',n:'s',s:'n'}[d]);}
+ const enemyData={
+  loboMusgo:{label:'Lobos de Musgo',hp:96,radius:9,speed:81,sight:300,attackRange:44,windup:.48,lunge:.25,lungeSpeed:275,recover:.65,damage:19,contactRadius:10,knockResist:.15,impactZ:12,material:'ichor'},
+  javaliCasca:{label:'Javalis de Casca',hp:175,radius:12,speed:48,sight:300,attackRange:83,windup:.85,lunge:.48,lungeSpeed:305,recover:1.05,damage:26,contactRadius:15,knockResist:.8,impactZ:15,material:'wood'},
+  sapoRibeiro:{label:'Sapos do Ribeiro',hp:95,radius:9,idle:1.6,telegraph:.78,recover:.7,projectileSpeed:172,projectileRadius:4,damage:20,range:330,knockResist:.25,impactZ:18,material:'ichor',shot:'forestArrow'},
+  vespaAmbar:{label:'Vespas de Âmbar',hp:72,radius:8,speed:108,sight:310,attackRange:58,windup:.58,lunge:.3,lungeSpeed:320,recover:.8,damage:19,contactRadius:10,knockResist:.1,impactZ:22,material:'ichor',fly:18},
+  tocoVivo:{label:'Tocos Vivos',hp:145,radius:11,idle:2,telegraph:.9,recover:.8,projectileSpeed:130,projectileRadius:6,damage:22,range:300,knockResist:.9,impactZ:17,material:'wood',shot:'forestSeed'},
+  louvaOrquidea:{label:'Louva-a-deus Orquídea',hp:135,radius:10,speed:73,sight:300,attackRange:64,windup:.63,lunge:.35,lungeSpeed:285,recover:.72,damage:24,contactRadius:13,knockResist:.35,impactZ:23,material:'ichor'},
+  guardiaoPonte:{label:'Velho Guardião',hp:420,radius:17,speed:39,sight:400,attackRange:84,windup:1,lunge:.42,lungeSpeed:208,recover:1.2,damage:29,contactRadius:21,knockResist:1,impactZ:34,material:'wood'},
+  cervalAntigo:{label:'Cerval das Cachoeiras',hp:760,radius:19,idle:.95,telegraph:.85,recover:.8,projectileSpeed:170,projectileRadius:5,damage:25,range:400,knockResist:1,impactZ:37,material:'wood',shot:'forestRain'}
+ };
+ Object.assign(T.enemies,enemyData);(T.bosses||(T.bosses={})).cervalAntigo=enemyData.cervalAntigo;
+ for(const [type,cfg]of Object.entries(enemyData)){
+  const ranged=!!cfg.idle;
+  C.registerEnemy(type,{spawn(e){if(type==='guardiaoPonte'){e.showBar=true;e.miniboss=true;}},update(w,e,c,dt){const x=e.x,y=e.y;if(ranged)C.updateSentinela(w,e,c);else C.updateEco(w,e,c,dt);if(Math.hypot(e.x-x,e.y-y)>.01)e.dir={x:e.x-x,y:e.y-y};},hurt(w,e){e.state='stagger';e.t=0;}});
+  Items.TABLES[type]=[['coin',1,4,11],['sap',.5],['ore',.35],['tonic',type==='guardiaoPonte'?1:.18]];
+ }
+ Items.TABLES.forestChest=[['coin',1,14,23],['tonic',1],['ore',1]];Items.TABLES.forestSecret=[['coin',1,24,35],['gem',1],['tonic',1]];
+ Items.TABLES.forestSecret.push(['forestCharm',.55]);Items.TABLES.guardiaoPonte.push(['forestSpear',1]);Items.TABLES.cervalAntigo.push(['forestMantle',1]);
+ const encounter={title:'Cerval das Cachoeiras',caption:'A última memória da chuva',scroll:'Pergaminho da Chuva',phases:[{name:'Casca Ancestral',light:'#8acfa7',white:'#edffd8'},{name:'Chifres da Tempestade',light:'#71d7ec',white:'#e2ffff'},{name:'Última Chuva',light:'#f3cc83',white:'#fff3bd'}],calls:[{type:'loboMusgo',count:2,text:'A mata atende ao chamado!'},{type:'vespaAmbar',count:2,text:'A última chuva desperta!'}]};
+ function setup(room,def){if(!def)return;room.forest={...def,step:0,solved:false};for(const p of room.props)if(p.kind==='forestFern')p.blockers=[];}
+ function target(w){if(!w.room.forest?.puzzle||w.room.forest.solved)return null;const p=w.room.props.find(p=>p.kind==='forestTotem'&&Math.hypot(p.x-w.hero.x,p.y-w.hero.y)<35);if(!p)return null;return{text:'Ressoar '+['Raiz','Água','Folha'][p.symbol],act(){const f=w.room.forest;if(f.puzzle[f.step]===p.symbol){p.lit=true;f.step++;w.events.push({type:'gardenPlate'});if(f.step===3){f.solved=true;w.room.sealed=false;w.events.push({type:'sealOpen'});}}else{f.step=0;for(const q of w.room.props)if(q.kind==='forestTotem')q.lit=false;w.fx.push({kind:'label',x:p.x,y:p.y-40,text:'A mata pede outra ordem...',color:'#ffcf8c',t:0});}return true;}};}
+ function update(w,dt){
+  if(!w.room.forest)return;const f=w.room.forest,h=w.hero;
+  if(['river','bridge','falls'].includes(f.biome)&&h.lift<8){const current=f.riverAxis==='x'?h.x>212&&h.x<294&&!(h.y>168&&h.y<216):h.y>155&&h.y<227&&!(h.x>232&&h.x<280);if(current)h.slow=.7;}
+  for(const z of w.hazards)if(z.kind==='forestGeyser'){z.t+=dt;if(z.t>=z.warning&&z.t<z.warning+.5&&!z.hit&&h.lift<12&&Math.hypot(h.x-z.x,h.y-z.y)<z.radius)z.hit=!!C.hurtHero(w,z.damage,z.x,z.y,null);}
+  w.hazards=w.hazards.filter(z=>z.kind!=='forestGeyser'||z.t<z.warning+.85);
+ }
+ function cast(w,phase){const h=w.hero;for(let i=0;i<phase+1;i++)w.hazards.push({kind:'forestGeyser',phase,x:Math.max(75,Math.min(437,h.x+(i%2?1:-1)*(i?48:0))),y:Math.max(108,Math.min(278,h.y+(i-1)*28)),t:0,warning:1.1+i*.13,radius:23+phase*2,damage:18+phase*2,hit:false});}
+
+ const api={id:'forest',title:'Floresta dos Ecos',guardian:encounter.title,rooms,records,encounter,enemyData,setup,target,update,cast};root.AuroraForest=api;if(typeof module!=='undefined')module.exports=api;
+})(typeof window==='undefined'?globalThis:window);

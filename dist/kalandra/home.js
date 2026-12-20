@@ -117,6 +117,7 @@
     cardTimer = setTimeout(() => { card.hidden = true; }, 4300);
   }
   function showHub(arrival = false, returned = false, fromIntro = false) {
+    if(!splash)$('studio-splash')?.remove();
     switchView(hub);
     S.load();
     route('#patio');
@@ -169,6 +170,7 @@
     if (w.canForge || a.canForge) return { text: 'Aprimore seu equipamento na Forja', station: 'forge' };
     if ([w, a].some(info => Object.keys(info.runes).some(r => info.canEnchant(r)))) return { text: 'Grave uma runa na Mesa de encantos', station: 'rune' };
     if (!state.completed.includes('glasshouse')) return { text: 'Entre nos Jardins de Vidro pelo portal', station: 'gate' };
+    if (!state.completed.includes('forest')) return {text:'A Floresta dos Ecos espera além do portal',station:'gate'};
     return { text: 'Revisite as expedições por mais materiais', station: 'gate' };
   }
   function renderHud(first = false) {
@@ -223,6 +225,7 @@
   ];
   function advice(state) {
     if(!state.completed.includes('archive'))return 'No Arquivo, procure as lanternas. Se a passagem estiver selada, é a chama que mostra o caminho.';
+    if(state.completed.includes('glasshouse')&&!state.completed.includes('forest'))return 'A floresta perdeu a lembrança da chuva. Siga as lanternas, escute os totens e procure o guardião das pontes. Orven não deixou marcas somente no vidro.';
     if(!state.completed.includes('glasshouse'))return 'Os Jardins guardam outra costura. Observe os prismas antes de saltar. Há lugares que só aparecem quando você olha de cima.';
     return 'As fendas ficaram mais quietas desde que você voltou. Descanse um pouco. Amanhã a gente decide o que fazer com esse silêncio.';
   }
@@ -374,9 +377,10 @@
     const state = C.read(), area = $('hub-detail'), gold = state.bag?.gold || 0;
     const noBag = !state.bag ? '<p class="sv-empty">Conclua o primeiro capítulo para trazer a mochila e os materiais ao Pátio.</p>' : '';
     if (openId === 'gate') {
-      const chapters = ['archive', 'glasshouse'];
+      const chapters = ['archive', 'glasshouse','forest'];
       const LORE = {
         archive: { rooms: 7, boss: 'Vigia do Selo', text: 'Salas alagadas sob a biblioteca da maré: braseiros a reacender, um bestiário a preencher e o selo que alguém ainda guarda.' },
+        forest:{rooms:23,boss:'Cerval das Cachoeiras',text:'Uma floresta antiga em três regiões: clareiras, rios e ruínas tomadas por raízes. Cachoeiras, pontes, totens, atalhos e o Velho Guardião protegem a última lembrança da chuva.'},
         glasshouse: { rooms: 10, boss: 'Regente das Raízes', text: 'Uma estufa em cúpula tomada pelas trepadeiras: saltos entre vidraças, plataformas que deslizam e a semente acesa no coração.' },
       };
       const list = chapters.map((id, i) => {
@@ -388,11 +392,11 @@
           <div class="xp-photo">
             <canvas class="xp-art" data-art="${id}" width="128" height="58" aria-hidden="true"></canvas>
             <span class="xp-tape xp-tape-l"></span><span class="xp-tape xp-tape-r"></span>
-            <span class="xp-seal" aria-hidden="true">${['I', 'II'][i]}</span>
+            <span class="xp-seal" aria-hidden="true">${['I', 'II','III'][i]}</span>
             ${done ? '<span class="xp-stamp">Concluído</span>' : open ? '' : `<span class="xp-lock">${icon('rune')}<small>Selado</small></span>`}
           </div>
           <div class="xp-text">
-            <small class="xp-kicker">Capítulo ${['I', 'II'][i]} · ${done ? 'revisitar' : open ? 'nova expedição' : 'portal selado'}</small>
+            <small class="xp-kicker">Capítulo ${['I', 'II','III'][i]} · ${done ? 'revisitar' : open ? 'nova expedição' : 'portal selado'}</small>
             <b class="xp-title">${esc(ch.title)}</b>
             <p>${esc(lore.text)}</p>
             <div class="xp-meta">

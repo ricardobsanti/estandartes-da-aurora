@@ -263,6 +263,7 @@
     box(g,o,x+12,y-6,3,3,5,z+24,['#ebd9a2','#bfad7f','#8e8d6a']);
   }
   function prop(g,o,p,time){
+    if(root.AuroraForestArt?.prop(g,o,p,time))return;
     if(root.AuroraChapterArt?.prop(g,o,p,time))return;
     const z=M.elevation(p.x,p.y),q=P(o,p.x,p.y,z);
     if(p.broken){native(g,'gravel',q,5);return;}
