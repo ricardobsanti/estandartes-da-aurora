@@ -15,7 +15,7 @@ Os quatro quadros vêm de uma folha de arte:
 - **Com a folha** (`dist/kalandra/assets/capitulo-<id>.png`): os quatro primeiros planos usam a ilustração, com zoom, foco, balões e onomatopeias, como `intro.js` faz com `prologo.png`.
 - **Sem a folha**: o jogo usa uma reserva desenhada por código em pixel art de baixa resolução. Ela funciona, mas não tem o acabamento da intro.
 
-> **Pendente:** as duas folhas ainda não existem, então hoje o jogo usa a reserva procedural.
+> **Pendente:** as duas folhas ainda não existem, então hoje o jogo usa a reserva procedural. O pedido completo para a IA que vai desenhá-las está em [PEDIDO-IA-CENAS-DE-CAPITULO.md](PEDIDO-IA-CENAS-DE-CAPITULO.md).
 
 ## Formato da folha
 
@@ -61,7 +61,7 @@ As posições abaixo (x,y de 0 a 1) são onde o código ancora balões e efeitos
 ## `capitulo-glasshouse.png`: Jardins de Vidro (Capítulo II)
 
 ### Quadro 1: o Regente se desfaz
-- **Cena:** o Regente dos Jardins se desfaz em pétalas rosadas e sementes luminosas verdes, no centro de uma estufa de vidro com arcos de ferro verde. O Regente é uma criatura vegetal grande, coroada de espinhos.
+- **Cena:** o Regente das Raízes se desfaz em pétalas rosadas e sementes luminosas verdes, no centro de uma estufa de vidro com arcos de ferro verde. O Regente é uma criatura vegetal grande, coroada de espinhos.
 - **Detalhes:** as raízes recuam pelo chão.
 - **Aurora:** pequena, à esquerda.
 
