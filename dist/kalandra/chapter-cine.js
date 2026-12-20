@@ -6,6 +6,7 @@
  *  1. Folha ilustrada (preferido, mesma qualidade da intro): se existir
  *     kalandra/assets/capitulo-<id>.png (1536×1024, 2×2 quadros de 768×512, igual a prologo.png),
  *     os quatro primeiros planos usam esses quadros com câmera (zoom/foco), como em intro.js.
+ *     A folha capitulos-epilogos.png completa o diálogo da Iara e o plano de conclusão.
  *     Os prompts de cada quadro estão em docs/CENAS-DE-CAPITULO.md.
  *  2. Reserva procedural: sem a folha, cada plano é pintado em pixel art de baixa resolução
  *     com os sprites do jogo (Vigia, Regente, Aurora, Iara).
@@ -17,7 +18,8 @@
  *  - Pontos fracos conhecidos do modo 2: Orven é uma silhueta simples; a dissolução dos chefes
  *    é um efeito de partículas genérico; os sinos e o domo do título são formas básicas;
  *    não há animação de personagem além da respiração (Aurora não reage, não anda).
- *  - Os planos de diálogo da Iara e o cartão de título são compartilhados pelos dois modos.
+ *  - No modo ilustrado, capitulos-epilogos.png completa a conversa e o encerramento dos dois capítulos.
+ *    Todos os seis planos permanecem ilustrados; a reserva procedural só é usada sem a folha principal.
  */
 (function(root){
   'use strict';
@@ -295,7 +297,7 @@
     const s=stageScale()*(opts.scale||1),pop=out(t/.22);if(pop<=0)return;
     const shown=typing(key,text,t-.15,opts.cps||26);
     g.save();g.font=font(38*s);
-    const lines=wrap(text,500*s),lh=44*s,w=Math.max(...lines.map(l=>g.measureText(l).width))+64*s,h=lines.length*lh+42*s;
+    const lines=wrap(text,(opts.width||500)*s),lh=44*s,w=Math.max(...lines.map(l=>g.measureText(l).width))+64*s,h=lines.length*lh+42*s;
     const cx=clamp(pos.x,w*.66+12,W-w*.66-12),cy=clamp(pos.y,bars()+h*.8,H-bars()-h*.8);
     g.translate(cx,cy);g.scale(.6+.4*pop,.6+.4*pop);g.globalAlpha=opts.alpha??1;
     const ink='#120d16',fillC=opts.dark?'#1c1426':opts.shout?'#fff6c9':'#fffdf3',textC=opts.dark?'#e7d9ff':ink;
@@ -499,14 +501,14 @@
   /* ---------- Modo folha ilustrada (igual à intro) ---------- */
   const PW=768,PH=512,PANEL=[[0,0],[768,0],[0,512],[768,512]];
   const BASE=(document.currentScript?.src||location.href).replace(/[^/]*$/,'')+'assets/';
-  let art=null;
+  let art=null,endingArt=null;
   // Quadro com câmera (zoom, foco, inclinação) na camada de baixo; devolve o mapeador para a tela.
-  function panel(i,z,fx,fy,rot=0){
+  function panel(i,z,fx,fy,rot=0,source=art){
     const [sx0,sy0]=PANEL[i],sc=Math.max(W/PW,(H-2*bars())/PH)*z;
     let tx=W/2-fx*PW*sc,ty=H/2-fy*PH*sc;tx=clamp(tx,W-PW*sc,0);ty=clamp(ty,H-bars()-PH*sc,bars());
     const m=reduced.matches?0:Math.min(W,H)*.022*shake,ox=(Math.random()*2-1)*m,oy=(Math.random()*2-1)*m;
     pg.save();pg.imageSmoothingEnabled=false;pg.translate(W/2+ox,H/2+oy);pg.rotate(rot);pg.translate(-W/2,-H/2);
-    pg.drawImage(art,sx0,sy0,PW,PH,tx,ty,PW*sc,PH*sc);pg.restore();
+    pg.drawImage(source,sx0,sy0,PW,PH,tx,ty,PW*sc,PH*sc);pg.restore();
     return(x,y)=>({x:tx+x*PW*sc+ox,y:ty+y*PH*sc+oy});
   }
   function screenGlow(x,y,r,color,alpha){pg.save();pg.globalCompositeOperation='lighter';pg.globalAlpha=alpha;const gr=pg.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,color);gr.addColorStop(1,'transparent');pg.fillStyle=gr;pg.fillRect(x-r,y-r,r*2,r*2);pg.restore();}
@@ -577,13 +579,34 @@
       }},
     ],
   };
-  function loadSheet(id){
+  const ENDING_TEXT={
+    archive:'Cada selo guarda uma lembrança da sua travessia, Aurora. Mas alguém está apagando os outros... um por um.',
+    glasshouse:'Aquele era Orven, o Regente Vazio. Ele apaga lembranças para que ninguém sinta falta de nada. Se já sabe o seu nome... precisamos erguer os Estandartes.'
+  };
+  function endingPlans(id){
+    const index=id==='archive'?0:2;
+    return [
+      {dur:id==='archive'?9:11,sheet:true,kind:'dialogue',draw(t,dt){
+        const map=endingArt?panel(index,lerp(1.01,1.07,ease(t/11)),.5,.49,0,endingArt):panel(3,1.02,.5,.5);
+        screenSparks(dt,reduced.matches?0:7,[W*.12,H*.12,W*.88,H*.6],'#aee8dc');
+        cue('iara',t,.3,'low');
+        caption('iara-name','Iara · Tecelã do Limiar',t-.2);
+        balloon('iara-line',ENDING_TEXT[id],t-.8,{x:W*.5,y:H*.76},map(.68,.34),{scale:.76,width:1060});
+      }},
+      {dur:id==='archive'?6.2:6.8,sheet:true,kind:'conclusion',draw(t,dt){
+        if(endingArt)panel(index+1,lerp(1.01,1.08,ease(t/7)),.5,.49,0,endingArt);else panel(3,1.02,.5,.5);
+        pg.save();pg.fillStyle='#060919';pg.globalAlpha=.38;pg.fillRect(0,0,W,H);pg.restore();
+        screenSparks(dt,reduced.matches?0:5,[W*.1,H*.15,W*.9,H*.8],id==='archive'?'#b7ffd2':'#cab9ff');
+        cue('end-title',t,.2,'title');
+        titleCard(t,id==='archive'?'CAPÍTULO I CONCLUÍDO':'CAPÍTULO II CONCLUÍDO',id==='archive'?'Arquivo das Marés':'Jardins de Vidro',id==='archive'?'Próximo destino: os Jardins de Vidro':'Continua...');
+      }}
+    ];
+  }
+  function loadArt(file){
     return new Promise(done=>{
-      if(!SHEETS[id])return done(null);
-      const img=new Image(),timer=setTimeout(()=>done(null),2500);
-      img.onload=()=>{clearTimeout(timer);done(img.naturalWidth>=1536&&img.naturalHeight>=1024?img:null);};
-      img.onerror=()=>{clearTimeout(timer);done(null);};
-      img.src=BASE+'capitulo-'+id+'.png';
+      const img=new Image(),timer=setTimeout(()=>done(null),6000);
+      img.onload=()=>{clearTimeout(timer);done(img.naturalWidth===1536&&img.naturalHeight===1024?img:null);};
+      img.onerror=()=>{clearTimeout(timer);done(null);};img.src=BASE+file;
     });
   }
 
@@ -597,6 +620,7 @@
   function go(i){
     if(i>=story.length){finish();return;}
     shot=i;shotAt=clock;typed={};cues=new Set();motes=[];
+    if(el){el.dataset.shot=String(i);el.dataset.render=story[i].sheet?'illustrated':'procedural';el.dataset.kind=story[i].kind||'story';}
   }
   function frame(now){
     if(!running)return;
@@ -650,7 +674,7 @@
     if(!STORIES[id]||running)return false;
     onDone=opts.onDone;story=STORIES[id];
     running=true;
-    loadSheet(id).then(img=>{art=img;if(img)story=[...SHEETS[id],...STORIES[id].slice(3)];start();});
+    Promise.all([loadArt('capitulo-'+id+'.png'),loadArt('capitulos-epilogos.png?v=0.38.10')]).then(([img,ending])=>{art=img;endingArt=ending;if(img)story=[...SHEETS[id],...endingPlans(id)];start();});
     return true;
   }
   function start(){
@@ -670,8 +694,8 @@
     el.addEventListener('pointercancel',()=>{holding=false;});
     root.AuroraSound?.stop?.();
     try{K()?.startMusic?.(2.5,'musica-patio',14,.8);}catch{}
-    clock=0;hold=0;holding=false;padPrev=true;shake=0;last=performance.now();
+    clock=0;hold=0;holding=false;padPrev=true;padHold=0;shake=0;last=performance.now();
     go(0);raf=requestAnimationFrame(frame);
   }
-  root.AuroraChapterCine={play,has:id=>!!STORIES[id],get running(){return running;},get sheet(){return !!art;},STORIES,SHEETS};
+  root.AuroraChapterCine={play,has:id=>!!STORIES[id],get running(){return running;},get sheet(){return !!art;},get illustratedEnding(){return !!endingArt;},STORIES,SHEETS};
 })(window);

@@ -2,13 +2,15 @@
 
 RPG indie de fantasia em pixel art para navegador, com suporte a **PC (teclado/mouse e controles Xbox e PlayStation)** e **celular em paisagem**.
 
-- **Versão atual:** `0.38.9`
+- **Versão atual:** `0.38.10`
 - **Execução local:** `npm run dev` → http://127.0.0.1:4173/
 - **Publicação:** GitHub Actions testa e publica `dist/` no GitHub Pages (`.github/workflows/pages.yml`).
 
 ---
 
 ## Atualizações recentes
+
+- **0.38.10** — Os encerramentos dos capítulos agora mantêm seis planos ilustrados: quatro quadros principais, conversa com Iara no Pátio e plano de conclusão. Aurora conserva o Manto da Travessia; o diálogo não volta aos sprites do jogo. Nova folha `capitulos-epilogos.png` e teste completo `npm run test:chapter-endings`.
 
 - **0.38.9** — Galeria de cenas com a mesma página de caderno das estações e pausas: moldura de pergaminho compartilhada, espiral, fita vermelha, imagens como cartões-postais colados e ações em tinta/carimbo.
 

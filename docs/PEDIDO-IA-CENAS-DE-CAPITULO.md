@@ -38,7 +38,7 @@ Cada folha precisa ter:
 **Você não precisa escrever código.** O jogo já tem o tocador destas cenas, `dist/kalandra/chapter-cine.js`.
 - Quando a folha existe, ele a anima sozinho: câmera com zoom, panorâmica e tremor, faixas de cinema, legendas, balões de fala, onomatopeias ("DONG!", "KRAC!"), partículas, brilhos e sons.
 - Quando a folha não existe, ele usa uma reserva desenhada por código, que o dono do jogo achou fraca. É isso que estas folhas substituem.
-- Depois dos 4 quadros, o tocador mostra sozinho o diálogo da Iara e o cartão "CAPÍTULO CONCLUÍDO". Esses planos não precisam de arte.
+- **Atualização 0.38.10:** depois dos 4 quadros, a conversa com Iara e o fechamento também usam ilustrações, na folha `capitulos-epilogos.png`. O tocador mantém seis planos ilustrados por capítulo. Os sprites de reserva não devem substituir esses epílogos. Ver `CENAS-DE-CAPITULO-EPILOGOS.md`.
 
 ## 2. Regras de arte (obrigatórias)
 
