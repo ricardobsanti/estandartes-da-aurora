@@ -668,6 +668,8 @@
       },
       setEgg(state) { stations.nest.egg = state || null; },
       burst,
+      // Posição de uma estação em pixels CSS (para efeitos de tela, como o vórtice do portal).
+      screenOf(id, z = 24) { const s = stations[id]; return s ? toCss(...point(s.x, s.y, z)) : null; },
       get near() { return near; },
     };
     return api;

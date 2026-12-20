@@ -95,8 +95,13 @@
       b.addEventListener('click', () => setTab(t.id));
       tabs.append(b);
     });
-    $('menuClose').innerHTML = Icons.ui('close');
-    $('menuClose').addEventListener('click', close);
+    // Fechar: fita de couro presa ao livro, acima das abas (antes era um círculo solto fora do livro).
+    const closeTab = $('menuClose');
+    closeTab.innerHTML = Icons.ui('close') + '<span>Fechar</span>';
+    closeTab.className = 'book-close';
+    closeTab.title = 'Fechar diário';
+    $('book').append(closeTab);
+    closeTab.addEventListener('click', close);
     $('menu').addEventListener('pointerdown', (e) => { if (e.target.id === 'menu') close(); });
   }
 

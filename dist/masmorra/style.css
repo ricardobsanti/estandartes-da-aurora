@@ -274,8 +274,15 @@ body.touch #joystick {
 .cmd:hover { box-shadow: 0 0 0 2px var(--gold); }
 body.touch .cmd { padding: 8px 14px; font-size: 14px; }
 kbd { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 5px; background: #f6e9c8; color: var(--ink); font: inherit; font-size: 12px; border-radius: 4px; box-shadow: 0 0 0 2px var(--ink), inset 0 -3px 0 #c9b48c; }
-#menuClose { position: absolute; right: calc(50% - var(--u) * 75 + var(--u) * 1.6); top: calc(50% - var(--u) * 53 + var(--u) * 1.0); }
-#menuClose svg { width: 50%; height: 50%; color: #fff4dc; }
+/* Fechar o diário: fita de couro vermelho no mesmo formato das abas, com costura e X de pixel. */
+.book-close { position: absolute; left: 92.4%; top: 5%; width: 6.6%; height: 7.6%; padding: 0 0 0 1.2%; border: 0; display: grid; place-items: center; cursor: pointer;
+  background: #8a2e2e; color: #ffe9c4; clip-path: polygon(0 0, 100% 0, 82% 50%, 100% 100%, 0 100%);
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, .2), inset 0 -3px 0 rgba(0, 0, 0, .3), inset 0 0 0 calc(var(--u) * .5) #8a2e2e, inset 0 0 0 calc(var(--u) * .75) #e0a86a66;
+  transition: transform .12s, background .12s; }
+.book-close svg { width: 46%; height: 46%; image-rendering: pixelated; filter: drop-shadow(0 2px 0 #3a1010); }
+.book-close span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.book-close:is(:hover, :focus-visible) { transform: translateX(6%); background: #a8443a; outline: none; }
+.book-close:active { transform: translateX(2%); }
 .drag-ghost { position: fixed; width: 56px; height: 56px; transform: translate(-50%, -60%) scale(1.15); pointer-events: none; z-index: 50; filter: drop-shadow(0 6px 6px rgba(0, 0, 0, .5)); }
 .drag-ghost svg { width: 100%; height: 100%; image-rendering: pixelated; }
 

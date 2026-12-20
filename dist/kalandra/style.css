@@ -332,6 +332,8 @@ button:focus-visible,a:focus-visible { outline:2px solid #f5dfad;outline-offset:
 
 .portal-fade { position:absolute;inset:0;z-index:30;pointer-events:all;
   background:radial-gradient(circle at 50% 42%,#ffffff,#bffcf4 12%,#3fd0c4 30%,#0b3340 58%,#000 80%);animation:portal 1.9s ease-in forwards; }
+.portal-fade.is-vortex { background:#000 0 0 / 0 0;animation:none;clip-path:none; }
+.vortex-canvas { position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges; }
 @keyframes portal { 0% { clip-path:circle(0% at 62% 34%);opacity:.9; } 55% { clip-path:circle(75% at 55% 40%);opacity:1;filter:brightness(1.4); } 100% { clip-path:circle(150% at 50% 50%);filter:brightness(0); } }
 .hub.is-leaving .hud-top,.hub.is-leaving .station-veil,.hub.is-leaving .station-map,.hub.is-leaving .hud-keys,.hub.is-leaving .hud-prompt { opacity:0;transition:opacity .5s; }
 
@@ -463,3 +465,50 @@ html.using-gamepad .sv-page :is(button,a,input):focus { outline:2px solid var(--
   .sv-page { padding:18px 22px 16px; } .sv-page .notebook-ribbon { display:none; }
   .sv-page .sv-head h2 { font-size:1.35rem; } .sv-page .sv-head { margin-bottom:.6rem; }
 }
+
+/* ===== 0.38.5 — Expedições como cartões-postais colados no caderno =====
+   Cada capítulo é uma fotografia em pixel art (expedition-art.js) presa com fita, com lacre de cera,
+   carimbo de "Concluído", salas, guardião e recompensas. Inclinação leve alternada, como colagem. */
+.xp-list { list-style:none;margin:.4rem 0 0;padding:0;display:grid;gap:26px; }
+.xp-card { --tilt:-.7deg;position:relative;padding:10px 10px 12px;rotate:var(--tilt);
+  background:linear-gradient(#fdf1d2,#f6e2b4 70%,#ecd29c);
+  box-shadow:0 0 0 1px #7a5a3c,0 0 0 3px #fdf1d2,0 0 0 4px #4a2c1e,4px 5px 0 4px #4a2c1e33;
+  transition:rotate .25s steps(3,end),translate .25s steps(3,end); }
+.xp-card:nth-child(even) { --tilt:.6deg; }
+.xp-card:is(:hover,:focus-within) { rotate:0deg;translate:0 -2px; }
+.xp-photo { position:relative;border:5px solid #fffaf0;border-bottom-width:9px;
+  box-shadow:0 0 0 1px #7a5a3c,0 3px 0 1px #4a2c1e40;background:#05080f; }
+.xp-art { display:block;width:100%;height:auto;aspect-ratio:128/58;image-rendering:pixelated; }
+.xp-tape { position:absolute;top:-11px;width:58px;height:18px;opacity:.88;pointer-events:none;
+  background:repeating-linear-gradient(90deg,#0000 0 6px,#ffffff2e 6px 9px),color-mix(in srgb,var(--ink-accent) 38%,#f3e2a8);
+  clip-path:polygon(0 8%,8% 0,16% 10%,24% 0,32% 8%,40% 0,48% 10%,56% 0,64% 8%,72% 0,80% 10%,88% 0,96% 8%,100% 0,100% 92%,92% 100%,84% 90%,76% 100%,68% 92%,60% 100%,52% 90%,44% 100%,36% 92%,28% 100%,20% 90%,12% 100%,4% 92%,0 100%); }
+.xp-tape-l { left:-18px;rotate:-28deg; } .xp-tape-r { right:-18px;rotate:24deg; }
+.xp-seal { position:absolute;right:12px;bottom:-26px;width:46px;height:46px;display:grid;place-items:center;z-index:1;
+  font:19px/1 Pixelify,monospace;color:#ffd9b0;letter-spacing:.04em;
+  background:radial-gradient(circle at 38% 34%,#e2786a 0 18%,#b44a3e 19% 52%,#8a3028 53% 72%,#5e1e18 73%);
+  clip-path:polygon(50% 0,63% 6%,78% 4%,86% 16%,98% 26%,95% 41%,100% 55%,92% 68%,94% 82%,80% 90%,68% 100%,52% 95%,38% 100%,24% 92%,10% 86%,8% 70%,0 57%,5% 42%,2% 27%,14% 17%,22% 5%,36% 6%);
+  filter:drop-shadow(0 2px 0 #4a2c1e80); }
+.xp-stamp { position:absolute;top:9px;right:12px;rotate:-8deg;padding:4px 9px 3px;
+  font:13px/1 Pixelify,monospace;letter-spacing:.22em;text-transform:uppercase;color:#a8443a;
+  background:#fbecc8f2;box-shadow:0 0 0 2px #a8443a,0 0 0 4px #fbecc8f2,0 0 0 5px #a8443a,2px 3px 0 5px #0005; }
+.xp-lock { position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:4px;
+  background:repeating-linear-gradient(135deg,#0a0d1699 0 4px,#0a0d16bb 4px 8px);color:#f4d9a7;
+  font:12px Pixelify,monospace;letter-spacing:.25em;text-transform:uppercase; }
+.xp-lock .px { width:28px;height:28px;filter:grayscale(1) brightness(1.4) drop-shadow(0 2px 0 #000); }
+.xp-card.is-locked .xp-art { filter:grayscale(.8) sepia(.35) brightness(.7); }
+.xp-card.is-locked { --tilt:.3deg; }
+.xp-text { padding:12px 4px 0; }
+.xp-kicker { display:block;color:var(--ink-accent);font:11px Pixelify,monospace;letter-spacing:.24em;text-transform:uppercase; }
+.xp-title { display:block;margin:.15rem 0 .35rem;font:1.4rem/1.1 Pixelify,monospace;color:var(--ink-strong);font-weight:400; }
+.xp-text p { margin:0 0 .55rem;font-size:.86rem;line-height:1.35;color:var(--ink-soft); }
+.xp-meta { display:flex;flex-wrap:wrap;gap:4px 16px;padding:6px 0 7px;font:.82rem Pixelify,monospace;color:var(--ink);
+  background:repeating-linear-gradient(90deg,#7a5a3c66 0 4px,#0000 4px 7px) top/100% 1px no-repeat,
+             repeating-linear-gradient(90deg,#7a5a3c66 0 4px,#0000 4px 7px) bottom/100% 1px no-repeat; }
+.xp-meta span { display:inline-flex;align-items:center;gap:6px; } .xp-meta .px { width:16px;height:16px; }
+.xp-loot { display:flex;flex-wrap:wrap;gap:8px;margin-top:8px; }
+.xp-loot span { display:inline-flex;align-items:center;gap:4px;padding:2px 8px 2px 4px;background:#ecd29a;box-shadow:0 0 0 1px #7a5a3c,inset 0 -2px 0 #d4b070; }
+.xp-loot .px { width:16px;height:16px; } .xp-loot b { font:400 .85rem Pixelify,monospace;color:var(--ink-strong); }
+.xp-card .banner-btn { width:100%;margin-top:12px;box-sizing:border-box; }
+.xp-card.is-done .xp-kicker { color:#a8443a; }
+@media (prefers-reduced-motion:reduce) { .xp-card { transition:none; } }
+@media (max-height:520px) and (min-aspect-ratio:4/5) { .xp-list { gap:20px; } .xp-title { font-size:1.15rem; } .xp-text p { display:none; } }

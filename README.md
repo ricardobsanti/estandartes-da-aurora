@@ -2,7 +2,7 @@
 
 RPG indie de fantasia em pixel art para navegador, com suporte a **PC (teclado/mouse e controles Xbox e PlayStation)** e **celular em paisagem**.
 
-- **Versão atual:** `0.38.4`
+- **Versão atual:** `0.38.5`
 - **Execução local:** `npm run dev` → http://127.0.0.1:4173/
 - **Publicação:** GitHub Actions testa e publica `dist/` no GitHub Pages (`.github/workflows/pages.yml`).
 
@@ -10,6 +10,7 @@ RPG indie de fantasia em pixel art para navegador, com suporte a **PC (teclado/m
 
 ## Atualizações recentes
 
+- **0.38.5** — Expedições como cartões-postais colados no caderno: cada capítulo tem uma ilustração em pixel art animada (o Arquivo com janela gótica, estantes, braseiros e água refletindo; os Jardins com a estufa em cúpula, trepadeiras e a semente acesa), fita adesiva, lacre de cera, carimbo de "Concluído", salas, guardião e recompensas. Ao atravessar o portal, um vórtice em pixel art nasce do portal do Pátio e gira até o clarão. O X do diário virou uma aba de couro do próprio livro.
 - **0.38.4** — interface padronizada como o caderno da Aurora: painéis do Pátio (Expedições, Forja, Encantos, Incubadora) e as pausas do Pátio e dos capítulos viram páginas de pergaminho com moldura, espiral e fita; botões viram placas de pergaminho com tinta e losangos na cor da estação; medalhas de som/menu iguais às da sala. Tela cheia e pausa da sala aparecem só em telas de toque (no teclado há Esc/F11, no controle, Menu).
 - **0.38.3** — logo da tela de título flutua de forma fluida (deslocamento do canvas em pixels de tela, 60 fps) em vez de saltar de pixel lógico em pixel lógico.
 - **0.38.2** — novo logo no idioma da capa (letras de pedra entalhada como o portal, musgo, luz teal do vórtice, arco e anel armilar de bronze com gema, "DA AURORA" em runas acesas); caderno do menu alinhado (cada item com a própria pauta, sem quebra de linha); dash virou **passo-relâmpago**: Aurora some num lampejo, cruza o caminho quase de uma vez ferindo quem estiver nele e reaparece golpeando, deixando uma faixa de luz e vultos no trajeto.

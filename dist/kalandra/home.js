@@ -347,15 +347,36 @@
     const noBag = !state.bag ? '<p class="sv-empty">Conclua o primeiro capítulo para trazer a mochila e os materiais ao Pátio.</p>' : '';
     if (openId === 'gate') {
       const chapters = ['archive', 'glasshouse'];
+      const LORE = {
+        archive: { rooms: 7, boss: 'Vigia do Selo', text: 'Salas alagadas sob a biblioteca da maré: braseiros a reacender, um bestiário a preencher e o selo que alguém ainda guarda.' },
+        glasshouse: { rooms: 10, boss: 'Regente das Raízes', text: 'Uma estufa em cúpula tomada pelas trepadeiras: saltos entre vidraças, plataformas que deslizam e a semente acesa no coração.' },
+      };
       const list = chapters.map((id, i) => {
-        const ch = C.CHAPTERS[id], done = !!state.completed?.includes(id);
-        return `<li class="sv-rune${done ? ' is-on' : ''}">
-          <span class="sv-glyph">${icon('portal')}</span>
-          <div><b>Capítulo ${i + 1} · ${esc(ch.title)}</b><small>${done ? 'Concluído' : 'Disponível'}</small><p>${i === 0 ? 'Sete salas alagadas, braseiros, bestiário e o Vigia do Selo.' : 'Dez salas de vidro, saltos, plataformas móveis e o Regente das Raízes.'}</p></div>
-          <button type="button" class="rune-btn" data-hub-action="travel" data-chapter="${id}">Entrar</button>
+        const ch = C.CHAPTERS[id], lore = LORE[id], done = !!state.completed?.includes(id), open = C.unlocked(state, id);
+        const need = ch.requires ? C.CHAPTERS[ch.requires]?.title : '';
+        const loot = [['coin', ch.gold, 'moedas'], ['ore', ch.ore, 'cobre bruto'], ['ember', ch.ember, 'fragmentos de eco']]
+          .map(([ic, n, label]) => `<span title="${label}">${icon(ic)}<b>+${n}</b></span>`).join('');
+        return `<li class="xp-card xp-${id}${done ? ' is-done' : ''}${open ? '' : ' is-locked'}">
+          <div class="xp-photo">
+            <canvas class="xp-art" data-art="${id}" width="128" height="58" aria-hidden="true"></canvas>
+            <span class="xp-tape xp-tape-l"></span><span class="xp-tape xp-tape-r"></span>
+            <span class="xp-seal" aria-hidden="true">${['I', 'II'][i]}</span>
+            ${done ? '<span class="xp-stamp">Concluído</span>' : open ? '' : `<span class="xp-lock">${icon('rune')}<small>Selado</small></span>`}
+          </div>
+          <div class="xp-text">
+            <small class="xp-kicker">Capítulo ${['I', 'II'][i]} · ${done ? 'revisitar' : open ? 'nova expedição' : 'portal selado'}</small>
+            <b class="xp-title">${esc(ch.title)}</b>
+            <p>${esc(lore.text)}</p>
+            <div class="xp-meta">
+              <span>${icon('portal')}${lore.rooms} salas</span><span>${icon('shield')}${esc(lore.boss)}</span>
+            </div>
+            <div class="xp-loot" aria-label="Recompensas">${loot}</div>
+          </div>
+          ${banner(done ? 'Voltar a entrar' : 'Atravessar o portal', 'travel', open, `Conclua ${need || 'o capítulo anterior'} primeiro.`, `data-chapter="${id}"`)}
         </li>`;
       }).join('');
-      area.innerHTML = `<p class="sv-note">Escolha para qual expedição o portal deve se abrir.</p><ul class="sv-runes">${list}</ul>`;
+      area.innerHTML = `<p class="sv-note">Escolha para qual expedição o portal deve se abrir.</p><ul class="xp-list">${list}</ul>`;
+      area.querySelectorAll('.xp-art').forEach(c => root.AuroraExpeditionArt?.mount(c, c.dataset.art));
     } else if (openId === 'forge') {
       const info = C.equipment(state, gearSlot), max = info.gear.rank >= C.MAX_RANK;
       area.innerHTML = `${slotPicker()}${noBag}${itemCard(info)}${stats(info)}
@@ -445,6 +466,12 @@
     S.stopMusic(1.4); S.stopAmbience(1.6);
     courtyard.freeze(true);
     const fade = $('portal-fade'); fade.hidden = false;
+    // Vórtice em pixel art nascendo do portal; sem o módulo, fica o gradiente antigo como reserva.
+    if (root.AuroraPortalVortex) {
+      const at = courtyard.screenOf?.('gate', 26);
+      fade.classList.add('is-vortex');
+      root.AuroraPortalVortex.play(fade, { x: at?.[0], y: at?.[1], palette: chapter, duration: 1.9 });
+    }
     setTimeout(() => { location.href = 'isometrico/sala.html?jornada=kalandra&entrada=portal&capitulo=' + chapter; }, 1900);
   }
   function refreshIncubator(state) {

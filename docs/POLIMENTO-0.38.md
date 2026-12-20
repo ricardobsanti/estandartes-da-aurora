@@ -86,3 +86,17 @@
 - **Pausas** (`menu-life.css`): `#pause` (Pátio) e `#pausePanel` (capítulos) usam o caderno da tela de título, com itens pautados e cursor em losango. O volume tem trilho de papel e preenchimento em vermelho do diário.
 - **Sala** (`masmorra/style.css`): `#btnPause` e `#fullscreen` só aparecem com `body.touch`.
 - **Teste preexistente:** `npm run test:gameplay` já falhava antes desta versão (espera `#roomFight`, que não aparece mais nesse fluxo) e não faz parte do CI.
+
+## 0.38.5 — Cartões de expedição, vórtice e aba do diário
+
+- **Seleção de expedição** (`kalandra/home.js`, `kalandra/expedition-art.js`, `kalandra/style.css`):
+  - Cada capítulo é um `.xp-card`: cartão-postal levemente inclinado, com fita adesiva na cor da estação, lacre de cera com o número do capítulo e carimbo "Concluído".
+  - A foto é um canvas de 128×58 px lógicos desenhado por `AuroraExpeditionArt.mount(canvas, id)`. Há uma camada-base fixa por capítulo e uma animada a 12 fps: água refletindo, chamas e vaga-lumes no Arquivo; brilho correndo no vidro, semente pulsando e pólen nos Jardins. Com movimento reduzido, fica só o primeiro quadro.
+  - O texto mostra salas, guardião e recompensas (moedas, cobre e eco de `C.CHAPTERS`). Capítulo bloqueado aparece selado e em sépia, e o botão explica o que falta.
+- **Vórtice do portal** (`kalandra/portal-vortex.js`):
+  - Substitui o gradiente azul ao entrar numa expedição.
+  - Uma íris de borda ondulada abre a partir do portal do Pátio (`courtyard.screenOf('gate')`). Dentro, um túnel espiral em ruído polar gira e acelera, cortado por filamentos de cor de destaque, estrelas puxadas em espiral e um anel de runas.
+  - O final clareia com raios irregulares e apaga em degraus da paleta, com pontilhado Bayer.
+  - Cada capítulo tem a sua paleta: azul e violeta no Arquivo, verde e rosa nos Jardins.
+  - Sem o módulo, volta o gradiente antigo.
+- **Diário** (`masmorra/menu.js`, `masmorra/style.css`): o botão de fechar virou uma aba de couro vermelho presa ao livro (`.book-close`), ao lado das abas do diário.
