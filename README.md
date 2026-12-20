@@ -2,13 +2,15 @@
 
 RPG indie de fantasia em pixel art para navegador, com suporte a **PC (teclado/mouse e controles Xbox e PlayStation)** e **celular em paisagem**.
 
-- **Versão atual:** `0.38.7`
+- **Versão atual:** `0.38.8`
 - **Execução local:** `npm run dev` → http://127.0.0.1:4173/
 - **Publicação:** GitHub Actions testa e publica `dist/` no GitHub Pages (`.github/workflows/pages.yml`).
 
 ---
 
 ## Atualizações recentes
+
+- **0.38.8** — Galeria “Rever cenas dos capítulos” no menu principal e na pausa do Pátio, com Arquivo das Marés e Jardins de Vidro disponíveis sem concluir a campanha. Compatível com teclado, toque e controle (A reproduz; B segurado pula; B volta). Rever não altera progresso nem concede recompensas. Abertura RibS com vinheta original sintetizada: cristais, impacto grave, assinatura musical e brilho sincronizados. O primeiro gesto libera o áudio e inicia a abertura; os seguintes permitem pulá-la. Respeita volume, som desligado e movimento reduzido. Testes: `npm run test:memories`.
 
 - **0.38.7** — Abertura do estúdio "RibS Games apresenta" ao iniciar o jogo, em pixel art: aurora e estrelas surgem do preto, o emblema de pedra com o monograma R se monta em espiral, há um impacto com onda de choque, o nome é revelado por uma varredura de luz e "apresenta" é datilografado. Depois o título entra de forma cinematográfica: a capa acorda do preto, o logo se materializa em pixels e o caderno pousa. Qualquer tecla, clique, toque ou botão pula a abertura.
 - **0.38.6** — Tela de título com música: "Fantasy Orchestral Theme" (Joth, CC0, OpenGameArt), tema de abertura que começa sereno e cresce. Ela entra em fade no primeiro clique ou tecla, dá lugar à trilha do prólogo ou do Pátio e volta quando se retorna ao título pela pausa.

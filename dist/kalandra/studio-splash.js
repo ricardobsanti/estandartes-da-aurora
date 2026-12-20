@@ -1,5 +1,5 @@
 /*
- * Abertura do estúdio (0.38.7): "RibS Games apresenta", antes da tela de título.
+ * Abertura do estúdio (0.38.8): "RibS Games apresenta", antes da tela de título.
  * Pixel art de verdade: tudo é desenhado num quadro de baixa resolução (1 px lógico = 2–5 px de tela),
  * com paleta fechada, pontilhado Bayer e nenhum desfoque. Linha do tempo (~5,8 s):
  *   0,2 s  noite estrelada e cortinas de aurora surgem do preto
@@ -9,7 +9,7 @@
  *   2,95 s APRESENTA é datilografado com o losango-cursor do caderno
  *   3,3 s  reflexo atravessa emblema e nome; brasas sobem
  *   5,0 s  tudo se desfaz em blocos pontilhados até o preto, e o título entra
- * Qualquer tecla, clique, toque ou botão do controle pula para o desfecho.
+ * O primeiro gesto libera o som; depois, tecla, clique, toque ou controle pula para o desfecho.
  *   AuroraStudioSplash.play({ onDone, onGesture, audio }) → { skip() }
  */
 (function (root) {
@@ -151,13 +151,14 @@
     const host = document.getElementById('studio-splash') || Object.assign(document.createElement('div'), { id: 'studio-splash', className: 'studio-splash' });
     if (!host.isConnected) document.body.prepend(host);
     host.hidden = false;
-    host.setAttribute('role', 'img'); host.setAttribute('aria-label', 'RibS Games apresenta');
+    host.removeAttribute('aria-hidden');host.setAttribute('role', 'region'); host.setAttribute('aria-label', 'RibS Games apresenta');
     const canvas = document.createElement('canvas');
     host.replaceChildren(canvas);
+    const prompt=document.createElement('button');prompt.type='button';prompt.className='studio-start';prompt.textContent='Pressione para iniciar com som';prompt.hidden=true;host.append(prompt);
     const g = canvas.getContext('2d');
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     let W = 0, H = 0, P = 1, img = null, buf = null, sky = null, stars = [], layout = null;
-    let t0 = 0, skipAt = Infinity, ended = false, raf = 0, fontOk = false;
+    let t0 = 0, ended = false, raf = 0, fontOk = false, ready=false, started=false, requested=false, sound=null, fontTimer=0;
     const T = { ASM: .5, IMP: 1.9, WORD: 2.15, GAMES: 2.55, AP: 2.95, SHINE: 3.3, OUT: 5.0, OUTD: .75 };
     let outAt = T.OUT, outD = T.OUTD;
 
@@ -344,30 +345,23 @@
         if (b < k * 1.25 - (.25 - keep * .5)) buf[y * W + x] = BLACK;
       }
     }
-    function cues() {   // sons sintetizados, só se o navegador já liberou o áudio
-      const S = opts.audio, E = S?.engine;
-      if (!E || !E.live) return;
-      const ctx = E.ctx, bus = E.buses.sfx, now = ctx.currentTime, el = (performance.now() - t0) / 1000;
-      // Só agenda o que ainda não passou (o áudio pode ser liberado no meio da abertura) nem o desfecho.
-      const cue = (s, fn) => { if (s >= el - .05 && s < outAt) fn(now + Math.max(0, s - el)); };
-      for (let i = 0; i < 7; i++) cue(T.ASM + .15 + i * .17, at => E.bell(bus, [88, 91, 93, 95, 98, 100, 103][i], at, .012, i % 2 ? .4 : -.4, 1.4));
-      cue(T.ASM, at => E.burst(bus, { at, f: 400, to: 3200, q: .8, a: .9, d: .5, v: .05 }));
-      cue(T.IMP, at => {
-        E.tone(bus, { f: 55, at, a: .01, d: 2.4, v: .26, end: 38 });
-        E.tone(bus, { f: 110, type: 'triangle', at, a: .005, d: 1.1, v: .07 });
-        E.burst(bus, { at, f: 900, to: 140, q: .6, a: .003, d: .9, v: .14 });
-      });
-      [76, 81, 83, 88].forEach((n, i) => cue(T.WORD + .05 + i * .11, at => E.bell(bus, n, at, .045, i % 2 ? .25 : -.25, 3)));
-      for (let i = 0; i < 9; i++) cue(T.AP + i * .075, at => E.tone(bus, { f: 1320 + (i % 3) * 110, type: 'square', at, a: .001, d: .035, v: .012 }));
-      cue(T.AP + .75, at => E.bell(bus, 93, at, .03, 0, 3.2));
+    function cues(){
+      if(!sound&&opts.audio?.engine?.live)sound=root.AuroraStudioSound?.play(opts.audio,{reduced})||null;
     }
-    let cued = false;
+    function begin(){
+      if(ended||started||!ready)return;
+      started=true;prompt.hidden=true;host.classList.remove('is-waiting');t0=performance.now();
+    }
+    function activate(){
+      if(ended)return;requested=true;opts.onGesture?.();begin();
+    }
     function frame(now) {
       if (ended) return;
       raf = requestAnimationFrame(frame);
       resize();
+      if(!started){background(3);blit(layout.em,Math.round((W-layout.em.w)/2),Math.round(H*.4-layout.em.h/2));g.putImageData(img,0,0);canvas.dataset.t='ready';return;}
       const el = (now - t0) / 1000, t = reduced ? 4.2 + el : el;   // movimento reduzido: quadro pronto, só segura e sai
-      if (!cued && opts.audio?.engine?.live) { cued = true; cues(); }
+      cues();
       background(t); glow(t); emblemPhase(t); shock(t); words(t); shine(t); if (!reduced) embers(t); dissolve(t);
       g.putImageData(img, 0, 0);
       canvas.dataset.t = t.toFixed(2);
@@ -375,7 +369,7 @@
     }
     function end() {
       if (ended) return;
-      ended = true; cancelAnimationFrame(raf);
+      ended = true; cancelAnimationFrame(raf);clearTimeout(fontTimer);sound?.stop();
       removeEventListener('keydown', onKey, true);
       host.removeEventListener('pointerdown', onPointer);
       host.remove();
@@ -383,24 +377,30 @@
     }
     function skip() {
       if (ended) return;
+      if(!started){activate();return;}
+      sound?.stop();
       const t = (performance.now() - t0) / 1000;
       if (!t0 || t < .4) { end(); return; }   // ainda no preto: vai direto
       if (outAt > t) { outAt = t; outD = .45; }
     }
     function onKey(e) {
-      if (['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return;
+      if (e.repeat||['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return;
       e.preventDefault(); e.stopImmediatePropagation();
-      opts.onGesture?.(); skip();
+      if(!started)activate();else skip();
     }
-    function onPointer(e) { e.preventDefault(); opts.onGesture?.(); skip(); }
+    function onPointer(e) { e.preventDefault();if(!started)activate();else skip(); }
     addEventListener('keydown', onKey, true);
     host.addEventListener('pointerdown', onPointer);
+    prompt.onclick=activate;
 
     // Começa quando a fonte do jogo estiver pronta (no máximo 1,5 s de espera, sempre no preto).
     const go = () => {
-      if (ended || t0) return;
+      if (ended || ready) return;
       W = 0; resize();
-      t0 = performance.now();
+      ready=true;
+      const e=opts.audio?.engine,canSound=opts.audio?.enabled!==false&&(opts.audio?.volume?.sfx??1)>0&&!!e?.ensure?.();
+      if(!canSound||e.live||requested)begin();
+      else{prompt.hidden=false;host.classList.add('is-waiting');prompt.focus({preventScroll:true});}
       if (reduced) { outAt = 4.2 + 1.8; outD = .3; }
       raf = requestAnimationFrame(frame);
     };
@@ -408,7 +408,7 @@
       const face = new FontFace('AuroraPixel', 'url(assets/fonts/pixelify.ttf)');
       face.load().then(f => { document.fonts.add(f); fontOk = true; go(); }).catch(go);
     } catch { go(); }
-    setTimeout(go, 1500);
+    fontTimer=setTimeout(go,1500);
     return { skip, get running() { return !ended; } };
   }
   root.AuroraStudioSplash = { play, wanted };

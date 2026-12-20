@@ -48,6 +48,13 @@
   let openingMentor = false, mentorLine = 0, mentorPages = [];
   let openId = null, near = null, gearSlot = 'weapon', noticeTimer, cardTimer, questText = '', purse = null;
 
+  const memories=root.AuroraMemories.create({audio:S,
+    onOpen(){guide?.hide();if(!hub.hidden)courtyard.freeze(true);},
+    onClose(){if(!hub.hidden)courtyard.freeze(!pause.hidden||!!openId||!dialogue.hidden);},
+    onReplayEnd(){if(!title.hidden)S.startMusic(1,'musica-titulo',5,.95);else{S.startMusic(1);S.startAmbience();S.duck(!pause.hidden?2:openId?1:0);}}
+  });
+  $('replay-chapters').onclick=()=>memories.open();
+
   /* ---------- Telas ---------- */
   function switchView(active) {
     for (const screen of [title, hub]) screen.hidden = screen !== active;
@@ -128,7 +135,7 @@
   $('replay-story').onclick = () => { S.sfx('click'); playStory(); };
   Intro.load();
   // Áudio bloqueado até o primeiro gesto (ex.: ao voltar de um capítulo direto para o Pátio).
-  const wake = () => { S.unlock(); if (!hub.hidden) { S.startMusic(); S.startAmbience(); } else if (!title.hidden && !Intro.running && !splash) S.startMusic(3, 'musica-titulo', 5, .95); };
+  const wake = () => { S.unlock(); if(memories.active||root.AuroraChapterCine?.running)return; if (!hub.hidden) { S.startMusic(); S.startAmbience(); } else if (!title.hidden && !Intro.running && !splash) S.startMusic(3, 'musica-titulo', 5, .95); };
   addEventListener('pointerdown', wake, { once: true });
   addEventListener('keydown', wake, { once: true });
   // Som de foco nos elementos interativos (menu, HUD, painéis).
@@ -527,14 +534,14 @@
     const b = e.target.closest('[data-pause]');
     if (!b) { if (e.target === pause) setPause(false); return; }
     S.sfx('click');
-    ({ tutorialToggle:()=>{const session=root.AuroraTutorial?.session;if(session?.read().enabled)session.disable();else{session?.reset();guideSteps=0;}setPause(false);}, tutorial:()=>{root.AuroraTutorial?.session.reset();guideSteps=0;setPause(false);notice('Dicas de comandos reativadas.','star',1800);}, archive: () => travel('archive'), resume: () => setPause(false), prologue: () => { setPause(false, true); playStory(); }, title: showTitle })[b.dataset.pause]();
+    ({ scenes:()=>memories.open(), tutorialToggle:()=>{const session=root.AuroraTutorial?.session;if(session?.read().enabled)session.disable();else{session?.reset();guideSteps=0;}setPause(false);}, tutorial:()=>{root.AuroraTutorial?.session.reset();guideSteps=0;setPause(false);notice('Dicas de comandos reativadas.','star',1800);}, archive: () => travel('archive'), resume: () => setPause(false), prologue: () => { setPause(false, true); playStory(); }, title: showTitle })[b.dataset.pause]();
   });
   const fill = el => el.style.setProperty('--v', el.value);
   $('vol-music').oninput = e => { S.setVolume('music', e.target.value / 100); fill(e.target); };
   $('vol-sfx').oninput = e => { S.setVolume('sfx', e.target.value / 100); fill(e.target); };
   $('vol-sfx').onchange = () => S.sfx('tab');
   addEventListener('keydown', e => {
-    if (hub.hidden || Intro.running || e.repeat || guide?.blocking) return;
+    if (memories.active || root.AuroraChapterCine?.running || hub.hidden || Intro.running || e.repeat || guide?.blocking) return;
     if (!dialogue.hidden && e.code==='Tab'){
       e.preventDefault();
       $('mentor-next').focus({preventScroll:true});
@@ -553,7 +560,7 @@
     padFrame = Gamepad.read(now);
     const guideDt=Math.min(.1,(now-guideLast)/1000);guideLast=now;
     if(guide){
-      const blocked=hub.hidden||document.hidden||!pause.hidden||!dialogue.hidden||!!openId||Intro.running||hub.classList.contains('is-leaving');
+      const blocked=memories.active||root.AuroraChapterCine?.running||hub.hidden||document.hidden||!pause.hidden||!dialogue.hidden||!!openId||Intro.running||hub.classList.contains('is-leaving');
       if(blocked)guide.hide();
       else guide.update({scene:'hub',mantle:C.read().mantle},guideDt);
     }
@@ -575,6 +582,8 @@
     if (document.hidden) return;
     if(guide?.pad(padFrame)){padFrame={...padFrame,stick:{x:0,y:0},held:{},tap:{}};return;}
     const {tap, held, dpad} = padFrame;
+    if(root.AuroraChapterCine?.running||memories.playing)return;
+    if(memories.active){memories.pad(padFrame);return;}
     if (splash) { if (tap.a || tap.b || tap.menu) { S.unlock(); splash.skip(); } return; }
     if (Intro.running) {
       if (tap.a) S.unlock();
