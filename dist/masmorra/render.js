@@ -389,16 +389,24 @@
 
   function heroSprite(h, time) {
     const spinning=h.state==='skill'&&h.skill==='whirlwind'&&h.skillReleased;
-    const face=spinning?['right','down','left','up'][Math.floor((h.t-TUNING.skills.whirlwind.windup)*12)%4]:h.face;
+    const cycle=['right','down','left','up'], start=Math.max(0,cycle.indexOf(h.face));
+    const face=spinning?cycle[(start+Math.floor(root.AuroraCombat.spinProgress(h)*8+.5))%4]:h.face;
     const view = VIEW[face];
     const flip = face === 'left';
     if (h.state === 'attack') {
-      const frame = pick(SEQ[TUNING.combo[h.combo].name], h.t/(h.attackStep?.tempo || 1));
+      const step=h.attackStep || TUNING.combo[h.combo];
+      const prep=Math.min(1,h.t/step.windup);
+      const strike=Math.max(0,(h.t-step.windup)/step.active);
+      const recover=Math.max(0,(h.t-step.windup-step.active)/Math.max(.01,step.duration-step.windup-step.active));
+      const frame=h.t<step.windup ? (prep<.3?0:prep<.65?1:2) : strike<1 ? 3 : recover<.48 ? 4 : 5;
       return { img: assets.actions, sx: frame * 64, sy: view * 64, size: 64, ox: -32, oy: -58, flip };
     }
     if (h.state === 'skill') {
       const s = TUNING.skills[h.skill], released = h.t >= s.windup;
-      return { img: assets.actions, sx: (released ? 3 : 2)*64, sy: view*64, size:64, ox:-32, oy:-58, flip };
+      const release=(h.t-s.windup)/s.recover;
+      const frame=!released ? (h.t/s.windup<.4?1:2) :
+        spinning ? (release<.82?3:4) : release<.25?3:release<.62?4:5;
+      return { img: assets.actions, sx: frame*64, sy: view*64, size:64, ox:-32, oy:-58, flip };
     }
     if (h.state === 'special') {
       const S = TUNING.special;
@@ -448,7 +456,7 @@
     if (pose) {
       const x = s.ox + (s.flip ? -pose.x : pose.x) - Math.round(pose.width / 2);
       const y = s.oy - lift + pose.y - pose.height;
-      g.drawImage(img, s.sx, s.sy, s.size, s.size, x, y, s.size + pose.width, s.size + pose.height);
+      g.drawImage(img, s.sx, s.sy, s.size, s.size, Math.round(x), Math.round(y), s.size + Math.round(pose.width), s.size + Math.round(pose.height));
     } else {
       g.drawImage(img, s.sx, s.sy, s.size, s.size, s.ox + knockX + lean, s.oy - lift + lean, s.size, s.size);
     }

@@ -232,17 +232,113 @@
   function arc(g,o,x,y,r,angle,span,color,z=1){
     const pts=[];for(let i=0;i<=64;i++){const a=angle-span/2+span*i/64,xx=x+Math.cos(a)*r,yy=y+Math.sin(a)*r;pts.push([xx,yy,M.elevation(xx,yy)+z]);}A.line(g,o,pts,color);
   }
-  function skillEffect(g,w,o,f){
-    const s=root.AuroraTuning.skills[f.skill],k=Math.min(1,f.t/.4),a=Math.atan2(f.dir.y,f.dir.x),y=f.y+8;
-    g.save();g.globalAlpha=1-k;A.floorPath(g,o);g.clip();
-    if(f.skill==='whirlwind')for(let i=0;i<4;i++)arc(g,o,f.x,y,s.reach*(.65+.35*Math.min(1,f.t/.13))-i,a+k*9,3.8,['#fff3c2','#e9bf79','#be8a55','#765b47'][i],12);
-    else for(let i=0;i<15;i++){
-      const ang=a+(i/14-.5)*s.arc*Math.PI/180,len=s.reach*Math.min(1,f.t/.15)*(.77+(i*7%4)*.05),pts=[];
-      for(let r=12;r<len;r+=4){const x=f.x+Math.cos(ang)*r,yy=y+Math.sin(ang)*r;pts.push([x,yy,M.elevation(x,yy)+10]);}A.line(g,o,pts,i%2?'#c0f5ee':'#6eb6ca');
+  function skillPixel(g,o,x,y,z,color,size=1) {
+    const q=point(o,x,y,M.elevation(x,y)+z);
+    g.fillStyle=color;g.fillRect(Math.round(q.x),Math.round(q.y),size,size);
+  }
+  function skillLine(g,o,pts,color,size=1) {
+    g.fillStyle=color;
+    for(let i=1;i<pts.length;i++) {
+      const a=point(o,...pts[i-1]),b=point(o,...pts[i]),n=Math.max(1,Math.ceil(Math.max(Math.abs(b.x-a.x),Math.abs(b.y-a.y))));
+      for(let j=0;j<=n;j++)g.fillRect(Math.round(a.x+(b.x-a.x)*j/n),Math.round(a.y+(b.y-a.y)*j/n),size,size);
+    }
+  }
+  function skillFacet(g,o,pts,color) {
+    const v=pts.map(p=>point(o,...p));g.fillStyle=color;
+    for(let y=Math.ceil(Math.min(...v.map(p=>p.y)));y<=Math.max(...v.map(p=>p.y));y++) {
+      const xs=[];
+      for(let i=0;i<v.length;i++) {
+        const a=v[i],b=v[(i+1)%v.length];
+        if((a.y<=y&&b.y>y)||(b.y<=y&&a.y>y))xs.push(a.x+(y-a.y)*(b.x-a.x)/(b.y-a.y));
+      }
+      if(xs.length>=2)g.fillRect(Math.floor(Math.min(...xs)),y,Math.ceil(Math.max(...xs))-Math.floor(Math.min(...xs))+1,1);
+    }
+  }
+  function skillCharge(g,w,o) {
+    const h=w.hero,s=root.AuroraTuning.skills[h.skill];
+    const k=Math.min(1,h.t/s.windup),fire=h.skill==='whirlwind';
+    const colors=fire?['#ffe4a2','#f4a047','#c75c32']:['#e7ffff','#8edee9','#559cbe'];
+    g.save();A.floorPath(g,o);g.clip();
+    g.globalAlpha=.15+k*.38;
+    const angle=Math.atan2(h.attackDir.y,h.attackDir.x);
+    arc(g,o,h.x,h.y,s.reach*(fire?.5+k*.2:1),angle,s.arc*Math.PI/180,colors[1]);
+    const count=I.reduced?4:10;
+    for(let i=0;i<count;i++) {
+      const a=angle+i*2.4+k*.7,r=(1-k)*(15+i%4*4)+7;
+      skillPixel(g,o,h.x+Math.cos(a)*r,h.y+Math.sin(a)*r,7+k*9,colors[i%3],i%3?1:2);
+    }
+    g.restore();
+  }
+  function skillEffect(g,w,o,f) {
+    const s=root.AuroraTuning.skills[f.skill],k=Math.min(1,f.t/s.fxLife);
+    if(k>=1)return;
+    const angle=Math.atan2(f.dir.y,f.dir.x),y=f.y+8;
+    const ease=n=>{n=Math.max(0,Math.min(1,n));return n*n*(3-2*n);};
+    g.save();A.floorPath(g,o);g.clip();
+    if(f.skill==='whirlwind') {
+      const strength=ease(f.t/.12)*(1-ease((f.t-(s.recover-.14))/.25));
+      const radius=s.reach*(.28+.72*ease(f.t/.18));
+      const turn=angle+f.t*13;
+      const count=I.reduced?1:3;
+      for(let band=0;band<count;band++) {
+        let last=null;
+        for(let n=0;n<32;n++) {
+          const tail=n/31,a=turn+band*Math.PI*2/count-tail*2.4;
+          const r=radius*(1-tail*.16),x=f.x+Math.cos(a)*r,yy=y+Math.sin(a)*r;
+          const z=9+Math.sin(a*2+f.t*12)*3+band*3+tail*4;
+          g.globalAlpha=strength*(1-tail*.8);
+          if(last)skillLine(g,o,[last,[x,yy,M.elevation(x,yy)+z]],tail<.28?'#ffe5a1':tail<.65?'#ee963e':'#bd4e31',tail<.3?2:1);
+          skillPixel(g,o,x,yy,z,tail<.22?'#fff2bd':'#f88735',tail<.4?2:1);
+          if(n%6===0) {
+            const q=point(o,x,yy,M.elevation(x,yy)+z);
+            const flame=3+Math.round((.5+.5*Math.sin(f.t*24+n+band))*7);
+            g.fillStyle='#c74f2c';g.fillRect(q.x-1,q.y-flame+2,3,flame);
+            g.fillStyle='#ff9e3d';g.fillRect(q.x,q.y-flame,2,flame-1);
+            g.fillStyle='#ffe7a2';g.fillRect(q.x,q.y-flame-2,1,3);
+          }
+          if(n%5===0&&!I.reduced)skillPixel(g,o,x+Math.cos(a)*f.t*9,yy+Math.sin(a)*f.t*9,z+tail*12,'#ffbb5c',1);
+          last=[x,yy,M.elevation(x,yy)+z];
+        }
+      }
+      for(let i=0;i<(I.reduced?5:22);i++) {
+        const age=(f.t*1.5+i*.047)%1,a=i*2.4+turn*.35,r=radius*(.65+age*.5);
+        g.globalAlpha=strength*(1-age);
+        skillPixel(g,o,f.x+Math.cos(a)*r,y+Math.sin(a)*r,5+age*27,
+          i%3?'#f39b41':'#ffe6a4',i%4?1:2);
+      }
+    } else {
+      const reach=s.reach*ease(f.t/.19),fade=(1-ease((f.t-.24)/.38));
+      const fan=s.arc*Math.PI/180;
+      for(let i=0;i<(I.reduced?5:11);i++) {
+        const a=angle+(i/(I.reduced?4:10)-.5)*fan;
+        const r=reach*(.7+(i%3)*.11),x=f.x+Math.cos(a)*r,yy=y+Math.sin(a)*r;
+        const size=(5+i%3*2)*ease(f.t/.12),z=M.elevation(x,yy);
+        const dx=-Math.sin(a)*size*.35,dy=Math.cos(a)*size*.35;
+        g.globalAlpha=fade*.78;
+        skillLine(g,o,[[f.x+Math.cos(a)*10,y+Math.sin(a)*10,10],[x,yy,z+5]],'#79bdce');
+        skillFacet(g,o,[[x-dx,yy-dy,z+2],[x,yy,z+size+5],[x+dx,yy+dy,z+3]],'#93d7e4');
+        skillFacet(g,o,[[x,yy,z+size+5],[x+dx,yy+dy,z+3],[x+Math.cos(a)*3,yy+Math.sin(a)*3,z+1]],'#e3ffff');
+        if(!I.reduced) {
+          g.globalAlpha=fade*.6;
+          skillPixel(g,o,x+Math.sin(i)*f.t*12,yy+Math.cos(i)*f.t*10,8+f.t*11,'#c8f5ff',1);
+        }
+      }
+      g.globalAlpha=fade*.6;
+      arc(g,o,f.x,y,reach,angle,fan,'#cbf9ff',1);
+    }
+    g.restore();
+  }
+  function emberTrail(g,o,f) {
+    const k=Math.min(1,f.t/.5);g.save();g.globalAlpha=(1-k)*.65;
+    for(let i=0;i<(I.reduced?3:6);i++) {
+      const x=f.x+Math.sin(i*2.4)*5,y=f.y+Math.cos(i*2.4)*4;
+      skillPixel(g,o,x,y,1,'#ac482e',2);
+      skillPixel(g,o,x,y,2+Math.sin(k*Math.PI)*6+i%2*2,k<.35?'#ffd486':'#e78737',1);
     }
     g.restore();
   }
   function effect(g,w,o,f){
+    if(f.kind==='emberTrail'){emberTrail(g,o,f);return;}
     if(f.kind==='dawn'){root.AuroraDawnArt.blast(g,o,f,I.reduced);return;}
     if (['step','dust','shards'].includes(f.kind)) return;
     if (f.kind==='pop' && f.shot) {V.shotImpact(g,o,f,I.reduced);return;}
@@ -328,7 +424,7 @@
       g.restore();
     }
     if(w.room.traps)for(const tr of w.room.traps)CA.spikes(g,w,o,tr,t);
-    if(w.hero.state==='skill'&&!w.hero.skillReleased){const h=w.hero,s=root.AuroraTuning.skills[h.skill];g.save();A.floorPath(g,o);g.clip();arc(g,o,h.x,h.y,s.reach,Math.atan2(h.attackDir.y,h.attackDir.x),s.arc*Math.PI/180,h.skill==='frost'?'#a9ded8':'#d6bd83');g.restore();}
+    if(w.hero.state==='skill'&&!w.hero.skillReleased)skillCharge(g,w,o);
     const hero={...w.hero,screen:point(o,w.hero.x,w.hero.y,M.elevation(w.hero.x,w.hero.y)+root.AuroraGardenTraversal.height(w.hero.platform))},list=[];
     const actors=[hero,...w.enemies.filter(e=>e.dying<0).map(e=>({...e,screen:point(o,e.x,e.y,M.elevation(e.x,e.y))}))];
     root.AuroraGardenTraversalArt.decks(g,o,w,time,I.reduced,list);
@@ -371,7 +467,7 @@
     // A gentle breathing warm rim keeps Aurora readable in the blue ambient pass.
     const heroPulse = I.reduced ? 0 : Math.sin(t * 2.6) * .025;
     root.AuroraLumen.glow(g,hero.screen.x,hero.screen.y-19,26,'#ffd790',.14 + heroPulse);
-    V.blade(g,w,o);
+    V.blade(g,w,o,I.reduced);
     root.AuroraDawnArt.charge(g,o,w.hero,I.reduced);
     V.effects(g,w,o,I.reduced,'air');
     root.AuroraGardenTraversalArt.life(g,o,w,time,I.reduced);

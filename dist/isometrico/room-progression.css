@@ -150,3 +150,53 @@ body.touch #touchActions .skill[hidden] { display:none; }
   #roomBossBar { top:54px; }
   .technique-learn { min-height:36px; }
 }
+
+/* Four elemental roots, with connected techniques and future branches. */
+.element-tree { padding:0 2px; }
+.element-origin { display:flex;align-items:center;justify-content:center;gap:6px;margin:0 auto 12px;font-size:calc(var(--u)*2.55);color:#61482f; }
+.element-origin img { width:calc(var(--u)*6);image-rendering:pixelated; }
+.element-roots { position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;padding:8px 0 0; }
+.element-roots::before { content:"";position:absolute;left:25%;right:25%;top:-5px;height:10px;border:2px solid #9d7b50;border-bottom:0; }
+.element-branch { --element:#a05c34;--element-paper:#f2d3a0;position:relative;min-width:0; }
+[data-element="water"] { --element:#467d8b;--element-paper:#d5e1cd; }
+[data-element="wind"] { --element:#66834e;--element-paper:#e0dfae; }
+[data-element="earth"] { --element:#8e6e48;--element-paper:#e0c69b; }
+.element-core { grid-template-columns:auto 1fr;align-items:center;gap:5px;width:100%;padding:3px 7px;border-color:var(--element);background:var(--element-paper);text-align:left; }
+.element-core strong { font-size:calc(var(--u)*3);justify-self:start; }
+.element-icon { display:block;width:calc(var(--u)*7);height:calc(var(--u)*7);padding:2px;background:#302d31;box-shadow:inset 0 0 0 1px #e5bd76; }
+.element-icon svg,.element-seal svg { display:block;width:100%;height:100%;image-rendering:pixelated; }
+.element-leaves { position:relative;display:grid;gap:5px;padding:9px 0 0 9px;margin-left:9px;border-left:2px solid var(--element); }
+.element-leaf,.element-future { position:relative;display:flex;align-items:center;gap:5px;min-width:0;width:100%;padding:4px;font-size:calc(var(--u)*2.35);text-align:left;line-height:1.12; }
+.element-leaf::before,.element-future::before { content:"";position:absolute;left:-11px;top:50%;width:9px;height:2px;background:var(--element); }
+.element-leaf { border-color:var(--element);background:var(--element-paper); }
+.element-leaf img { width:calc(var(--u)*6.3);height:calc(var(--u)*6.3);image-rendering:pixelated; }
+.element-leaf small,.element-future small { display:block;margin-top:2px;font-size:calc(var(--u)*1.95);padding:0;background:none; }
+.element-future { box-sizing:border-box;color:#806a52;border:1px dashed #ab9069;background:#956d3d0a; }
+.future-lock { font-size:calc(var(--u)*3.5);color:var(--element); }
+.element-overview h3 { font-weight:400;margin:0;color:var(--element); }
+.element-seal { width:calc(var(--u)*18);height:calc(var(--u)*18);padding:calc(var(--u)*2);margin:calc(var(--u)*2) auto;background:#333139;border:2px solid var(--element);box-shadow:0 0 0 2px #d4b179,inset 0 0 0 2px #e3c98f; }
+.element-choice-note { font-size:calc(var(--u)*2.5);color:#7b6249; }
+.technique-breadcrumb { color:var(--element);font-size:calc(var(--u)*2.6); }
+.technique-breadcrumb span { color:#9d8057;margin:0 5px; }
+.element-tree + .technique-help { margin-top:10px;font-size:calc(var(--u)*2.45); }
+.element-core:focus-visible,.element-leaf:focus-visible { outline:2px solid #372e33;outline-offset:2px; }
+@container (max-height:590px) {
+ .element-roots { gap:7px 12px; }
+ .element-icon { width:calc(var(--u)*6);height:calc(var(--u)*6); }
+ .element-leaves { gap:3px;padding-top:6px; }
+ .element-leaf,.element-future { padding:3px; }
+ .element-origin { margin-bottom:7px; }
+}
+
+#menuPages .left:has(.element-tree) { gap:calc(var(--u)*1); }
+#menuPages .left:has(.element-tree) .technique-heading { flex:0 0 auto;align-items:center;padding-left:8%; }
+#menuPages .left:has(.element-tree) .technique-heading h2 { font-size:calc(var(--u)*3.5); }
+.element-tree { flex:1 1 auto;min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#9c7b53 transparent; }
+.element-tree + .technique-help { flex:0 0 auto;margin-top:3px;font-size:calc(var(--u)*2.2); }
+.element-roots { background:linear-gradient(#a2875c,#a2875c) center top / 2px 68% no-repeat; }
+.element-branch::before { content:"";position:absolute;top:22px;right:-8px;width:8px;height:2px;background:#a2875c; }
+.element-branch:nth-child(even)::before { right:auto;left:-8px; }
+
+.element-core.focus,.element-leaf.focus { outline:2px solid #65402c;outline-offset:1px;box-shadow:inset 0 0 0 1px #ffeec1; }
+
+[data-element="fire"] { --element:#a05c34;--element-paper:#f2d3a0; }

@@ -546,55 +546,66 @@
     left.querySelectorAll('.record-entry:not(:disabled)').forEach((b,i)=>b.addEventListener('click',()=>{state.world.activeRecord=b.dataset.record;state.focus=i;render();}));
   }
 
+  function elementIcon(id) {
+    const shapes={
+      fire:['#e97632','M11 2h3v4h3v4h3v9h-3v3H7v-3H4v-7h3V8h4z','#ffe0a0','M11 11h3v4h2v4h-2v2h-4v-2H8v-4h3z'],
+      water:['#4389a7','M11 2h2v4h3v4h3v4h2v5h-3v3H6v-3H3v-5h2v-4h3V6h3z','#b9eeef','M7 13h3v5h7v2H7z'],
+      wind:['#759b72','M3 5h13v2h4v5h-3v2H7v-2h10V8H3z M2 17h11v-2h8v5h-3v2h-7v-2h7v-2H2z','#dfedbe','M5 6h11v1H5z M4 17h7v1H4z'],
+      earth:['#a7774a','M5 9h4V5h6v4h4v5h3v7H2v-7h3z','#ead39b','M9 6h5v4h4v4h-4v-2H9z M4 15h4v5H4z']
+    },c=shapes[id];
+    return `<svg viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true"><path fill="${c[0]}" d="${c[1]}"/><path fill="${c[2]}" d="${c[3]}"/></svg>`;
+  }
   function renderTechniques(left, right) {
-    const w = state.world, progress = w.progression;
-    const entries = Object.entries(Progression.SKILLS);
-    const selected = state.technique || entries[0][0];
-    const detail = Progression.SKILLS[selected], skill = root.AuroraTuning.skills[selected];
-    const learned = C.knowsSkill(w.hero, selected);
-    const pointText = progress.points === 1 ? '1 ponto' : progress.points + ' pontos';
-    const art = 'assets/study/';
-    left.innerHTML = `<header class="technique-heading"><h2>Habilidades</h2><span class="count">${pointText}</span></header>
-      <div class="technique-tree">
-        <div class="technique-root">
-          <img src="${art}seal-scroll.png" width="32" height="32" alt="">
-          <strong>Pergaminhos</strong>
-        </div>
-        <div class="technique-links" aria-hidden="true"><i></i></div>
-        ${entries.map(([id, node]) => {
-          const known = C.knowsSkill(w.hero, id);
-          return `<button class="technique-node" data-technique="${id}" aria-pressed="${id === selected}" data-known="${known}">
-            <span class="technique-emblem"><img src="${art}${id}.png" alt=""></span>
-            <strong>${node.school}</strong>
-            <small>${known ? 'Aprendida' : '1 ponto'}</small>
-          </button>`;
-        }).join('')}
-      </div>
-      <p class="technique-help">${progress.points > 0 ? 'Escolha uma técnica para estudar.' :
-        progress.received ? 'Cada pergaminho concede um ponto.' :
-        'Vença o guardião do capítulo para obter um pergaminho.'}</p>`;
-    const learn = !learned && progress.points > 0;
-    right.innerHTML = `<header class="technique-heading"><h2>${skill.name}</h2></header>
-      <article class="technique-detail" data-school="${selected}">
-        <div class="technique-plate"><img src="${art}${selected}.png" alt=""></div>
-        <p>${detail.description}</p>
-        <div class="technique-meta">
-          <span>Recarga <b>${skill.cooldown} s</b></span>
-          ${learned ? `<span>${root.AuroraGamepad?.active ? 'Controle' : 'Tecla'} <kbd>${root.AuroraGamepad?.active ? (root.AuroraGamepad.label ? root.AuroraGamepad.label(selected === 'frost' ? 'rs' : 'rt') : (selected === 'frost' ? 'RS' : 'RT')) : skill.key}</kbd></span>` : ''}
-        </div>
-        ${learn ? `<button class="technique-learn" data-learn="${selected}">Aprender por 1 ponto</button>` :
-          `<p class="technique-status">${learned ? 'Técnica aprendida' : 'Requer 1 ponto de habilidade'}</p>`}
-      </article>`;
-    left.querySelectorAll('[data-technique]').forEach((button, index) => button.addEventListener('click', () => {
-      state.technique = button.dataset.technique;
-      state.focus = index;
-      render();
+    const w=state.world, progress=w.progression, elements=Progression.ELEMENTS;
+    const selected=state.technique || 'fire',core=elements.find(e=>e.id===selected);
+    const definition=Progression.SKILLS[selected];
+    const element=core || elements.find(e=>e.skills.includes(selected)) || elements[0];
+    const skill=definition?root.AuroraTuning.skills[selected]:null;
+    const learned=!!skill&&C.knowsSkill(w.hero,selected);
+    const pointText=progress.points===1?'1 ponto':progress.points+' pontos';
+    const art='assets/study/';
+    left.innerHTML=`<header class="technique-heading"><h2>Árvore Elemental</h2><span class="count">${pointText}</span></header>
+      <div class="element-tree">
+        <div class="element-origin"><img src="${art}seal-scroll.png" alt=""><span>Fragmentos do Limiar</span></div>
+        <div class="element-roots">${elements.map(e=>`<section class="element-branch" data-element="${e.id}">
+          <button class="technique-node element-core" data-technique="${e.id}" aria-pressed="${selected===e.id}">
+            <span class="element-icon">${elementIcon(e.id)}</span><strong>${e.name}</strong>
+          </button>
+          <div class="element-leaves">${e.skills.map(id=>`<button class="technique-node element-leaf" data-technique="${id}" data-known="${C.knowsSkill(w.hero,id)}" aria-pressed="${selected===id}">
+            <img src="${art}${id}.png" alt=""><span>${root.AuroraTuning.skills[id].name}<small>${C.knowsSkill(w.hero,id)?'Aprendida':'1 ponto'}</small></span>
+          </button>`).join('')}${e.future.map(name=>`<div class="element-future"><span class="future-lock" aria-hidden="true">◇</span><span>${name}<small>Em breve</small></span></div>`).join('')}</div>
+        </section>`).join('')}</div>
+      </div><p class="technique-help">Escolha um elemento e estude seus ramos. Cada fragmento concede um ponto.</p>`;
+    if(!skill) {
+      right.innerHTML=`<header class="technique-heading"><h2>${element.name}</h2></header>
+        <article class="technique-detail element-overview" data-element="${element.id}">
+          <div class="element-seal">${elementIcon(element.id)}</div><h3>${element.theme}</h3>
+          <p>${element.description}</p>
+          <p class="technique-status">${element.skills.length?'Selecione uma técnica ligada ao núcleo para aprender.':'Novos ramos em breve.'}</p>
+          <p class="element-choice-note">Você pode desenvolver mais de um elemento. Seus pontos definem quais técnicas aprender primeiro.</p>
+        </article>`;
+    } else {
+      const learn=!learned&&progress.points>0;
+      right.innerHTML=`<header class="technique-heading"><h2>${skill.name}</h2></header>
+        <article class="technique-detail" data-school="${selected}" data-element="${element.id}">
+          <div class="technique-breadcrumb">${element.name} <span>›</span> ${definition.school}</div>
+          <div class="technique-plate"><img src="${art}${selected}.png" alt=""></div>
+          <p>${definition.description}</p>
+          <div class="technique-meta"><span>Recarga <b>${skill.cooldown} s</b></span>
+            ${learned?`<span>Comando <kbd>${root.AuroraGamepad?.active?root.AuroraGamepad.label(selected==='frost'?'rs':'rt'):skill.key}</kbd></span>`:''}
+          </div>
+          ${learn?`<button class="technique-learn" data-learn="${selected}">Aprender por 1 ponto</button>`:
+            `<p class="technique-status">${learned?'Técnica aprendida':'Requer 1 ponto de habilidade'}</p>`}
+        </article>`;
+    }
+    const nodes=[...left.querySelectorAll('[data-technique]')];
+    nodes.forEach((button,index)=>button.addEventListener('click',()=>{
+      state.technique=button.dataset.technique;state.focus=index;render();
     }));
-    right.querySelector('[data-learn]')?.addEventListener('click', () => {
-      if (!Progression.learn(w, selected)) return;
-      state.focus = entries.findIndex(([id]) => id === selected);
-      render();
-      flash(skill.name + ' aprendida', true);
+    right.querySelector('[data-learn]')?.addEventListener('click',()=>{
+      if(!Progression.learn(w,selected))return;
+      state.focus=nodes.findIndex(n=>n.dataset.technique===selected);render();
+      flash(skill.name+' aprendida',true);
     });
   }
 
@@ -636,6 +647,11 @@
       if (!fromScroll) el.scrollIntoView({ block: 'nearest' });
       cursor.hidden = true;
       return;
+    }
+    if(state.tab==='techniques') {
+      for(const item of list)item.classList.toggle('focus',item===el);
+      if(!fromScroll)el.scrollIntoView({block:'nearest',inline:'nearest'});
+      cursor.hidden=true;return;
     }
     // Posição relativa ao livro.
     const book = $('book');

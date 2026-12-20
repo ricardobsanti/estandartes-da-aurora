@@ -1,0 +1,43 @@
+/* Shared retro menu framing and motion. Pixel art remains unfiltered. */
+.menu-life { position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none;z-index:0; }
+.main-menu .menu-content { position:relative;z-index:1;width:min(760px,94vw);padding-left:clamp(28px,7vw,130px);animation:title-reveal .7s steps(14,end) both; }
+.main-menu .menu-content h1 { font-size:clamp(44px,5.65vw,88px);line-height:1;letter-spacing:-.045em; }
+.main-menu .menu-content h1 em { display:block;font-size:.84em;margin-top:.12em; }
+.main-menu .menu-content h1 br { display:none; }
+.menu-kicker { font-size:clamp(12px,1.05vw,16px);letter-spacing:.3em;color:#a6ded8;margin:0 0 12px;text-transform:uppercase; }
+.menu-tagline { font-size:clamp(14px,1.25vw,19px);max-width:350px;line-height:1.5;color:#b7c6c8;margin:22px 0 0;text-shadow:1px 2px #050b13; }
+.main-menu .brand-seal { width:46px;margin-bottom:24px;animation:seal-breathe 4s steps(16,end) infinite; }
+.main-menu .menu-actions { margin-top:28px;gap:10px;width:min(340px,80vw); }
+.main-menu .menu-actions :is(button,a) { display:block;width:100%;min-height:44px;padding:12px 18px 12px 36px;text-align:left;box-sizing:border-box;border:1px solid #69828b44;background:linear-gradient(90deg,#112431e8,#11243166);font-size:clamp(17px,1.5vw,22px);box-shadow:inset 3px 0 #526d76;transition:background .15s,translate .15s,color .15s; }
+.main-menu .menu-actions .primary { color:#ffe0a2;box-shadow:inset 3px 0 #d6a55e,inset 0 -2px #472d24;background:linear-gradient(90deg,#3a3226ec,#1a252cd9);border-color:#b991545e; }
+.main-menu .menu-actions :is(button,a)::before { left:14px; }
+.main-menu .menu-actions :is(button,a):is(:hover,:focus-visible) { background:#294452e8;box-shadow:inset 3px 0 #f3d896;translate:4px 0;outline:1px solid #d8bd7b;outline-offset:2px; }
+.main-menu .menu-actions a { margin-top:0;font-size:16px;color:#a5bec0; }
+.menu-footer { position:absolute;bottom:22px;left:clamp(28px,7vw,130px);font-size:12px;color:#8caaaeb3;letter-spacing:.1em; }
+#pause .pause-col,#pausePanel .pause-col { position:relative;z-index:1;box-sizing:border-box;padding:28px 48px 24px;background:linear-gradient(140deg,#192d3bf5,#0a1623f5);border:2px solid #b29561;box-shadow:0 0 0 3px #06101a,inset 0 0 0 4px #213b49,0 20px 70px #0008;clip-path:polygon(10px 0,calc(100% - 10px) 0,calc(100% - 10px) 5px,100% 5px,100% calc(100% - 10px),calc(100% - 5px) calc(100% - 10px),calc(100% - 5px) 100%,10px 100%,10px calc(100% - 5px),0 calc(100% - 5px),0 10px,10px 10px);animation:pause-reveal .2s steps(8,end) both;max-height:94%;overflow-y:auto; }
+#pause .pause-col::before,#pausePanel .pause-col::before { content:'✦';display:block;color:#f4d894;font:28px Pixelify,monospace;text-shadow:0 0 18px #c4e8db66;animation:seal-breathe 4s steps(16,end) infinite; }
+#pause,#pausePanel { backdrop-filter:none;background:#050b16b5; }
+#pausePanel h1 { font-size:clamp(34px,5cqw,62px); }
+#pause .pause-menu,#pausePanel .game-menu { width:100%;gap:5px; }
+#pause .pause-menu button,#pausePanel .game-menu :is(button,a) { box-sizing:border-box;min-height:38px;width:100%;padding:8px 25px;border:1px solid #66808b33;background:#152a3659;text-align:center; }
+#pause .pause-menu button:is(:hover,:focus-visible),#pausePanel .game-menu :is(button,a):is(:hover,:focus-visible) { background:#31434a;border-color:#bc9b60;outline:none;color:#ffe9b4; }
+#pausePanel .game-menu .primary,#pause .pause-menu [data-pause="resume"] { background:#b8964b22;color:#ffe1a2;border-color:#bc9b604a; }
+@keyframes title-reveal { from { opacity:0;translate:0 12px; } to { opacity:1;translate:0 0; } }
+@keyframes pause-reveal { from { opacity:0;translate:0 6px; } to { opacity:1;translate:0 0; } }
+@keyframes seal-breathe { 50% { filter:brightness(1.22); } }
+@media(max-width:730px) {
+ .main-menu .menu-content { padding:24px 24px 48px;width:95%; }
+ .menu-tagline { margin-top:12px;max-width:320px; }
+ .main-menu .menu-actions { margin-top:18px;gap:6px; }
+ .main-menu .brand-seal { display:none; }
+ .menu-footer { display:none; }
+ #pause .pause-col,#pausePanel .pause-col { padding:18px 26px;max-width:94%; }
+}
+@media(prefers-reduced-motion:reduce) {
+ .main-menu .menu-content,.main-menu .brand-seal,#pause .pause-col,#pausePanel .pause-col,#pause .pause-col::before,#pausePanel .pause-col::before { animation:none; }
+ .main-menu .menu-actions :is(button,a) { transition:none; }
+}
+
+.main-menu .menu-version { position:fixed;bottom:14px;right:18px;z-index:2; }
+
+#hub.is-paused .location-card { display:none; }

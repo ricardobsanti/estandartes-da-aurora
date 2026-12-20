@@ -109,29 +109,38 @@
       const step = h.attackStep || T.combo[h.combo];
       const dir = M.worldToScreen(h.attackDir);
       const windup = clamp(h.t / step.windup);
-      const strikeSpan = Math.max(.01, step.duration - step.windup);
-      const release = clamp(1 - (h.t - step.windup) / strikeSpan);
-      const weight = h.t < step.windup ? -(step.heavy ? 3.5 : 2.5) * windup : (step.heavy ? 7 : 4.8) * release * release;
+      const smooth=k=>{k=clamp(k);return k*k*(3-2*k);};
       if (step.dash) {
-        const k=clamp(h.t/step.duration);
-        const slide=Math.sin(Math.PI*k);
-        out.x=dir.x*(3.5*slide);
-        out.y=dir.y*slide*.6+1.5*slide;
-        out.width=reduced?0:2*slide;
-        out.height=reduced?0:-2*slide;
+        const slide=Math.sin(Math.PI*clamp(h.t/step.duration));
+        out.x=dir.x*3.5*slide;out.y=dir.y*slide*.6+1.5*slide;
+        out.width=reduced?0:2*slide;out.height=reduced?0:-2*slide;
         return out;
       }
-      out.x = dir.x * weight;
-      out.y = dir.y * weight / 2 - (step.heavy && h.t < step.windup ? 3 : 0);
-      if (!reduced) {
-        if (h.t < step.windup) {
-          out.height = (step.heavy ? 3 : 1.5) * windup;
-          out.width = -(step.heavy ? 2 : 1) * windup;
-        } else {
-          const snap = Math.sin(clamp((h.t - step.windup) / .12) * Math.PI);
-          out.width = (step.heavy ? 3.5 : 2) * snap;
-          out.height = -(step.heavy ? 2.5 : 1.2) * snap;
-        }
+      const contact=clamp((h.t-step.windup)/step.active);
+      const recovery=smooth((h.t-step.windup-step.active)/Math.max(.01,step.duration-step.windup-step.active));
+      const weight=h.t<step.windup ? -(step.heavy?3:2)*smooth(windup) :
+        (step.heavy?5:4)*Math.sin(contact*Math.PI/2)*(1-recovery);
+      const turn=h.combo===1 ? -1 : 1;
+      out.x=dir.x*weight-dir.y*turn*Math.sin(contact*Math.PI)*(1-recovery)*1.4;
+      out.y=dir.y*weight*.5-(step.heavy&&h.t<step.windup?2*smooth(windup):0);
+      if(!reduced){
+        const plant=h.t<step.windup?smooth(windup):1-recovery;
+        out.height=(h.t<step.windup?1:-1)*(step.heavy?2:1)*plant;
+        out.width=-out.height*.65;
+      }
+    } else if(h.state==='skill') {
+      const s=T.skills[h.skill],d=M.worldToScreen(h.attackDir);
+      const prep=clamp(h.t/s.windup),age=Math.max(0,h.t-s.windup);
+      const fade=Math.sin(Math.PI*clamp(age/s.recover));
+      if(h.skill==='whirlwind') {
+        const turn=root.AuroraCombat.spinProgress(h)*Math.PI*4;
+        out.x=-d.x*Math.sin(prep*Math.PI/2)*(h.skillReleased?0:2);
+        out.y=h.skillReleased?1.2*fade:prep;
+        if(!reduced){out.width=fade*.8;out.height=-fade*1.5;out.x+=Math.cos(turn)*fade;}
+      } else {
+        const push=h.skillReleased?Math.sin(Math.PI*clamp(age/.3))*3:-prep*2;
+        out.x=d.x*push;out.y=d.y*push*.5;
+        if(!reduced){out.height=h.skillReleased?-fade:prep;out.width=-out.height*.5;}
       }
     } else if (h.state === 'jump') {
       const k=clamp(h.t/T.jump.duration);
@@ -300,7 +309,7 @@
     g.restore();
   }
 
-  function blade(g, w, o) {
+  function blade(g, w, o, reduced = false) {
     const h = w.hero;
     if (h.state !== 'attack') return;
     const step = h.attackStep || T.combo[h.combo];
@@ -328,7 +337,18 @@
       g.globalAlpha = alpha;
       segment(g, back.x, back.y, end.x, end.y, coreColor, 2);
       segment(g, back.x-2, back.y+3, end.x-3, end.y+1, trailColor);
+    } else if(step.heavy) {
+      let previous=null;
+      for(let n=0;n<18;n++) {
+        const k=prog-n*.035;if(k<0)break;
+        const r=8+step.reach*.8*k;
+        const q=ground(o,h.x+h.attackDir.x*r,h.y+h.attackDir.y*r,33-27*k);
+        g.globalAlpha=alpha*(1-n/19);
+        if(previous)segment(g,previous.x,previous.y,q.x,q.y,trailColor,n<7?3:2);
+        pixel(g,q.x,q.y,2,1,coreColor);previous=q;
+      }
     } else {
+      let previous=null;
       for (let n = 0; n < 24; n++) {
         const along = n / 23, sweep = prog - along * .66;
         if (sweep < -.08) continue;
@@ -336,7 +356,8 @@
         const r = step.reach * (.87 + Math.sin(along * Math.PI) * .14);
         const q = ground(o, h.x + Math.cos(a) * r, h.y + Math.sin(a) * r, z + (step.heavy ? along * 9 : 0));
         g.globalAlpha = alpha * (1 - along * .78);
-        pixel(g, q.x-1, q.y, 3, step.heavy ? 4 : 3, trailColor);
+        if(previous)segment(g,previous.x,previous.y,q.x,q.y,trailColor,2);
+        pixel(g, q.x-1, q.y, 2, 2, trailColor);previous=q;
         pixel(g, q.x-1, q.y-1, 3, 1, coreColor);
         if ((step.heavy || isEmber || isFrost) && !reduced && n % 6 === 0) {
           pixel(g, q.x + (n % 2 ? 2 : -2), q.y - 3, 2, 1, coreColor);
@@ -415,7 +436,12 @@
       chestOpen: [18, .55, '#fff1b8', '#f3b15b', 19],
       splash: [12, .5, '#a2e0d5', '#476e81', 15]
     };
-    const [z, life, pale, tint, radius] = styles[f.kind];
+    let [z, life, pale, tint, radius] = styles[f.kind];
+    if(f.kind==='impact') {
+      radius*=f.weight??1;
+      if(f.element==='ember'){pale='#fff1b9';tint='#f17539';}
+      if(f.element==='frost'){pale='#e8ffff';tint='#71c9ec';}
+    }
     const k = clamp(f.t / life);
     if (k >= 1) return;
     const q = ground(o, f.targetX ?? f.x, f.targetY ?? f.y + z * .65, f.targetZ ?? z);

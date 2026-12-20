@@ -86,6 +86,7 @@
     world.room = room;
     world.finishBeat = null;
     world.dashBeat = null;
+    world.skillBeat = null;
     room.visited = true;
     const h = world.hero;
     if (fromDir) Object.assign(h, D.entryPoint(fromDir));
@@ -188,6 +189,11 @@
     h.attackDir = aim(world, input);
     h.skill = id; h.skillReleased = false; h.state = 'skill'; h.t = 0;
     h.skillAttack = heroStats(world).attack;
+    h.skillHits = new Set();
+    h.skillSerial = (h.skillSerial || 0) + 1;
+    h.spinVelocity = { x: 0, y: 0 };
+    h.emberDistance = 0;
+    world.skillBeat = { skill: id, t: 0 };
     h.cooldowns[id] = s.cooldown; h.attackBuffer = h.rollBuffer = 0;
     world.events.push({ type: 'skillStart', skill: id });
     return true;
@@ -196,18 +202,25 @@
   function releaseSkill(world) {
     const h = world.hero, s = TUNING.skills[h.skill];
     h.skillReleased = true;
+    resolveSkillHits(world);
+    world.fx.push({kind:'skillBurst',skill:h.skill,x:h.x,y:h.y-8,dir:{...h.attackDir},cast:h.skillSerial,t:0});
+    world.events.push({type:'skillRelease',skill:h.skill});
+  }
+
+  function resolveSkillHits(world) {
+    const h = world.hero, s = TUNING.skills[h.skill];
     const facing = Math.atan2(h.attackDir.y, h.attackDir.x);
     for (const e of world.enemies) {
-      if (e.dying >= 0) continue;
+      if (e.dying >= 0 || h.skillHits.has(e.id)) continue;
       const dx = e.x-h.x, dy = e.y-h.y, d = Math.hypot(dx,dy);
       const a = Math.atan2(Math.sin(Math.atan2(dy,dx)-facing),Math.cos(Math.atan2(dy,dx)-facing));
       if (d > s.reach+e.radius || (d > e.radius && Math.abs(a) > s.arc*Math.PI/360)) continue;
       if (!D.lineFree(world.room, {x:h.x,y:h.y-8}, {x:e.x,y:e.y-8})) continue;
-      damageEnemy(world,e,Math.round(h.skillAttack*s.mult),s.knock,{x:dx/(d||1),y:dy/(d||1)});
+      h.skillHits.add(e.id);
+      damageEnemy(world,e,Math.round(h.skillAttack*s.mult),s.knock,{x:dx/(d||1),y:dy/(d||1)},
+        {element:h.skill==='frost'?'frost':'ember',weight:1.2,hitstop:.064});
       if (s.slow && e.dying < 0) e.chilled = s.slow;
     }
-    world.fx.push({kind:'skillBurst',skill:h.skill,x:h.x,y:h.y-8,dir:{...h.attackDir},t:0});
-    world.events.push({type:'skillRelease',skill:h.skill});
   }
 
   function startRoll(world, input) {
@@ -358,6 +371,25 @@
     if (h.state === 'skill') {
       const s = TUNING.skills[h.skill];
       if (!h.skillReleased && h.t >= s.windup) releaseSkill(world);
+      if (h.skill === 'whirlwind' && h.skillReleased) {
+        const mv=input.move, magnitude=Math.hypot(mv.x,mv.y);
+        const age=h.t-s.windup, smooth=k=>{k=Math.max(0,Math.min(1,k));return k*k*(3-2*k);};
+        const envelope=smooth(age/.12)*smooth((s.recover-age)/.16);
+        const scale=magnitude>.12?s.moveSpeed*envelope*Math.min(1,magnitude)/magnitude:0;
+        const blend=1-Math.exp(-18*dt), velocity=h.spinVelocity;
+        velocity.x+=(mv.x*scale-velocity.x)*blend;
+        velocity.y+=(mv.y*scale-velocity.y)*blend;
+        const before={x:h.x,y:h.y};
+        moveHero(world,velocity.x*dt,velocity.y*dt,dt);
+        const moved=Math.hypot(h.x-before.x,h.y-before.y);
+        h.walk+=moved;
+        h.emberDistance=(h.emberDistance||0)+moved;
+        if(h.emberDistance>5) {
+          h.emberDistance=0;
+          world.fx.push({kind:'emberTrail',x:h.x,y:h.y,t:0});
+        }
+        resolveSkillHits(world);
+      }
       if (h.skillReleased && h.rollBuffer > 0 && h.rollCd <= 0) { startRoll(world,input); return; }
       if (h.skillReleased && consumeSkill(world, input)) return;
       if (h.t >= s.windup+s.recover) { h.state='move'; h.t=0; }
@@ -424,9 +456,15 @@
           h.dashDust = 0;
           world.fx.push({ kind: 'dust', x: h.x - h.attackDir.x * 6, y: h.y, t: 0 });
         }
-      } else if (h.t < strike) {
-        const speed = step.lunge / strike;
-        moveHero(world, h.attackDir.x * speed * dt, h.attackDir.y * speed * dt, dt);
+      } else if (h.t-dt < strike) {
+        // Distance is integrated across phases, independent of frame rate.
+        const progress = time => {
+          if(time<=step.windup) return .12*Math.max(0,time/step.windup);
+          const k=Math.min(1,(time-step.windup)/step.active);
+          return .12+.88*(1-(1-k)**2);
+        };
+        const distance=step.lunge*(progress(h.t)-progress(h.t-dt));
+        moveHero(world,h.attackDir.x*distance,h.attackDir.y*distance,dt);
       }
       // Um quadro lento que atravessa a janela de contato ainda resolve o golpe.
       if (h.t >= step.windup && h.t-dt < strike) resolveHeroHits(world, step);
@@ -540,12 +578,13 @@
       const crit = (world.floor?.chapter || world.critEnabled) && stats.critChance > 0 && Math.random() * 100 < stats.critChance;
       const baseDmg = Math.round((step.attack ?? stats.attack) * step.mult);
       const finalDmg = crit ? Math.round(baseDmg * 1.75) : baseDmg;
-      damageEnemy(world, e, finalDmg, step.knock, h.attackDir, { crit });
+      damageEnemy(world, e, finalDmg, step.knock, h.attackDir, { crit, weight: step.heavy ? 1.4 : h.combo === 1 ? 1.05 : .85,
+        hitstop: step.heavy ? .088 : h.combo === 1 ? .062 : .052 });
       enchantHit(world, e);
       if (crit) {
         world.hitstop = Math.max(world.hitstop, 0.115);
         world.events.push({ type: 'crit', enemy: e.type, amount: finalDmg });
-      } else if (step.heavy) world.hitstop = Math.max(world.hitstop, 0.11);
+      } else if (step.heavy) world.hitstop = Math.max(world.hitstop, .088);
       gainEnergy(world, step.heavy ? TUNING.special.gain.heavy : TUNING.special.gain.hit);
     }
     // Potes, caixas e baús no arco do golpe.
@@ -615,11 +654,32 @@
     return Math.sin(Math.PI * k) ** 2;
   }
 
+  // Integral of smooth acceleration and braking: two authored turns, ending on the starting view.
+  function spinProgress(h) {
+    const s=TUNING.skills.whirlwind, age=Math.max(0,Math.min(s.recover,h.t-s.windup));
+    const integral=(t,ramp)=> {
+      if(t<=0) return 0;
+      if(t>=ramp) return t-ramp/2;
+      const k=t/ramp;return ramp*(k**3-.5*k**4);
+    };
+    return (integral(age,.12)-integral(age-(s.recover-.16),.16))/(s.recover-.14);
+  }
+
+  function skillEnvelope(world) {
+    const beat=world.skillBeat;
+    if(!beat) return 0;
+    const s=TUNING.skills[beat.skill];
+    if(beat.t<s.windup) return .25*Math.sin(beat.t/s.windup*Math.PI/2)**2;
+    const k=Math.min(1,(beat.t-s.windup)/.4);
+    return Math.sin(Math.PI*(1/6+5/6*k))**2;
+  }
+
   function timeScale(world) {
     const h = world.hero, S = TUNING.special;
     const beat = world.finishBeat, F = TUNING.finishing;
     const finishing = beat ? F.slow + (1-F.slow)*(beat.t/F.duration)**2 : 1;
-    if (h.state !== 'special') return Math.min(finishing, 1 - (1-TUNING.dash.slow)*dashEnvelope(world));
+    if (h.state !== 'special') return Math.min(finishing, 1 - (1-TUNING.dash.slow)*dashEnvelope(world),
+      1-(1-(TUNING.skills[world.skillBeat?.skill]?.slow ?? 1))*skillEnvelope(world));
     const k = Math.max(0,Math.min(1,(h.t-S.charge)/S.recover));
     if(world.floor.chapter){
       const anticipation=Math.max(0,Math.min(1,h.t/S.charge));
@@ -741,8 +801,8 @@
     const k = knock * (1 - cfg.knockResist);
     e.vx = dir.x * k;
     e.vy = dir.y * k;
-    world.hitstop = Math.max(world.hitstop, TUNING.hitstop);
-    world.fx.push({ kind: 'impact', x: (e.x + world.hero.x) / 2 + dir.x * 6, y: e.y - 10, targetX: e.x, targetY: e.y, targetZ: cfg.impactZ ?? (e.type === 'eco' ? 13 : 23), angle: Math.atan2(dir.y, dir.x), t: 0 });
+    world.hitstop = Math.max(world.hitstop, opts?.hitstop ?? TUNING.hitstop);
+    world.fx.push({ kind: 'impact', x: (e.x + world.hero.x) / 2 + dir.x * 6, y: e.y - 10, targetX: e.x, targetY: e.y, targetZ: cfg.impactZ ?? (e.type === 'eco' ? 13 : 23), angle: Math.atan2(dir.y, dir.x), weight: opts?.weight ?? 1, element: opts?.element, t: 0 });
     const isCrit = !!opts?.crit;
     world.fx.push({ kind: 'number', x: e.x, y: e.y - 34, value: amount, color: 'enemy', crit: isCrit, t: 0 });
     splatter(world, e.x, e.y, dir, cfg.material || (e.type === 'eco' ? 'ichor' : 'stone'), e.hp <= 0 || isCrit ? 2 : 1);
@@ -1011,13 +1071,23 @@
 
   function updateFx(world, dt, realDt=dt) {
     for(const f of world.fx)f.t+=f.kind==='dawn'?realDt:dt;
-    world.fx = world.fx.filter((f) => f.t < ({ skillBurst: .4, number: TUNING.numbers.life, heal: 0.9, impact: 0.18, puff: TUNING.death.puff + TUNING.death.dust, dust: 0.4, pop: 0.25, shards: 0.7, shock: 0.4, splash: 0.5, step: 0.35, nova: 0.55, dawn: TUNING.special.fxLife, cross: 0.5, chestOpen: 0.7, chestAppear: 0.8, parry: 0.45, block: 0.25, label: 0.9 }[f.kind] || 1));
+    for(const f of world.fx) if(f.kind==='skillBurst' && f.skill==='whirlwind' &&
+      f.cast===world.hero.skillSerial && world.hero.state==='skill' && world.hero.skill==='whirlwind') {
+      f.x=world.hero.x;f.y=world.hero.y-8;
+    }
+    world.fx = world.fx.filter((f) => f.t < ({ emberTrail: .5, skillBurst: .78, number: TUNING.numbers.life, heal: 0.9, impact: 0.18, puff: TUNING.death.puff + TUNING.death.dust, dust: 0.4, pop: 0.25, shards: 0.7, shock: 0.4, splash: 0.5, step: 0.35, nova: 0.55, dawn: TUNING.special.fxLife, cross: 0.5, chestOpen: 0.7, chestAppear: 0.8, parry: 0.45, block: 0.25, label: 0.9 }[f.kind] || 1));
   }
 
   // Retorna a direção de saída quando o herói atravessa uma porta aberta.
   function step(world, input, dt) {
     dt = Math.min(dt, 1 / 20);
     world.events = [];
+    if(world.skillBeat) {
+      const beat=world.skillBeat;
+      beat.t+=dt;
+      if(beat.t>=TUNING.skills[beat.skill].windup+.4 ||
+        (world.hero.state!=='skill' && !world.hero.skillReleased)) world.skillBeat=null;
+    }
     if (world.dashBeat && (world.dashBeat.t += dt) >= TUNING.dash.duration) world.dashBeat = null;
     if (world.finishBeat && (world.finishBeat.t+=dt)>=TUNING.finishing.duration) world.finishBeat=null;
     if (world.hitstop > 0) {
@@ -1055,7 +1125,7 @@
     return world.doorsOpen && h.state!=='jump' && h.state!=='sinking' && !world.finishBeat ? D.exitDirection(world.room,h.x,h.y) : null;
   }
 
-  const api = { registerEnemy, AI, updateEco, spawnEnemy, updateSentinela, splatter, spawnLoot, openChest, spawnRewardChest, timeScale, dashEnvelope, gainEnergy, knowsSkill, enemyTuning, sentinelVolley, createWorld, createHero, createBag, heroStats, enterRoom, step, hurtHero, damageEnemy, faceOf, FACE_VEC, rollSpeed };
+  const api = { registerEnemy, AI, updateEco, spawnEnemy, updateSentinela, splatter, spawnLoot, openChest, spawnRewardChest, timeScale, dashEnvelope, skillEnvelope, spinProgress, gainEnergy, knowsSkill, enemyTuning, sentinelVolley, createWorld, createHero, createBag, heroStats, enterRoom, step, hurtHero, damageEnemy, faceOf, FACE_VEC, rollSpeed };
   root.AuroraCombat = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window === 'undefined' ? globalThis : window);

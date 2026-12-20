@@ -4,9 +4,17 @@
   'use strict';
   const TITLE = 'Vigia do Selo';
   const SKILLS = {
-    whirlwind: { school: 'Brasa', description: 'Gire com a lâmina e abra espaço quando os inimigos cercarem você.' },
-    frost: { school: 'Gelo', description: 'Lance frio à frente e retarde os inimigos atingidos.' },
+    whirlwind: { element:'fire', school: 'Brasa', description: 'Avance enquanto gira com a lâmina em chamas. Controle a direção para alcançar novos inimigos; cada alvo recebe um impacto por uso.' },
+    frost: { element:'water', school: 'Gelo', description: 'Lance frio à frente e retarde os inimigos atingidos.' },
   };
+
+  // Four permanent roots. Future techniques are previews, never spendable unlocks.
+  const ELEMENTS = [
+    {id:'fire',name:'Fogo',theme:'Brasa e movimento',description:'Transforme movimento em pressão. A Brasa abre este caminho com cortes em chamas.',skills:['whirlwind'],future:['Chama Viva']},
+    {id:'water',name:'Água',theme:'Marés e gelo',description:'Controle o ritmo do confronto. O Gelo é uma ramificação de Água e desacelera os inimigos.',skills:['frost'],future:['Maré Serena']},
+    {id:'wind',name:'Vento',theme:'Mobilidade e alcance',description:'Um caminho de mobilidade e alcance. As técnicas deste elemento chegarão em uma próxima etapa.',skills:[],future:['Passo dos Ventos','Lâmina de Ar']},
+    {id:'earth',name:'Terra',theme:'Proteção e impacto',description:'Um caminho de resistência e força. As técnicas deste elemento chegarão em uma próxima etapa.',skills:[],future:['Pele de Pedra','Abalo']},
+  ];
 
   function prepare(w) {
     w.progression = { phase: 'explore', scroll: null, received: false, points: 0 };
@@ -57,7 +65,7 @@
     return true;
   }
 
-  const api = { TITLE, SKILLS, prepare, afterStep, target, collect, learn };
+  const api = { TITLE, SKILLS, ELEMENTS, prepare, afterStep, target, collect, learn };
   root.AuroraRoomProgression = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window === 'undefined' ? globalThis : window);

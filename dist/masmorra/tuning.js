@@ -68,8 +68,8 @@
       thornSpear: { tempo: 1.24, reach: 1.36, knock: 1.12, label: 'Alcance longo' },
     },
     skills: {
-      whirlwind: { name: 'Giro da Brasa', key: 'Q', windup: .22, recover: .38, cooldown: 5.2, reach: 54, arc: 360, mult: 1.25, knock: 110 },
-      frost: { name: 'Sopro Boreal', key: 'R', windup: .32, recover: .3, cooldown: 7.2, reach: 92, arc: 75, mult: .8, knock: 45, slow: 3, slowFactor: .55 },
+      whirlwind: { name: 'Giro da Brasa', key: 'Q', windup: .22, recover: .62, moveSpeed: 108, fxLife: .78, zoom: .025, slow: .9, cooldown: 5.2, reach: 54, arc: 360, mult: 1.25, knock: 110 },
+      frost: { name: 'Sopro Boreal', key: 'R', windup: .32, recover: .3, fxLife: .62, zoom: .035, slow: .88, cooldown: 7.2, reach: 92, arc: 75, mult: .8, knock: 45, slow: 3, slowFactor: .55 },
     },
 
     dash: { duration: .48, zoom: .055, slow: .76, heroSlow: .90 },

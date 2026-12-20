@@ -366,8 +366,9 @@
       else if (ev.type === 'enemyHit') {
         // Coice de câmera na direção do golpe (mais forte no golpe pesado).
         const k = ev.heavy ? 4.5 : 2.2;
-        post.punch.x += ev.dir.x * k; post.punch.y += ev.dir.y * k;
-        if (ev.heavy) { kickShake(0.16, 2.8); post.flash = Math.max(post.flash, 0.85); post.blur = 1; }
+        post.punch.x = Math.max(-4.5,Math.min(4.5,post.punch.x+ev.dir.x*k));
+        post.punch.y = Math.max(-4.5,Math.min(4.5,post.punch.y+ev.dir.y*k));
+        if (ev.heavy) { kickShake(0.16, 2.8); post.flash = Math.max(post.flash, .28); post.blur = Math.max(post.blur,.12); }
         else kickShake(0.08, 1.2);
       }
       else if (ev.type === 'enemyDied') { kickShake(0.14, 2.2); }
@@ -593,7 +594,7 @@
 
   function isoCamera() {
     const h=world.hero, beat=world.finishBeat, half={x:view.w/2,y:view.h/2};
-    if(reduced||transition||(!beat && !world.dashBeat && h.state!=='special')||!Iso.screenPoint)return {...half,zoom:1,tint:0};
+    if(reduced||transition||(!beat && !world.dashBeat && !world.skillBeat && h.state!=='special')||!Iso.screenPoint)return {...half,zoom:1,tint:0};
     const prev=Iso.lastOrigin;
     if (Iso.isSaga && h.state==='special') {
       const S=TUNING.special;
@@ -612,6 +613,12 @@
       const point=prev?Iso.screenPoint(h.x,h.y,12):half;
       return {x:point.x*.55+half.x*.45,y:point.y*.55+half.y*.45,
         zoom:1+TUNING.dash.zoom*amount,tint:amount*.055};
+    }
+    if(world.skillBeat && !beat && h.state!=='special') {
+      const amount=C.skillEnvelope(world), s=TUNING.skills[world.skillBeat.skill];
+      const point=prev?Iso.screenPoint(h.x,h.y,12):half, align=.22*amount;
+      return {x:half.x+(point.x-half.x)*align,y:half.y+(point.y-half.y)*align,
+        zoom:1+s.zoom*amount,tint:amount*.035};
     }
     const target=beat||h;
     const point=prev?Iso.screenPoint(target.x,target.y,12):half;
