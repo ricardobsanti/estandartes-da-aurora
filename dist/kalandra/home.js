@@ -63,11 +63,15 @@
     const seen = C.read().prologue;
     $('start-story').textContent = seen ? 'Continuar jornada' : 'Iniciar jornada';
     $('replay-story').hidden = !seen;
+    // Tema de abertura ("Fantasy Orchestral Theme", Joth, CC0). Sem gesto do jogador o áudio fica
+    // suspenso; o primeiro clique/tecla (wake) o libera e a faixa entra em fade.
+    S.startMusic(3, 'musica-titulo', 5, .95);
   }
   /* Prólogo em tela cheia (kalandra/intro.js). No fim, o quadro se quebra e o Pátio já está por baixo. */
   function playStory() {
     if (Intro.running) return;
     S.unlock();
+    if (S.musicName === 'musica-titulo') S.stopMusic(.9);   // o prólogo tem a sua própria trilha
     title.hidden = true;
     if (!hub.hidden) switchView(null);
     route('#prologo');
@@ -110,7 +114,7 @@
   $('replay-story').onclick = () => { S.sfx('click'); playStory(); };
   Intro.load();
   // Áudio bloqueado até o primeiro gesto (ex.: ao voltar de um capítulo direto para o Pátio).
-  const wake = () => { S.unlock(); if (!hub.hidden) { S.startMusic(); S.startAmbience(); } };
+  const wake = () => { S.unlock(); if (!hub.hidden) { S.startMusic(); S.startAmbience(); } else if (!title.hidden && !Intro.running) S.startMusic(3, 'musica-titulo', 5, .95); };
   addEventListener('pointerdown', wake, { once: true });
   addEventListener('keydown', wake, { once: true });
   // Som de foco nos elementos interativos (menu, HUD, painéis).

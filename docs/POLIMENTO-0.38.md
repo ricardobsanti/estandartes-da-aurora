@@ -100,3 +100,10 @@
   - Cada capítulo tem a sua paleta: azul e violeta no Arquivo, verde e rosa nos Jardins.
   - Sem o módulo, volta o gradiente antigo.
 - **Diário** (`masmorra/menu.js`, `masmorra/style.css`): o botão de fechar virou uma aba de couro vermelho presa ao livro (`.book-close`), ao lado das abas do diário.
+
+## 0.38.6 — Música da tela de título
+
+- **Faixa:** `kalandra/sons/musica-titulo.mp3`, "Fantasy Orchestral Theme" de Joth (CC0, https://opengameart.org/content/fantasy-orchestral-theme). Está como no original: 3 min 11 s, começa serena e cresce até um ápice orquestral (cerca de 1:50 a 2:35).
+- **Onde toca:** `showTitle()` chama `S.startMusic(3, 'musica-titulo', 5, .95)`. Enquanto o navegador não libera o áudio, o contexto fica suspenso; o primeiro gesto (`wake`) o libera. `playStory()` corta a faixa para o prólogo, e `showHub()` a troca pela música do Pátio.
+- **Repetição** (`kalandra/audio.js`): a próxima volta de uma faixa agora é agendada no `onended` da fonte, ou seja, no relógio do áudio. Antes era agendada por `setTimeout` no relógio do navegador. Assim, uma faixa que esperou suspensa pelo primeiro gesto não se sobrepõe a si mesma. Isso vale também para a música do Pátio.
+- Créditos em `credits.html` e `kalandra/sons/ORIGEM.md`.

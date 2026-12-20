@@ -6,6 +6,7 @@ normalização de pico e, nos loops, crossfade de 1,5 s entre o fim e o começo.
 | Arquivo | Fonte (OpenGameArt) | Autor | Arquivo original |
 |---|---|---|---|
 | musica-patio.mp3 | https://opengameart.org/content/a-new-town-rpg-theme | cynicmusic (The Cynic Project) | 025_A_New_Town.mp3 |
+| musica-titulo.mp3 | https://opengameart.org/content/fantasy-orchestral-theme | Joth | FantasyOrchestralTheme_1.mp3 (original, baixado em 2026-12-20) |
 | ambiente-fogo.mp3 | https://opengameart.org/content/fireplace-sound-loop | pagdev | fire.wav (trecho 3–15 s) |
 | ambiente-grilos.mp3 | https://opengameart.org/content/crickets-ambient-noise-loopable | wolfgang (Ted Kerr) | crickets.mp3 |
 | passo-1..5.mp3 | https://opengameart.org/content/50-rpg-sound-effects | Kenney | footstep00/01/02/03/08.ogg |

@@ -353,7 +353,9 @@
     const src = play(m.name, { dest: m.out, v: m.level ?? .95, loop: m.gap < 0 });
     if (!src) return m.name === 'musica-patio' ? synth(m) : null;
     m.sources.push(src);
-    if (m.gap >= 0) m.timers.push(setTimeout(() => track(m), (sample[m.name].duration + m.gap) * 1000));
+    // Repete quando a faixa termina no relógio do áudio (não no do navegador): se o contexto ficou
+    // suspenso esperando o primeiro gesto, a repetição não se sobrepõe à faixa que ainda toca.
+    if (m.gap >= 0) src.onended = () => { if (music === m) m.timers.push(setTimeout(() => track(m), m.gap * 1000)); };
   }
   function synth(m) {
     if (music !== m || m.timer) return;
