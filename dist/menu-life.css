@@ -168,9 +168,32 @@
 
 /* Galeria de cenas: moldura em degraus, ouro envelhecido e quadros do próprio jogo. */
 .studio-start{position:absolute;left:50%;bottom:15%;transform:translateX(-50%);padding:14px 22px;background:#10232d;color:#f7df9b;border:2px solid #b78d50;box-shadow:0 0 0 3px #070e18,0 0 0 4px #567579;font:inherit;cursor:pointer;white-space:nowrap}
-.memories{position:fixed;inset:0;z-index:8500;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 20%,#214957ee,#060d19fa 75%);padding:clamp(12px,3vw,36px);color:#f8e4b5;font-family:Pixelify,monospace;overflow:auto}
-.memories[hidden]{display:none}.memories-book{width:min(900px,100%);padding:clamp(18px,3vw,36px);background:linear-gradient(135deg,#152c37,#0b1725);border:3px solid #bc9251;box-shadow:0 0 0 3px #080f19,0 0 0 5px #3c686b,8px 10px 0 #040a1399;animation:memories-arrive .3s ease-out}
-.memories header>span,.memories small{color:#dfb763;letter-spacing:.18em}.memories h1{font-size:clamp(24px,4vw,40px);margin:8px 0 12px}.memories p{color:#b7cbd0;line-height:1.5;margin:0}.memories-cards{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin:26px 0}.memories-cards button{display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:10px 10px 18px;background:#142735;border:2px solid #4c7478;color:inherit;font:inherit;cursor:pointer;box-shadow:3px 4px 0 #040c17;transition:transform .16s,border-color .16s}.memories button:focus-visible,.memories-cards button:hover{outline:2px solid #f5db9d;outline-offset:4px;border-color:#edc776}.memories-cards button:hover{transform:translateY(-3px)}.memory-art{display:block;width:100%;aspect-ratio:3/2;background-size:200% 200%;image-rendering:pixelated;border-bottom:2px solid #ac884f}.memory-archive{background-image:url('kalandra/assets/capitulo-archive.png')}.memory-glasshouse{background-image:url('kalandra/assets/capitulo-glasshouse.png')}.memories strong{font-size:clamp(20px,2.8vw,27px)}.memories-cards button>span{color:#9edbcf}.memories footer{display:flex;justify-content:space-between;align-items:center;gap:20px;border-top:1px solid #587475;padding-top:18px}.memories-back{padding:10px 25px;border:2px solid #c59b59;background:#283c45;color:#ffedc4;font:inherit;cursor:pointer}@keyframes memories-arrive{from{opacity:0;transform:translateY(12px)}}
-@media(max-height:600px){.memories{place-items:start center}.memories-book{padding:16px}.memories-cards{margin:16px 0}.memory-art{max-height:150px}.memories h1{margin:4px 0}.memories-cards button{gap:7px}}
-@media(max-width:520px){.memories-cards{gap:12px}.memories strong{font-size:18px}.memories footer p{font-size:13px}}
-@media(prefers-reduced-motion:reduce){.memories-book{animation:none}.memories-cards button{transition:none}}
+.memories { position:fixed;inset:0;z-index:8500;display:grid;place-items:center;padding:clamp(22px,4vw,42px);overflow:auto;
+  background:#060d19db;color:#4a2c1e;font-family:Pixelify,monospace;--ink:#4a2c1e;--ink-soft:#7a5a3c;--ink-strong:#2c1810;--paper:#f4d9a7; }
+.memories[hidden] { display:none; }
+/* A própria página compartilhada das estações fornece moldura, papel, espiral e fita. */
+.memories-book.sv-page { width:min(900px,100%);padding:32px 38px 30px;animation:notebook-in .35s steps(8,end) both; }
+.memories header { border-bottom:2px solid #4a2c1e59;padding-bottom:16px; }
+.memories header>span,.memories small { color:#7a5a3c;letter-spacing:.2em; }
+.memories h1 { color:#5e374c;font-size:clamp(24px,4vw,40px);margin:8px 0 12px; }
+.memories p { color:#7a5a3c;line-height:1.5;margin:0; }
+.memories-cards { display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;margin:26px 0; }
+.memories-cards button { position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-width:0;padding:10px 10px 16px;
+  background:#f9e9c4;border:1px solid #a37b51;color:#4a2c1e;font:inherit;cursor:pointer;box-shadow:3px 4px 0 #4a2c1e38;transform:rotate(-.7deg);transition:transform .16s,box-shadow .16s; }
+.memories-cards button:nth-child(2) { transform:rotate(.7deg); }
+.memories-cards button::before { content:'';position:absolute;z-index:1;top:-9px;left:calc(50% - 34px);width:68px;height:20px;background:#decaa2d9;border-left:2px solid #b49c7466;border-right:2px solid #b49c7466;transform:rotate(-5deg);box-shadow:0 1px #7a5a3c33; }
+.memories-cards button:nth-child(2)::before { transform:rotate(4deg); }
+.memories button:focus-visible { outline:2px solid #a8443a;outline-offset:5px; }
+.memories-cards button:is(:hover,:focus-visible) { transform:translateY(-3px);box-shadow:3px 7px 0 #4a2c1e38; }
+.memory-art { display:block;width:100%;aspect-ratio:3/2;background-size:200% 200%;image-rendering:pixelated;border:1px solid #7a5a3c;box-sizing:border-box; }
+.memory-archive { background-image:url('kalandra/assets/capitulo-archive.png'); }
+.memory-glasshouse { background-image:url('kalandra/assets/capitulo-glasshouse.png'); }
+.memories strong { color:#2c1810;font-size:clamp(20px,2.8vw,27px);font-weight:400; }
+.memories-cards button>span { align-self:flex-end;margin:3px 2px 0;padding:5px 9px;color:#a8443a;border:2px solid #a8443a;box-shadow:0 0 0 2px #f9e9c4,0 0 0 3px #a8443a;transform:rotate(-3deg);font-size:15px; }
+.memories footer { display:flex;justify-content:space-between;align-items:center;gap:20px;border-top:2px solid #4a2c1e59;padding-top:18px; }
+.memories-back { position:relative;padding:9px 26px;border:0;border-bottom:2px solid #7a5a3c66;background:transparent;color:#4a2c1e;font:inherit;cursor:pointer; }
+.memories-back:is(:hover,:focus-visible) { color:#8a2e2e;background:#c9935a3d;box-shadow:inset 0 -2px #a8443a; }
+.memories-back::before { content:'◆';position:absolute;left:8px;color:#a8443a; }
+@media(max-height:600px) { .memories { place-items:start center;padding:20px; }.memories-book.sv-page { padding:24px 28px; }.memories header { padding-bottom:10px; }.memories-cards { margin:18px 0;gap:22px; }.memory-art { max-height:150px; }.memories h1 { margin:4px 0; }.memories-cards button { gap:7px; } }
+@media(max-width:520px) { .memories { padding:20px 12px; }.memories-book.sv-page { padding:26px 22px; }.memories-cards { gap:14px; }.memories strong { font-size:18px; }.memories footer p { font-size:13px; }.memories-cards button>span { font-size:12px; }.memories small { letter-spacing:.05em; } }
+@media(prefers-reduced-motion:reduce) { .memories-book.sv-page { animation:none; }.memories-cards button { transition:none; } }

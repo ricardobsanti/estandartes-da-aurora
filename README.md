@@ -2,13 +2,15 @@
 
 RPG indie de fantasia em pixel art para navegador, com suporte a **PC (teclado/mouse e controles Xbox e PlayStation)** e **celular em paisagem**.
 
-- **Versão atual:** `0.38.8`
+- **Versão atual:** `0.38.9`
 - **Execução local:** `npm run dev` → http://127.0.0.1:4173/
 - **Publicação:** GitHub Actions testa e publica `dist/` no GitHub Pages (`.github/workflows/pages.yml`).
 
 ---
 
 ## Atualizações recentes
+
+- **0.38.9** — Galeria de cenas com a mesma página de caderno das estações e pausas: moldura de pergaminho compartilhada, espiral, fita vermelha, imagens como cartões-postais colados e ações em tinta/carimbo.
 
 - **0.38.8** — Galeria “Rever cenas dos capítulos” no menu principal e na pausa do Pátio, com Arquivo das Marés e Jardins de Vidro disponíveis sem concluir a campanha. Compatível com teclado, toque e controle (A reproduz; B segurado pula; B volta). Rever não altera progresso nem concede recompensas. Abertura RibS com vinheta original sintetizada: cristais, impacto grave, assinatura musical e brilho sincronizados. O primeiro gesto libera o áudio e inicia a abertura; os seguintes permitem pulá-la. Respeita volume, som desligado e movimento reduzido. Testes: `npm run test:memories`.
 
