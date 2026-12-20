@@ -143,18 +143,18 @@
   };
 
   T.enemies.espinheiro = {
-    hp: 61, radius: 9, speed: 59, sight: 205, attackRange: 50,
-    windup: .56, lunge: .23, lungeSpeed: 230, recover: .78,
-    damage: 12, contactRadius: 11, knockResist: .32, impactZ: 12, material: 'ichor',
+    hp: 105, radius: 9, speed: 66, sight: 220, attackRange: 52,
+    windup: .5, lunge: .23, lungeSpeed: 260, recover: .56,
+    damage: 18, contactRadius: 11, knockResist: .32, impactZ: 12, material: 'ichor',
   };
   T.enemies.esporeira = {
-    hp: 56, radius: 10, idle: 1.35, telegraph: .67, recover: .54,
-    projectileSpeed: 118, projectileRadius: 5, damage: 12, range: 270,
+    hp: 92, radius: 10, idle: 1.35, telegraph: .67, recover: .54,
+    projectileSpeed: 146, projectileRadius: 5, damage: 17, range: 285,
     knockResist: .85, impactZ: 19, material: 'ichor', shot: 'spore',
   };
   T.enemies.regente = {
-    hp: 352, radius: 16, idle: .98, telegraph: .68, recover: .64,
-    projectileSpeed: 151, projectileRadius: 5, damage: 16, range: 330,
+    hp: 490, radius: 16, idle: .78, telegraph: .6, recover: .52,
+    projectileSpeed: 178, projectileRadius: 5, damage: 22, range: 340,
     knockResist: 1, impactZ: 27, material: 'ichor', shot: 'glass',
   };
   (T.bosses || (T.bosses = {})).regente = T.enemies.regente;

@@ -28,44 +28,47 @@
   ];
   const BESTIARY = {
     espinheiro: {
-      name: 'Espinheiro', text: 'Trepadeira que aprendeu a correr sobre as próprias raízes.',
+      name: 'Espinheiro', element: 'Natureza / Espinho', pace: 'Rápido', moves: 'Bote com raízes e investida diagonal',
+      text: 'Trepadeira que aprendeu a correr sobre as próprias raízes.',
       tip: 'A crista clareia antes do bote. Role através da passagem e ataque enquanto ele finca as raízes.',
     },
     esporeira: {
-      name: 'Esporeira', text: 'Fungo errante que se enraíza para lançar esporos luminosos.',
+      name: 'Esporeira', element: 'Veneno / Esporo', pace: 'À distância', moves: 'Disparo de esporo luminoso',
+      text: 'Fungo errante que se enraíza para lançar esporos luminosos.',
       tip: 'O chapéu acende antes do tiro. Aproxime-se pela lateral para forçá-la a se mover.',
     },
     regente: {
-      name: 'Regente das Raízes', text: 'As sementes da estufa crescem ao redor do seu coração de vidro.',
+      name: 'Regente das Raízes', element: 'Cristal / Natureza', pace: 'Chefe (3 fases)', moves: 'Salva de vidro, ondas de seiva e invocação',
+      text: 'As sementes da estufa crescem ao redor do seu coração de vidro.',
       tip: 'Role através dos pulsos e use os intervalos entre os disparos. A coroa muda quando ele chama reforços.',
     },
     eco: {
-      name: 'Eco Errante',
+      name: 'Eco Errante', element: 'Sombra / Memória', pace: 'Médio', moves: 'Perseguição e bote com recuo',
       text: 'Memória presa nas ruínas do Bastião. Persegue quem carrega luz e não desiste da caçada.',
       tip: 'Treme e brilha antes do bote. Role para o lado e contra-ataque enquanto ele se recompõe.',
     },
     sentinela: {
-      name: 'Sentinela Rúnica',
+      name: 'Sentinela Rúnica', element: 'Pedra / Arcano', pace: 'Fixa', moves: 'Disparo rúnico telegrafado',
       text: 'Pilar desperto que guarda as passagens. Não se move, mas enxerga longe.',
       tip: 'A runa acende cada vez mais antes do disparo. Avance entre os tiros ou use os pilares como cobertura.',
     },
     cascudo: {
-      name: 'Cascudo da Maré',
+      name: 'Cascudo da Maré', element: 'Água / Carapaça', pace: 'Lento (rápido na água)', moves: 'Pinçada frontal e rolada blindada',
       text: 'Caranguejo de casco grosso que patrulha as galerias alagadas. Na água, corre ainda mais.',
       tip: 'A frente do casco anula golpes leves: ataque pelos lados ou use o golpe pesado para rachá-lo. Quando ele rola e bate na parede, fica tonto e recebe dano extra.',
     },
     mariposa: {
-      name: 'Mariposa de Cinza',
+      name: 'Mariposa de Cinza', element: 'Fogo / Cinza', pace: 'Veloz', moves: 'Órbita aérea e mergulho em linha reta',
       text: 'Come luz. Infesta os salões onde os braseiros se apagaram.',
       tip: 'As asas brilham antes do mergulho em linha reta: role para o lado. Acenda os braseiros, pois as que rondam a chama se queimam.',
     },
     ninho: {
-      name: 'Ninho de Coral',
+      name: 'Ninho de Coral', element: 'Coral / Maré', pace: 'Fixo', moves: 'Pulso orgânico e geração de larvas',
       text: 'Coral vivo que pulsa e solta larvas famintas pela sala.',
       tip: 'Ele incha antes de cada cria. Destrua o ninho primeiro: as larvas se desfazem com ele.',
     },
     larva: {
-      name: 'Larva de Coral',
+      name: 'Larva de Coral', element: 'Coral / Maré', pace: 'Muito rápido', moves: 'Bote curto em bando',
       text: 'Pequena, rápida e sempre em bando.',
       tip: 'Dá botes curtos depois de recuar a cabeça. Um giro da lâmina resolve o bando.',
     },
@@ -180,6 +183,14 @@
   const STAT_NAME = { weapon: 'Ataque', armor: 'Defesa', charm: 'Alvorada' };
   // Mostra o valor efetivo (o mesmo da ficha do herói): ataque da arma convertido para dano.
   const shown = (def) => (def && def.type === 'weapon' ? Math.round((25 * (def.attack || 0)) / 14) : power(def));
+  function bonusText(def) {
+    if (!def) return '';
+    const parts = [];
+    if (def.crit) parts.push(`Crít. +${def.crit}%`);
+    if (def.luck) parts.push(`Sorte +${def.luck}`);
+    if (def.atkSpeed) parts.push(`Vel.Atq. ${def.atkSpeed > 0 ? '+' : ''}${def.atkSpeed}%`);
+    return parts.join(' · ');
+  }
   const statText = (def) => (def ? `${STAT_NAME[def.type]} ${def.type === 'weapon' ? '' : '+'}${shown(def)}` : '');
 
   // Compara com o que está equipado: 1 melhor, −1 pior, 0 igual/sem efeito.
@@ -253,10 +264,11 @@
       <div class="grid" id="bagGrid">${bag.slots.map((s, i) => `<button class="slot${s ? ' full' : ''}" data-i="${i}" aria-label="${s ? Bag.items[s.id].name : 'Espaço vazio'}">${slotHtml(s)}</button>`).join('')}</div>
       <div class="detail" id="itemDetail"></div>`;
     const { base, next } = previewStats();
+    const fmt = (k, val) => (k === 'critChance' || k === 'atkSpeed' ? `${val}%` : String(val));
     const row = (icon, label, key) => {
       const v = base[key], n = next ? next[key] : v;
       const delta = n - v;
-      return `<li><i class="stat-${key}">${icon}</i><span>${label}</span><b>${n}</b>${delta ? `<em class="${delta > 0 ? 'up' : 'down'}">${delta > 0 ? '▲' : '▼'}${Math.abs(delta)}</em>` : ''}</li>`;
+      return `<li><i class="stat-${key}">${icon}</i><span>${label}</span><b>${fmt(key, n)}</b>${delta ? `<em class="${delta > 0 ? 'up' : 'down'}">${delta > 0 ? '▲' : '▼'}${Math.abs(delta)}</em>` : ''}</li>`;
     };
     right.innerHTML = `
       <header><h2>Herói</h2><span class="count">Vigia da Aurora</span></header>
@@ -269,11 +281,33 @@
         }).join('')}</div>
       </div>
       <ul class="stats">
-        ${row('♥', 'Vida', 'maxHp')}${row('⚔', 'Ataque', 'attack')}${row('◆', 'Defesa', 'defense')}${row('✦', 'Alvorada', 'energy')}
+        ${row('♥', 'Vida', 'maxHp')}${row('⚔', 'Ataque', 'attack')}${row('◆', 'Defesa', 'defense')}${row('✦', 'Alvorada', 'energy')}${row('★', 'Crítico', 'critChance')}${row('♣', 'Sorte', 'luck')}${row('»', 'Vel. Atq.', 'atkSpeed')}
       </ul>`;
     renderDetail();
     drawPortrait();
     bindSlots();
+  }
+
+  function recycleValue(def) {
+    if (!def || def.id === 'ore' || def.id === 'tonic') return 0;
+    if (def.rarity === 'Raro') return 4;
+    if (def.rarity === 'Incomum') return 2;
+    return 1;
+  }
+  function recycleFocused() {
+    const it = focusedItem();
+    if (!it || it.from !== 'slot') return false;
+    const gain = recycleValue(it.def);
+    if (!gain) return false;
+    const bag = state.world.bag;
+    const slot = bag.slots[state.focus];
+    if (!slot) return false;
+    if (slot.qty > 1) slot.qty -= 1;
+    else bag.slots[state.focus] = null;
+    Bag.add(bag, 'ore', gain);
+    flash(`Reciclado: +${gain} ${gain === 1 ? 'pedra' : 'pedras'} (Cobre Bruto)`, true);
+    render();
+    return true;
   }
 
   function renderDetail() {
@@ -286,20 +320,27 @@
       return;
     }
     const d = it.def;
-    const effect = EQUIPPABLE.includes(d.type) ? statText(d) : d.id === 'tonic' ? 'Recupera 45 de vida' : '';
+    const extra = EQUIPPABLE.includes(d.type) ? bonusText(d) : '';
+    const effect = EQUIPPABLE.includes(d.type) ? [statText(d), extra].filter(Boolean).join(' · ') : d.id === 'tonic' ? 'Recupera 45 de vida' : '';
     const label = actionLabel();
+    const stones = it.from === 'slot' ? recycleValue(d) : 0;
     const touch = document.body.classList.contains('touch');
     let compare = '';
     if (it.from === 'slot' && EQUIPPABLE.includes(d.type)) {
       const cur = Bag.items[state.world.bag.equipment[d.type]];
       const delta = shown(d) - shown(cur);
       compare = `<div class="compare">
-        <div><small>Equipado agora</small>${cur ? `<span class="mini">${Icons.item(state.world.bag.equipment[d.type])}</span>${cur.name} · ${statText(cur)}` : '<span>nada</span>'}</div>
-        <div class="${delta > 0 ? 'up' : delta < 0 ? 'down' : ''}"><small>Este item</small><span class="mini">${Icons.item(it.id)}</span>${statText(d)} <b>${delta > 0 ? '▲ +' + delta : delta < 0 ? '▼ ' + delta : '='}</b></div>
+        <div><small>Equipado</small><span class="cmp-text">${cur ? `<span class="mini">${Icons.item(state.world.bag.equipment[d.type])}</span>${cur.name} · ${statText(cur)}` : 'nada'}</span></div>
+        <div class="${delta > 0 ? 'up' : delta < 0 ? 'down' : ''}"><small>Este item</small><span class="cmp-text"><span class="mini">${Icons.item(it.id)}</span>${statText(d)}</span> <b>${delta > 0 ? '▲ +' + delta : delta < 0 ? '▼ ' + delta : '='}</b></div>
       </div>`;
     } else if (it.from === 'equip') {
-      compare = `<div class="compare"><div><small>Em uso</small>${statText(d)}</div></div>`;
+      compare = `<div class="compare"><div><small>Em uso</small><span class="cmp-text">${statText(d)}</span></div></div>`;
     }
+    const pad = root.AuroraGamepad?.active;
+    const btns = [
+      label ? `<button class="detail-act" id="detailAct">${touch ? '' : `<kbd>${pad ? 'A' : 'J'}</kbd>`}${label}</button>` : '',
+      stones ? `<button class="detail-act recycle" id="detailRecycle" title="Transformar em Cobre Bruto para upgrades">${touch ? '' : `<kbd>${pad ? 'Y' : 'F'}</kbd>`}Reciclar +${stones} ◆</button>` : '',
+    ].filter(Boolean).join('');
     el.innerHTML = `
       <div class="detail-head">
         <div class="detail-icon">${Icons.item(it.id)}</div>
@@ -307,9 +348,11 @@
         <small>${it.qty > 1 ? `×${it.qty} · ` : ''}${TYPE_LABEL[d.type] || ''} · ${d.rarity}${effect ? ' · ' + effect : ''}</small></div>
       </div>
       ${compare || `<p>${d.description}</p>`}
-      ${label ? `<button class="detail-act" id="detailAct">${touch ? '' : '<kbd>J</kbd>'}${label}</button>` : '<p class="hint">Material: leve aos artesãos da superfície.</p>'}`;
+      ${btns ? `<div class="detail-actions">${btns}</div>` : '<p class="hint">Material de forja: leve aos artesãos da superfície.</p>'}`;
     const btn = $('detailAct');
     if (btn) btn.addEventListener('click', () => act());
+    const recBtn = $('detailRecycle');
+    if (recBtn) recBtn.addEventListener('click', () => recycleFocused());
     // Acende o espaço de destino do equipamento selecionado.
     document.querySelectorAll('#menuPages .eq-row').forEach((row) => row.classList.toggle('target', it.from === 'slot' && row.dataset.type === d.type));
   }
@@ -378,18 +421,36 @@
   // ---------- Bestiário ----------
 
   function renderBestiary(left, right) {
-    const kills = state.world.kills;
+    const kills = {};
+    for (const [k, v] of Object.entries(state.world.knownKills || {})) kills[k] = (kills[k] || 0) + v;
+    for (const [k, v] of Object.entries(state.world.kills || {})) kills[k] = (kills[k] || 0) + v;
     const seen = new Set([...Object.keys(kills), ...state.world.enemies.map((e) => e.type), ...[...state.world.floor.rooms.values()].filter((r) => r.visited).flatMap((r) => r.spawns.map((s) => s.type))]);
     const keys = Object.keys(BESTIARY);
+    if (!seen.has(state.bestiary)) {
+      const firstKnown = keys.find(k => seen.has(k));
+      if (firstKnown) state.bestiary = firstKnown;
+    }
+    const prevScroll = left.querySelector('.beasts')?.scrollTop || 0;
     left.innerHTML = `<header><h2>Bestiário</h2><span class="count">${keys.filter((k) => seen.has(k)).length}/${keys.length}</span></header>
       <div class="beasts">${keys.map((k, i) => `<button class="beast${seen.has(k) ? '' : ' unknown'}" data-b="${k}" data-i="${i}"><canvas width="40" height="40" data-p="${k}"></canvas><span>${seen.has(k) ? BESTIARY[k].name : '???'}</span><b>${kills[k] || 0}</b></button>`).join('')}</div>`;
+    const newList = left.querySelector('.beasts');
+    if (newList && prevScroll) newList.scrollTop = prevScroll;
     const b = BESTIARY[state.bestiary];
+    const cfg = root.AuroraTuning?.enemies?.[state.bestiary] || root.AuroraTuning?.bosses?.[state.bestiary] || {};
     const known = seen.has(state.bestiary);
+    const dmg = cfg.rollDamage ? `${cfg.damage || 0} / ${cfg.rollDamage}` : (cfg.damage ? String(cfg.damage) : '—');
     right.innerHTML = known
       ? `<header><h2>${b.name}</h2><span class="count">Derrotados: ${kills[state.bestiary] || 0}</span></header>
          <div class="beast-big"><canvas width="48" height="48" data-p="${state.bestiary}" class="big"></canvas></div>
+         <dl class="beast-stats">
+           <div><dt>HP</dt><dd>${cfg.hp ?? '—'}</dd></div>
+           <div><dt>Força</dt><dd>${dmg}</dd></div>
+           <div><dt>Elemento</dt><dd>${b.element || '—'}</dd></div>
+           <div><dt>Ritmo</dt><dd>${b.pace || '—'}</dd></div>
+         </dl>
+         <p class="beast-moves"><b>Golpes</b>${b.moves || '—'}</p>
          <p class="lore">${b.text}</p><p class="tip"><b>Dica de combate</b>${b.tip}</p>`
-      : `<header><h2>???</h2></header><p class="lore">Ainda não encontrado neste andar.</p>`;
+      : `<header><h2>???</h2></header><p class="lore">Ainda não encontrado nesta jornada.</p>`;
     document.querySelectorAll('#menuPages canvas[data-p]').forEach((cv) => {
       const g = cv.getContext('2d');
       g.imageSmoothingEnabled = false;
@@ -569,16 +630,31 @@
     return [];
   }
 
-  function updateFocus() {
+  function updateFocus(fromScroll = false) {
     const list = focusables();
     const cursor = $('menuCursor');
     const el = list[state.focus];
     if (!el) { cursor.hidden = true; return; }
-    cursor.hidden = false;
-    // Posição relativa ao livro somando offsets: independe de rotação da tela e da animação.
+    // No Bestiário (lista rolável), o destaque fica preso ao próprio item (.beast.focus)
+    // para rolar junto com ele sem vazar do caderno nem sumir.
+    if (state.tab === 'bestiary') {
+      document.querySelectorAll('#menuPages .beast').forEach((b) => b.classList.toggle('focus', b === el));
+      if (!fromScroll) el.scrollIntoView({ block: 'nearest' });
+      cursor.hidden = true;
+      return;
+    }
+    // Posição relativa ao livro.
     const book = $('book');
     let x = 0, y = 0, n = el;
-    while (n && n !== book) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; }
+    while (n && n !== book) {
+      x += n.offsetLeft;
+      y += n.offsetTop;
+      const parent = n.parentElement;
+      if (parent && parent !== book && parent.scrollTop) y -= parent.scrollTop;
+      if (parent && parent !== book && parent.scrollLeft) x -= parent.scrollLeft;
+      n = n.offsetParent;
+    }
+    cursor.hidden = false;
     cursor.style.transform = `translate(${x - 4}px, ${y - 4}px)`;
     cursor.style.width = el.offsetWidth + 8 + 'px';
     cursor.style.height = el.offsetHeight + 8 + 'px';
@@ -588,9 +664,10 @@
       renderDetail();
       const { base, next } = previewStats();
       document.querySelectorAll('#menuPages .stats li').forEach((li, k) => {
-        const key = ['maxHp', 'attack', 'defense', 'energy'][k];
+        const key = ['maxHp', 'attack', 'defense', 'energy', 'critChance', 'luck', 'atkSpeed'][k];
+        if (!key) return;
         const n = next ? next[key] : base[key], d = n - base[key];
-        li.querySelector('b').textContent = n;
+        li.querySelector('b').textContent = key === 'critChance' || key === 'atkSpeed' ? `${n}%` : n;
         const em = li.querySelector('em');
         if (em) em.remove();
         if (d) li.insertAdjacentHTML('beforeend', `<em class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '▲' : '▼'}${Math.abs(d)}</em>`);
@@ -606,6 +683,10 @@
     if (state.tab === 'bag') {
       const a = actionLabel();
       if (a) cmds.push([pad ? 'A' : 'J', a, 'act']);
+      const it = focusedItem();
+      if (it && it.from === 'slot' && recycleValue(it.def) > 0) {
+        cmds.push([pad ? 'Y' : 'F', `Reciclar (+${recycleValue(it.def)} ◆)`, 'recycle']);
+      }
       cmds.push([pad ? 'X' : 'R', 'Organizar', 'sort']);
     }
     cmds.push([pad ? 'LB' : 'Q', 'Aba anterior', 'prev'], [pad ? 'RB' : 'E', 'Próxima aba', 'next'], [pad ? 'B' : 'I', 'Fechar', 'close']);
@@ -616,6 +697,7 @@
 
   function command(c) {
     if (c === 'act') act();
+    else if (c === 'recycle') recycleFocused();
     else if (c === 'sort') { Bag.sort(state.world.bag); state.focus = 0; flash('Mochila organizada', true); render(); }
     else if (c === 'prev') cycleTab(-1);
     else if (c === 'next') cycleTab(1);
@@ -656,6 +738,10 @@
     if (code === 'KeyJ' || code === 'Enter' || code === 'Space') {
       if (state.tab === 'bag') act();
       else focusables()[state.focus]?.click();
+      return true;
+    }
+    if (code === 'KeyF' || code === 'Delete' || code === 'Backspace') {
+      if (state.tab === 'bag') recycleFocused();
       return true;
     }
     if (code === 'KeyR') { command('sort'); return true; }

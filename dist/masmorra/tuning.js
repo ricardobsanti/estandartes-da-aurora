@@ -33,7 +33,7 @@
       tuckEndSpeed: 60,
       invulnerableUntil: 0.36,
       lift: 6, // altura do corpo no mergulho (a sombra fica no chão)
-      cooldown: 0.06,
+      cooldown: 0.04,
     },
 
     // Ritmo medido na referência (~15 quadros/s, golpe final com recuperação longa); poses próprias: corte → estocada → golpe pesado.
@@ -80,18 +80,18 @@
     loot: { bounce: 0.45, pickupDelay: 0.75, pickupRadius: 12, magnetRadius: 18 },
 
     sentinelBoss: {
-      hp: 170, radius: 14, idle: .92, telegraph: .58, recover: .62,
-      projectileSpeed: 130, projectileRadius: 4, damage: 13, range: 285, knockResist: 1,
+      hp: 230, radius: 14, idle: .76, telegraph: .54, recover: .54,
+      projectileSpeed: 152, projectileRadius: 4, damage: 17, range: 285, knockResist: 1,
     },
     enemies: {
       eco: {
-        hp: 60, radius: 9, speed: 38, sight: 170,
-        attackRange: 46, windup: 0.5, lunge: 0.2, lungeSpeed: 190, recover: 0.65,
-        damage: 12, contactRadius: 12, knockResist: 0.4,
+        hp: 78, radius: 9, speed: 48, sight: 190,
+        attackRange: 50, windup: 0.5, lunge: 0.2, lungeSpeed: 215, recover: 0.5,
+        damage: 16, contactRadius: 12, knockResist: 0.4,
       },
       sentinela: {
-        hp: 75, radius: 11, idle: 1.3, telegraph: 0.35, recover: 0.35,
-        projectileSpeed: 115, projectileRadius: 4, damage: 10, range: 260, knockResist: 1,
+        hp: 95, radius: 11, idle: 1.0, telegraph: 0.35, recover: 0.32,
+        projectileSpeed: 138, projectileRadius: 4, damage: 14, range: 265, knockResist: 1,
       },
     },
   };

@@ -263,7 +263,8 @@
     }
     if (Menu.state.open) {
       held.padBlock = false; held.padRoll = false;
-      if (tap.b || tap.y || tap.view || tap.menu) Menu.key('Escape');
+      if (tap.y && Menu.state.tab === 'bag') Menu.key('KeyF');
+      else if (tap.b || tap.y || tap.view || tap.menu) Menu.key('Escape');
       else if (tap.lb || tap.rb) Menu.key(tap.lb ? 'KeyQ' : 'KeyE');
       else if (nav) Menu.key(Gamepad.arrows[nav]);
       else if (tap.a || tap.x) Menu.key(tap.a ? 'Enter' : 'KeyR');
@@ -374,6 +375,7 @@
       else if (ev.type === 'heavy') kickShake(0.18, 2.8);
       else if (ev.type === 'skillRelease') kickShake(ev.skill === 'whirlwind' ? 0.14 : 0.08, ev.skill === 'whirlwind' ? 2.4 : 1.5);
       else if (ev.type === 'parry') { post.flash = Math.max(post.flash, 0.48); kickShake(0.15, 2.6); }
+      else if (ev.type === 'perfectDodge') { post.flash = Math.max(post.flash, 0.32); post.chroma = Math.max(post.chroma, 0.45); kickShake(0.11, 1.9); }
       else if (ev.type === 'block') kickShake(0.07, 1.2);
       else if (ev.type === 'specialReady') toast('Alvorada pronta!  ' + (touch ? 'Toque na estrela' : Gamepad.active ? 'Aperte RB' : 'Aperte K'));
       else if (ev.type === 'specialRelease') { post.flash = Iso?.isSaga ? (reduced?.28:.68) : 0.9; post.blur = 0.9; post.chroma = 1; post.title = 1; kickShake(0.36, 4.8); }

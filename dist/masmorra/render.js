@@ -732,11 +732,49 @@
     if (root.AuroraAtmosphere && root.AuroraAtmosphere.effect(g, f)) return;
     const p = f.t;
     if (f.kind === 'number') {
-      const life = TUNING.numbers.life;
-      const rise = TUNING.numbers.rise * (1 - Math.pow(1 - Math.min(1, p / life), 3));
-      g.globalAlpha = p > life - 0.25 ? (life - p) / 0.25 : 1;
-      const color = f.color === 'hero' ? PALETTE.heroNumber : p < 0.15 ? '#ffffff' : PALETTE.enemyNumber;
-      text(g, String(f.value), f.x, f.y - rise, color, p < 0.08 ? 10 : 8);
+      const life = f.crit ? TUNING.numbers.life * 1.25 : TUNING.numbers.life;
+      const k = Math.min(1, p / life);
+      const rise = (f.crit ? TUNING.numbers.rise * 1.15 : TUNING.numbers.rise) * (1 - Math.pow(1 - k, 3));
+      const nx = Math.round(f.x), ny = Math.round(f.y - rise);
+      g.globalAlpha = p > life - 0.25 ? Math.max(0, (life - p) / 0.25) : 1;
+      if (f.crit) {
+        // Efeito de crítico estilo Ragnarok: explosão pontiaguda avermelhada, riscos claros e número amarelo forte.
+        const pop = p < 0.08 ? 0.65 + (p / 0.08) * 0.55 : p < 0.16 ? 1.2 - ((p - 0.08) / 0.08) * 0.2 : 1;
+        g.save();
+        g.translate(nx, ny - 2);
+        g.scale(pop, pop);
+        const spikes = 9, outer = 20, inner = 10;
+        g.beginPath();
+        for (let i = 0; i < spikes * 2; i++) {
+          const ang = (i * Math.PI) / spikes - Math.PI / 2 + (i % 2 === 0 ? Math.sin(i * 2.1) * 0.08 : 0);
+          const rad = i % 2 === 0 ? outer + (i % 4 === 0 ? 4 : -1) : inner + (i % 3 === 0 ? -1 : 1);
+          const px = Math.cos(ang) * rad, py = Math.sin(ang) * rad * 0.85;
+          if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
+        }
+        g.closePath();
+        g.fillStyle = '#a83c26';
+        g.fill();
+        g.lineWidth = 2;
+        g.strokeStyle = '#4e1810';
+        g.stroke();
+        // Riscos diagonais de impacto
+        if (p < 0.28) {
+          const sk = 1 - p / 0.28;
+          g.strokeStyle = `rgba(255, 248, 204, ${sk * 0.9})`;
+          g.lineWidth = 2;
+          for (const [dx, dy] of [[1, -0.8], [-1, 0.7], [0.85, 0.9], [-0.9, -0.7]]) {
+            g.beginPath();
+            g.moveTo(dx * (9 + p * 26), dy * (7 + p * 20));
+            g.lineTo(dx * (22 + p * 44), dy * (16 + p * 32));
+            g.stroke();
+          }
+        }
+        g.restore();
+        text(g, String(f.value), nx, ny - 2, p < 0.07 ? '#ffffff' : '#ffe84a', p < 0.09 ? 14 : 12);
+      } else {
+        const color = f.color === 'hero' ? PALETTE.heroNumber : p < 0.15 ? '#ffffff' : PALETTE.enemyNumber;
+        text(g, String(f.value), nx, ny, color, p < 0.08 ? 10 : 8);
+      }
       g.globalAlpha = 1;
     } else if (f.kind === 'heal') {
       g.globalAlpha = Math.max(0, 1 - p / 0.9);

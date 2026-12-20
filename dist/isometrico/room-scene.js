@@ -149,7 +149,7 @@
     g.save();
     try {
       A.floorPath(g,o);g.clip();
-      // Névoa rasteira em camadas, mais densa longe do jogador para preservar a leitura do combate.
+      // Névoa rasteira muito sutil (reduzida em 75% do nível anterior).
       if(I.fog&&!w.room.dark){
         const layers=theme==='tide'?10:8;
         for(let i=0;i<layers;i++){
@@ -160,7 +160,7 @@
           const rad=64+(i%3)*18;
           g.save();g.translate(q.x,q.y);g.scale(1,.46);
           const gr=g.createRadialGradient(0,0,5,0,0,rad);
-          const peak=theme==='tide'?(far?.20:.055):(far?.14:.04);
+          const peak=theme==='tide'?(far?.05:.014):(far?.035:.01);
           gr.addColorStop(0,`rgba(${mistRgb},${peak})`);
           gr.addColorStop(1,`rgba(${mistRgb},0)`);
           g.fillStyle=gr;g.fillRect(-rad,-rad,rad*2,rad*2);g.restore();
@@ -250,7 +250,16 @@
       V.burst(g,o,f,I.reduced);return;
     }
     if(f.kind==='skillBurst'){skillEffect(g,w,o,f);return;}
-    if(f.kind==='shock'){g.save();g.globalAlpha=Math.max(0,1-f.t/.4);arc(g,o,f.x,f.y,10+f.t*65,0,Math.PI*2,'#b6bd9f',.5);g.restore();return;}
+    if(f.kind==='shock'){
+      const k=Math.min(1,f.t/.42);
+      g.save();
+      g.globalAlpha=Math.max(0,1-k);
+      const outer=f.dodge?'#8ef5f0':f.parry?'#ffe28a':'#ffd08a';
+      const inner=f.dodge?'#e4fffd':f.parry?'#fff9d6':'#fff0c2';
+      arc(g,o,f.x,f.y,10+f.t*(f.dodge?90:f.parry?95:78),0,Math.PI*2,outer,.8);
+      if(k<.65){g.globalAlpha=(1-k/.65)*.8;arc(g,o,f.x,f.y,5+f.t*(f.dodge?52:f.parry?56:44),0,Math.PI*2,inner,.8);}
+      g.restore();return;
+    }
     if(f.kind==='nova'){g.save();g.globalAlpha=Math.max(0,1-f.t/.55);for(let i=0;i<3;i++)arc(g,o,f.x,f.y+10,Math.min(1,f.t/.3)*root.AuroraTuning.special.radius-i*4,0,Math.PI*2,'#eed7a3',2);g.restore();return;}
     const lifts={number:f.color==='hero'?30:34,heal:26,impact:10,puff:10,label:48,cross:14,splash:12,shards:6,chestOpen:10,chestAppear:10};
     const lift=lifts[f.kind]||0,q=point(o,f.x,f.y+lift,M.elevation(f.x,f.y+lift)),out={...f,x:q.x,y:q.y-lift};

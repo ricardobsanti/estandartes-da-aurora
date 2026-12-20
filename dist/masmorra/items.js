@@ -34,6 +34,25 @@
   if (Bag.items.coat) Bag.items.coat.description = 'Tecido reforçado para a estrada. Reduz o dano recebido em 2.';
   // O Selo da Brasa também passa a acelerar a Alvorada.
   if (Bag.items.charm) Bag.items.charm.description = 'Uma pequena luz guardada em cobre. Enche a barra da Alvorada mais rápido (+2 por golpe).';
+  // Propriedades secundárias de RPG (Sorte, Crítico % e Velocidade de Ataque %) nos equipamentos.
+  const EXTRA_PROPS = {
+    starter: { crit: 0, luck: 0, atkSpeed: 0 },
+    blade: { crit: 6, luck: 2, atkSpeed: 5 },
+    ironsword: { crit: 10, luck: 2, atkSpeed: 0 },
+    runeblade: { crit: 14, luck: 4, atkSpeed: 12 },
+    thornSpear: { crit: 16, luck: 3, atkSpeed: 0 },
+    coat: { luck: 1 },
+    crossingMantle: { crit: 3, luck: 2 },
+    cryptmail: { crit: 4, luck: 2 },
+    wardencloak: { crit: 6, luck: 4, atkSpeed: 4 },
+    barkMantle: { crit: 7, luck: 3, atkSpeed: 6 },
+    charm: { crit: 6, luck: 3, atkSpeed: 4 },
+    moonamulet: { crit: 10, luck: 6, atkSpeed: 8 },
+    dewCharm: { crit: 12, luck: 8, atkSpeed: 10 },
+  };
+  for (const [id, props] of Object.entries(EXTRA_PROPS)) {
+    if (Bag.items[id]) Object.assign(Bag.items[id], props);
+  }
 
   const RARITY_COLOR = { Comum: '#d8ccb0', Incomum: '#7ff0a8', Raro: '#7fc8ff', Material: '#d9a24e' };
   const EQUIPMENT = { Comum: ['blade', 'coat'], Incomum: ['ironsword', 'cryptmail', 'charm'], Raro: ['runeblade', 'wardencloak', 'moonamulet'] };

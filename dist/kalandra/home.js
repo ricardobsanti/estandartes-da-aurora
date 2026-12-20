@@ -10,7 +10,7 @@
   const ORDER = ['mentor', 'gate', 'forge', 'rune', 'nest'];
   const INFO = {
     mentor: { icon: 'star', verb: 'Conversar com Iara' },
-    gate:  { icon: 'portal', verb: 'Atravessar o portal', kicker: 'Expedições · Capítulo 1', title: 'Arquivo das Marés' },
+    gate:  { icon: 'portal', verb: 'Atravessar o portal', kicker: 'Expedições · Kalandra', title: 'Portal das Travessias' },
     forge: { icon: 'anvil',  verb: 'Usar a Forja', kicker: 'Forja', title: 'Aprimorar equipamento' },
     rune:  { icon: 'rune',   verb: 'Usar a Mesa de encantos', kicker: 'Mesa de encantamentos', title: 'Gravar runas' },
     nest:  { icon: 'egg',    verb: 'Abrir a Incubadora', kicker: 'Incubadora', title: 'Berço dos companheiros' },
@@ -256,8 +256,10 @@
     if (id === 'mentor') return courtyard.walkTo('mentor',openMentor);
     if(id==='gate'){
       const state=C.read();
-      travel(C.unlocked(state,'glasshouse')?'glasshouse':'archive');
-      return;
+      if(!C.unlocked(state,'glasshouse')){
+        travel('archive');
+        return;
+      }
     }
     const was = openId;
     openId = id;
@@ -338,7 +340,18 @@
     if (!openId) return;
     const state = C.read(), area = $('hub-detail'), gold = state.bag?.gold || 0;
     const noBag = !state.bag ? '<p class="sv-empty">Conclua o primeiro capítulo para trazer a mochila e os materiais ao Pátio.</p>' : '';
-    if (openId === 'forge') {
+    if (openId === 'gate') {
+      const chapters = ['archive', 'glasshouse'];
+      const list = chapters.map((id, i) => {
+        const ch = C.CHAPTERS[id], done = !!state.completed?.includes(id);
+        return `<li class="sv-rune${done ? ' is-on' : ''}">
+          <span class="sv-glyph">${icon('portal')}</span>
+          <div><b>Capítulo ${i + 1} · ${esc(ch.title)}</b><small>${done ? 'Concluído' : 'Disponível'}</small><p>${i === 0 ? 'Sete salas alagadas, braseiros, bestiário e o Vigia do Selo.' : 'Dez salas de vidro, saltos, plataformas móveis e o Regente das Raízes.'}</p></div>
+          <button type="button" class="rune-btn" data-hub-action="travel" data-chapter="${id}">Entrar</button>
+        </li>`;
+      }).join('');
+      area.innerHTML = `<p class="sv-note">Escolha para qual expedição o portal deve se abrir.</p><ul class="sv-runes">${list}</ul>`;
+    } else if (openId === 'forge') {
       const info = C.equipment(state, gearSlot), max = info.gear.rank >= C.MAX_RANK;
       area.innerHTML = `${slotPicker()}${noBag}${itemCard(info)}${stats(info)}
         ${info.definition && !max ? cost([['coin', info.forgeCost.gold, gold, 'moedas'], ['ore', info.forgeCost.material, state.supplies.ore, 'cobre bruto']]) : ''}
@@ -393,6 +406,11 @@
       return;
     }
 
+    if (kind === 'travel') {
+      closeStation(true);
+      travel(t.dataset.chapter || 'archive');
+      return;
+    }
     const done = kind === 'incubate' ? C.incubate() : kind === 'hatch' ? C.hatch() :
       kind === 'companion' ? C.setCompanion(t.dataset.pet || null) :
       kind === 'rune' ? C.improve('rune', gearSlot, t.dataset.rune) : C.improve(kind, gearSlot);

@@ -27,11 +27,22 @@
   function heroStats(world) {
     const s = Bag.stats(world.bag);
     const bonus = (gearOf(world, 'weapon')?.rank || 0) * 3;
+    let crit = 0, luck = 0, atkSpeed = 0;
+    for (const slot of ['weapon', 'armor', 'charm']) {
+      const def = Bag.items[world.bag.equipment[slot]];
+      if (!def) continue;
+      crit += def.crit || 0;
+      luck += def.luck || 0;
+      atkSpeed += def.atkSpeed || 0;
+    }
     return {
       maxHp: world.hero.maxHp,
       attack: Math.round((TUNING.attack.base * s.attack) / 14) + bonus,
       defense: s.defense + (world.bag.equipment.armor ? gearOf(world, 'armor')?.rank || 0 : 0),
       speed: TUNING.hero.speed,
+      luck,
+      atkSpeed,
+      critChance: Math.min(60, Math.max(0, crit + Math.round(luck * 0.5))),
     };
   }
 
@@ -123,21 +134,48 @@
     const mv = input.move;
     const look = input.faceMove || mv;
     if (Math.hypot(look.x, look.y) > 0.3) h.face = faceOf(look.x, look.y);
+    const dash = (!!h.running || !!h.wasRunning || (!!h.runReady && input.rollHeld)) && index === 0;
     h.attackDir = aim(world, input);
     h.state = 'attack';
     h.t = 0;
     h.combo = index;
-    h.attackStep = { ...attackStep(world, index), attack: heroStats(world).attack };
+    const baseStep = attackStep(world, index);
+    h.attackStep = dash ? {
+      ...baseStep,
+      dash: true,
+      heavy: false,
+      windup: 0.02,
+      active: 0.22,
+      duration: 0.36,
+      chainAt: 0.28,
+      lunge: 96,
+      slideSpeed: 420,
+      reach: baseStep.reach + 14,
+      arc: Math.max(baseStep.arc, 150),
+      mult: baseStep.mult * 1.3,
+      knock: Math.max(baseStep.knock, 155),
+      attack: heroStats(world).attack,
+    } : { ...baseStep, attack: heroStats(world).attack };
     h.hits = new Set();
     h.attackBuffer = 0;
     h.shocked = false;
-    world.events.push({ type: 'swing', combo: index });
+    h.running = false;
+    h.runReady = false;
+    if (dash) {
+      h.invul = Math.max(h.invul, 0.28);
+      h.dashDust = 0;
+      world.fx.push({ kind: 'dust', x: h.x - h.attackDir.x * 8, y: h.y, t: 0 });
+      world.events.push({ type: 'dashAttack' });
+    }
+    world.events.push({ type: 'swing', combo: index, dash });
   }
 
   function attackStep(world, index) {
     const s = TUNING.combo[index], p = TUNING.weapons[world.bag.equipment.weapon] || TUNING.weapons.starter;
-    return { ...s, tempo: p.tempo, windup: s.windup*p.tempo, active: s.active*p.tempo,
-      duration: s.duration*p.tempo, chainAt: s.chainAt*p.tempo, reach: s.reach*p.reach, knock: s.knock*p.knock };
+    const speedMult = 1 / Math.max(0.75, 1 + (heroStats(world).atkSpeed || 0) / 100);
+    const tempo = p.tempo * speedMult;
+    return { ...s, tempo, windup: s.windup * tempo, active: s.active * tempo,
+      duration: s.duration * tempo, chainAt: s.chainAt * tempo, reach: s.reach * p.reach, knock: s.knock * p.knock };
   }
 
   function startSkill(world, id, input) {
@@ -208,7 +246,17 @@
   function hurtHero(world, damage, fromX, fromY, source) {
     const h = world.hero;
     if (h.state === 'dead' || h.state === 'special' || h.invul > 0) return false;
-    if (h.state === 'roll' && h.t < TUNING.roll.invulnerableUntil) return false;
+    if (h.state === 'roll' && h.t < TUNING.roll.invulnerableUntil) {
+      if (!(h.dodgeCd > 0)) {
+        h.dodgeCd = 0.28;
+        world.hitstop = Math.max(world.hitstop, 0.075);
+        world.fx.push({ kind: 'shock', x: h.x, y: h.y, t: 0, dodge: true });
+        world.fx.push({ kind: 'label', x: h.x, y: h.y - 42, text: 'Esquiva!', color: '#8ef5f0', t: 0 });
+        world.events.push({ type: 'perfectDodge' });
+        gainEnergy(world, 14);
+      }
+      return false;
+    }
     if (h.state === 'guard') {
       const G = TUNING.guard;
       const vx = fromX - h.x, vy = fromY - h.y, vm = Math.hypot(vx, vy) || 1;
@@ -218,6 +266,7 @@
         if (h.t < G.parryWindow) {
           world.hitstop = Math.max(world.hitstop, 0.14);
           world.fx.push({ kind: 'parry', x: mx, y: my, t: 0 });
+          world.fx.push({ kind: 'shock', x: h.x, y: h.y, t: 0, parry: true });
           world.fx.push({ kind: 'label', x: h.x, y: h.y - 40, text: 'Aparado!', color: '#ffe08a', t: 0 });
           world.events.push({ type: 'parry' });
           gainEnergy(world, G.parryEnergy);
@@ -263,6 +312,7 @@
     const h = world.hero;
     const H = TUNING.hero;
     h.invul = Math.max(0, h.invul - dt);
+    h.dodgeCd = Math.max(0, (h.dodgeCd || 0) - dt);
     h.rollCd = Math.max(0, h.rollCd - dt);
     for (const id of Object.keys(h.cooldowns)) h.cooldowns[id] = Math.max(0,h.cooldowns[id]-dt);
     h.attackBuffer = Math.max(0, h.attackBuffer - dt);
@@ -300,6 +350,7 @@
       return;
     }
     if (!input.rollHeld) h.runReady = false;
+    h.wasRunning = h.running;
     h.running = false;
 
     if (h.state === 'skill') {
@@ -359,7 +410,18 @@
     if (h.state === 'attack') {
       const step = h.attackStep || TUNING.combo[h.combo];
       const strike = step.windup + step.active;
-      if (h.t < strike) {
+      if (step.dash) {
+        const k = Math.min(1, h.t / step.duration);
+        const speed = k < 0.55
+          ? step.slideSpeed * (1 - k * 0.45)
+          : step.slideSpeed * 0.75 * Math.pow(1 - (k - 0.55) / 0.45, 1.5);
+        moveHero(world, h.attackDir.x * speed * dt, h.attackDir.y * speed * dt, dt);
+        h.dashDust = (h.dashDust || 0) + dt;
+        if (k < 0.8 && h.dashDust >= 0.045) {
+          h.dashDust = 0;
+          world.fx.push({ kind: 'dust', x: h.x - h.attackDir.x * 6, y: h.y, t: 0 });
+        }
+      } else if (h.t < strike) {
         const speed = step.lunge / strike;
         moveHero(world, h.attackDir.x * speed * dt, h.attackDir.y * speed * dt, dt);
       }
@@ -471,9 +533,16 @@
       if (dist > e.radius + 4 && Math.abs(diff) > ((step.arc / 2) * Math.PI) / 180) continue;
       if (!D.lineFree(world.room, { x: cx, y: cy }, { x: ex, y: ey })) continue;
       h.hits.add(e.id);
-      damageEnemy(world, e, Math.round((step.attack ?? heroStats(world).attack) * step.mult), step.knock, h.attackDir);
+      const stats = heroStats(world);
+      const crit = (world.floor?.chapter || world.critEnabled) && stats.critChance > 0 && Math.random() * 100 < stats.critChance;
+      const baseDmg = Math.round((step.attack ?? stats.attack) * step.mult);
+      const finalDmg = crit ? Math.round(baseDmg * 1.75) : baseDmg;
+      damageEnemy(world, e, finalDmg, step.knock, h.attackDir, { crit });
       enchantHit(world, e);
-      if (step.heavy) world.hitstop = Math.max(world.hitstop, 0.11);
+      if (crit) {
+        world.hitstop = Math.max(world.hitstop, 0.115);
+        world.events.push({ type: 'crit', enemy: e.type, amount: finalDmg });
+      } else if (step.heavy) world.hitstop = Math.max(world.hitstop, 0.11);
       gainEnergy(world, step.heavy ? TUNING.special.gain.heavy : TUNING.special.gain.hit);
     }
     // Potes, caixas e baús no arco do golpe.
@@ -646,7 +715,7 @@
     }
   }
 
-  function damageEnemy(world, e, amount, knock, dir) {
+  function damageEnemy(world, e, amount, knock, dir, opts) {
     if (e.dying >= 0) return;
     const cfg = enemyTuning(e);
     const ai = AI[e.type];
@@ -665,9 +734,10 @@
     e.vy = dir.y * k;
     world.hitstop = Math.max(world.hitstop, TUNING.hitstop);
     world.fx.push({ kind: 'impact', x: (e.x + world.hero.x) / 2 + dir.x * 6, y: e.y - 10, targetX: e.x, targetY: e.y, targetZ: cfg.impactZ ?? (e.type === 'eco' ? 13 : 23), angle: Math.atan2(dir.y, dir.x), t: 0 });
-    world.fx.push({ kind: 'number', x: e.x, y: e.y - 34, value: amount, color: 'enemy', t: 0 });
-    splatter(world, e.x, e.y, dir, cfg.material || (e.type === 'eco' ? 'ichor' : 'stone'), e.hp <= 0 ? 2 : 1);
-    world.events.push({ type: 'enemyHit', enemy: e.type, amount, dir: { ...dir }, heavy: knock >= 150 });
+    const isCrit = !!opts?.crit;
+    world.fx.push({ kind: 'number', x: e.x, y: e.y - 34, value: amount, color: 'enemy', crit: isCrit, t: 0 });
+    splatter(world, e.x, e.y, dir, cfg.material || (e.type === 'eco' ? 'ichor' : 'stone'), e.hp <= 0 || isCrit ? 2 : 1);
+    world.events.push({ type: 'enemyHit', enemy: e.type, amount, dir: { ...dir }, heavy: knock >= 150 || isCrit, crit: isCrit });
     if (e.hp <= 0) {
       e.dying = 0;
       e.state = 'dying';

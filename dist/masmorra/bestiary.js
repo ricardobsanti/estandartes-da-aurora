@@ -17,22 +17,22 @@
   Object.assign(TUNING.enemies.sentinela, { label: 'Sentinelas' });
   Object.assign(TUNING.enemies, {
     cascudo: {
-      label: 'Cascudos', hp: 95, radius: 11, speed: 31, turn: 2.6, sight: 220, attackRange: 36,
-      windup: 0.42, snap: 0.14, snapReach: 32, snapArc: 120, recover: 0.55, damage: 14,
-      tuck: 0.62, rollSpeed: 178, rollTime: 1.4, rollDamage: 16, dizzy: 1.5, rollEvery: 5.5,
+      label: 'Cascudos', hp: 125, radius: 11, speed: 38, turn: 2.8, sight: 230, attackRange: 38,
+      windup: 0.4, snap: 0.14, snapReach: 34, snapArc: 125, recover: 0.44, damage: 18,
+      tuck: 0.56, rollSpeed: 196, rollTime: 1.45, rollDamage: 22, dizzy: 1.35, rollEvery: 4.8,
       shield: 0.2, knockResist: 0.78, impactZ: 11, material: 'stone',
     },
     mariposa: {
-      label: 'Mariposas', hp: 30, radius: 8, speed: 66, orbit: 68, telegraph: 0.55, dive: 0.42, diveSpeed: 215,
-      recover: 0.7, damage: 10, contactRadius: 10, knockResist: 0.15, impactZ: 25, material: 'ichor', fly: 20,
+      label: 'Mariposas', hp: 48, radius: 8, speed: 74, orbit: 70, telegraph: 0.5, dive: 0.42, diveSpeed: 245,
+      recover: 0.55, damage: 15, contactRadius: 10, knockResist: 0.15, impactZ: 25, material: 'ichor', fly: 20,
     },
     ninho: {
-      label: 'Ninhos de Coral', hp: 120, radius: 15, every: 4.2, first: 1.6, pulse: 0.8, max: 3,
+      label: 'Ninhos de Coral', hp: 155, radius: 15, every: 3.4, first: 1.2, pulse: 0.75, max: 4,
       knockResist: 1, impactZ: 14, material: 'ichor',
     },
     larva: {
-      label: 'Larvas', hp: 14, radius: 6, speed: 74, sight: 400, attackRange: 26, windup: 0.3, lunge: 0.16, lungeSpeed: 205,
-      recover: 0.5, damage: 7, contactRadius: 8, knockResist: 0, impactZ: 6, material: 'ichor',
+      label: 'Larvas', hp: 24, radius: 6, speed: 84, sight: 400, attackRange: 28, windup: 0.28, lunge: 0.16, lungeSpeed: 230,
+      recover: 0.44, damage: 11, contactRadius: 8, knockResist: 0, impactZ: 6, material: 'ichor',
     },
   });
   Object.assign(Items.TABLES, {

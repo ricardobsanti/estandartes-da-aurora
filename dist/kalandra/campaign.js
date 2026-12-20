@@ -37,7 +37,7 @@
   const fresh = () => ({
     version: 1, revision: 0, prologue: false, mantle: false, completed: [], bag: null,
     supplies: { ore: 0, ember: 0 }, gear: {}, skills: [], points: 0,
-    eggs: [], incubating: null, pets: [], companion: null,
+    eggs: [], incubating: null, pets: [], companion: null, bestiaryKills: {},
   });
   const copy = value => JSON.parse(JSON.stringify(value));
   const count = n => Number.isSafeInteger(n) && n >= 0 ? n : 0;
@@ -60,6 +60,10 @@
     }
     state.skills = SKILLS.filter(id => Array.isArray(value.skills) && value.skills.includes(id));
     state.points = count(value.points);
+    state.bestiaryKills = {};
+    if (value.bestiaryKills && typeof value.bestiaryKills === 'object') {
+      for (const [k, v] of Object.entries(value.bestiaryKills)) if (count(v) > 0) state.bestiaryKills[k] = count(v);
+    }
     const pets = list => Array.isArray(list) ? list.filter(id => Object.hasOwn(PETS, id)) : [];
     state.eggs = pets(value.eggs);
     state.pets = pets(value.pets);
@@ -120,6 +124,7 @@
         world.hero.hp = world.hero.chipHp = world.hero.maxHp;
       }
       world.hero.learnedSkills = state.skills.slice();
+      world.knownKills = { ...(state.bestiaryKills || {}) };
       world.progression.points = state.points;
       world.progression.received = state.completed.includes(id);
       return true;
@@ -154,6 +159,10 @@
       }
       state.points = world.progression.points;
       state.skills = world.hero.learnedSkills.slice();
+      state.bestiaryKills = { ...(state.bestiaryKills || {}) };
+      for (const [k, v] of Object.entries(world.kills || {})) {
+        if (count(v) > 0) state.bestiaryKills[k] = (state.bestiaryKills[k] || 0) + count(v);
+      }
       save(state);
       world.campaignRun = null;
       return true;

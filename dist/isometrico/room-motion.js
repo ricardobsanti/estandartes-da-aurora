@@ -56,9 +56,10 @@
         });
         s.steps = 0;
       }
-      if (!reduced && previous && pose.speed > .1 && (roll && actor.t < T.roll.tuckEnd || actor.running) && (!s.lastGhost || actor.t - s.lastGhost >= (roll ? .03 : .055) || pose.state !== actor.state)) {
+      const isDash = actor.state === 'attack' && !!actor.attackStep?.dash;
+      if (!reduced && previous && pose.speed > .05 && (roll && actor.t < T.roll.tuckEnd || actor.running || isDash) && (!s.lastGhost || actor.t - s.lastGhost >= (isDash ? .018 : roll ? .03 : .055) || pose.state !== actor.state)) {
         const point = R.heroSprite(actor, w.time);
-        emit(s, 'afterimage', actor.x, actor.y, { life: roll ? .18 : .14, sprite: point, lift: actor.lift });
+        emit(s, 'afterimage', actor.x, actor.y, { life: isDash ? .34 : roll ? .2 : .14, sprite: point, lift: actor.lift, dash: isDash });
         s.lastGhost = actor.t;
       }
     } else if (!reduced && previous && actor.type === 'eco' && actor.state === 'recover' && pose.state === 'lunge') {
@@ -354,8 +355,8 @@
         if (pass !== 'floor' || reduced) continue;
         const q = ground(o, f.x, f.y, f.lift), sp = f.sprite;
         g.save(); g.translate(q.x, q.y); if (sp.flip) g.scale(-1, 1);
-        g.globalAlpha = .23 * (1 - k);
-        g.drawImage(R.tinted(sp.img, '#6cafb8'), sp.sx, sp.sy, sp.size, sp.size, sp.ox, sp.oy, sp.size, sp.size);
+        g.globalAlpha = (f.dash ? .62 : .28) * (1 - k);
+        g.drawImage(R.tinted(sp.img, f.dash ? '#8ef5f0' : '#6cafb8'), sp.sx, sp.sy, sp.size, sp.size, sp.ox, sp.oy, sp.size, sp.size);
         g.restore();
         continue;
       }

@@ -382,10 +382,12 @@
       const total = acts.length * r * 2 + gap * (acts.length - 1);
       let x = view.w / 2 - total / 2;
       const y = view.h - r - 34 * U;
+      const prevOn = S.prevOn || (S.prevOn = {});
       acts.forEach((a, i) => {
         a.i = i;
         const p = (S.pop[a.icon] = Math.max(0, (S.pop[a.icon] || 0) - dt * 4));
-        if (a.on && p < 0.5) S.pop[a.icon] = 1;
+        if (a.on && !prevOn[a.icon]) S.pop[a.icon] = 1;
+        prevOn[a.icon] = !!a.on;
         slot(g, x + r, y, r, U, a, t, boil, S.pop[a.icon]);
         x += r * 2 + gap;
       });

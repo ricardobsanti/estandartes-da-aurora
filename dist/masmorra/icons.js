@@ -511,6 +511,11 @@
       map: ['.....kk.....','....kggk....','....kakk....','.....kk.....','....kggk....','...kgpmgk...',
         '..kgpmjjgk..','..kgpmmjgk..','..kajmmjak..','...kgjjgk...','....kgak....','.....kk.....'],
     },
+    crossingMantle: {
+      pal: { k: INK, t: '#2f8a7e', d: '#1b504a', l: '#89e0d2', g: '#e0a83c', w: '#f6e9c8' },
+      map: ['...kk..kk...','..kttggttk..','.ktlwllwltk.','.ktdttttdtk.','.ktdttttdtk.','kttdttttdttk',
+        'kttdttgtdttk','kttdttttdttk','kddttllttddk','.kddttttddk.','..kdkkkdkk..','...k....k...'],
+    },
   });
 
   function item(id) {
