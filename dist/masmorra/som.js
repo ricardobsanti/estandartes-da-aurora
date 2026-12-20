@@ -39,6 +39,9 @@
       air(k === 2 ? 700 : 1400, k === 2 ? 2600 : 4200, k === 2 ? .09 : .06, k === 2 ? .2 : .12);
     },
     heavy() { thud(70, .22, .3); s('impacto-pedra', .3, { rate: .7 }); },
+    // Passo-relâmpago: zunido que sobe ao sumir e um sino curto ao reaparecer.
+    dashAttack() { air(900, 5200, .07, .1); s('magia', .18, { rate: 1.7 }); },
+    dashArrive() { air(5200, 1200, .05, .12); E.bell(sfx(), 86, now(), .025, 0, .6); },
     roll() { s('rolar', .32, { rate: 1.1 }); air(500, 1600, .05, .22); },
     guardUp() { s('trava', .12, { rate: 1.4 }); },
     block() { s('bloqueio', .42, { rate: 1.1 }); thud(160, .08, .1); },

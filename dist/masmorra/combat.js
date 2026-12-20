@@ -159,14 +159,16 @@
     const baseStep = attackStep(world, index);
     h.attackStep = dash ? {
       ...baseStep,
+      // 0.38.2 — Passo-relâmpago: some num lampejo (windup), cruza o caminho quase de uma vez
+      // (travel) atravessando os inimigos, reaparece golpeando. O rastro e os vultos ficam no chão.
       dash: true,
       heavy: false,
-      windup: 0.02,
-      active: 0.22,
-      duration: 0.36,
-      chainAt: 0.28,
-      lunge: 96,
-      slideSpeed: 420,
+      windup: 0.05,
+      travel: 0.07,
+      active: 0.2,
+      duration: 0.4,
+      chainAt: 0.3,
+      lunge: 104,
       reach: baseStep.reach + 14,
       arc: Math.max(baseStep.arc, 150),
       mult: baseStep.mult * 1.3,
@@ -178,8 +180,9 @@
     h.shocked = false;
     h.running = false;
     h.runReady = false;
+    h.dashFrom = h.dashTo = null;
     if (dash) {
-      h.invul = Math.max(h.invul, 0.28);
+      h.invul = Math.max(h.invul, 0.34);
       h.dashDust = 0;
       world.dashBeat = { t: 0 };
       world.fx.push({ kind: 'dust', x: h.x - h.attackDir.x * 8, y: h.y, t: 0 });
@@ -462,16 +465,21 @@
       const step = h.attackStep || TUNING.combo[h.combo];
       const strike = step.windup + step.active;
       if (step.dash) {
-        const k = Math.min(1, h.t / step.duration);
-        const speed = k < 0.55
-          ? step.slideSpeed * (1 - k * 0.45)
-          : step.slideSpeed * 0.75 * Math.pow(1 - (k - 0.55) / 0.45, 1.5);
-        moveHero(world, h.attackDir.x * speed * dt, h.attackDir.y * speed * dt, dt);
-        if (k > .55) h.lift = Math.max(0, (h.lift || 0) - dt * 24);
-        h.dashDust = (h.dashDust || 0) + dt;
-        if (k < 0.8 && h.dashDust >= 0.045) {
-          h.dashDust = 0;
-          world.fx.push({ kind: 'dust', x: h.x - h.attackDir.x * 6, y: h.y, t: 0 });
+        const t0 = step.windup, t1 = step.windup + step.travel;
+        h.lift = Math.max(0, (h.lift || 0) - dt * 24);
+        if (h.t > t0 && h.t - dt < t1) {
+          if (!h.dashFrom) h.dashFrom = { x: h.x, y: h.y };
+          const a = Math.max(0, h.t - dt - t0), b = Math.min(step.travel, h.t - t0);
+          let left = step.lunge * (b - a) / step.travel;
+          const fromX = h.x, fromY = h.y;
+          // Subpassos curtos: o salto é rápido, mas não atravessa paredes.
+          while (left > 0.01) { const d = Math.min(6, left); moveHero(world, h.attackDir.x * d, h.attackDir.y * d, dt); left -= d; }
+          dashPathHits(world, step, fromX, fromY, h.x, h.y);
+          if (h.t >= t1 && !h.dashTo) {
+            h.dashTo = { x: h.x, y: h.y };
+            world.fx.push({ kind: 'dust', x: h.x, y: h.y, t: 0 });
+            world.events.push({ type: 'dashArrive' });
+          }
         }
       } else if (h.t-dt < strike) {
         // Distance is integrated across phases, independent of frame rate.
@@ -577,6 +585,18 @@
     }
   }
 
+  // O passo-relâmpago fere quem estiver no caminho percorrido (uma vez por inimigo).
+  function dashPathHits(world, step, x0, y0, x1, y1) {
+    const h = world.hero, dx = x1 - x0, dy = y1 - y0, len2 = dx * dx + dy * dy;
+    if (len2 < 1) return;
+    for (const e of world.enemies) {
+      if (e.dying >= 0 || h.hits.has(e.id)) continue;
+      const k = Math.max(0, Math.min(1, ((e.x - x0) * dx + (e.y - y0) * dy) / len2));
+      if (Math.hypot(e.x - (x0 + dx * k), e.y - (y0 + dy * k)) > e.radius + 12) continue;
+      hitEnemy(world, e, step);
+    }
+  }
+
   function resolveHeroHits(world, step) {
     const h = world.hero;
     const cx = h.x, cy = h.y - 8;
@@ -590,20 +610,30 @@
       diff = Math.atan2(Math.sin(diff), Math.cos(diff));
       if (dist > e.radius + 4 && Math.abs(diff) > ((step.arc / 2) * Math.PI) / 180) continue;
       if (!D.lineFree(world.room, { x: cx, y: cy }, { x: ex, y: ey })) continue;
-      h.hits.add(e.id);
-      const stats = heroStats(world);
-      const crit = (world.floor?.chapter || world.critEnabled) && stats.critChance > 0 && Math.random() * 100 < stats.critChance;
-      const baseDmg = Math.round((step.attack ?? stats.attack) * step.mult);
-      const finalDmg = crit ? Math.round(baseDmg * 1.75) : baseDmg;
-      damageEnemy(world, e, finalDmg, step.knock, h.attackDir, { crit, weight: step.heavy ? 1.4 : h.combo === 1 ? 1.05 : .85,
-        hitstop: step.heavy ? .088 : h.combo === 1 ? .062 : .052 });
-      enchantHit(world, e);
-      if (crit) {
-        world.hitstop = Math.max(world.hitstop, 0.115);
-        world.events.push({ type: 'crit', enemy: e.type, amount: finalDmg });
-      } else if (step.heavy) world.hitstop = Math.max(world.hitstop, .088);
-      gainEnergy(world, step.heavy ? TUNING.special.gain.heavy : TUNING.special.gain.hit);
+      hitEnemy(world, e, step);
     }
+    resolvePropHits(world, step, cx, cy, facing);
+  }
+
+  function hitEnemy(world, e, step) {
+    const h = world.hero;
+    h.hits.add(e.id);
+    const stats = heroStats(world);
+    const crit = (world.floor?.chapter || world.critEnabled) && stats.critChance > 0 && Math.random() * 100 < stats.critChance;
+    const baseDmg = Math.round((step.attack ?? stats.attack) * step.mult);
+    const finalDmg = crit ? Math.round(baseDmg * 1.75) : baseDmg;
+    damageEnemy(world, e, finalDmg, step.knock, h.attackDir, { crit, weight: step.heavy ? 1.4 : h.combo === 1 ? 1.05 : .85,
+      hitstop: step.heavy ? .088 : h.combo === 1 ? .062 : .052 });
+    enchantHit(world, e);
+    if (crit) {
+      world.hitstop = Math.max(world.hitstop, 0.115);
+      world.events.push({ type: 'crit', enemy: e.type, amount: finalDmg });
+    } else if (step.heavy) world.hitstop = Math.max(world.hitstop, .088);
+    gainEnergy(world, step.heavy ? TUNING.special.gain.heavy : TUNING.special.gain.hit);
+  }
+
+  function resolvePropHits(world, step, cx, cy, facing) {
+    const h = world.hero;
     // Potes, caixas e baús no arco do golpe.
     for (const p of world.room.props) {
       if (!((p.breakable && !p.broken) || (p.chest && !p.opened))) continue;

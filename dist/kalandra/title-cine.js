@@ -3,8 +3,8 @@
  * Tudo é desenhado num canvas de baixa resolução (um pixel lógico = 2–4 px de tela) e ampliado
  * sem suavização: túnel dimensional que atravessa quatro mundos (Terra, Kalandra, Marés, Jardins),
  * estrelas em dobra, anéis de runas, raios, fragmentos de mundos e Aurora com o estandarte.
- * O logo é composto em pixels a partir da fonte Cinzel: dourado metálico, bisel, contorno, estrela
- * de oito pontas, estandartes cruzados que tremulam e a faixa "da Aurora".
+ * O logo é composto em pixels a partir da fonte Cinzel, no idioma da capa ilustrada (0.38.2): pedra
+ * entalhada como o portal, luz teal do vórtice, anel armilar com gema, trepadeiras e "DA AURORA" em runas.
  *
  * 0.38.1 — Capa ilustrada: quando kalandra/capa-animada.js carrega as imagens de kalandra/assets/capa/
  * (portal animado, Aurora ao vento, estrelas cadentes), ela vira o fundo (#title-cover) e esta cena
@@ -48,10 +48,10 @@
   // ---------- Utilitários de pixel ----------
   function px(g,x,y,c,w=1,h=1){g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h);}
   // Desenha com o canvas comum e devolve uma máscara binária (sem antialias) para pintar em pixels.
-  function maskOf(w,h,draw){
+  function maskOf(w,h,draw,cut=110){
     const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');draw(g);
     const d=g.getImageData(0,0,w,h).data,m=new Uint8Array(w*h);
-    for(let i=0;i<w*h;i++)m[i]=d[i*4+3]>110?1:0;return m;
+    for(let i=0;i<w*h;i++)m[i]=d[i*4+3]>cut?1:0;return m;
   }
   function dilate(m,w,h,r){
     const o=new Uint8Array(w*h);
@@ -66,80 +66,113 @@
     return o;
   }
 
-  // ---------- Logo ----------
+  // ---------- Logo (0.38.2) — no idioma da capa ilustrada ----------
+  // Letras em pedra entalhada como as colunas do portal, com luz de borda teal vinda do vórtice
+  // (à direita). Acima, um arco de bronze com o anel armilar e a gema; trepadeiras pelo arco;
+  // abaixo, "DA AURORA" em runas acesas entre filetes de bronze. Tudo pintado pixel a pixel.
   function buildLogo(W,H,fontReady,fit=.78){
     const font=fontReady?'AuroraCinzel':'Georgia';
-    // Tamanho: cabe em ~78% da largura e ~17% da altura lógica.
     const probe=document.createElement('canvas').getContext('2d');
-    let size=Math.round(Math.min(H*(H<230?.13:.16),48));
-    for(;size>12;size--){probe.font=`900 ${size}px ${font}`;if(probe.measureText('ESTANDARTES').width+size*.4<=W*fit)break;}
-    probe.font=`900 ${size}px ${font}`;
-    const textW=Math.ceil(probe.measureText('ESTANDARTES').width)+4;
-    const pad=Math.round(size*.9),LW=textW+pad*2,LH=Math.round(size*2.9);
-    const top=Math.round(size*.78),base=top+Math.round(size*.82);
-    // Letras
-    const letters=maskOf(LW,LH,g=>{g.font=`900 ${size}px ${font}`;g.textBaseline='alphabetic';g.textAlign='center';
-      g.letterSpacing=Math.max(0,Math.round(size*.03))+'px';g.fillStyle='#fff';g.fillText('ESTANDARTES',LW/2,base);});
+    const track=s=>Math.max(0,Math.round(s*.05));
+    const measure=(wt,s,txt,tr)=>{probe.font=`${wt} ${s}px ${font}`;probe.letterSpacing=tr+'px';return probe.measureText(txt).width;};
+    let size=Math.round(Math.min(H*(H<230?.13:.16),46));
+    for(;size>12;size--)if(measure(900,size,'ESTANDARTES',track(size))+size*.6<=W*fit)break;
+    const tr=track(size),textW=Math.ceil(measure(900,size,'ESTANDARTES',tr))+4;
+    const ss=Math.max(8,Math.round(size*.4)),str=Math.max(1,Math.round(ss*.28));
+    const subFont=`400 ${ss}px ${fontReady?'AuroraPixel':'monospace'}`;probe.font=subFont;probe.letterSpacing=str+'px';const subW=Math.ceil(probe.measureText('DA AURORA').width);
+    const ringR=Math.max(6,Math.round(size*.5));
+    const pad=Math.round(size*.45),LW=textW+pad*2;
+    const capTop=ringR*2+4,base=capTop+Math.round(size*.8);
+    const subY=base+Math.round(size*.22)+Math.ceil(ss*.7),LH=subY+Math.ceil(ss*.7)+6;
+    const cx=Math.round(LW/2);
+    const letters=maskOf(LW,LH,g=>{g.font=`900 ${size}px ${font}`;g.letterSpacing=tr+'px';g.textAlign='center';g.textBaseline='alphabetic';
+      g.fillStyle='#fff';g.fillText('ESTANDARTES',cx+tr/2,base);});
     let y0=LH,y1=0;for(let y=0;y<LH;y++)for(let x=0;x<LW;x++)if(letters[y*LW+x]){y0=Math.min(y0,y);y1=Math.max(y1,y);}
-    // Faixa "da Aurora"
-    const rs=Math.max(8,Math.round(size*.42));
-    probe.font=`700 ${rs}px ${font}`;
-    const ribbonText='da Aurora',rw=Math.ceil(probe.measureText(ribbonText).width)+rs*2.6,rh=Math.round(rs*1.55);
-    const rx=Math.round(LW/2-rw/2),ry=y1+Math.round(size*.18);
-    const ribbon=maskOf(LW,LH,g=>{
-      g.fillStyle='#fff';g.beginPath();
-      g.moveTo(rx,ry);g.lineTo(rx+rw,ry);g.lineTo(rx+rw-rs*.35,ry+rh/2);g.lineTo(rx+rw,ry+rh);g.lineTo(rx,ry+rh);g.lineTo(rx+rs*.35,ry+rh/2);g.closePath();g.fill();
-    });
-    const ribbonText_m=maskOf(LW,LH,g=>{g.font=`700 ${rs}px ${font}`;g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff';g.fillText(ribbonText,LW/2,ry+rh/2+1);});
-    // Estrela de oito pontas atrás do centro das letras
-    const sx=LW/2,sy=y0+Math.round((y1-y0)*.2),R=size*1.05;
-    const star=maskOf(LW,LH,g=>{g.fillStyle='#fff';g.beginPath();
-      for(let i=0;i<16;i++){const a=-Math.PI/2+i*TAU/16,r=i%2?R*.3:(i%4===0?R:R*.62);g.lineTo(sx+Math.cos(a)*r,sy+Math.sin(a)*r);}g.closePath();g.fill();});
-    const starCore=maskOf(LW,LH,g=>{g.fillStyle='#fff';g.beginPath();g.arc(sx,sy,R*.24,0,TAU);g.fill();});
-    // Composição em ImageData
+    // Anel armilar com gema, apoiado no alto do arco
+    const rcy=Math.max(ringR+2,y0-Math.round(ringR*.9)),ringW=Math.max(2,Math.round(ringR*.24));
+    const ring=maskOf(LW,LH,g=>{g.strokeStyle='#fff';g.lineWidth=ringW;g.beginPath();g.arc(cx,rcy,ringR-ringW/2,0,TAU);g.stroke();
+      g.lineWidth=1;g.beginPath();g.arc(cx,rcy,ringR*.6,0,TAU);g.stroke();
+      g.lineWidth=Math.max(1,Math.round(ringW*.6));
+      for(let k=0;k<4;k++){const a=k*TAU/4+TAU/8;g.beginPath();g.moveTo(cx+Math.cos(a)*ringR*.6,rcy+Math.sin(a)*ringR*.6);g.lineTo(cx+Math.cos(a)*(ringR-1),rcy+Math.sin(a)*(ringR-1));g.stroke();}});
+    const gemR=Math.max(2,Math.round(ringR*.34));
+    const gem=maskOf(LW,LH,g=>{g.fillStyle='#fff';g.beginPath();g.moveTo(cx,rcy-gemR*1.3);g.lineTo(cx+gemR,rcy);g.lineTo(cx,rcy+gemR*1.3);g.lineTo(cx-gemR,rcy);g.closePath();g.fill();});
+    // Arco de bronze (o contorno do portal) por trás das letras
+    // Arco de bronze: só a parte que fica acima das letras, com remates de gema nas pontas
+    const ay=Math.round(y0+size*.5),arx=Math.round(textW/2-size*.1),ary=ay-rcy,archW=Math.max(2,Math.round(size*.08));
+    const a0=Math.PI+Math.asin(Math.min(.98,(ay-y0+archW+3)/ary)),a1=TAU-(a0-Math.PI);
+    const capR=Math.max(2,Math.round(size*.1)),caps=[a0,a1].map(a=>[Math.round(cx+Math.cos(a)*arx),Math.round(ay+Math.sin(a)*ary)]);
+    const arch=maskOf(LW,LH,g=>{g.strokeStyle='#fff';g.lineWidth=archW;g.beginPath();g.ellipse(cx,ay,arx,ary,0,a0,a1);g.stroke();
+      g.fillStyle='#fff';for(const [qx,qy] of caps){g.beginPath();g.moveTo(qx,qy-capR);g.lineTo(qx+capR,qy);g.lineTo(qx,qy+capR);g.lineTo(qx-capR,qy);g.closePath();g.fill();}});
+    // Subtítulo e filetes
+    const sub=maskOf(LW,LH,g=>{g.font=subFont;g.letterSpacing=str+'px';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff';g.fillText('DA AURORA',cx+str/2,subY+1);},90);
+    const gap=Math.round(ss*.8),lineL=Math.max(6,Math.round((textW*.8-subW)/2-gap)),th=size>=30?2:1,dd=Math.max(2,Math.round(ss*.32));
+    const filet=maskOf(LW,LH,g=>{g.fillStyle='#fff';for(const s of [-1,1]){const x0=cx+s*(subW/2+gap),x1=x0+s*lineL;
+      g.fillRect(Math.min(x0,x1),subY,Math.abs(x1-x0),th);}});
+    const ends=[-1,1].map(s=>[Math.round(cx+s*(subW/2+gap+lineL+dd*.6)),subY+(th>1?1:0)]);
+    const studs=maskOf(LW,LH,g=>{g.fillStyle='#fff';for(const [ex,ey] of ends){g.beginPath();g.moveTo(ex,ey-dd);g.lineTo(ex+dd,ey);g.lineTo(ex,ey+dd);g.lineTo(ex-dd,ey);g.closePath();g.fill();}});
+    // Trepadeiras: caule que serpenteia pelo arco, folhas e uma ponta que pende sobre as letras
+    const vine=new Uint8Array(LW*LH);
+    const setV=(x,y,v)=>{x=Math.round(x);y=Math.round(y);if(x>=0&&y>=0&&x<LW&&y<LH&&vine[y*LW+x]<v)vine[y*LW+x]=v;};
+    const leaf=(x,y,d)=>{setV(x,y,2);setV(x+d,y,2);setV(x,y-1,2);setV(x+d,y-1,3);setV(x+d*2,y-1,3);setV(x+d,y-2,3);};
+    const step=Math.max(5,Math.round(size*.24)),amp=Math.max(1.5,size*.06);
+    const along=(a0,a1,seed)=>{const n=Math.ceil(Math.abs(a1-a0)*Math.max(arx,ary)*1.2);let last=[0,0];
+      for(let i=0;i<=n;i++){const a=a0+(a1-a0)*i/n,nx=Math.cos(a),ny=Math.sin(a),w=Math.sin(i*.3+seed)*amp-archW*.5-1;
+        const ex=cx+nx*(arx+w),ey=ay+ny*(ary+w);setV(ex,ey,1);last=[ex,ey];
+        if(i>2&&i%step===0)leaf(ex+nx*2,ey+ny*2,hash(i+seed)>.5?1:-1);}
+      return last;};
+    const hang=(x,y,len,seed)=>{for(let i=0;i<len;i++){const xx=x+Math.sin(i*.35+seed)*1.4;setV(xx,y+i,1);if(i>2&&i%Math.max(4,step-1)===0)leaf(xx,y+i,i%2?1:-1);}};
+    const span_=a1-a0,vl=along(a0+span_*.36,a0+span_*.04,1.3),vr=along(a1-span_*.3,a1-span_*.06,4.1);
+    hang(vl[0]-1,vl[1]+1,Math.max(3,Math.round(size*.16)),.7);hang(vr[0]+1,vr[1]+1,Math.max(2,Math.round(size*.12)),2.2);
+    // Composição
     const img=new ImageData(LW,LH),D=img.data;
-    const put=(i,c)=>{D[i*4]=c[0];D[i*4+1]=c[1];D[i*4+2]=c[2];D[i*4+3]=255;};
-    const INK=rgb('#140a18'),RIM=rgb('#3b1a20');
-    const GOLD=['#fffbe8','#ffeaa6','#ffd266','#f2aa3c','#b8662a','#6e3416','#d88a34','#f6c45c','#ffe08e'].map(rgb);
-    const STAR=['#fff9e0','#ffe39a','#e9a94a','#9a5a2c'].map(rgb);
-    const CLOTH=['#5fd0c8','#2a8f97','#17566a','#0d3346'].map(rgb);
-    const all=new Uint8Array(LW*LH);for(let i=0;i<all.length;i++)all[i]=letters[i]|ribbon[i]|star[i];
-    const out1=dilate(all,LW,LH,1),out2=dilate(out1,LW,LH,1);
+    const put=(i,c,a=255)=>{D[i*4]=c[0];D[i*4+1]=c[1];D[i*4+2]=c[2];D[i*4+3]=a;};
+    const INK=rgb('#1c1322'),SUBINK=rgb('#0d3442');
+    const BR=['#fbe7b4','#e6bf7c','#c69353','#9a6834','#62401f','#3c2614'].map(rgb);
+    const TEAL=['#f0ffff','#a6f6f8','#5fdbe6','#2aa0b8','#156078'].map(rgb);
+    const LEAF=['#24401f','#4b7a35','#86b552'].map(rgb);
+    const all=new Uint8Array(LW*LH);
+    for(let i=0;i<all.length;i++)all[i]=letters[i]|ring[i]|gem[i]|arch[i]|sub[i]|filet[i]|studs[i]|(vine[i]?1:0);
+    // Contorno fino (1 px) em tom quente e uma sombra curta; o subtítulo tem contorno teal escuro.
+    const o1=dilate(all,LW,LH,1),os=dilate(sub,LW,LH,1);
     for(let y=0;y<LH;y++)for(let x=0;x<LW;x++){const i=y*LW+x;
-      if(out2[i]&&!out1[i])put(i,INK);
-      // Sombra projetada para baixo.
-      if(y>1&&out1[(y-2)*LW+x]&&!out1[i]){put(i,INK);D[i*4+3]=200;}
+      if(o1[i]&&!all[i])put(i,os[i]&&!dilate1(i)?SUBINK:INK);
+      else if(y>0&&o1[(y-1)*LW+x]&&!o1[i])put(i,INK,120);
     }
-    for(let y=0;y<LH;y++)for(let x=0;x<LW;x++){const i=y*LW+x;if(out1[i]&&!all[i])put(i,RIM);}
-    // Estrela: raios com face clara/escura alternada.
-    for(let y=0;y<LH;y++)for(let x=0;x<LW;x++){const i=y*LW+x;if(!star[i])continue;
-      const a=Math.atan2(y-sy,x-sx),seg=Math.floor(((a+Math.PI/2)/TAU*16+16)%16);
-      const d=Math.hypot(x-sx,y-sy)/R;
-      put(i,starCore[i]?STAR[0]:seg%2?STAR[d<.5?1:2]:STAR[d<.5?2:3]);
-      if(!star[i-LW])put(i,STAR[0]);
+    function dilate1(i){const x=i%LW;return (all[i-LW]&&!sub[i-LW])||(all[i+LW]&&!sub[i+LW])||(x>0&&all[i-1]&&!sub[i-1])||(x<LW-1&&all[i+1]&&!sub[i+1]);}
+    for(let y=0;y<LH;y++)for(let x=0;x<LW;x++){const i=y*LW+x;
+      if(arch[i]){const cap=caps.some(([qx,qy])=>Math.abs(x-qx)+Math.abs(y-qy)<=capR);
+        put(i,cap?(y<caps[0][1]?TEAL[1]:TEAL[3]):!arch[i-LW]?BR[1]:!arch[i+LW]?BR[5]:BR[3]);}
+      if(ring[i]){const dx=x-cx,dy=y-rcy,d=Math.hypot(dx,dy),a=(Math.atan2(dy,dx)+TAU)%TAU;
+        if(d>ringR-ringW-.5){const tick=Math.abs(((a/(TAU/12))%1)-.5)>.42;put(i,tick?BR[4]:dy<-ringR*.3?BR[0]:dy<ringR*.25?BR[2]:BR[3]);}
+        else put(i,dy<0?BR[1]:BR[3]);}
+      if(gem[i]){const k=((x-cx)+(y-rcy))/(gemR*1.6);put(i,k<-.45?TEAL[0]:k<-.05?TEAL[1]:k<.35?TEAL[2]:TEAL[3]);}
+      if(filet[i])put(i,y===subY?BR[1]:BR[3]);
+      if(studs[i]){const k=((x-ends[0][0])*0+(y-subY))/dd;put(i,k<-.2?TEAL[0]:k<.3?TEAL[2]:TEAL[3]);}
+      if(sub[i])put(i,!sub[i-LW]?TEAL[0]:y<subY?TEAL[1]:TEAL[2]);
     }
-    // Faixa de tecido com borda dourada.
-    for(let y=0;y<LH;y++)for(let x=0;x<LW;x++){const i=y*LW+x;if(!ribbon[i])continue;
-      const k=(y-ry)/rh,edge=!ribbon[i-LW]||!ribbon[i+LW];
-      put(i,edge?GOLD[2]:k<.3?CLOTH[0]:k<.7?CLOTH[1]:CLOTH[2]);
-      if(ribbon[i-LW]&&!ribbon[i-LW*2]&&!edge)put(i,GOLD[1]);
-      if(ribbonText_m[i])put(i,k<.5?GOLD[0]:GOLD[1]);
-      else if(ribbonText_m[i-LW-1]&&!edge)put(i,CLOTH[3]);
-    }
-    // Letras em ouro "cromado": claro no alto, linha escura no meio, reflexo embaixo, bisel.
-    const span=Math.max(1,y1-y0);
+    // Letras de pedra entalhada, como as colunas do portal: cinza-azulado com grão em blocos 2×2,
+    // bisel claro no alto, rachaduras, musgo nas bordas de cima e luz teal do vórtice na borda direita.
+    const ST=['#e2e9ea','#bfc9cc','#9eabb1','#808e96','#64727c','#4a5661','#333c47'].map(rgb),MOSS=['#7fae4c','#4f7f38','#335a2a'].map(rgb);
+    const span=Math.max(1,y1-y0),rim=[],crack=new Uint8Array(LW*LH);
+    // Rachaduras: caminhadas curtas que descem em zigue-zague a partir de pontos fixos
+    for(let n=0,cn=Math.round(textW/size*2.2);n<cn;n++){let x=Math.round(pad+hash(n*3.1)*textW),y=Math.round(y0+hash(n*5.7)*span*.6);
+      for(let k=0,len=Math.round(size*(.18+hash(n*9.2)*.3));k<len;k++){if(letters[y*LW+x])crack[y*LW+x]=1;y++;if(hash(n*31+k)>.55)x+=hash(n*17+k*3)>.5?1:-1;}}
     for(let y=0;y<LH;y++)for(let x=0;x<LW;x++){const i=y*LW+x;if(!letters[i])continue;
-      const k=(y-y0)/span;let c=k<.12?GOLD[0]:k<.3?GOLD[1]:k<.47?GOLD[2]:k<.55?GOLD[3]:k<.6?GOLD[4]:k<.72?GOLD[6]:k<.88?GOLD[7]:GOLD[8];
-      if(!letters[i-LW])c=GOLD[0];
-      else if(!letters[i+LW])c=GOLD[5];
-      else if(!letters[i-1])c=k<.55?GOLD[1]:GOLD[7];
-      else if(!letters[i+1])c=k<.55?GOLD[3]:GOLD[4];
+      const k=(y-y0)/span,grain=hash((x>>1)*7.3+(y>>1)*13.7)+hash((x>>2)*3.1+(y>>2)*5.9)*.6;
+      let t=1+k*3.1+(grain-.8)*1.3;            // 1 (claro) … 5 (escuro)
+      let c=ST[Math.max(1,Math.min(5,Math.round(t)))];
+      if(crack[i])c=ST[6];else if(crack[i-1]&&!crack[i+1])c=ST[1];
+      if(!letters[i-LW]){c=ST[0];if(hash(x*1.9+y)>.8)c=MOSS[0];}
+      else if(!letters[i-LW*2]&&hash((x-0)*1.9+y-1)>.8)c=MOSS[1];
+      else if(!letters[i+LW])c=ST[6];
+      else if(!letters[i-1])c=ST[1];
+      if(!letters[i+1]&&letters[i-LW]){c=k<.55?TEAL[2]:TEAL[3];rim.push([x,y]);}
       put(i,c);
     }
+    for(let y=0;y<LH;y++)for(let x=0;x<LW;x++){const i=y*LW+x,v=vine[i];if(v)put(i,LEAF[v-1]);}
     const canvas=document.createElement('canvas');canvas.width=LW;canvas.height=LH;canvas.getContext('2d').putImageData(img,0,0);
-    // Pontos de brilho (pontas das letras) para cintilar.
     const tips=[];for(let y=1;y<LH-1;y++)for(let x=1;x<LW-1;x++){const i=y*LW+x;if(letters[i]&&!letters[i-LW]&&!letters[i-1]&&!letters[i+1])tips.push([x,y]);}
-    return {canvas,W:LW,H:LH,letters,y0,y1,size,star:{x:sx,y:sy,r:R},ribbon:{x:rx,y:ry,w:rw,h:rh},tips:tips.filter((_,i)=>i%3===0)};
+    return {canvas,W:LW,H:LH,letters,y0,y1,size,ring:{x:cx,y:rcy,r:ringR},sub:{y:subY,h:Math.ceil(ss*.7)+2,w:subW},rim,tips:tips.filter((_,i)=>i%3===0)};
   }
 
   // ---------- Fragmentos de mundos que escapam do portal ----------
@@ -407,52 +440,43 @@
         g.globalAlpha=.35+.3*Math.sin(t*3+i);px(g,x,y-hgt-2,info.world.pal[6]);px(g,x-2,y-hgt,info.world.pal[6]);px(g,x+2,y-hgt+1,info.world.pal[6]);g.globalAlpha=1;});
       drawAurora(g,bx,by,t,light);
     }
+    // Halo pontilhado (sem desfoque) em volta de um ponto
+    function halo(hx,hy,rx,ry,color,alpha,seed){
+      g.fillStyle=color;
+      for(let r=1;r>.45;r-=.08){const n=Math.round((rx+ry)*r*2.4);g.globalAlpha=alpha*(1.15-r);
+        for(let k=0;k<n;k++){if(hash(k*1.7+r*53+seed)>.4)continue;const a=k/n*TAU;g.fillRect(Math.round(hx+Math.cos(a)*rx*r),Math.round(hy+Math.sin(a)*ry*r),1,1);}}
+      g.globalAlpha=1;
+    }
     function drawLogo(t){
       if(!logo)return;
-      const x=Math.round(LX-logo.W/2),bob=Math.round(Math.sin(t*1.4)*1),y=Math.round(H*CY-logo.star.y*.92)+bob;
-      // Halo pontilhado atrás do logo
-      const cx=LX,cy=y+logo.star.y;
-      for(let r=logo.star.r*1.6;r>logo.star.r*.9;r-=1.5){for(let n=0;n<r*4;n++){const a=n/(r*4)*TAU;if(hash(n+r*31)>.35)continue;g.globalAlpha=.18;px(g,cx+Math.cos(a)*r*1.3,cy+Math.sin(a)*r,'#ffe8b0');}}
-      g.globalAlpha=1;
-      // Estandartes cruzados atrás das letras: hastes diagonais e panos pendurados que tremulam.
-      const midY=y+Math.round((logo.y0+logo.y1)/2);
-      for(const side of [-1,1]){
-        const footX=cx+side*logo.W*.12,footY=midY+logo.size*1.1,topX=cx+side*logo.W*.37,topY=y+logo.y0-logo.size*1.05;
-        const n=Math.ceil(Math.max(Math.abs(topX-footX),Math.abs(topY-footY)));
-        for(let s2=0;s2<=n;s2++){const xx=footX+(topX-footX)*s2/n,yy=footY+(topY-footY)*s2/n;px(g,xx-1,yy-1,'#140a18',3,3);}
-        for(let s2=0;s2<=n;s2++){const xx=footX+(topX-footX)*s2/n,yy=footY+(topY-footY)*s2/n;px(g,xx,yy,s2%6===0?'#ffe7a0':'#b98a4a');}
-        const FW=Math.max(8,Math.round(logo.size*.6)),FH=Math.round(logo.size*.8);
-        const barY=Math.round(topY+3),barX=Math.round(topX+side*2-(side<0?FW:0)-(side<0?-1:1));
-        px(g,barX-2,barY-1,'#140a18',FW+4,3);px(g,barX-1,barY,'#ffd76a',FW+2,1);
-        px(g,topX-2,topY-2,'#140a18',5,5);px(g,topX-1,topY-1,'#ffd76a',3,3);px(g,topX-1,topY-1,'#fff6cf',1,1);
-        const dark=side<0?'#6e1f30':'#155a63',mid=side<0?'#9a2e40':'#1d7a80',hi=side<0?'#c94b58':'#35b0ad';
-        for(let r=0;r<FH;r++){
-          const k=r/FH,sway=Math.round(Math.sin(t*3.2-r*.22+side)*k*2.4);
-          const tail=r>FH-6?FH-r:99,left=barX+sway,wid=FW;
-          for(let c=0;c<wid;c++){
-            if(tail<99&&Math.abs(c-wid/2)<(6-tail)*wid/12)continue; // ponta em cauda de andorinha
-            const edge=c===0||c===wid-1,fold=Math.sin(t*3.2-r*.22+c*.5+side)>.45;
-            px(g,left+c,barY+1+r,edge?'#140a18':c===1||c===wid-2?'#e0a23a':fold?hi:c<wid/2?mid:dark);
-          }
-          px(g,left-1,barY+1+r,'#140a18');px(g,left+wid,barY+1+r,'#140a18');
-        }
-        // Emblema da estrela no pano
-        const ex=barX+Math.round(FW/2)+Math.round(Math.sin(t*3.2-FH*.4*.22+side)*1.2),ey=barY+Math.round(FH*.42);
-        px(g,ex-1,ey-3,'#fff4cf',2,7);px(g,ex-3,ey-1,'#fff4cf',6,2);px(g,ex,ey,'#ffd76a',1,1);
-      }
+      const bob=Math.round(Math.sin(t*1.1)*1),x=Math.round(LX-logo.W/2);
+      const y=Math.max(2,Math.round(H*CY-(logo.y0+logo.y1)/2))+bob;
+      const pulse=.5+.5*Math.sin(t*2.2),R=logo.ring.r,gx=x+logo.ring.x,gy=y+logo.ring.y;
+      // Brilho do portal atrás da gema e do subtítulo
+      halo(gx,gy,R*(1.7+pulse*.3),R*(1.7+pulse*.3),'#8ff2f6',.35+.2*pulse,1);
+      halo(x+logo.ring.x,y+logo.sub.y,logo.sub.w*.62,logo.sub.h*1.1,'#5fdbe6',.22+.12*pulse,2);
       g.drawImage(logo.canvas,x,y);
-      // Informa ao menu (caderno) onde o logo termina, em pixels de tela.
-      const bottom=Math.round((y-bob+logo.ribbon.y+logo.ribbon.h+3)*P);
-      if(bottom!==logoBottom){logoBottom=bottom;canvas.parentElement?.style.setProperty('--logo-bottom',bottom+'px');}
-      // Brilho que atravessa as letras na diagonal
-      const sweep=((t*.32)%1.6)*(logo.W+logo.H)-logo.H;
-      g.fillStyle='#ffffff';
-      for(let yy=logo.y0;yy<=logo.y1;yy++){for(let k=0;k<3;k++){const xx=Math.round(sweep+k-(yy-logo.y0)*.6);
-        if(xx>=0&&xx<logo.W&&logo.letters[yy*logo.W+xx]){g.globalAlpha=k===1?.95:.55;g.fillRect(x+xx,y+yy,1,1);}}}
+      // A borda teal das letras pulsa com o vórtice
+      g.fillStyle='#d8ffff';g.globalAlpha=.15+.5*pulse;
+      for(const [rx,ry] of logo.rim)g.fillRect(x+rx,y+ry,1,1);
       g.globalAlpha=1;
-      // Cintilas nas pontas
-      logo.tips.forEach(([tx,ty],i)=>{const k=(t*.8+hash(i)*5)%5;if(k>.35)return;const s=Math.round(1+Math.sin(k/.35*Math.PI)*2);
-        g.fillStyle='#fffbe8';g.fillRect(x+tx-s,y+ty,s*2+1,1);g.fillRect(x+tx,y+ty-s,1,s*2+1);});
+      // Núcleo da gema
+      g.fillStyle='#ffffff';g.globalAlpha=.5+.5*pulse;g.fillRect(gx-1,gy-1,2,2);g.globalAlpha=1;
+      // Centelhas que sobem da gema
+      if(!reduced.matches)for(let i=0;i<7;i++){const k=(t*.3+hash(i))%1,mx=gx+Math.round((hash(i+3)-.5)*R*2.4+Math.sin(k*6+i)*2),my=gy-Math.round(R*.4+k*R*2.6);
+        g.globalAlpha=1-k;px(g,mx,my,k<.35?'#e8ffff':'#6fe3ec');}
+      g.globalAlpha=1;
+      // Informa ao menu (caderno) onde o logo termina, em pixels de tela.
+      const bottom=Math.round((y-bob+logo.sub.y+logo.sub.h+3)*P);
+      if(bottom!==logoBottom){logoBottom=bottom;canvas.parentElement?.style.setProperty('--logo-bottom',bottom+'px');}
+      // Reflexo que atravessa o bronze na diagonal
+      const sweep=((t*.28)%1.8)*(logo.W+logo.H)-logo.H;
+      g.fillStyle='#e8ffff';
+      for(let yy=logo.y0;yy<=logo.y1;yy++){for(let k=0;k<3;k++){const xx=Math.round(sweep+k-(yy-logo.y0)*.6);
+        if(xx>=0&&xx<logo.W&&logo.letters[yy*logo.W+xx]){g.globalAlpha=k===1?.55:.25;g.fillRect(x+xx,y+yy,1,1);}}}
+      g.globalAlpha=1;
+      logo.tips.forEach(([tx,ty],i)=>{const k=(t*.7+hash(i)*6)%6;if(k>.35)return;const s=Math.round(1+Math.sin(k/.35*Math.PI)*2);
+        g.fillStyle='#c8fdff';g.fillRect(x+tx-s,y+ty,s*2+1,1);g.fillRect(x+tx,y+ty-s,1,s*2+1);});
     }
     function render(now){
       if(!running)return;
@@ -472,7 +496,8 @@
     }
     try{
       const face=new FontFace('AuroraCinzel','url(assets/fonts/cinzel.ttf)',{weight:'400 900'});
-      face.load().then(f=>{document.fonts.add(f);fontReady=true;W=0;if(reduced.matches&&!running){running=true;requestAnimationFrame(render);}}).catch(()=>{});
+      const pix=new FontFace('AuroraPixel','url(assets/fonts/pixelify.ttf)');
+      Promise.all([face.load(),pix.load()]).then(([f,pf])=>{document.fonts.add(f);document.fonts.add(pf);fontReady=true;W=0;if(reduced.matches&&!running){running=true;requestAnimationFrame(render);}}).catch(()=>{});
     }catch{}
     addEventListener('resize',()=>{if(reduced.matches&&!running){running=true;requestAnimationFrame(render);}});
     return {

@@ -48,7 +48,7 @@
 /* 0.38.1 — Capa ilustrada (kalandra/capa-animada.js): portal, Aurora ao vento e estrelas cadentes.
    A imagem-base aparece de imediato enquanto as folhas de sprites carregam. */
 .title-cover { display:none;pointer-events:none;position:absolute;inset:0;width:100%;height:100%;z-index:0;image-rendering:pixelated;image-rendering:crisp-edges;
-  background:#070c16 url("kalandra/assets/capa/capa-base.jpg?v=0.38.1") 62% center / cover no-repeat; }
+  background:#070c16 url("kalandra/assets/capa/capa-base.jpg?v=0.38.2") 62% center / cover no-repeat; }
 .main-menu.has-cover .title-cover { display:block; }
 /* Leitura do logo e do caderno: escurece só o terço esquerdo (em pé, só o alto da tela). */
 .main-menu.has-cover::before { content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
@@ -59,10 +59,9 @@
 .main-menu.title-cine.cover-left .menu-content { right:auto;margin:0;left:max(12px,calc(var(--logo-cx,22vw) - var(--nb-w) / 2)); }
 /* O menu é o caderno da Aurora: mesma moldura de pergaminho da Iara, tinta do diário, espiral e fita. */
 .main-menu.title-cine .menu-content { --edge:22px;position:absolute;z-index:1;left:0;right:0;margin:0 auto;
-  --nb-w:min(330px,78vw);top:calc(var(--logo-bottom,56%) + 22px);width:var(--nb-w);box-sizing:border-box;padding:24px 30px 20px;
+  --nb-w:min(340px,84vw);top:calc(var(--logo-bottom,56%) + 22px);width:var(--nb-w);box-sizing:border-box;padding:24px 30px 22px;
   display:flex;flex-direction:column;align-items:stretch;text-align:center;color:#4a2c1e;isolation:isolate;image-rendering:pixelated;
-  background:repeating-linear-gradient(#0000 0 25px,#7a5a3c2e 25px 27px) 0 52px / 100% calc(100% - 64px) no-repeat,
-    linear-gradient(#f4d9a7,#f4d9a7) center / calc(100% - 22px) calc(100% - 22px) no-repeat;
+  background:linear-gradient(#f4d9a7,#f4d9a7) center / calc(100% - 22px) calc(100% - 22px) no-repeat;
   filter:drop-shadow(0 5px 0 #1113219c) drop-shadow(0 12px 16px #090d1b99);animation:notebook-in .5s .25s steps(10,end) both; }
 .main-menu.title-cine .menu-content::before { content:"";position:absolute;z-index:-1;inset:0;border:var(--edge) solid transparent;
   border-image:url("kalandra/assets/mentor-frame.png?v=0.36.1") 20 fill stretch; }
@@ -73,9 +72,11 @@
 .notebook-head span { font:clamp(17px,1.6vw,22px)/1.1 Pixelify,monospace;color:#5e374c;letter-spacing:.02em; }
 .main-menu.title-cine .menu-tagline { margin:0;max-width:none;font:11px/1.35 Pixelify,monospace;color:#7a5a3c;text-shadow:none;letter-spacing:0; }
 .main-menu.title-cine .menu-actions { display:flex;flex-direction:column;align-items:stretch;gap:0;margin:0;width:auto; }
-.main-menu.title-cine .menu-actions :is(button,a) { position:relative;display:block;width:100%;min-height:0;margin:0;padding:3px 28px 4px;border:0;background:none;box-shadow:none;
-  font:clamp(18px,1.7vw,23px)/20px Pixelify,monospace;color:#4a2c1e;letter-spacing:.01em;text-align:center;text-decoration:none;text-shadow:none;
-  transition:color .1s;cursor:pointer;box-sizing:border-box;height:27px; }
+.main-menu.title-cine .menu-actions :is(button,a) { position:relative;display:flex;align-items:center;justify-content:center;width:100%;min-height:0;margin:0;padding:0 26px 2px;border:0;
+  /* Cada item traz a própria linha pautada: o texto e a pauta ficam sempre alinhados. */
+  background:linear-gradient(#7a5a3c2e,#7a5a3c2e) left bottom / 100% 2px no-repeat;box-shadow:none;
+  font:clamp(17px,1.5vw,21px)/1 Pixelify,monospace;color:#4a2c1e;letter-spacing:.01em;white-space:nowrap;text-align:center;text-decoration:none;text-shadow:none;
+  transition:color .1s;cursor:pointer;box-sizing:border-box;height:32px; }
 .main-menu.title-cine .menu-actions a { font-size:clamp(15px,1.3vw,18px);color:#7a5a3c; }
 .main-menu.title-cine .menu-actions .primary { color:#8a2e2e; }
 .main-menu.title-cine .menu-actions :is(button,a)::before,
@@ -84,6 +85,7 @@
 .main-menu.title-cine .menu-actions :is(button,a)::before { left:10px;translate:-5px 0; }
 .main-menu.title-cine .menu-actions :is(button,a)::after { right:10px;translate:5px 0; }
 .main-menu.title-cine .menu-actions :is(button,a):is(:hover,:focus-visible) { color:#2c1810;translate:0 0;outline:none;background:#c9935a3d;box-shadow:inset 0 -2px #a8443a; }
+.main-menu.title-cine .menu-actions :is(button,a)[hidden] { display:none; }
 .main-menu.title-cine .menu-actions :is(button,a):is(:hover,:focus-visible)::before,
 .main-menu.title-cine .menu-actions :is(button,a):is(:hover,:focus-visible)::after,
 .main-menu.title-cine .menu-actions:not(:hover):not(:focus-within) .primary::before,
@@ -95,12 +97,11 @@
 @keyframes notebook-in { from { opacity:0;translate:0 18px;rotate:-2deg; } to { opacity:1;translate:0 0;rotate:0deg; } }
 @keyframes ribbon-sway { 50% { rotate:4deg; } }
 @media (max-height:520px) {
-  .main-menu.title-cine .menu-content { --nb-w:min(280px,70vw);top:calc(var(--logo-bottom,52%) + 14px);padding:16px 26px 12px;
-    background:repeating-linear-gradient(#0000 0 22px,#7a5a3c2e 22px 24px) 0 34px / 100% calc(100% - 44px) no-repeat,linear-gradient(#f4d9a7,#f4d9a7) center / calc(100% - 22px) calc(100% - 22px) no-repeat; }
+  .main-menu.title-cine .menu-content { --nb-w:min(290px,72vw);top:calc(var(--logo-bottom,52%) + 14px);padding:16px 26px 14px; }
   .notebook-head { margin:0 0 4px;padding-bottom:3px; }
   .notebook-head span { font-size:15px; }
   .main-menu.title-cine .menu-tagline { display:none; }
-  .main-menu.title-cine .menu-actions :is(button,a) { height:24px;font-size:17px; }
+  .main-menu.title-cine .menu-actions :is(button,a) { height:25px;font-size:16px; }
   .main-menu.title-cine .menu-actions a { font-size:14px; }
   .notebook-ribbon { height:26px;bottom:-18px; }
 }

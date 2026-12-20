@@ -84,6 +84,25 @@ test('ataque ao correr ativa dash, desacelera e termina sem repetir a ação',()
   assert.equal(w.hero.runReady,false);
 });
 
+test('passo-relâmpago cruza o caminho de uma vez e fere quem está nele',()=>{
+  const w=arena();
+  w.hero.running=w.hero.runReady=true;
+  const start=w.hero.x;
+  const e={id:7,type:'eco',x:start+48,y:w.hero.y,hp:400,maxHp:400,radius:9,state:'stagger',t:-99,
+    hitAt:-9,chip:400,chipDelay:0,vx:0,vy:0,dir:{x:1,y:0},dying:-1};
+  w.enemies=[e];
+  C.step(w,{move:{x:1,y:0},attack:true,rollHeld:true},1/120);
+  const step=w.hero.attackStep;
+  assert.equal(step.dash,true);
+  // Ainda no lampejo: não saiu do lugar.
+  assert.ok(Math.abs(w.hero.x-start)<2);
+  let frames=0;
+  while(w.hero.t<step.windup+step.travel+.01&&frames<200){C.step(w,idle(),1/120);frames++;}
+  assert.ok(w.hero.dashFrom&&w.hero.dashTo,'registra origem e destino do salto');
+  assert.ok(w.hero.dashTo.x-w.hero.dashFrom.x>step.lunge*.8,'percorre quase todo o salto');
+  assert.ok(e.hp<400,'fere o inimigo atravessado');
+});
+
 test('crítico aplica multiplicador e evento uma única vez por alvo',()=>{
   const w=arena();
   w.critEnabled=true;w.bag.equipment.weapon='runeblade';

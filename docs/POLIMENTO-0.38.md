@@ -57,3 +57,18 @@
 - `title-cine.js` monta a capa em `#title-cover` (`focusX .62`, `fit cover`) e passa a desenhar só o logo num canvas transparente. Em telas deitadas (largura/altura ≥ 1,25), logo e caderno ficam no terço esquerdo (`.cover-left`, variável `--logo-cx`); em pé, centralizados.
 - Gradiente escuro só na zona do menu; o portal e a Aurora ficam livres.
 - Sem as imagens, o menu remove `.has-cover` e volta ao túnel procedural.
+
+## 0.38.2 — Logo de pedra, caderno alinhado e passo-relâmpago
+
+- **Logo** (`title-cine.js`, `buildLogo`/`drawLogo`): composto em pixels a partir da Cinzel.
+  - Letras de pedra cinza-azulada como as colunas do portal: grão 2×2, rachaduras, musgo nas bordas de cima, bisel claro e borda teal à direita que pulsa com o vórtice.
+  - Arco e anel armilar em bronze, com gema; trepadeiras.
+  - "DA AURORA" em Pixelify teal entre filetes de bronze.
+  - Contorno de 1 px em tom quente e sombra curta, em vez das bordas pretas grossas.
+- **Caderno** (`menu-life.css`): cada item tem altura fixa e a própria linha pautada (antes a pauta era um fundo repetido e desalinhava). O texto não quebra mais (`white-space:nowrap`).
+- **Passo-relâmpago** (correr + atacar), em `combat.js`:
+  - `windup` .05: a Aurora esmaece num lampejo.
+  - `travel` .07: ela cruza 104 unidades em subpassos de 6, sem atravessar paredes. `dashPathHits` fere uma vez cada inimigo no segmento percorrido.
+  - Depois ela reaparece golpeando (`active` .2).
+- **Visual do passo-relâmpago** (`room-motion.js`, `dashTrail`): colunas de luz na saída e na chegada (`blink`), faixa de luz no chão e um fio de luz à altura do corpo (`streak`), e 3 a 5 vultos teal espaçados pelo caminho, que somem do início para o fim. Durante o salto, `room-scene.js` não desenha a Aurora.
+- **Sons** (`som.js`): `dashAttack` (zunido que sobe) e `dashArrive` (sino curto).

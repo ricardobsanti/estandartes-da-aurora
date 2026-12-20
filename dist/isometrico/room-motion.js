@@ -57,9 +57,10 @@
         s.steps = 0;
       }
       const isDash = actor.state === 'attack' && !!actor.attackStep?.dash;
-      if (!reduced && previous && pose.speed > .05 && (roll && actor.t < T.roll.tuckEnd || actor.running || isDash) && (!s.lastGhost || actor.t - s.lastGhost >= (isDash ? .018 : roll ? .03 : .055) || pose.state !== actor.state)) {
+      if (isDash) dashTrail(w, s, actor, reduced);
+      else if (!reduced && previous && pose.speed > .05 && (roll && actor.t < T.roll.tuckEnd || actor.running) && (!s.lastGhost || actor.t - s.lastGhost >= (roll ? .03 : .055) || pose.state !== actor.state)) {
         const point = R.heroSprite(actor, w.time);
-        emit(s, 'afterimage', actor.x, actor.y, { life: isDash ? .34 : roll ? .2 : .14, sprite: point, lift: actor.lift, dash: isDash });
+        emit(s, 'afterimage', actor.x, actor.y, { life: roll ? .2 : .14, sprite: point, lift: actor.lift });
         s.lastGhost = actor.t;
       }
     } else if (!reduced && previous && actor.type === 'eco' && actor.state === 'recover' && pose.state === 'lunge') {
@@ -69,6 +70,28 @@
     }
     Object.assign(pose, { x: actor.x, y: actor.y, state: actor.state, t: actor.t });
     s.actors.set(actor, pose);
+  }
+
+  // Passo-relâmpago (0.38.2): lampejo ao sumir, e ao reaparecer uma faixa de luz no chão com
+  // vultos da Aurora espaçados pelo caminho, que somem do início para o fim.
+  function dashTrail(w, s, h, reduced) {
+    if (s.dashHits !== h.hits) {
+      s.dashHits = h.hits; s.dashDone = false;
+      s.dashSprite = R.heroSprite(h, w.time);
+      emit(s, 'blink', h.x, h.y, { life: .24 });
+    }
+    if (s.dashDone || !h.dashFrom || !h.dashTo) return;
+    s.dashDone = true;
+    const { x: x0, y: y0 } = h.dashFrom, { x: x1, y: y1 } = h.dashTo, dist = Math.hypot(x1 - x0, y1 - y0);
+    emit(s, 'blink', x1, y1, { life: .3, arrive: true });
+    if (dist < 4) return;
+    emit(s, 'streak', x0, y0, { x1, y1, life: reduced ? .3 : .55 });
+    if (reduced) return;
+    const n = Math.max(3, Math.min(5, Math.round(dist / 24)));
+    for (let i = 0; i < n; i++) {
+      const k = (i + .5) / n;
+      emit(s, 'afterimage', x0 + (x1 - x0) * k, y0 + (y1 - y0) * k, { life: .3 + .4 * k, sprite: s.dashSprite, lift: 0, dash: true, fade: .55 + .45 * k, vulto: true });
+    }
   }
 
   function advance(w, dt, reduced) {
@@ -385,9 +408,45 @@
         if (pass !== 'floor' || reduced) continue;
         const q = ground(o, f.x, f.y, f.lift), sp = f.sprite;
         g.save(); g.translate(q.x, q.y); if (sp.flip) g.scale(-1, 1);
-        g.globalAlpha = (f.dash ? .62 : .28) * (1 - k);
-        g.drawImage(R.tinted(sp.img, f.dash ? '#8ef5f0' : '#6cafb8'), sp.sx, sp.sy, sp.size, sp.size, sp.ox, sp.oy, sp.size, sp.size);
+        // Vultos do passo-relâmpago: silhueta teal firme que se desfaz em degraus (pixel art, sem desfoque).
+        g.globalAlpha = f.vulto ? Math.ceil((1 - k) * 4) / 4 * .8 * f.fade : (f.dash ? .62 : .28) * (1 - k) * (f.fade ?? 1);
+        g.drawImage(R.tinted(sp.img, f.vulto ? '#7ff0f0' : f.dash ? '#8ef5f0' : '#6cafb8'), sp.sx, sp.sy, sp.size, sp.size, sp.ox, sp.oy, sp.size, sp.size);
         g.restore();
+        continue;
+      }
+      if (f.kind === 'streak') {
+        // Faixa de luz do salto: brilho no chão (floor) e um fio de luz à altura do corpo (air).
+        const len = Math.hypot(f.x1 - f.x, f.y1 - f.y), n = Math.max(2, Math.round(len / 2)), tail = k * 1.3 - .3;
+        for (let i = 0; i <= n; i++) {
+          const u = i / n;
+          if (u < tail) continue;
+          const x = f.x + (f.x1 - f.x) * u, y = f.y + (f.y1 - f.y) * u, a = (1 - k) * Math.min(1, (u - tail) * 4);
+          if (pass === 'floor') {
+            const q = ground(o, x, y, .5);
+            g.globalAlpha = a * .45; pixel(g, q.x - 1, q.y - 1, 3, 2, '#2aa0b8');
+            if (i % 4 === 0) { g.globalAlpha = a * .7; pixel(g, q.x, q.y - 1, 1, 1, '#a6f6f8'); }
+          } else if (!reduced) {
+            const q = ground(o, x, y, 11 + Math.sin(u * 17 + f.x) * 2);
+            g.globalAlpha = a * .9; pixel(g, q.x, q.y, 1, 1, u > .85 ? '#ffffff' : '#c8fdff');
+            if (i % 5 === 0) { g.globalAlpha = a * .55; pixel(g, q.x, q.y - 3 - (i % 3), 1, 1, '#7ff0f0'); }
+          }
+        }
+        g.globalAlpha = 1;
+        continue;
+      }
+      if (f.kind === 'blink') {
+        if (pass !== 'air') continue;
+        // Coluna de luz que se fecha (sumir) ou se abre (reaparecer), com centelhas.
+        const q = ground(o, f.x, f.y, 0), open = f.arrive ? 1 - k : k, hgt = Math.round(28 * (1 - open * .6));
+        const wdt = Math.max(1, Math.round((f.arrive ? 7 * (1 - k) : 7 * (1 - k * 1.4))));
+        g.globalAlpha = (1 - k) * .55; pixel(g, q.x - Math.floor(wdt / 2), q.y - hgt, wdt, hgt, '#7ff0f0');
+        g.globalAlpha = (1 - k) * .95; pixel(g, q.x - 1, q.y - hgt - 2, 2, hgt + 2, '#f0ffff');
+        if (!reduced) for (let i = 0; i < 10; i++) {
+          const a = i * tau / 10 + f.x, r = 3 + k * (f.arrive ? 16 : 11);
+          g.globalAlpha = (1 - k) * .9;
+          pixel(g, q.x + Math.cos(a) * r, q.y - 12 + Math.sin(a) * r * .75 - (f.arrive ? 0 : k * 6), 1, 1, i % 2 ? '#7ff0f0' : '#f0ffff');
+        }
+        g.globalAlpha = 1;
         continue;
       }
       if (f.kind === 'damp') {

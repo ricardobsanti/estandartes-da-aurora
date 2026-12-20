@@ -590,7 +590,11 @@
     const scroll=w.progression.scroll;
     if(scroll&&(!scroll.room||scroll.room===w.room))list.push({depth:scroll.x+scroll.y,draw:()=>V.scroll(g,o,scroll,w.time,I.reduced)});
     list.push({depth:w.hero.x+w.hero.y,draw:()=>{
+      // Passo-relâmpago: a Aurora esmaece no lampejo e some enquanto cruza o caminho.
+      const dashStep=w.hero.state==='attack'&&w.hero.attackStep?.dash&&w.hero.attackStep.travel?w.hero.attackStep:null;
+      if(dashStep&&w.hero.t>=dashStep.windup&&w.hero.t<dashStep.windup+dashStep.travel)return;
       g.save();
+      if(dashStep&&w.hero.t<dashStep.windup)g.globalAlpha=1-.65*w.hero.t/dashStep.windup;
       if(w.hero.state==='sinking')g.globalAlpha=Math.max(0,1-w.hero.t/.33);
       const h={...w.hero,x:hero.screen.x,y:hero.screen.y,attackDir:M.worldToScreen(w.hero.attackDir),aimDir:w.hero.aimDir?M.worldToScreen(w.hero.aimDir):null,groundProjection:true,archivePose:V.heroPose(w,w.hero,I.reduced)};
       const dawn=w.fx.find(f=>f.kind==='dawn');
