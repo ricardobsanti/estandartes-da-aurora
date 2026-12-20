@@ -16,10 +16,10 @@ const server=fork(path.resolve(__dirname,'../tools/serve.cjs'),[],{env:{...proce
  await page.evaluate(()=>{window.cineEvents=[];document.querySelector('.chapter-cine').addEventListener('cine-cue',e=>cineEvents.push(e.detail))});
  await page.keyboard.press('ArrowRight');await page.waitForTimeout(2700);
  const rings=await page.evaluate(()=>cineEvents.filter(e=>e.kind==='bells'));assert.deepEqual(rings.map(x=>x.at),[.3,2.2]);
- await page.keyboard.press('ArrowRight');await page.waitForFunction(()=>document.querySelector('.cine-subtitle')?.textContent.includes('meu quarto'));assert.match(await page.locator('.cine-subtitle').innerText(),/meu quarto/);
- await page.waitForTimeout(600);assert.match(await page.locator('.cine-subtitle').innerText(),/meu quarto/);
- await page.keyboard.press('ArrowRight');await page.keyboard.press('ArrowRight');await page.waitForTimeout(1300);assert.match(await page.locator('.cine-subtitle').innerText(),/Cada selo/);
- await page.setViewportSize({width:844,height:390});const rect=await page.locator('.cine-subtitle').boundingBox();assert.ok(rect.x>=0&&rect.x+rect.width<=844&&rect.y+rect.height<390);
+ await page.keyboard.press('ArrowRight');await page.waitForFunction(()=>document.querySelector('.chapter-cine .cine-subtitle')?.textContent.includes('meu quarto'));assert.match(await page.locator('.chapter-cine .cine-subtitle').innerText(),/meu quarto/);
+ await page.waitForTimeout(600);assert.match(await page.locator('.chapter-cine .cine-subtitle').innerText(),/meu quarto/);
+ await page.keyboard.press('ArrowRight');await page.keyboard.press('ArrowRight');await page.waitForTimeout(1300);assert.match(await page.locator('.chapter-cine .cine-subtitle').innerText(),/Cada selo/);
+ await page.setViewportSize({width:844,height:390});const rect=await page.locator('.chapter-cine .cine-subtitle').boundingBox();assert.ok(rect.x>=0&&rect.x+rect.width<=844&&rect.y+rect.height<390);
  await page.keyboard.down('Escape');await page.waitForTimeout(1300);await page.keyboard.up('Escape');await page.locator('.memories').waitFor({state:'visible'});
  assert.deepEqual(errors,[]);console.log('OK legendas completas, sincronização dos sinos, leitura em celular e saída normal');
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>server.kill());
