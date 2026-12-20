@@ -7,6 +7,11 @@
  const hair=(x,y,w,h,amp=2)=>region([[x,y+h*.24],[x+w*.3,y],[x+w*.8,y],[x+w,y+h*.36],[x+w*.77,y+h*.48],[x+w*.62,y+h*.3],[x+w*.44,y+h*.57],[x+w*.38,y+h],[x,y+h*.9]],amp);
  const cloth=(x,y,w,h,amp=2)=>region([[x+w*.35,y],[x+w*.74,y+h*.08],[x+w,y+h],[x,y+h*.9]],amp,1.7);
  const LAYOUTS={
+  prologue:[
+   {regions:[hair(.455,.335,.15,.16,.7),cloth(.545,.405,.16,.14,.6),{...region([[.55,.48],[.82,.47],[.98,.7],[.54,.76]],1),breath:true}]},
+   {regions:[hair(.348,.135,.26,.265,2),cloth(.349,.4,.245,.415,1.5)],eyes:[[.483,.247,.039,.05],[.531,.247,.027,.05]],mouth:[.525,.339,.027,.035]},
+   {regions:[hair(.561,.17,.185,.17,3),cloth(.482,.32,.24,.225,3),cloth(.273,.488,.385,.36,2)]},
+   {regions:[hair(.292,.367,.205,.257,1.5),cloth(.346,.572,.266,.275,1)],eyes:[[.382,.46,.031,.044],[.427,.453,.024,.039]],mouth:[.423,.516,.026,.025]}],
   archive:[{regions:[hair(.13,.46,.15,.15,1),cloth(.03,.59,.29,.32,2)]},{regions:[{...region([[.1,.12],[.29,.12],[.32,.59],[.06,.59]],3),bell:true},{...region([[.34,.02],[.65,.02],[.75,.52],[.28,.52]],4),bell:true},{...region([[.73,.09],[.92,.09],[.98,.59],[.69,.59]],3),bell:true}]},
    {regions:[hair(.02,.12,.28,.49,2),cloth(.01,.55,.32,.45,2)]},
    {regions:[hair(.12,.19,.24,.31,2),hair(.64,.02,.3,.29,2),cloth(.12,.57,.3,.38,2)]}],
@@ -34,8 +39,8 @@
    const pts=r.points.map(([x,y])=>[Math.round(x*768),Math.round(y*512)]),xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
    const left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...ys),bottom=Math.max(...ys);
    g.save();g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.clip();
-   for(let y=top;y<bottom;y+=2){const edge=Math.sin(Math.PI*clamp((y-top)/(bottom-top))),ring=r.bell?Math.max(-1,Math.min(1,[.3,2.2].flatMap(start=>[0,.42,.84,1.26,1.68].map(d=>start+d)).reduce((v,start)=>v+(root.AuroraChapterTracks?.pulse(time,start,1.8)||0),0))):1,dx=wave(time,y,r.amp,r.phase)*edge*ring;
-    g.drawImage(c.base,left-4,y,right-left+8,Math.min(2,512-y),left-4+Math.round(dx),y,right-left+8,Math.min(2,512-y));}
+   for(let y=top;y<bottom;y+=2){const edge=Math.sin(Math.PI*clamp((y-top)/(bottom-top))),ring=r.bell?Math.max(-1,Math.min(1,[.3,2.2].flatMap(start=>[0,.42,.84,1.26,1.68].map(d=>start+d)).reduce((v,start)=>v+(root.AuroraChapterTracks?.pulse(time,start,1.8)||0),0))):1,dx=wave(time,y,r.amp,r.phase)*edge*ring,dy=r.breath?Math.round(Math.sin(time*1.8)*edge):0;
+    g.drawImage(c.base,left-4,y,right-left+8,Math.min(2,512-y),left-4+Math.round(dx),y+dy,right-left+8,Math.min(2,512-y));}
    g.restore();
   }
   // The original eye texture closes over a sampled skin tone; no generic replacement eyes.

@@ -139,6 +139,25 @@
     return finish(s);
   }
 
+  const CREDIT='by Dona Sogra!!';
+  function creditText(){
+    // Smaller 3×5 companion to GAMES, with the same ink border and gold palette.
+    const letters={
+      b:['#..','#..','##.','#.#','##.'],y:['...','#.#','#.#','.##','..#'],
+      D:['##.','#.#','#.#','#.#','##.'],o:['...','.##','#.#','#.#','.##'],
+      n:['...','##.','#.#','#.#','#.#'],a:['...','.##','#.#','###','#.#'],
+      S:['.##','#..','.#.','..#','##.'],g:['...','.##','#.#','.##','..#'],
+      r:['...','##.','#..','#..','#..'],'!':['.#.','.#.','.#.','...','.#.']
+    };
+    const w=CREDIT.length*4+1,s=sprite(w,7);s.cols=[];
+    for(let i=0;i<CREDIT.length;i++){
+      const rows=letters[CREDIT[i]],ox=1+i*4;s.cols.push([ox-1,ox+4]);
+      if(rows)for(let y=0;y<5;y++)for(let x=0;x<3;x++)if(rows[y][x]==='#')s.px[(y+1)*w+ox+x]=[GOLD[5],GOLD[4],GOLD[3]][y<2?0:y<4?1:2];
+    }
+    const base=s.px.slice();for(let y=0;y<7;y++)for(let x=0;x<w;x++)if(!base[y*w+x]&&((x&&base[y*w+x-1])||(x<w-1&&base[y*w+x+1])||(y&&base[(y-1)*w+x])||(y<6&&base[(y+1)*w+x])))s.px[y*w+x]=INK;
+    return finish(s);
+  }
+
   /* ---------- Abertura ---------- */
   function wanted() {
     if (/[?&]abertura=0/.test(location.search)) return false;
@@ -151,7 +170,7 @@
     const host = document.getElementById('studio-splash') || Object.assign(document.createElement('div'), { id: 'studio-splash', className: 'studio-splash' });
     if (!host.isConnected) document.body.prepend(host);
     host.hidden = false;
-    host.removeAttribute('aria-hidden');host.setAttribute('role', 'region'); host.setAttribute('aria-label', 'RibS Games apresenta');
+    host.removeAttribute('aria-hidden');host.setAttribute('role', 'region'); host.setAttribute('aria-label', 'RibS Games apresenta · '+CREDIT);
     const canvas = document.createElement('canvas');
     host.replaceChildren(canvas);
     const prompt=document.createElement('button');prompt.type='button';prompt.className='studio-start';prompt.textContent='Pressione para iniciar com som';prompt.hidden=true;host.append(prompt);
@@ -186,10 +205,12 @@
       const word = wordmark('RibS', big ? 34 : 26, fontOk ? 'AuroraPixel' : 'monospace');
       const games = bitText('GAMES', 3, [GOLD[5], GOLD[4], GOLD[3]]);
       const ap = bitText('APRESENTA', 2, [TEAL[6], TEAL[5], TEAL[4]]);
+      const credit=creditText();
       const wordH = word.bottom - word.top + 3;
       const total = em.h + 7 + wordH + 5 + games.h + 14 + ap.h;
       const cx = Math.floor(W / 2), y0 = Math.round(H * .47 - total / 2);
       layout = {
+        credit,creditX:Math.max(4,W-credit.w-4),creditY:H-credit.h-5,
         em, emX: cx - Math.floor(em.w / 2), emY: y0,
         word, wordX: cx - Math.floor(word.w / 2), wordY: y0 + em.h + 7 - word.top + 1,
         games, gamesX: cx - Math.floor(games.w / 2), gamesY: y0 + em.h + 7 + wordH + 5,
@@ -283,6 +304,10 @@
         put(cx + Math.cos(a) * d, cy + Math.sin(a) * d * .7 + k * k * 10, j % 3 ? GOLD[5] : TEAL[6]);
       }
     }
+    function lightLetters(sprite,x,y,elapsed,t){
+      const lit=sprite.cols.map((_,i)=>elapsed>i*.07&&(elapsed>i*.07+.12||((Math.floor(t*30)+i)&1)));
+      blit(sprite,x,y,xx=>{const i=sprite.cols.findIndex(([a,b])=>xx>=a&&xx<b);return i<0||lit[i]?undefined:0;});
+    }
     function words(t) {
       const L = layout;
       // RibS: varredura da esquerda para a direita com coluna de luz na borda
@@ -295,11 +320,11 @@
       // GAMES: cada letra acende com tremulação; filetes dourados crescem dos lados
       const kg = t - T.GAMES;
       if (kg > 0) {
-        const lit = L.games.cols.map((_, i) => kg > i * .07 && (kg > i * .07 + .12 || ((Math.floor(t * 30) + i) & 1)));
-        blit(L.games, L.gamesX, L.gamesY, x => { const i = L.games.cols.findIndex(([a, b]) => x >= a && x < b); return i < 0 || lit[i] ? undefined : 0; });
+        lightLetters(L.games,L.gamesX,L.gamesY,kg,t);
         const len = Math.round(smooth(kg / .5) * 16), y = L.gamesY + 4;
         for (let k = 1; k <= len; k++) { const v = k > len - 2 ? GOLD[5] : GOLD[2]; put(L.gamesX - 3 - k, y, v); put(L.gamesX + L.games.w + 2 + k, y, v); }
       }
+      const kc=t-(T.GAMES+.4);if(kc>0)lightLetters(L.credit,L.creditX,L.creditY,kc,t);
       // APRESENTA: datilografado; losango-cursor piscando; linhas de pedra abrindo para fora
       const ka = t - T.AP;
       if (ka > 0) {

@@ -180,9 +180,9 @@
   /* ---------- Prólogo: cenas contínuas por quadro ---------- */
   function startScene() {
     stopScene();
-    const bus = gainNode(1), wet = gainNode(.22);
-    bus.connect(master); bus.connect(wet).connect(verb.in);
-    scene = { bus, sources: [], timers: [] };
+    const bus = gainNode(1), wet = gainNode(.22 * volume.sfx);
+    bus.connect(buses.sfx); bus.connect(wet).connect(verb.in);
+    scene = { bus, wet, sources: [], timers: [] };
     scene.alive = (s => () => scene === s)(scene);
     return scene;
   }
@@ -280,8 +280,8 @@
   function thump() {
     if (!ctx) return;
     const t = ctx.currentTime;
-    tone(master, { f: 120, end: 45, at: t, a: .002, d: .32, v: .55 });
-    burst(master, { at: t, type: 'lowpass', f: 700, d: .25, v: .25 });
+    tone(buses.sfx, { f: 120, end: 45, at: t, a: .002, d: .32, v: .55 });
+    burst(buses.sfx, { at: t, type: 'lowpass', f: 700, d: .25, v: .25 });
   }
 
   /* ---------- Trilha do Pátio ----------
@@ -645,7 +645,7 @@
       if (!buses) return;
       const t = ctx.currentTime;
       if (kind === 'music') buses.music.gain.setTargetAtTime(.62 * volume.music, t, .05);
-      else { buses.sfx.gain.setTargetAtTime(volume.sfx, t, .05); buses.amb.gain.setTargetAtTime(volume.sfx * .85, t, .05); }
+      else { buses.sfx.gain.setTargetAtTime(volume.sfx, t, .05); buses.amb.gain.setTargetAtTime(volume.sfx * .85, t, .05); scene?.wet?.gain.setTargetAtTime(.22 * volume.sfx, t, .05); }
     },
     beat(id) { if (!ensure()) return; unlock(); beats[id]?.(); },
     thump() { ensure(); thump(); },
@@ -653,7 +653,7 @@
     blip() { if (live() && enabled) tone(master, { f: 520 + Math.random() * 90, type: 'square', a: .001, d: .04, v: .025 }); },
     /* Efeito pelo nome (veja FX). Ignorado enquanto o navegador bloquear o áudio. */
     sfx(name, arg) { if (live() && enabled && FX[name]) FX[name](arg); },
-    stopScene() { if (ctx) stopScene(); },
+    stopScene(fade=.35) { if (ctx) stopScene(fade); },
     startMusic, stopMusic, prologueCue, duck,
     startAmbience, stopAmbience, listen,
   };

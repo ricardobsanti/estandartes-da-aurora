@@ -1,7 +1,7 @@
 {
   "name": "estandartes-da-aurora",
-  "version": "0.38.11",
-  "description": "ProtÃƒÆ’Ã‚Â³tipo jogÃƒÆ’Ã‚Â¡vel de Estandartes da Aurora",
+  "version": "0.38.12",
+  "description": "ProtÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â³tipo jogÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡vel de Estandartes da Aurora",
   "scripts": {
     "dev": "node tools/serve.cjs",
     "test": "node --test tests/core.test.cjs tests/animation.test.cjs tests/physics-camera.test.cjs tests/santuario.test.cjs tests/santuario-bag.test.cjs tests/masmorra.test.cjs tests/skills.test.cjs tests/records.test.cjs tests/iso-room.test.cjs tests/gardens.test.cjs tests/gamepad.test.cjs tests/gameplay.test.cjs tests/campaign.test.cjs tests/web-progression.test.cjs tests/combat-polish.test.cjs tests/tutorial.test.cjs tests/studio-sound.test.cjs tests/chapter-tracks.test.cjs",
@@ -30,7 +30,9 @@
     "test:gameplay": "node tests/gameplay-browser.cjs",
     "test:memories": "node tests/memories-browser.cjs",
     "test:chapter-endings": "node tests/chapter-endings-browser.cjs",
-    "test:chapter-motion": "node tests/chapter-motion-browser.cjs"
+    "test:chapter-motion": "node tests/chapter-motion-browser.cjs",
+    "test:prologue": "node tests/prologue-browser.cjs",
+    "test:studio-credit": "node tests/studio-credit-browser.cjs"
   },
   "keywords": [],
   "author": "",

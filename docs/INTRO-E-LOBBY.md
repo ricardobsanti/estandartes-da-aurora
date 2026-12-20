@@ -109,3 +109,16 @@ A tela do Pátio da 0.30 (título de página, canvas pequeno, painel lateral com
 - **Pausa** (Esc ou ☰): lista de texto com ▸ ◂, volumes de Música e Efeitos, Rever o prólogo e Menu principal; a trilha fica abafada.
 - **Travessia**: o portal suga a luz, a tela se fecha em um círculo luminoso e o capítulo carrega; na volta, Aurora sai do portal com o som invertido.
 - **Som** (`kalandra/audio.js`, `kalandra/sons/`): música "A New Town" (harpa, cynicmusic, CC0) com respiros de ambiente entre repetições; passos, páginas, moedas, marteladas na bigorna, magia, casca rachando, portal e vinhetas de pizzicato (Kenney e outros, CC0). Reverb de convolução gerado em tempo real; ambiente posicional por estação; efeitos sintetizados como reserva. O menu principal também virou lista de jogo.
+
+
+## Polimento cinematográfico — 0.38.12
+
+- As quatro ilustrações de `dist/kalandra/assets/prologo.png` permanecem como base, com a Aurora de roupa cotidiana.
+- `chapter-motion.js` compartilha o renderizador dos capítulos: recortes de cabelo e roupa, respiração suave do tecido e expressões preservam os pixels da ilustração; o close do despertar usa o mesmo quadro animado.
+- `chapter-tracks.js` contém o roteiro de legendas do prólogo. Falas e narração aparecem inteiras em trechos curtos, com o mesmo estilo de filme dos capítulos, sem balões, caixas de quadrinho, onomatopeias grandes ou bipes de digitação.
+- O clarão e o susto entram com o estrondo, a sucção e a fala acompanham a entrada do portal e o grito, e o impacto dispara ao tocar o chão. O tema musical existente é mantido.
+- A camada de áudio respeita efeitos/som desligado, incluindo o envio de reverberação. Movimento reduzido mantém texturas estáticas e dispensa tremor, partículas e flashes intensos; a saída para o Pátio usa uma dissolução curta.
+- A chegada chama a conclusão do prólogo uma vez, mantém o manto para o encontro com Iara e não concede recursos extras. Rever/pular funciona com teclado, toque e controle.
+- A abertura do estúdio inclui **by Dona Sogra!!** no canto inferior direito, em fonte pixelada menor e na mesma paleta dourada de GAMES. As duas inscrições usam a mesma rotina de acendimento letra por letra com cintilação. A assinatura participa da dissolução de saída.
+
+Validação: `npm run test:prologue` cobre a reprodução inteira, os quatro quadros animados, legendas em 844×390, replay, pular com teclado/Xbox, movimento reduzido, som e a chegada ao Pátio. `npm run test:studio-credit` confere a sequência crescente de pixels dourados da assinatura, além de sua posição/acessibilidade.

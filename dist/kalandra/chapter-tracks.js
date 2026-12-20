@@ -2,6 +2,13 @@
  'use strict';
  const row=(start,end,text,speaker='')=>({start,end,text,speaker});
  const TRACKS={
+  prologue:[[],
+   [row(1.4,6.5,'Aurora dormia. Amanhã tinha prova.')],
+   [row(2.1,6.3,'Q-que luz é essa?!','Aurora')],
+   [row(.9,3.9,'AAAAAH!','Aurora')],
+   [row(1,3.3,'Kalandra.')],
+   [row(1.4,3.1,'Ai…','Aurora'),row(3.2,6.5,'Onde… eu tô?','Aurora')]
+  ],
   archive:[
    [row(1,6.5,'O Vigia do Selo enfim descansou.')],
    [row(1,6.3,'Os sinos do Arquivo voltaram a tocar. A maré recuou.')],

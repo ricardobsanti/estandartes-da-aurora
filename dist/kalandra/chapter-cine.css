@@ -13,8 +13,10 @@
 @media (prefers-reduced-motion: reduce) { .chapter-cine, .chapter-cine.is-leaving { animation:none; } }
 
 /* Full phrases on a quiet cinema subtitle track; no speech bubbles or typewriter. */
-.chapter-cine .cine-subtitle { position:absolute;z-index:2;left:50%;bottom:max(8%,42px);transform:translateX(-50%);width:min(88%,1000px);margin:0;
+:is(.chapter-cine,.intro-cine) .cine-subtitle { position:absolute;z-index:2;left:50%;bottom:max(8%,42px);transform:translateX(-50%);width:min(88%,1000px);margin:0;
  color:#fffdf3;font:500 clamp(17px,2vw,27px)/1.35 Pixelify,monospace;text-align:center;text-wrap:balance;white-space:normal;pointer-events:none;
  text-shadow:-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000,2px 2px 0 #000,0 3px 3px #000; }
-.chapter-cine .cine-subtitle[hidden] { display:none; }
-@media(max-height:480px) { .chapter-cine .cine-subtitle { bottom:40px;font-size:17px;line-height:1.25;width:88%; } .chapter-cine .cine-skip { font-size:11px;bottom:8px; } }
+:is(.chapter-cine,.intro-cine) .cine-subtitle[hidden] { display:none; }
+@media(max-height:480px) { :is(.chapter-cine,.intro-cine) .cine-subtitle { bottom:40px;font-size:17px;line-height:1.25;width:88%; } .chapter-cine .cine-skip { font-size:11px;bottom:8px; } }
+
+#cine { image-rendering:pixelated; }

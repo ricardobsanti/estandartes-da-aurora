@@ -2,13 +2,15 @@
 
 RPG indie de fantasia em pixel art para navegador, com suporte a **PC (teclado/mouse e controles Xbox e PlayStation)** e **celular em paisagem**.
 
-- **Versão atual:** `0.38.11`
+- **Versão atual:** `0.38.12`
 - **Execução local:** `npm run dev` → http://127.0.0.1:4173/
 - **Publicação:** GitHub Actions testa e publica `dist/` no GitHub Pages (`.github/workflows/pages.yml`).
 
 ---
 
 ## Atualizações recentes
+
+- **0.38.12** — Prólogo com cabelo, camiseta e tecido animados nas próprias ilustrações, respiração suave no quarto, piscadas e pequenas expressões. Legendas de cinema substituem balões, caixas e digitação; luz, vórtice, grito e queda acompanham os sons. Efeitos respeitam o volume e o movimento reduzido, com transição para o Pátio preservada. A abertura RibS recebe **by Dona Sogra!!** no canto inferior direito, menor, dourado e com a mesma animação de letras acendendo de GAMES. Testes: `npm run test:prologue` e `npm run test:studio-credit`.
 
 - **0.38.11** — Cabelo e manto animados diretamente nas texturas das cenas, piscadas e fala discreta da Iara, sinos reagindo aos toques e efeitos de magia/quebra sincronizados ao áudio. Balões e caixas de diálogo substituídos por legendas de cinema em frases completas, em ambos os capítulos. Sons são encerrados ao trocar/pular planos. Movimento reduzido mantém as ilustrações estáticas e desliga partículas/tremores. Testes: `npm run test:chapter-motion` e `npm run test:chapter-endings`.
 
