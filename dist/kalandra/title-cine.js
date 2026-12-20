@@ -5,6 +5,11 @@
  * estrelas em dobra, anéis de runas, raios, fragmentos de mundos e Aurora com o estandarte.
  * O logo é composto em pixels a partir da fonte Cinzel: dourado metálico, bisel, contorno, estrela
  * de oito pontas, estandartes cruzados que tremulam e a faixa "da Aurora".
+ *
+ * 0.38.1 — Capa ilustrada: quando kalandra/capa-animada.js carrega as imagens de kalandra/assets/capa/
+ * (portal animado, Aurora ao vento, estrelas cadentes), ela vira o fundo (#title-cover) e esta cena
+ * passa a desenhar só o logo, num canvas transparente. Em telas deitadas o logo e o caderno vão para o
+ * terço esquerdo (zona calma da arte); em pé ficam centralizados. Se a capa falhar, o túnel volta.
  */
 (function(root){
   'use strict';
@@ -62,12 +67,12 @@
   }
 
   // ---------- Logo ----------
-  function buildLogo(W,H,fontReady){
+  function buildLogo(W,H,fontReady,fit=.78){
     const font=fontReady?'AuroraCinzel':'Georgia';
     // Tamanho: cabe em ~78% da largura e ~17% da altura lógica.
     const probe=document.createElement('canvas').getContext('2d');
     let size=Math.round(Math.min(H*(H<230?.13:.16),48));
-    for(;size>12;size--){probe.font=`900 ${size}px ${font}`;if(probe.measureText('ESTANDARTES').width+size*.4<=W*.78)break;}
+    for(;size>12;size--){probe.font=`900 ${size}px ${font}`;if(probe.measureText('ESTANDARTES').width+size*.4<=W*fit)break;}
     probe.font=`900 ${size}px ${font}`;
     const textW=Math.ceil(probe.measureText('ESTANDARTES').width)+4;
     const pad=Math.round(size*.9),LW=textW+pad*2,LH=Math.round(size*2.9);
@@ -247,8 +252,9 @@
   }
 
   // ---------- Cena ----------
-  function create(canvas){
-    let g=canvas.getContext('2d',{alpha:false});
+  function create(canvas,opts={}){
+    let cover=!!opts.cover,left=false,LX=0;
+    let g=canvas.getContext('2d',{alpha:cover});
     let CY=.34,logoBottom=-1,W=0,H=0,P=3,image=null,lookU=null,lookV=null,shade=null,logo=null,fontReady=false;
     let stars=[],frags=[],bolts=[],last=0,running=false,frame=0,time0=performance.now();
     function resize(){
@@ -256,7 +262,15 @@
       P=Math.max(2,Math.round(Math.min(ch/270,cw/400)));
       const w=Math.ceil(cw/P),h=Math.ceil(ch/P);
       if(w===W&&h===H)return;
-      W=w;H=h;CY=H<230?.27:.31;canvas.width=W;canvas.height=H;image=g.createImageData(W,H);
+      W=w;H=h;CY=H<230?.27:.31;canvas.width=W;canvas.height=H;
+      // Capa ilustrada em tela deitada: logo no terço esquerdo, centrado em ~21% da largura.
+      const wasLeft=left;left=cover&&cw/ch>=1.25;
+      if(left!==wasLeft)opts.onLayout?.(left);
+      logo=buildLogo(W,H,fontReady,left?.42:.78);
+      LX=left?Math.max(Math.ceil(logo.W/2)+4,Math.round(W*.21)):W/2;
+      canvas.parentElement?.style.setProperty('--logo-cx',Math.round(LX*P)+'px');
+      if(cover)return; // o túnel (tabelas abaixo) só existe sem a capa
+      image=g.createImageData(W,H);
       lookU=new Uint8Array(W*H);lookV=new Float32Array(W*H);shade=new Float32Array(W*H);
       const cx=W*.5,cy=H*CY;
       for(let y=0;y<H;y++)for(let x=0;x<W;x++){
@@ -267,7 +281,6 @@
         shade[i]=(.5+.75*Math.exp(-r/(H*.3))+.5*Math.exp(-r/(H*.08)))*(1-smooth((vig-.42)/.4)*.75);void near;
       }
       stars=Array.from({length:Math.round(W*H/520)},(_,i)=>({a:hash(i)*TAU,d:hash(i+99)*H*.8,s:.6+hash(i+7)}));
-      logo=buildLogo(W,H,fontReady);
     }
     function palette(t){
       const k=((t%LOOP)+LOOP)%LOOP,stage=Math.floor(k/STAGE),local=k-stage*STAGE;
@@ -396,9 +409,9 @@
     }
     function drawLogo(t){
       if(!logo)return;
-      const x=Math.round(W/2-logo.W/2),bob=Math.round(Math.sin(t*1.4)*1),y=Math.round(H*CY-logo.star.y*.92)+bob;
+      const x=Math.round(LX-logo.W/2),bob=Math.round(Math.sin(t*1.4)*1),y=Math.round(H*CY-logo.star.y*.92)+bob;
       // Halo pontilhado atrás do logo
-      const cx=W/2,cy=y+logo.star.y;
+      const cx=LX,cy=y+logo.star.y;
       for(let r=logo.star.r*1.6;r>logo.star.r*.9;r-=1.5){for(let n=0;n<r*4;n++){const a=n/(r*4)*TAU;if(hash(n+r*31)>.35)continue;g.globalAlpha=.18;px(g,cx+Math.cos(a)*r*1.3,cy+Math.sin(a)*r,'#ffe8b0');}}
       g.globalAlpha=1;
       // Estandartes cruzados atrás das letras: hastes diagonais e panos pendurados que tremulam.
@@ -449,19 +462,25 @@
       const dt=Math.min(.1,(now-last)/1000||0);last=now;
       resize();
       const t=reduced.matches?2.2:(now-time0)/1000,info=palette(t);
-      drawTunnel(t,info);drawAurora_(t,info);drawStars(t,reduced.matches?0:dt,info);drawRings(t,info);drawCore(t,info);
-      drawBolts(t,info);if(!reduced.matches)drawFragments(t,dt);drawShock(info);drawLogo(t);drawForeground(t,info);
+      if(cover){g.clearRect(0,0,W,H);drawLogo(t);}
+      else{
+        drawTunnel(t,info);drawAurora_(t,info);drawStars(t,reduced.matches?0:dt,info);drawRings(t,info);drawCore(t,info);
+        drawBolts(t,info);if(!reduced.matches)drawFragments(t,dt);drawShock(info);drawLogo(t);drawForeground(t,info);
+      }
       canvas.dataset.frames=String(++frame);canvas.dataset.world=info.world.name;
       if(reduced.matches)running=false;
     }
     try{
       const face=new FontFace('AuroraCinzel','url(assets/fonts/cinzel.ttf)',{weight:'400 900'});
-      face.load().then(f=>{document.fonts.add(f);fontReady=true;if(W)logo=buildLogo(W,H,true);if(reduced.matches&&!running){running=true;requestAnimationFrame(render);}}).catch(()=>{});
+      face.load().then(f=>{document.fonts.add(f);fontReady=true;W=0;if(reduced.matches&&!running){running=true;requestAnimationFrame(render);}}).catch(()=>{});
     }catch{}
     addEventListener('resize',()=>{if(reduced.matches&&!running){running=true;requestAnimationFrame(render);}});
     return {
       start(){if(running)return;running=true;last=0;requestAnimationFrame(render);},
       stop(){running=false;},
+      // A capa não carregou: volta ao túnel procedural (W=0 força refazer tabelas e logo).
+      setCover(v){cover=!!v;W=0;if(reduced.matches&&!running){running=true;requestAnimationFrame(render);}},
+      get cover(){return cover;},
       get running(){return running;},
     };
   }
@@ -470,8 +489,16 @@
   function mount(){
     const menu=document.getElementById('main-menu'),canvas=document.getElementById('title-canvas');
     if(!menu||!canvas)return;
-    const scene=root.KalandraTitle.scene=create(canvas);
-    const sync=()=>{if(menu.hidden)scene.stop();else scene.start();};
+    const art=document.getElementById('title-cover'),Cover=root.KalandraAnimatedCover;
+    const useCover=!!(art&&Cover);
+    menu.classList.toggle('has-cover',useCover);
+    const scene=root.KalandraTitle.scene=create(canvas,{cover:useCover,onLayout:l=>menu.classList.toggle('cover-left',l)});
+    let bg=null;
+    if(useCover){
+      bg=root.KalandraTitle.cover=Cover.mount(art,{assetBase:'kalandra/assets/capa',fit:'cover',focusX:.62,
+        onError(){bg.stop();bg=null;menu.classList.remove('has-cover','cover-left');scene.setCover(false);}});
+    }
+    const sync=()=>{if(menu.hidden){scene.stop();bg?.stop();}else{scene.start();bg?.start();}};
     new MutationObserver(sync).observe(menu,{attributes:true,attributeFilter:['hidden']});
     sync();
   }

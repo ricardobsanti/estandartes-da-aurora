@@ -2,7 +2,7 @@
 
 RPG indie de fantasia em pixel art para navegador, com suporte a **PC (teclado/mouse e controles Xbox e PlayStation)** e **celular em paisagem**.
 
-- **Versão atual:** `0.38.0`
+- **Versão atual:** `0.38.1`
 - **Execução local:** `npm run dev` → http://127.0.0.1:4173/
 - **Publicação:** GitHub Actions testa e publica `dist/` no GitHub Pages (`.github/workflows/pages.yml`).
 
@@ -10,6 +10,7 @@ RPG indie de fantasia em pixel art para navegador, com suporte a **PC (teclado/m
 
 ## Atualizações recentes
 
+- **0.38.1** — capa ilustrada animada na tela de título: pátio com o portal em vórtice (48 quadros), Aurora com capa ao vento (24 quadros), estrelas cadentes atrás das torres, lanternas e partículas do portal (`dist/kalandra/capa-animada.js` + `dist/kalandra/assets/capa/`). Logo e caderno vão para o terço esquerdo em telas deitadas; em pé ficam centralizados. Se as imagens não carregarem, o túnel procedural da 0.38.0 volta como reserva.
 - **0.38.0** — tela de título cinematográfica (logo grande, túnel dimensional em loop, menu em forma de caderno), técnicas com seletor e cartas de energia (`Q`/`RT` lança, `R`/`Y` troca), Sopro Boreal redesenhado, tutorial da Iara só em momentos calmos e coerentes, cenas de fim de capítulo e correções de interface. [Detalhes](docs/POLIMENTO-0.38.md).
 
 - **0.37.5** — tutorial com diálogo da Iara, mesma moldura e retrato em pixel art, cenário congelado até confirmar e retomada sem ações acidentais. [Detalhes](docs/TUTORIAL-0.37.5.md).

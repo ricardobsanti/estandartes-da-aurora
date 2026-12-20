@@ -50,3 +50,10 @@
 - **Pausa do Pátio:** os controles deslizantes de volume foram alinhados.
 - **Contador de salas:** o "n/N salas" agora fica logo abaixo do minimapa.
 - **Dica do Santuário:** o texto foi atualizado para o novo esquema de técnicas.
+
+## 0.38.1 — Capa ilustrada na tela de título
+
+- `dist/kalandra/capa-animada.js` (motor Canvas 2D, 1344×756, grade 2×2) desenha a capa: `capa-base.jpg`, estrelas cadentes ocultas por `capa-sky-fg.png`, vórtice `capa-portal.png` (8×6 quadros de 224×396 a 18 fps em x=746/y=122) e Aurora `capa-aurora.png` (6×4 quadros de 220×338 em x=1068/y=390). Ajustes locais: `start()`/`stop()`, `onReady`/`onError` e pausa com a aba oculta.
+- `title-cine.js` monta a capa em `#title-cover` (`focusX .62`, `fit cover`) e passa a desenhar só o logo num canvas transparente. Em telas deitadas (largura/altura ≥ 1,25), logo e caderno ficam no terço esquerdo (`.cover-left`, variável `--logo-cx`); em pé, centralizados.
+- Gradiente escuro só na zona do menu; o portal e a Aurora ficam livres.
+- Sem as imagens, o menu remove `.has-cover` e volta ao túnel procedural.
