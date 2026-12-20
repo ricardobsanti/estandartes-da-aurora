@@ -449,8 +449,10 @@
     }
     function drawLogo(t){
       if(!logo)return;
-      const bob=Math.round(Math.sin(t*1.1)*1),x=Math.round(LX-logo.W/2);
-      const y=Math.max(2,Math.round(H*CY-(logo.y0+logo.y1)/2))+bob;
+      // Sem balanço aqui: em pixels lógicos ele andaria aos saltos (1 px lógico = P px de tela).
+      // A flutuação suave é feita no render, movendo o canvas em pixels de tela.
+      const bob=0,x=Math.round(LX-logo.W/2);
+      const y=Math.max(2,Math.round(H*CY-(logo.y0+logo.y1)/2));
       const pulse=.5+.5*Math.sin(t*2.2),R=logo.ring.r,gx=x+logo.ring.x,gy=y+logo.ring.y;
       // Brilho do portal atrás da gema e do subtítulo
       halo(gx,gy,R*(1.7+pulse*.3),R*(1.7+pulse*.3),'#8ff2f6',.35+.2*pulse,1);
@@ -482,7 +484,13 @@
       if(!running)return;
       requestAnimationFrame(render);
       if(document.hidden)return;
-      if(now-last<1000/30-2&&!reduced.matches)return;
+      // Capa ilustrada: o canvas só tem o logo, então ele flutua inteiro com subpixel de tela a cada
+      // quadro (seno com respiração lenta), e o logo é redesenhado a 60 fps por ser leve.
+      if(cover&&!reduced.matches){
+        const ft=(now-time0)/1000,float=Math.sin(ft*1.15)*1.6+Math.sin(ft*.53+1.3)*.6;
+        canvas.style.transform=`translate3d(0,${Math.round(float*P)}px,0)`;
+      }else if(canvas.style.transform)canvas.style.transform='';
+      if(now-last<1000/(cover?60:30)-2&&!reduced.matches)return;
       const dt=Math.min(.1,(now-last)/1000||0);last=now;
       resize();
       const t=reduced.matches?2.2:(now-time0)/1000,info=palette(t);

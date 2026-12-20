@@ -48,7 +48,7 @@
 /* 0.38.1 — Capa ilustrada (kalandra/capa-animada.js): portal, Aurora ao vento e estrelas cadentes.
    A imagem-base aparece de imediato enquanto as folhas de sprites carregam. */
 .title-cover { display:none;pointer-events:none;position:absolute;inset:0;width:100%;height:100%;z-index:0;image-rendering:pixelated;image-rendering:crisp-edges;
-  background:#070c16 url("kalandra/assets/capa/capa-base.jpg?v=0.38.2") 62% center / cover no-repeat; }
+  background:#070c16 url("kalandra/assets/capa/capa-base.jpg?v=0.38.3") 62% center / cover no-repeat; }
 .main-menu.has-cover .title-cover { display:block; }
 /* Leitura do logo e do caderno: escurece só o terço esquerdo (em pé, só o alto da tela). */
 .main-menu.has-cover::before { content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
