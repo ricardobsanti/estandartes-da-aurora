@@ -11,7 +11,8 @@
   cache.set(key,pts);return pts;
  }
  function contains(poly,x,y,pad=0){
-  if(poly.safeBox&&x-pad>poly.safeBox[0]&&y-pad>poly.safeBox[1]&&x+pad<poly.safeBox[2]&&y+pad<poly.safeBox[3])return true;
+  // Room rectangles include their edge; the wall/door test owns passage beyond it.
+  if(poly.safeBox)return x-pad>=bounds.x0-1e-7&&y-pad>=bounds.y0-1e-7&&x+pad<=bounds.x1+1e-7&&y+pad<=bounds.y1+1e-7;
   const inside=(x,y)=>{let hit=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){
    const [a,b]=poly[i],[c,d]=poly[j];if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)hit=!hit;
   }return hit;};

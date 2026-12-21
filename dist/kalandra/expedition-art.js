@@ -260,45 +260,48 @@
     }
   }
 
-  /* Floresta: vinheta próxima da ponte e das ruínas, no mesmo raster das outras expedições. */
-  const F={sky:pal(['#050b19','#0a192b','#142c3b','#254753']),leaf:pal(['#112f31','#244c42','#3c6b50','#658c61','#a1b184']),earth:pal(['#142e30','#294c42','#48634f','#768568']),wood:pal(['#332e25','#66563b','#9f8655','#d0b67b']),water:pal(['#12323e','#24596b','#3d8b91','#79b8b2','#c0ded0']),stone:pal(['#233e4b','#4c6d70','#839582','#b0b998'])};
+  /* Floresta: vitral de três lancetas, chumbo escuro e vidro jade/âmbar no caderno. */
+  const F={wall:pal(['#060c18','#101d2b','#1c343e','#345258','#688078']),glass:pal(['#0b252e','#174a48','#337367','#65a98a','#afd3a9']),water:pal(['#123b52','#246c80','#67b7c1','#b5e3d5']),amber:pal(['#3c3029','#796143','#b99b64','#f0dca1']),ink:hex('#09171f'),stone:pal(['#1d343d','#415b5c','#7c9080','#b8b99b'])};
   function pxline(b,x,y,X,Y,color){const n=Math.max(Math.abs(X-x),Math.abs(Y-y));for(let i=0;i<=n;i++)b.set(x+(X-x)*i/(n||1),y+(Y-y)*i/(n||1),color);}
-  function pxpoly(b,pts,palette){const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);for(let y=Math.min(...ys)|0;y<=Math.max(...ys);y++)for(let x=Math.min(...xs)|0;x<=Math.max(...xs);x++){let hit=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const a=pts[i],c=pts[j];if((a[1]>y)!==(c[1]>y)&&x<(c[0]-a[0])*(y-a[1])/(c[1]-a[1])+a[0])hit=!hit;}if(hit)b.ramp(x,y,palette,.3+noise(x,y,4)*.5);}}
-  const forestRiver=y=>({x:79-y*.62+Math.sin(y*.11)*3,r:3+y*.12});
+  const lancets=[{cx:29,top:10,spring:23,bottom:48,hw:13},{cx:64,top:3,spring:18,bottom:49,hw:19},{cx:99,top:10,spring:23,bottom:48,hw:13}];
+  function forestPane(x,y){return lancets.find(w=>y>=w.top&&y<=w.bottom&&Math.abs(x+.5-w.cx)<=w.hw*(y>=w.spring?1:Math.pow(clamp((y-w.top)/(w.spring-w.top),0,1),.64)));}
   function forestBase(){
-    const b=buffer();for(let y=0;y<H;y++)for(let x=0;x<W;x++){b.ramp(x,y,F.sky,.12+noise(x,y,12)*.3);if(y<25&&h2(x,y)>.988)b.set(x,y,F.sky[3]);}
-    pxpoly(b,[[0,30],[73,13],[128,26],[128,58],[0,58]],F.earth);
-    for(let n=0;n<110;n++){const x=hash(n)*128,y=26+hash(n+5)*32;if(h2(x,y)>.4)b.set(x,y,n%3?F.leaf[2]:F.earth[3]);}
-    // Crumbling wall and a luminous recessed opening on the right bank.
-    pxpoly(b,[[87,5],[121,15],[121,39],[87,28]],F.stone);
-    for(let y=9;y<37;y+=5)pxline(b,88,y,119,y+10,F.stone[0]);
-    for(let n=0;n<15;n++){const x=89+n%5*6,y=10+Math.floor(n/5)*6+(x-89)*.3;pxline(b,x,y,x,y+4,F.stone[1]);}
-    pxpoly(b,[[99,13],[108,16],[111,22],[111,30],[98,26],[98,18]],F.sky);pxline(b,98,18,101,13,F.stone[3]);pxline(b,101,13,108,16,F.stone[2]);pxline(b,99,20,99,26,F.stone[3]);
-    for(let y=12;y<52;y++)for(let x=0;x<W;x++){const r=forestRiver(y);if(Math.abs(x-r.x)<r.r+2)b.ramp(x,y,F.stone,.24+h2(x,y)*.35);if(Math.abs(x-r.x)<r.r)b.ramp(x,y,F.water,.2+noise(x,y,3)*.35);}
-    // Gnarled tree: fixed roots and branches, clustered foliage.
-    for(let n=-2;n<3;n++)pxline(b,23+n,45,25+n,15,F.wood[n<0?0:1]);pxline(b,24,31,10,21,F.wood[1]);pxline(b,25,25,38,17,F.wood[1]);pxline(b,22,43,11,49,F.wood[2]);pxline(b,24,44,35,49,F.wood[1]);
-    for(const [cx,cy,rx,ry]of [[10,19,13,7],[31,15,16,8],[24,8,12,5],[41,22,12,6]])for(let y=cy-ry-1;y<=cy+ry;y++)for(let x=cx-rx-1;x<=cx+rx;x++){const d=((x-cx)/rx)**2+((y-cy)/ry)**2;if(d<1+(h2(x,y)-.5)*.14)b.ramp(x,y,F.leaf,.22+(1-d)*.4+noise(x,y,3)*.28);}
-    // Bridge boards and anchored rope rails, large enough to read in the caderno.
-    pxpoly(b,[[43,32],[73,24],[87,33],[56,41]],F.wood);
-    for(let n=0;n<12;n++){const u=n/11,x=43+30*u,y=32-8*u;pxline(b,x,y,x+13,y+9,F.wood[0]);pxline(b,x+1,y,x+14,y+8,F.wood[n%2?2:3]);}
-    pxline(b,43,28,73,20,F.wood[3]);pxline(b,56,37,87,29,F.wood[2]);
-    for(const [x,y]of [[43,32],[58,28],[73,24],[56,41],[72,37],[87,33]])pxline(b,x,y-6,x,y,F.wood[1]);
-    pxline(b,90,31,90,22,F.wood[1]);pxline(b,88,24,92,24,F.wood[3]);pxline(b,88,28,92,28,F.wood[2]);b.set(90,26,hex('#f1ce84'));
-    for(let n=0;n<12;n++){const x=96+hash(n)*25,y=35+hash(n+3)*20;pxline(b,x,y,x-1,y-3,F.leaf[2]);b.set(x-1,y-4,n%2?F.leaf[3]:hex('#b09ab0'));}
-    for(let y=51;y<58;y++)for(let x=35;x<63;x++)b.ramp(x,y,F.sky,.22+noise(x,y,4)*.2);
+    const b=buffer();for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+      const light=Math.exp(-(((x-64)/53)**2+((y-27)/43)**2)),joint=y%7===0||(x+Math.floor(y/7)%2*7)%14===0;
+      b.ramp(x,y,F.wall,.16+noise(x,y,4)*.14+light*.32-(joint?.13:0));
+    }
+    for(const w of lancets)for(let y=w.top-2;y<=w.bottom+2;y++)for(let x=w.cx-w.hw-4;x<=w.cx+w.hw+3;x++){
+      const half=w.hw*(y>=w.spring?1:Math.pow(clamp((y-w.top)/(w.spring-w.top),0,1),.64)),d=Math.abs(x+.5-w.cx);
+      if(forestPane(x,y)){
+        const band=Math.floor((y-w.top)/8),seg=Math.floor((x-w.cx+w.hw)/7),v=.24+((band+seg)%2)*.13+(1-y/60)*.26+noise(x,y,3)*.14;
+        b.ramp(x,y,F.glass,v);
+        // Slightly uneven lead seams divide the glass into individually lit facets.
+        if((y+Math.round(Math.sin(x*.2)))%9===0||(x+Math.floor(y/9)%2*3-w.cx+80)%11===0)b.set(x,y,F.ink);
+      }else if(y>=w.top-2&&d<half+3&&y<=w.bottom+2){b.set(x,y,d>half+2?F.ink:x<w.cx?F.stone[2]:F.stone[1]);}
+    }
+    // A crescent and many-coloured stars behind the ancient tree.
+    for(let y=12;y<24;y++)for(let x=51;x<65;x++)if(Math.hypot(x-57,y-17)<5.4&&Math.hypot(x-59,y-15)>4.6)b.set(x,y,F.amber[3]);
+    // Trunk and branches are part of the stained-glass drawing, outlined in lead.
+    const lines=[[64,47,65,22],[64,38,53,28],[64,34,76,23],[65,28,62,19],[63,44,55,48],[65,44,73,48]];
+    for(const [x,y,X,Y]of lines){for(let dx=-2;dx<=2;dx++)pxline(b,x+dx,y,X+dx,Y,F.ink);pxline(b,x,y,X,Y,F.amber[1]);pxline(b,x-1,y,X-1,Y,F.amber[2]);}
+    const leaves=[[52,28],[57,24],[62,18],[69,21],[76,24],[73,30],[55,33]];
+    for(const [cx,cy]of leaves)for(let y=cy-3;y<=cy+3;y++)for(let x=cx-5;x<=cx+5;x++)if(Math.abs(x-cx)/5+Math.abs(y-cy)/3<=1){const edge=Math.abs(x-cx)/5+Math.abs(y-cy)/3;b.set(x,y,edge>.72?F.ink:F.glass[x<cx?3:2]);}
+    // Ribbon of turquoise glass winds through all three windows, bordered in dark lead.
+    for(let y=35;y<50;y++)for(let x=14;x<114;x++){const cy=43+Math.sin((x-20)*.075)*3,dy=Math.abs(y-cy);if(forestPane(x,y)&&dy<3.4)b.set(x,y,dy>2.3?F.ink:F.water[(x+Math.floor(y/3))%9<2?2:1]);}
+    // Worn sill, ferns and bronze corner details integrate it with the earlier cards.
+    for(let y=50;y<H;y++)for(let x=0;x<W;x++)b.ramp(x,y,F.wall,.2+noise(x,y,3)*.19+(y===50?.32:0));
+    for(const cx of [11,117])for(let n=0;n<5;n++){pxline(b,cx,56,cx+(n-2)*3,48-n%2*3,F.glass[1]);b.set(cx+(n-2)*3,48-n%2*3,F.glass[3]);}
+    for(const x of [41,86]){pxline(b,x,16,x,48,F.stone[1]);pxline(b,x+1,17,x+1,48,F.stone[2]);b.set(x,14,F.amber[2]);b.set(x,15,F.amber[3]);}
     return b;
   }
   function forestFrame(base,out,f){
-    out.d.set(base.d);
-    for(let y=13;y<52;y++){const r=forestRiver(y);for(let x=r.x-r.r;x<r.x+r.r;x++){
-     // Keep the solid bridge in front of the river animation.
-     if(y>=23&&y<=41&&x>42&&x<88)continue;
-     if((Math.floor(x)*3-y*2+f*2)%17<2)out.set(x,y,F.water[3]);
-    }if((y+f)%6<2){out.set(r.x-r.r,y,F.water[4]);out.set(r.x+r.r,y,F.water[3]);}}
-    for(let x=38;x<59;x+=2)for(let y=51;y<58;y++)out.set(x,y,(y+f+x)%7<2?F.water[4]:F.water[1+x%2]);
-    const glow=.75+.15*Math.sin(f*.6);for(let y=23;y<29;y++)for(let x=87;x<94;x++)if(dith(x,y)<glow-Math.hypot(x-90,y-26)*.17)out.set(x,y,hex('#e8be75'));
-    for(let n=0;n<7;n++){const x=(hash(n)*116+f*.17)%124,y=12+hash(n+13)*39+Math.sin(f*.14+n)*2;if(n%3||f%12<7)out.set(x,y,n%2?F.leaf[4]:F.water[3]);}
-    for(const [x,y]of [[7,22],[40,24],[28,11]])out.set(x+Math.round(Math.sin(f*.18+x)),y,F.leaf[3]);
+    out.d.set(base.d);const sweep=f*1.5%190-35;
+    for(let y=4;y<50;y++)for(let x=14;x<114;x++){
+      if(!forestPane(x,y))continue;const c=base.get(x,y);if(c[1]<65||c[1]<c[0])continue;
+      const d=x+y*.65-sweep;if(d>0&&d<3)out.set(x,y,F.glass[d<1.5?4:3]);
+      const cy=43+Math.sin((x-20)*.075)*3;if(Math.abs(y-cy)<1.5&&(x-y+f)%17<2)out.set(x,y,F.water[2]);
+    }
+    for(const [x,y]of [[24,25],[103,20],[94,32],[76,13]])if(f%24<15){out.set(x,y,F.amber[2]);if(f%24<7)out.set(x,y-1,F.amber[3]);}
   }
 
   const SCENES = { archive: [archiveBase, archiveFrame], glasshouse: [glassBase, glassFrame], forest: [forestBase, forestFrame] };

@@ -100,7 +100,13 @@
   sync(w);
   for(const room of w.floor.rooms.values()){
    for(const source of room.props.filter(p=>p.kind==='forestWaterfall')){const axis=room.forest.riverAxis==='x',u=axis?source.y:source.x,center=river(room,u).center;if(axis)source.x=center;else source.y=center;}
-   for(const p of room.props){if(['forestDoorFrame','forestWaterfall','forestSource'].includes(p.kind))continue;if(p.blockers?.length&&(onBridge(room,p.x,p.y)||deepBlocked(room,p.x,p.y,3)))Object.assign(p,safePoint(room,p.x,p.y,12,true));}
+   for(const p of [...room.props]){
+    if(['forestDoorFrame','forestWaterfall','forestSource'].includes(p.kind))continue;
+    const extent=p.footprint?Math.max(p.footprint.w,p.footprint.d)/2+6:p.r||8;
+    if((p.footprint||p.blockers?.length)&&(onBridge(room,p.x,p.y,-extent-18)||deepBlocked(room,p.x,p.y,3))){
+     const at=room.props.indexOf(p);room.props.splice(at,1);Object.assign(p,safePoint(room,p.x,p.y,extent,true));room.props.splice(at,0,p);
+    }
+   }
    for(const e of room.spawns){const cfg=enemyData[e.type],fly=!!cfg?.fly;if(D.blockedLocal(room,e.x,e.y,(cfg?.radius||10)-2,false,false,fly))Object.assign(e,safePoint(room,e.x,e.y,(cfg?.radius||10)-2,false,fly));}
   }
  }
@@ -120,7 +126,7 @@
   const x=room.forest.riverAxis==='x',cross=x?192:256;
   const curve=.013+(Math.abs(room.gx)%3)*.003,amplitude=10+(Math.abs(room.gy)%3)*3;
   const B=Layout.bounds,lo=x?B.y0:B.x0,hi=x?B.y1:B.x1,smooth=k=>{k=Math.max(0,Math.min(1,k));return k*k*(3-2*k)};
-  const start=room.doors[x?'n':'w']?90*smooth(1-(u-lo)/72):0,end=room.doors[x?'s':'e']?-90*smooth(1-(hi-u)/72):0;
+  const start=room.doors[x?'n':'w']?112*smooth(1-(u-lo)/120):0,end=room.doors[x?'s':'e']?-112*smooth(1-(hi-u)/120):0;
   const center=(x?256:191)+Math.sin((u-cross)*curve)*amplitude+Math.sin((u-cross)*.047)*4+start+end;
   const full=35+Math.sin(u*.027+room.gx)*5+Math.sin(u*.063+room.gy)*3;
   return{center,half:full*(.21+.79*level),bed:full+12};
@@ -135,7 +141,7 @@
   return [[0,0],[r,0],[-r,0],[0,r],[0,-r]].some(([a,b])=>wet(room,x+a,y+b));
  }
  function safePoint(room,x,y,r=7,avoidBridge=false,fly=false){
-  const good=(a,b)=>!D.blockedLocal(room,a,b,r,false,false,fly)&&(!avoidBridge||!onBridge(room,a,b));
+  const good=(a,b)=>!D.blockedLocal(room,a,b,r,false,false,fly)&&(!avoidBridge||!onBridge(room,a,b,-r-18));
   if(good(x,y))return{x,y};for(let radius=8;radius<=240;radius+=8)for(let i=0;i<32;i++){const a=x+Math.cos(i/32*Math.PI*2)*radius,b=y+Math.sin(i/32*Math.PI*2)*radius;if(good(a,b))return{x:a,y:b};}return{x:256,y:192};
  }
  const poolsCache=new WeakMap(),brookCache=new WeakMap(),hash=(a,b=0)=>{const v=Math.sin(a*71.13+b*37.19)*43758.545;return v-Math.floor(v)};

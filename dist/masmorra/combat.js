@@ -105,7 +105,7 @@
     const h = world.hero;
     if (fromDir) Object.assign(h, D.entryPoint(fromDir));
     else { h.x = D.W / 2; h.y = (D.INNER.y0 + D.INNER.y1) / 2 + 20; }
-    if(room.forest&&root.AuroraForest.deepBlocked(room,h.x,h.y,TUNING.hero.radius))Object.assign(h,root.AuroraForest.safePoint(room,h.x,h.y,TUNING.hero.radius));
+    if(room.forest&&D.blockedLocal(room,h.x,h.y,TUNING.hero.radius,false))Object.assign(h,root.AuroraForest.safePoint(room,h.x,h.y,TUNING.hero.radius));
     root.AuroraGardenTraversal?.enter(world,fromDir);
     world.enemies = room.cleared ? [] : room.spawns.map(spawnEnemy);
     world.projectiles = [];

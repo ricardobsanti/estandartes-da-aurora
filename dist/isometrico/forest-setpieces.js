@@ -10,7 +10,7 @@
  seedCircle:[[[70,282,3],[451,102,1]],[[6,116,108],[3,417,284]],'stone','circle','veil'],
  oldRuins:[[[72,286,2],[444,285,0]],[[3,119,100],[4,417,102],[14,120,280]],'stone','ruins','split'],
  riverBend:[[[88,104,1],[440,282,0]],[[1,409,113],[8,125,284]],'rope','river','ribbon'],
- rootBridge:[[[84,100,2],[438,292,3]],[[15,140,85],[7,412,111]],'root','roots','threads'],
+ rootBridge:[[[84,100,2],[438,292,3]],[[15,176,85],[7,412,111]],'root','roots','threads'],
  ferry:[[[92,285,1],[429,104,1]],[[8,125,106],[1,420,287]],'rope','landing','split'],
  lanternCamp:[[[76,285,0],[450,286,3]],[[0,128,101],[13,414,104],[8,131,285]],'rope','camp','ribbon'],
  warden:[[[70,113,3],[443,281,2]],[[5,132,87],[3,418,98],[4,115,279]],'stone','arena','veil'],
@@ -43,7 +43,7 @@
    }else add('forestLandmark',x,y,v===1?5:14,v===1?44:70,v);
   }
   if(['hollow','highCanopy'].includes(room.id))add('forestSource',365,84,12,70,10);
-  for(const p of room.props){if(p.kind==='forestLandmark'&&[0,8,13].includes(p.variant))p.flip=p.x-p.y<64;if(p.kind==='forestLandmark'&&p.variant!==1&&p.variant!==15)p.footprint=p.wall==='w'?{w:32,d:52}:{w:52,d:32};if(['forestSpring','forestWaterfall','forestSource'].includes(p.kind))p.footprint={w:44,d:28};}
+  for(const p of room.props){if(p.kind==='forestTree')p.footprint={w:[30,28,32,30][p.variant%4],d:[28,26,26,28][p.variant%4],x:-6,y:-6};if(p.kind==='forestLandmark'&&[0,8,13].includes(p.variant))p.flip=p.x-p.y<64;if(p.kind==='forestLandmark'&&p.variant!==1&&p.variant!==15)p.footprint=p.wall==='w'?{w:32,d:52,x:-6,y:-6}:{w:52,d:32,x:-6,y:-6};if(['forestSpring','forestWaterfall','forestSource'].includes(p.kind))p.footprint={w:44,d:28};}
   for(const dir of Object.keys(room.doors)){
    const ns=dir==='n'||dir==='s',x=ns?256:dir==='w'?-22:526,y=ns?(dir==='n'?38:338):192;
    room.props.push({kind:'forestDoorFrame',x,y,dir,r:0,height:58,blockers:ns?[[-23,0,5],[23,0,5]]:[[0,-23,5],[0,23,5]]});

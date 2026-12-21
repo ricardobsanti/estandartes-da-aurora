@@ -293,7 +293,7 @@
   // Small cached navigation grid. Broken furniture invalidates it; no path crosses a solid base.
   const navigation = new WeakMap();
   function findPath(room, from, to, radius, ignoreWater=false) {
-    const cell=12,signature=[INNER.x0,INNER.y0,INNER.x1,INNER.y1].join(',')+':'+(room.forest?(room.forest.level??1).toFixed(3):'')+':'+room.props.map(p=>p.broken?1:0).join('');
+    const cell=room.forest&&radius>=15?8:12,signature=[INNER.x0,INNER.y0,INNER.x1,INNER.y1].join(',')+':'+(room.forest?(room.forest.level??1).toFixed(3):'')+':'+room.props.map(p=>p.broken?1:0).join('');
     let cached=navigation.get(room);
     if(!cached||cached.signature!==signature){cached={signature,grids:new Map()};navigation.set(room,cached);}
     let grid=cached.grids.get(radius+':'+ignoreWater);
@@ -308,16 +308,18 @@
       grid = { nodes, free, edges };cached.grids.set(radius+':'+ignoreWater,grid);
     }
     const {nodes,free,edges} = grid;
-    function closest(p) {
+    function closest(p,nearSolid=false) {
       const nearby = nodes.map((q,i)=>({i,d:Math.hypot(q.x-p.x,q.y-p.y)})).filter(n=>free[n.i]).sort((a,b)=>a.d-b.d);
-      return nearby.find(n=>!sweep(room,p.x,p.y,nodes[n.i].x-p.x,nodes[n.i].y-p.y,radius,false,false,ignoreWater).hit)?.i;
+      return nearby.find(n=>nearSolid||!sweep(room,p.x,p.y,nodes[n.i].x-p.x,nodes[n.i].y-p.y,radius,false,false,ignoreWater).hit)?.i;
     }
-    const start=closest(from), goal=closest(to);
+    // A large creature may approach Aurora beside a trunk without trying to occupy her smaller footprint.
+    const nearSolid=!!room.forest&&blockedLocal(room,to.x,to.y,radius,false,false,ignoreWater);
+    const start=closest(from), goal=closest(to,nearSolid);
     if(start===undefined||goal===undefined) return [];
     const prev=new Map([[start,-1]]), queue=[start];
     for(let head=0;head<queue.length&&!prev.has(goal);head++) for(const n of edges[queue[head]]) if(!prev.has(n)){prev.set(n,queue[head]);queue.push(n);}
     if(!prev.has(goal))return [];
-    const path=[];for(let n=goal;n!==-1;n=prev.get(n))path.push(nodes[n]);path.reverse();path.push({x:to.x,y:to.y});
+    const path=[];for(let n=goal;n!==-1;n=prev.get(n))path.push(nodes[n]);path.reverse();if(!nearSolid)path.push({x:to.x,y:to.y});
     // Keep the farthest visible waypoint: smoother turns and fewer grid-shaped detours.
     for(let i=path.length-1;i>0;i--)if(!sweep(room,from.x,from.y,path[i].x-from.x,path[i].y-from.y,radius,false,false,ignoreWater).hit)return path.slice(i);
     return path;

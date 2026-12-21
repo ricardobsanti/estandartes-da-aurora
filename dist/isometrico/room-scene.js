@@ -542,9 +542,23 @@
     if(p.kind==='forestDoorFrame')return Math.abs(q.x-h.screen.x)<23&&h.screen.y-16<q.y-4&&h.screen.y-16>q.y-58;
     if(p.kind==='forestTree'||p.kind==='forestLandmark'||['forestSpring','forestWaterfall','forestSource'].includes(p.kind)){
       const s=p.kind==='forestTree'?root.AuroraForestProps.sprite(p.variant??0,0):p.kind==='forestLandmark'?root.AuroraForestProps.landmark(p.variant??0):root.AuroraForestArt.springGeometry(p)?.sprite;
-      if(s)return h.screen.x>q.x+s.x-s.anchor-6&&h.screen.x<q.x+s.x+s.w-s.anchor+6&&h.screen.y-12>q.y+s.y-s.bottom&&h.screen.y-12<q.y-4;
+      if(s){
+        // Test the painted silhouette, including mirrored monuments, rather than the empty atlas rectangle.
+        const sx=h.screen.x-q.x,sy=h.screen.y-q.y-(h.lift||0)-16;
+        const x=Math.round(s.anchor+(p.flip?-sx:sx)),y=Math.round(s.bottom+sy);
+        if(x<0||x>=s.canvas.width||y<0||y>=s.canvas.height)return false;
+        const pixels=s.occlusionPixels||(s.occlusionPixels=s.canvas.getContext('2d').getImageData(0,0,s.canvas.width,s.canvas.height).data);
+        return [-4,0,4].some(dx=>x+dx>=0&&x+dx<s.canvas.width&&pixels[(y*s.canvas.width+x+dx)*4+3]>100);
+      }
     }
     return Math.abs(q.x-h.screen.x)<21&&h.screen.y-20<q.y-8&&h.screen.y-20>q.y-(p.height||30);
+  }
+  function forestOpacity(p,q,hero,time,reduced=false){
+    const fades=['forestTree','forestLandmark','forestDoorFrame','forestSpring','forestWaterfall','forestSource'].includes(p.kind);
+    const target=fades&&covered(p,q,hero)?.58:1;
+    const dt=Math.max(0,Math.min(.1,time-(p.forestOpacityAt??time-1/60)));
+    p.forestOpacity=reduced?target:(p.forestOpacity??1)+(target-(p.forestOpacity??1))*(1-Math.exp(-14*dt));
+    p.forestOpacityAt=time;return Math.max(.58,Math.min(1,p.forestOpacity));
   }
   function draw(g,w,view,time){
     g.imageSmoothingEnabled=false;g.filter='none';
@@ -584,7 +598,7 @@
       const q=point(o,p.x,p.y,M.elevation(p.x,p.y));
       list.push({depth:p.x+p.y,draw:()=>{
         g.save();
-        if((p.kind==='column'||p.kind==='glassstalk'||p.kind==='forestTree'||p.kind==='forestLandmark'||p.kind==='forestDoorFrame'||['forestSpring','forestWaterfall','forestSource'].includes(p.kind))&&actors.some(actor=>covered(p,q,actor)))g.globalAlpha=.28;
+        if(forest&&p.kind.startsWith('forest'))g.globalAlpha=forestOpacity(p,q,hero,time,I.reduced);else if((p.kind==='column'||p.kind==='glassstalk')&&actors.some(actor=>covered(p,q,actor)))g.globalAlpha=.28;
         A.prop(g,o,p,I.reduced&&!p.chest?0:time);
         g.restore();
       }});
@@ -705,5 +719,5 @@
     document.getElementById('again').after(back);
   }
   I.drawHud=(hg,w,hud)=>root.AuroraChapterHud?.draw(hg,w,hud);
-  root.AuroraIsometricRoom={model:M,art:A,draw,origin,effect,threats,cache};
+  root.AuroraIsometricRoom={model:M,art:A,draw,origin,effect,threats,cache,covered,forestOpacity};
 })(window);

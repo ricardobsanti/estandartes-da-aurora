@@ -199,7 +199,64 @@ test('ponte amortece a carga, mantém apoios e alinha a altura dos atores',()=>{
 });
 test('monumentos seguem o plano da parede, a orientação e o espaço de circulação',()=>{
  const w=world();for(const r of w.floor.rooms.values())for(const p of r.props.filter(p=>p.kind==='forestLandmark'&&[3,4,5,6,14].includes(p.variant))){
-  assert.ok(['n','w'].includes(p.wall));const inset=p.variant===6?40:16;if(p.wall==='n'){assert.equal(p.y,36+inset,r.id);assert.equal(p.flip,false);assert.deepEqual(p.footprint,{w:52,d:32});}else{assert.equal(p.x,-24+inset,r.id);assert.equal(p.flip,true);assert.deepEqual(p.footprint,{w:32,d:52});}
+  assert.ok(['n','w'].includes(p.wall));const inset=p.variant===6?40:16;if(p.wall==='n'){assert.equal(p.y,36+inset,r.id);assert.equal(p.flip,false);assert.deepEqual(p.footprint,{w:52,d:32,x:-6,y:-6});}else{assert.equal(p.x,-24+inset,r.id);assert.equal(p.flip,true);assert.deepEqual(p.footprint,{w:32,d:52,x:-6,y:-6});}
   assert.equal(F.onBridge(r,p.x,p.y),false,r.id);assert.equal(F.deepBlocked(r,p.x,p.y),false,r.id);
  }
+});
+
+
+test('bases sólidas bloqueiam varreduras rápidas de Aurora e monstros em todas as salas',()=>{
+ const w=world();let checks=0;
+ for(const r of w.floor.rooms.values())for(const p of r.props.filter(p=>!p.broken&&(p.footprint||p.blockers?.length)&&p.kind!=='forestDoorFrame')){
+  const f=p.footprint,c={x:p.x+(f?.x||p.blockers?.[0]?.[0]||0),y:p.y+(f?.y||p.blockers?.[0]?.[1]||0)};
+  const isolated={...r,forest:null,props:[p]};
+  for(const radius of [6,15])for(const [dx,dy]of [[1,0],[-1,0],[0,1],[0,-1]]){
+   const start={x:c.x-dx*75,y:c.y-dy*75};if(D.blockedLocal(isolated,start.x,start.y,radius,false))continue;
+   const end=D.sweep(isolated,start.x,start.y,dx*150,dy*150,radius,false,true,true);
+   assert.ok(end.hit,r.id+': '+p.kind);assert.equal(D.blockedLocal(isolated,end.x,end.y,radius,false),false);
+   assert.ok((end.x-c.x)*dx+(end.y-c.y)*dy<0,r.id+': atravessou '+p.kind);checks++;
+  }
+ }
+ assert.ok(checks>700,checks);
+});
+
+test('pontes oferecem caminho contínuo para os maiores raios terrestres, com água alta ou baixa',()=>{
+ const w=world();for(const r of w.floor.rooms.values())if(r.forest.water){
+  const axis=r.forest.riverAxis==='x',a=axis?{x:174,y:192}:{x:256,y:109},b=axis?{x:338,y:192}:{x:256,y:273};
+  for(const level of [1,.12]){r.forest.level=level;for(const radius of [6,10,15,17]){
+   assert.equal(D.blockedLocal(r,a.x,a.y,radius,false),false,r.id+': início');assert.equal(D.blockedLocal(r,b.x,b.y,radius,false),false,r.id+': fim');
+   const direct=D.sweep(r,a.x,a.y,b.x-a.x,b.y-a.y,radius,false);assert.ok(Math.hypot(direct.x-b.x,direct.y-b.y)<.01,r.id+': deck '+radius);
+   const route=D.findPath(r,a,b,radius);assert.ok(route.length,r.id+': navegação '+radius);let previous=a;for(const next of route){assert.equal(D.sweep(r,previous.x,previous.y,next.x-previous.x,next.y-previous.y,radius,false).hit,false,r.id);previous=next;}
+  }}
+ }
+});
+
+test('as 23 salas mantêm rotas para entradas com Aurora e monstros grandes',()=>{
+ const w=world();for(const r of w.floor.rooms.values())for(const radius of [6,15]){
+  const start=F.safePoint(r,256,242,radius);for(const dir of Object.keys(r.doors)){
+   if(r.exitLocks?.[dir])continue;const door=D.DOOR[dir],vector={n:[0,1],s:[0,-1],w:[1,0],e:[-1,0]}[dir],inside={x:door.x+vector[0]*24,y:door.y+vector[1]*24};
+   assert.equal(D.blockedLocal(r,inside.x,inside.y,radius,false),false,r.id+': entrada '+dir);
+   const path=D.findPath(r,start,inside,radius);assert.ok(path.length,r.id+': rota '+dir+' r'+radius);
+   const out=D.sweep(r,inside.x,inside.y,-vector[0]*48,-vector[1]*48,radius,true);assert.ok(D.exitDirection(r,out.x,out.y),r.id+': saída '+dir);
+  }
+ }
+});
+
+
+test('pulo, esquiva, ataque e recuo dos oito monstros respeitam a base da árvore',()=>{
+ for(const action of ['jump','roll','attack']){
+  const w=world(),r=w.room,p=r.props.find(p=>p.kind==='forestTree'&&p.x>400&&p.y>200),cx=p.x-6,cy=p.y-6;r.props=[p];w.enemies=[];w.grace=999;Object.assign(w.hero,{x:cx-65,y:cy,state:'move',invul:0});
+  for(let i=0;i<100;i++){C.step(w,{move:{x:1,y:0},[action]:i===0},1/60);assert.equal(D.blockedLocal(r,w.hero.x,w.hero.y,6,false),false,action);assert.ok(w.hero.x<cx,action);}
+ }
+ for(const type of Object.keys(F.enemyData)){
+  const w=world(),r=w.room,p=r.props.find(p=>p.kind==='forestTree'&&p.x>400&&p.y>200),cx=p.x-6,cy=p.y-6,cfg=F.enemyData[type];r.props=[p];w.enemies=[C.spawnEnemy({type,x:cx-65,y:cy},0)];w.grace=999;w.enemies[0].vx=1800;
+  for(let i=0;i<40;i++){C.step(w,{move:{x:0,y:0}},1/60);const e=w.enemies[0];assert.equal(D.blockedLocal(r,e.x,e.y,cfg.radius-2,false,false,!!cfg.fly),false,type);assert.ok(e.x<cx,type);}
+ }
+});
+
+
+test('monstro grande contorna a árvore quando Aurora está junto à base com seu raio menor',()=>{
+ const w=world(),r=w.room,p=r.props.find(p=>p.kind==='forestTree'&&p.x>400&&p.y>200),f=p.footprint,c={x:p.x+f.x,y:p.y+f.y};r.props=[p];
+ const hero={x:c.x+f.w/2+7,y:c.y},enemy={x:c.x-65,y:c.y};assert.equal(D.blockedLocal(r,hero.x,hero.y,6,false),false);assert.equal(D.blockedLocal(r,hero.x,hero.y,15,false),true);
+ const route=D.findPath(r,enemy,hero,15);assert.ok(route.length);let previous=enemy;for(const next of route){assert.equal(D.sweep(r,previous.x,previous.y,next.x-previous.x,next.y-previous.y,15,false).hit,false);previous=next;}assert.ok(Math.hypot(previous.x-hero.x,previous.y-hero.y)<25);
 });
