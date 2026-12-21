@@ -4,7 +4,7 @@
  const {bounds}=root.AuroraCreatures,base=new URL('assets/forest/',document.currentScript.src).href;
  const bank=new Map(),source=new Map(),images={};let ready;
  const widths=[29,32,24,31,46,38,39,46,47,34,50,23,78,51,44,52];
- function load(){return ready||(ready=Promise.all([['trees','trees-void-v2.png'],['scenery','scenery-v3.png'],['ground','ground-v3.png']].map(([key,file])=>images[key]?Promise.resolve():new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>{images[key]=im;bank.clear();resolve();};im.onerror=()=>reject(new Error('Não foi possível carregar: '+file));im.src=base+file;}))).catch(e=>{ready=null;throw e;}));}
+ function load(){return ready||(ready=Promise.all([['trees','trees-void-v2.png'],['scenery','scenery-v3.png'],['ground','ground-v3.png'],['landmarks','landmarks-v5.png']].map(([key,file])=>images[key]?Promise.resolve():new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>{images[key]=im;bank.clear();resolve();};im.onerror=()=>reject(new Error('Não foi possível carregar: '+file));im.src=base+file;}))).catch(e=>{ready=null;throw e;}));}
  function cut(key,cell,w,h){
   const id=key+cell;if(source.has(id))return source.get(id);const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingEnabled=false;const sh=key==='trees'?512:256;
   g.drawImage(images[key],(cell%4)*384,Math.floor(cell/4)*sh,384,sh,0,0,w,h);const d=g.getImageData(0,0,w,h);for(let i=3;i<d.data.length;i+=4)d.data[i]=d.data[i]<100?0:255;g.putImageData(d,0,0);source.set(id,c);return c;
@@ -22,6 +22,13 @@
  function make(treeIndex,index,time){const animated=treeIndex||[0,2,4,5,6].includes(index),step=animated?Math.floor(time*5)%8:0,key=(treeIndex?'t':'s')+index+':'+step;if(bank.has(key))return bank.get(key);if(!images.trees||!images.scenery)return null;const d=treeIndex?tree(index,step):scenery(index,step),[x,y,w,h]=bounds(d.canvas),s={...d,x,y,w,h};bank.set(key,s);return s;}
  function sprite(index,time=0){return make(index<4,index,time);}
  function detail(index,time=0){return make(false,index,time);}
+ function landmark(index,time=0){
+  if(!images.landmarks)return null;const step=[0,13].includes(index)?Math.floor(time*4)%8:0,key='landmark:'+index+':'+step;if(bank.has(key))return bank.get(key);
+  const im=cut('landmarks',index,128,86),[anchor,bottom]=ground(im),canvas=document.createElement('canvas');canvas.width=128;canvas.height=86;const g=canvas.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(im,0,0);
+  // Cloth edge movement is localized; poles, stone, ropes and ground contacts stay fixed.
+  if(step&&[0,13].includes(index))for(let y=29;y<55;y+=5){const dx=Math.round(Math.sin(step/8*Math.PI*2+y*.1));g.clearRect(30,y,42,5);g.drawImage(im,30,y,42,5,30+dx,y,42,5);}
+  const [x,y,w,h]=bounds(canvas),out={canvas,anchor,bottom,x,y,w,h,source:index};bank.set(key,out);return out;
+ }
  function tile(index){
   const key='ground:'+index;if(bank.has(key))return bank.get(key);if(!images.ground)return null;
   const c=document.createElement('canvas');c.width=64;c.height=32;const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingEnabled=false;
@@ -32,5 +39,5 @@
    a[k+3]=a[k+3]<100||edge<0?0:Math.round(255*Math.min(1,edge*12));a[k]=Math.round(a[k]*.91+2);a[k+1]=Math.round(a[k+1]*.98);a[k+2]=Math.min(255,Math.round(a[k+2]*1.08+4));
   }g.putImageData(d,0,0);bank.set(key,c);return c;
  }
- root.AuroraForestProps={load,sprite,detail,tile};
+ root.AuroraForestProps={load,sprite,detail,tile,landmark};
 })(window);

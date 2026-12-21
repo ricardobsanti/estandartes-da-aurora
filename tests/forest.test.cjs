@@ -108,3 +108,28 @@ test('botes mantêm direção unitária fixa e aceleram/desaceleram sem perder a
 test('impacto guarda direção e intensidade para reação visual sem repetir dano',()=>{
  const w=world();C.enterRoom(w,roomBy(w,'grove'),null);const e=w.enemies[0],hp=e.hp;C.damageEnemy(w,e,5,90,{x:1,y:0});assert.equal(e.hp,hp-5);assert.equal(e.state,'stagger');assert.deepEqual(e.forestHitDir,{x:1,y:0});assert.equal(e.forestHitPower,.5);
 });
+
+
+test('23 composições distintas mantêm marcos em terra firme e portas livres',()=>{
+ const w=world(),signatures=new Set(),bridges=new Set(),falls=new Set();
+ for(const r of w.floor.rooms.values()){
+  const d=r.forest.design;assert.ok(d,r.id);bridges.add(d.bridge);falls.add(d.fall);
+  const props=r.props.filter(p=>p.kind==='forestLandmark');assert.ok(props.length>=2,r.id);
+  signatures.add(JSON.stringify(r.props.filter(p=>p.kind==='forestTree'||p.kind==='forestLandmark').map(p=>[p.kind,p.x,p.y,p.variant])));
+  for(const p of props){assert.ok(!F.wet(r,p.x,p.y),r.id);for(const dir of Object.keys(r.doors)){const q=D.DOOR[dir];assert.ok(Math.hypot(p.x-q.x,p.y-q.y)>p.r+25,r.id);}}
+  assert.ok(!r.props.some(p=>['forestShelter','forestWaypost','forestSupply'].includes(p.kind)),r.id);
+ }
+ assert.equal(signatures.size,23);assert.equal(bridges.size,3);assert.equal(falls.size,4);
+});
+
+
+test('novos marcos mantêm rotas até as entradas e fontes de cura acessíveis',()=>{
+ const w=world(),targets={n:{x:256,y:84},s:{x:256,y:300},w:{x:24,y:192},e:{x:488,y:192}};
+ for(const r of w.floor.rooms.values()){
+  for(const dir of Object.keys(r.doors))assert.ok(D.findPath(r,{x:256,y:242},targets[dir],6).length,r.id+': '+dir);
+  for(const p of r.props.filter(p=>p.healing)){
+   const at={x:p.x,y:p.y+32};assert.equal(D.blockedLocal(r,at.x,at.y,6,false),false,r.id);assert.ok(D.findPath(r,{x:256,y:242},at,6).length,r.id);
+   C.enterRoom(w,r,null);Object.assign(w.hero,{...at,state:'move',hp:1});assert.equal(Ch.target(w).text,'Beber da fonte');assert.ok(Ch.target(w).act());assert.equal(w.hero.hp,w.hero.maxHp);
+  }
+ }
+});

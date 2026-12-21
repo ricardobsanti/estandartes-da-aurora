@@ -28,3 +28,9 @@ As oito novas folhas originais estão em `creatures-v3/`: `loboMusgo.png`, `java
 [Prompts completos e arquivos finais da 0.39.3](creatures-v3/PROMPTS.md).
 
 `ground-v3.png` fornece 16 texturas de musgo, terra e pedras. O motor recorta os diamantes em 64×32 pixels nativos, suaviza a junção por alpha e os aplica somente dentro do solo da ilha. Este atlas também foi gerado com `image_gen` integrado e seu prompt está no mesmo documento da revisão.
+
+
+## Revisão 0.39.5 — marcos e composições
+`landmarks-v5.png` é uma arte original gerada com `image_gen` integrado em PNG RGBA, 1536×1024, com 16 células. Inclui duas tendas remendadas, marco de madeira retorcida, duas nascentes de rocha, parede arruinada, torre, estátua, altar, raízes, carroça, poço, tronco luminoso, ruína de ponte, vitral e portão. O motor recorta em 128×86 pixels nativos, limpa o alpha residual e preserva o original. Água, brilho, fumaça e pequenas ondulações da lona são animados pelo motor; a arte não contém água caindo sem origem.
+
+[Prompt integral e arquivo final](PROMPT-LANDMARKS-V5.md). As composições de cada uma das 23 salas estão em `../../forest-setpieces.js`.

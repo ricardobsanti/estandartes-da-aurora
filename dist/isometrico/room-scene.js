@@ -537,7 +537,14 @@
     }
     g.restore();
   }
-  function covered(p,q,h){return p.x+p.y>h.x+h.y&&Math.abs(q.x-h.screen.x)<21&&h.screen.y-20<q.y-8&&h.screen.y-20>q.y-(p.height||30);}
+  function covered(p,q,h){
+    if(p.x+p.y<=h.x+h.y)return false;
+    if(p.kind==='forestTree'||p.kind==='forestLandmark'||['forestSpring','forestWaterfall','forestSource'].includes(p.kind)){
+      const s=p.kind==='forestTree'?root.AuroraForestProps.sprite(p.variant??0,0):p.kind==='forestLandmark'?root.AuroraForestProps.landmark(p.variant??0):root.AuroraForestArt.springGeometry(p)?.sprite;
+      if(s)return h.screen.x>q.x+s.x-s.anchor-6&&h.screen.x<q.x+s.x+s.w-s.anchor+6&&h.screen.y-12>q.y+s.y-s.bottom&&h.screen.y-12<q.y-4;
+    }
+    return Math.abs(q.x-h.screen.x)<21&&h.screen.y-20<q.y-8&&h.screen.y-20>q.y-(p.height||30);
+  }
   function draw(g,w,view,time){
     g.imageSmoothingEnabled=false;g.filter='none';
     const o=origin(view,w);I.lastOrigin=o;
@@ -575,7 +582,7 @@
       const q=point(o,p.x,p.y,M.elevation(p.x,p.y));
       list.push({depth:p.x+p.y,draw:()=>{
         g.save();
-        if((p.kind==='column'||p.kind==='glassstalk'||p.kind==='forestTree')&&actors.some(actor=>covered(p,q,actor)))g.globalAlpha=.28;
+        if((p.kind==='column'||p.kind==='glassstalk'||p.kind==='forestTree'||p.kind==='forestLandmark'||['forestSpring','forestWaterfall','forestSource'].includes(p.kind))&&actors.some(actor=>covered(p,q,actor)))g.globalAlpha=.28;
         A.prop(g,o,p,I.reduced&&!p.chest?0:time);
         g.restore();
       }});

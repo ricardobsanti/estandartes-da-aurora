@@ -91,11 +91,7 @@
  Items.TABLES.forestChest=[['coin',1,14,23],['tonic',1],['ore',1]];Items.TABLES.forestSecret=[['coin',1,24,35],['gem',1],['tonic',1]];
  Items.TABLES.forestSecret.push(['forestCharm',.55]);Items.TABLES.guardiaoPonte.push(['forestSpear',1]);Items.TABLES.cervalAntigo.push(['forestMantle',1]);
  const encounter={title:'Cerval das Cachoeiras',caption:'A última memória da chuva',scroll:'Pergaminho da Chuva',phases:[{name:'Casca Ancestral',light:'#8acfa7',white:'#edffd8'},{name:'Chifres da Tempestade',light:'#71d7ec',white:'#e2ffff'},{name:'Última Chuva',light:'#f3cc83',white:'#fff3bd'}],calls:[{type:'loboMusgo',count:2,text:'A mata atende ao chamado!'},{type:'vespaAmbar',count:2,text:'A última chuva desperta!'}]};
- function setup(room,def){if(!def)return;room.boundary=Layout.outline(room);for(const p of room.props){p.x=256+(p.x-256)*1.25;p.y=192+(p.y-192)*1.25;if(p.kind==='forestTree')p.height=128;if(p.kind==='forestLog')p.footprint={w:34,d:20};if(p.kind==='forestRuin')p.footprint={w:38,d:15};}for(const e of room.spawns){e.x=256+(e.x-256)*1.25;e.y=192+(e.y-192)*1.25;}room.forest={...def,step:0,solved:false,level:1};const add=(kind,x,y,extra={})=>room.props.push({kind,x,y,r:8,height:20,blockers:[[0,0,8]],...extra});
-  if(['forestEntry','lanternCamp','hollow','behindFalls'].includes(room.id)){
-   add('forestShelter',158,104,{r:16,height:39,blockers:[[0,0,16]]});add('forestSupply',195,105,{variant:0});add('forestSupply',188,127,{variant:1});
-  }else if(!room.boss){add('forestSupply',145,86,{variant:room.gx%2});}
-  if(!room.boss)add('forestWaypost',460,213,{height:36,r:4,blockers:[[0,0,4]]});
+ function setup(room,def){if(!def)return;room.boundary=Layout.outline(room);for(const p of room.props){p.x=256+(p.x-256)*1.25;p.y=192+(p.y-192)*1.25;if(p.kind==='forestTree')p.height=128;if(p.kind==='forestLog')p.footprint={w:34,d:20};if(p.kind==='forestRuin')p.footprint={w:38,d:15};}for(const e of room.spawns){e.x=256+(e.x-256)*1.25;e.y=192+(e.y-192)*1.25;}room.forest={...def,step:0,solved:false,level:1};(root.AuroraForestSetpieces||require('./forest-setpieces.js')).apply(room);
  for(const p of room.props)if(p.kind==='forestFern')p.blockers=[];}
  // Both ends of every submerged passage stay closed until the water has finished falling.
  const gates=[['den','rootVault','nascente'],['lastGate','rootVault','nascente'],['falls','behindFalls','cascata'],['cistern','moonPool','cascata']];
@@ -117,7 +113,8 @@
  }
  function river(room,u,level=room.forest.level??1){
   const x=room.forest.riverAxis==='x',cross=x?192:256;
-  const center=(x?256:191)+Math.sin((u-cross)*.018)*12+Math.sin((u-cross)*.047)*4;
+  const curve=.013+(Math.abs(room.gx)%3)*.003,amplitude=10+(Math.abs(room.gy)%3)*3;
+  const center=(x?256:191)+Math.sin((u-cross)*curve)*amplitude+Math.sin((u-cross)*.047)*4;
   const full=35+Math.sin(u*.027+room.gx)*5+Math.sin(u*.063+room.gy)*3;
   return{center,half:full*(.21+.79*level),bed:full+12};
  }

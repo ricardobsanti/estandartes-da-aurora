@@ -15,7 +15,8 @@
   g.save();if(p.broken)g.globalAlpha=.4;
   if(tree){g.fillStyle='rgba(17,37,33,.24)';g.beginPath();g.ellipse(q.x+7,q.y+1,25,9,-.3,0,Math.PI*2);g.fill();}
   const scale=1;
-  if(['forestSupply','forestShelter','forestWaypost'].includes(p.kind)){settlement(g,o,p,time);g.restore();return true;}
+  if(p.kind==='forestLandmark'){const art=root.AuroraForestProps.landmark(i,time);stamp(g,art,q);if(i===0&&art)campfire(g,q,art,time);if([1,11,15].includes(i))root.AuroraLumen.glow(g,q.x,q.y-24,24,i===11?'#75d5cc':'#e5b26e',.12);g.restore();return true;}
+  if(p.kind==='forestSpring'||p.kind==='forestWaterfall'||p.kind==='forestSource'){spring(g,o,p,time);g.restore();return true;}
   if(p.kind==='forestSluice'){sluice(g,o,p,time);g.restore();return true;}
   stamp(g,sprite('props',i,time),q,scale,!!p.flip);
   if(tree){const top=P(o,p.x,p.y,64);root.AuroraLumen.glow(g,top.x,top.y,31,'#75cbbf',.055);}
@@ -25,28 +26,29 @@
    const col=['#c9ac65','#7adbdc','#a5dc79'][p.symbol],y=q.y-22;g.fillStyle=p.lit?'#fff2b3':col;for(let n=0;n<=p.symbol;n++)g.fillRect(q.x-5+n*4,y,2,3);
    if(p.lit)root.AuroraLumen.glow(g,q.x,y,16,col,.3);
   }
-  if(p.kind==='forestWaterfall'||p.kind==='forestSpring'){g.save();g.globalAlpha*=p.kind==='forestSpring'?1:.25+.75*(root.auroraDungeon?.world?.room.forest.level??1);waterfall(g,q,time,p.kind==='forestSpring'?.5:1);g.restore();}
   g.restore();return true;
  }
- function settlement(g,o,p,t){
-  const x=p.x,y=p.y,q=P(o,x,y);
-  if(p.kind==='forestSupply'){
-   A.kit.native(g,p.variant?'barrel':'crate',q);const pack=P(o,x+12,y+5);g.fillStyle='#48565d';g.fillRect(pack.x-4,pack.y-9,8,8);g.fillStyle='#87917d';g.fillRect(pack.x-3,pack.y-9,6,2);g.fillStyle='#c3ae7e';g.fillRect(pack.x-1,pack.y-9,1,8);
-   A.line(g,o,[[x-12,y+7,0],[x+8,y+7,0]],'#b09b71');const tool=P(o,x-10,y+7);g.fillStyle='#a5b7ae';g.fillRect(tool.x-2,tool.y-2,4,2);
-  }else if(p.kind==='forestShelter'){
-   // Weathered small canvas lean-to, rope seams, folded bedding and split firewood.
-   for(const side of [-1,1]){A.line(g,o,[[x+side*23,y-6,0],[x+side*17,y-6,34]],'#403f38');A.line(g,o,[[x+side*23+1,y-6,0],[x+side*17+1,y-6,34]],'#b29a6d');}
-   poly(g,o,[[x-18,y-8,32],[x+18,y-8,32],[x+25,y+15,6],[x-25,y+15,6]],'#586a65','#2b454c');
-   for(let n=0;n<8;n++)A.line(g,o,[[x-16+n*4.5,y-8,32],[x-23+n*6,y+15,6]],n%2?'#738377':'#465c59');
-   A.line(g,o,[[x-18,y-8,33],[x+18,y-8,33]],'#b4b596');A.line(g,o,[[x-25,y+15,7],[x+25,y+15,7]],'#a9a383');
-   poly(g,o,[[x-13,y-4],[x+12,y-4],[x+12,y+13],[x-13,y+13]],'#36464c');for(let i=0;i<4;i++)A.line(g,o,[[x-11,y+i*3],[x+10,y+i*3]],'#798277');
-   const cup=P(o,x+26,y+8);g.fillStyle='#abaf95';g.fillRect(cup.x,cup.y-4,4,4);g.fillStyle='#364c51';g.fillRect(cup.x+1,cup.y-4,2,1);
-   stamp(g,root.AuroraForestProps.detail(7),P(o,x-23,y+18));
-  }else{
-   A.box(g,o,x,y,3,3,34,0,['#c0aa7c','#806b50','#4b4b42']);
-   const top=P(o,x,y,30),flutter=Math.round(Math.sin(t*2.4+x)*1.5);g.fillStyle='#3d7779';g.beginPath();g.moveTo(top.x,top.y);g.lineTo(top.x+15,top.y+2+flutter);g.lineTo(top.x+12,top.y+7+flutter);g.lineTo(top.x,top.y+6);g.fill();g.fillStyle='#d4c58f';g.fillRect(top.x+4,top.y+2,4,2);
-   const rope=P(o,x,y,14);g.fillStyle='#d1ba81';g.fillRect(rope.x-2,rope.y,5,1);
-  }
+ function campfire(g,q,s,t){
+  const x=Math.round(q.x+97-s.anchor),y=Math.round(q.y+73-s.bottom),step=Math.floor(t*9);
+  g.save();root.AuroraLumen.glow(g,x,y-3,22,'#eba85f',.14);
+  for(let n=0;n<5;n++){const h=3+(step+n*3)%5;g.fillStyle=n%2?'#e29a51':'#c76b3c';g.fillRect(x-4+n*2,y-h,2,h);}g.fillStyle='#f2d490';g.fillRect(x-1,y-4,3,3);
+  for(let n=0;n<3;n++){const age=(t*.35+n*.33)%1;g.save();g.globalAlpha*=.18*(1-age);g.fillStyle='#b3b7af';g.fillRect(x+Math.round(Math.sin(age*6)*3),Math.round(y-10-age*16),2,2);g.restore();}g.restore();
+ }
+ function springGeometry(p){
+  const s=root.AuroraForestProps.landmark(p.kind==='forestSpring'?2:10);if(!s)return null;
+  // Coordinates belong to the painted mouth and receiving bowl in the native atlas.
+  const mouth=p.kind==='forestSpring'?[64,43]:[64,44],basin=[64,70];
+  return{sprite:s,mouth:{x:mouth[0]-s.anchor,y:mouth[1]-s.bottom},basin:{x:basin[0]-s.anchor,y:basin[1]-s.bottom}};
+ }
+ function spring(g,o,p,t){
+  const q=P(o,p.x,p.y),geo=springGeometry(p);if(!geo)return;stamp(g,geo.sprite,q);
+  const from={x:q.x+geo.mouth.x,y:q.y+geo.mouth.y},to={x:q.x+geo.basin.x,y:q.y+geo.basin.y},h=to.y-from.y;
+  g.save();const level=p.kind==='forestSpring'?1:(root.auroraDungeon?.world?.room.forest.level??1),width=level>.5?3:1;
+  g.globalAlpha*=.8;g.fillStyle='#377e8c';g.fillRect(Math.round(from.x-width/2),Math.round(from.y),width,Math.round(h));
+  for(let i=0;i<6;i++){const progress=(t*29+i*7)%h;g.fillStyle=i%2?'#a8dcd2':'#66b8bd';g.fillRect(Math.round(from.x)+(i%2),Math.round(from.y+progress),1,Math.min(3,Math.ceil(h-progress)));}
+  for(let i=0;i<8;i++){const a=i/8*Math.PI*2+t*2;g.fillStyle=i%2?'#78bfc1':'#d0e6d5';g.fillRect(Math.round(to.x+Math.cos(a)*6),Math.round(to.y+Math.sin(a)*2),2,1);}
+  const room=root.auroraDungeon?.world?.room;if(room&&hasBrook(room)&&['forestSpring','forestSource'].includes(p.kind)){g.fillStyle='#5b9fa5';g.fillRect(Math.round(to.x),Math.round(to.y+2),2,Math.max(1,Math.round(q.y-to.y-1)));}
+  g.restore();
  }
  const shadowBank=new Map();
  function groundShadows(g,w,o,t){
@@ -78,10 +80,6 @@
   g.fillStyle='#efe0b1';g.fillRect(wheel.x-1|0,wheel.y-1|0,3,3);
   if(k>0&&k<1){const q=P(o,p.x,p.y+14);for(let i=0;i<9;i++){g.fillStyle=i%2?'#b2d9ca':'#6ca9ab';g.fillRect(q.x-16+i*4|0,q.y-((t*23+i*7)%14)|0,2,2);}}
  }
- function waterfall(g,q,t,scale=1){
-  g.save();g.translate(q.x,q.y);g.globalAlpha=.7;g.fillStyle='#bafafa';for(let i=0;i<9;i++){const y=-55*scale+((t*37+i*9)%(49*scale));g.fillRect(Math.round((i%3-1)*7*scale),Math.round(y),2,Math.max(2,Math.round(6*scale)));}
-  g.fillStyle='#edffff';for(let i=0;i<9;i++){const a=t*2+i*.8;g.fillRect(Math.round(Math.cos(a)*16*scale),Math.round(Math.sin(a)*4*scale)-2,2,1);}g.restore();
- }
  function channel(g,o,room,level,bed=false){
   const f=room.forest,axis=f.riverAxis==='x',lo=axis?M.B.y0:M.B.x0,hi=axis?M.B.y1:M.B.x1,step=6;
   const at=(u,v,z=0)=>axis?[v,u,z]:[u,v,z];
@@ -93,17 +91,51 @@
  }
  function bridge(g,o,room){
   const axis=room.forest.riverAxis==='x',at=(u,v,z=0)=>axis?[u,v,z]:[v,u,z],center=axis?256:191,near=axis?170:234,far=near+44;
+  const style=room.forest.design?.bridge||'rope';
+  if(style==='stone'){
+   poly(g,o,[at(center-59,near-4),at(center+59,near-4),at(center+59,far+5),at(center-59,far+5)],'#223c43');
+   for(let n=0;n<12;n++)for(let row=0;row<3;row++){
+    const x=center-57+n*9.5,y=near+row*15,z=4+Math.sin(n/11*Math.PI)*2,chip=hash(n,row)*2;
+    poly(g,o,[at(x+chip,y,z),at(x+9,y+1,z),at(x+9,y+14,z),at(x,y+13,z)],[ '#82948a','#9aa493','#718b83'][(n+row)%3],'#3c555b');
+    A.line(g,o,[at(x+2,y+2,z+.5),at(x+7,y+2,z+.5)],'#b3bba0');
+    if((n+row)%4===0)A.line(g,o,[at(x+5,y+4,z+.5),at(x+3,y+8,z+.5),at(x+6,y+12,z+.5)],'#506c64');
+   }
+   for(const y of [near-3,far+4])for(let n=0;n<6;n++){const x=center-53+n*21,p=at(x,y);A.box(g,o,p[0],p[1],axis?17:7,axis?7:17,6+n%2*3,4,['#98a58a','#667f74','#3c555d']);}
+   return;
+  }
   // Individually shaded planks, broken tips, grain, rope rails and contact shadows.
   poly(g,o,[at(center-57,near-2),at(center+57,near-2),at(center+57,far+7),at(center-57,far+7)],'#263e38');
   for(let n=0;n<18;n++){const x=center-56+n*6,len=40+hash(n,room.gx)*5,z=4+Math.sin(n/17*Math.PI)*2;
-   poly(g,o,[at(x,near,z),at(x+5,near,z),at(x+5,near+len,z),at(x,near+len,z)],[ '#947750','#b29663','#a78b5c'][n%3]);
+   poly(g,o,[at(x,near,z),at(x+5,near,z),at(x+5,near+len,z),at(x,near+len,z)],(style==='root'?['#647950','#809163','#536d55']:['#947750','#b29663','#a78b5c'])[n%3]);
    A.line(g,o,[at(x+1,near+2,z),at(x+1,near+11+hash(n,2)*22,z)],'#d0b580');
    A.line(g,o,[at(x+3,near+14,z),at(x+3,far-7,z)],'#776344');
    for(const v of [near+4,far-7]){const q=P(o,...at(x+2,v,z));g.fillStyle='#45504a';g.fillRect(q.x|0,q.y|0,1,1);}
   }
+  if(style==='root'){
+   for(const y of [near-1,far+1])for(let n=0;n<27;n++){const x=center-57+n*4,a=at(x,y+Math.sin(n*.8)*3,8+Math.sin(n*.4)*3),b=at(x+5,y+Math.sin((n+1)*.8)*3,8+Math.sin((n+1)*.4)*3);A.line(g,o,[a,b],n%3?'#81986b':'#b1b98b');const q=P(o,...a);g.fillStyle='#92ad83';if(n%3===0)g.fillRect(q.x,q.y-2,2,2);}
+  }
   for(const y of [near-1,far+1]){
    for(let n=0;n<5;n++){const x=center-54+n*27,q=at(x,y);A.box(g,o,q[0],q[1],4,4,16,0,['#af9465','#69583e','#413d30']);}
    for(let n=0;n<12;n++){const x=center-54+n*9;A.line(g,o,[at(x,y,13-Math.sin(n/12*Math.PI)*3),at(x+9,y,13-Math.sin((n+1)/12*Math.PI)*3)],'#d2bc83');}
+  }
+ }
+ function composition(g,o,room){
+  const d=room.forest.design;if(!d)return;const mode=d.ground;
+  const ceremonial=['circle','seasons','crown','vault','moon'].includes(mode),ruins=['ruins','gate','arena','cistern','terrace'].includes(mode);
+  if(ceremonial){
+   for(let n=0;n<36;n++){if((n+room.gx)%7===0)continue;const a=n/36*Math.PI*2,b=(n+.8)/36*Math.PI*2,r=mode==='crown'?96:80;
+    poly(g,o,[[256+Math.cos(a)*r,192+Math.sin(a)*r*.7],[256+Math.cos(b)*r,192+Math.sin(b)*r*.7],[256+Math.cos(b)*(r-10),192+Math.sin(b)*(r-10)*.7],[256+Math.cos(a)*(r-10),192+Math.sin(a)*(r-10)*.7]],n%3?'#667c79':'#99a492','#40575c');
+   }
+  }
+  if(ruins){for(let y=98;y<296;y+=24)for(let x=129;x<408;x+=27){if(hash(x,y+room.gx)<.45)continue;const q=P(o,x+(y%48?9:0),y);g.save();g.globalAlpha=.48;A.kit.native(g,(x+y)%2?'crack':'moss2',q);g.restore();}}
+  const autumn=['hollow','thorns','seasons','vault'].includes(mode),flowers=['arrival','grove','spring','moon'].includes(mode);
+  for(let n=0;n<80;n++){
+   const side=n%2?1:-1,angle=n*2.4+room.gx*.7,x=256+Math.cos(angle)*(130+hash(n,3)*100),y=192+Math.sin(angle)*(85+hash(n,7)*39);
+   if(room.forest.water&&root.AuroraForest.wet(room,x,y))continue;
+   const q=P(o,x,y);g.fillStyle=autumn?['#9a8165','#ae966e','#665e56'][n%3]:flowers?['#a3b8a1','#748f86','#ad9ba9'][n%3]:['#567a70','#718f73','#3f635f'][n%3];g.fillRect(q.x,q.y,n%3?2:3,1);if(n%5===0)g.fillRect(q.x+side,q.y-1,1,1);
+  }
+  if(['maze','roots','thorns','hollow'].includes(mode))for(let i=0;i<5;i++){
+   const x=92+i*80,y=i%2?287:99;A.line(g,o,[[x,y],[x+15,y-4],[x+34,y+5],[x+52,y+2]],'#2b4549');A.line(g,o,[[x,y-1],[x+15,y-5],[x+34,y+4],[x+52,y+1]],'#7f8c70');
   }
  }
  function bake(room){
@@ -126,7 +158,7 @@
   for(let y=M.B.y0-48;y<M.B.y1+48;y+=48)for(let x=M.B.x0-48;x<M.B.x1+48;x+=48){
    const px=x+24,py=y+24,nearX=Math.abs(px-256)<38,nearY=Math.abs(py-192)<34,trail=(nearX&&(py<192?room.doors.n:room.doors.s))||(nearY&&(px<256?room.doors.w:room.doors.e));
    const ruins=['ruins','camp'].includes(f.biome)&&Math.abs(px-256)<130&&Math.abs(py-192)<86;
-   const n=Math.floor(hash(x,room.gx+y)*4),index=ruins?8+n:trail?4+n:hash(x,y)>.85?12+n:n,im=root.AuroraForestProps.tile(index),q=P(o,px,py);
+   const n=Math.floor(hash(x,room.gx+y)*4),ground=f.design?.ground,weathered=['hollow','thorns','vault','landing','camp'].includes(ground)&&hash(x,y+room.gy)>.52,index=ruins?8+n:trail||weathered?4+n:hash(x,y)>.85?12+n:n,im=root.AuroraForestProps.tile(index),q=P(o,px,py);
    if(im){g.save();g.globalAlpha=.88;g.drawImage(im,q.x-32,q.y-16);g.restore();}
   }
   for(let i=0;i<26;i++){
@@ -141,6 +173,7 @@
    A.line(g,o,[[x+1,y],[x+dx*.3+1,y+dy*.2],[x+dx*.5-4,y+dy*.65],[x+dx,y+dy]],'#647168');
    A.line(g,o,[[x+dx*.45,y+dy*.5],[x+dx*.6+9,y+dy*.8-4],[x+dx+10,y+dy-9]],'#3b4e48');
   }
+  composition(g,o,room);
   // Authored paths bend between exits rather than making an orthogonal cross.
   for(const dir of Object.keys(room.doors)){
    const end=dir==='w'?[M.B.x0,192]:dir==='e'?[M.B.x1,192]:dir==='n'?[256,M.B.y0]:[256,M.B.y1];
@@ -150,10 +183,6 @@
     if(n%5===2){g.save();g.globalAlpha=.6;A.kit.native(g,n%2?'moss':'split',P(o,x,y));g.restore();}
     if(n%2===0){const px=x+(hash(n,18)-.5)*20,py=y+(hash(n,21)-.5)*18;poly(g,o,[[px-4,py-3],[px+3,py-4],[px+7,py],[px+3,py+4],[px-5,py+2]],n%4?'#9da99b':'#7c938d');A.line(g,o,[[px-3,py-3],[px+3,py-4]],'#bcc6ae');}
    }
-  }
-  if(['ruins','camp'].includes(f.biome)){
-
-   A.kit.wall(g,o,161,77,98,10,24,'n');A.kit.wall(g,o,426,86,10,29,18,'w');
   }
   if(f.water){channel(g,o,room,1,true);for(let i=0;i<55;i++){const axis=f.riverAxis==='x',u=(axis?M.B.y0:M.B.x0)+hash(i,9)*(axis?M.B.y1-M.B.y0:M.B.x1-M.B.x0),r=root.AuroraForest.river(room,u,1),side=i%2?1:-1,x=axis?r.center+side*(r.bed+4):u,y=axis?u:r.center+side*(r.bed+4);if(axis&&y>161&&y<223||!axis&&x>226&&x<287)continue;const q=P(o,x,y);g.fillStyle='#314e40';g.fillRect(q.x-3|0,q.y|0,7,3);poly(g,o,[[x-5,y],[x-2,y-5],[x+4,y-3],[x+6,y+2],[x+1,y+5]],i%3?'#849285':'#697d70');A.line(g,o,[[x-2,y-4],[x+3,y-3]],'#b0b79a');}}
   if(f.water)for(let i=0;i<18;i++){
@@ -174,7 +203,7 @@
  function ambience(room){
   const e=root.KalandraAudio?.engine;if(!e?.live)return;
   if(!stream){stream=e.noise(true);streamGain=e.gainNode(0);stream.connect(e.filter('lowpass',1100,.5)).connect(streamGain).connect(e.buses.amb);stream.start();addEventListener('pagehide',()=>{try{stream.stop()}catch{}streamGain.disconnect();},{once:true});}
-  const water=room.forest.water||room.forest.biome==='cave',level=water?(.02+(room.forest.level??1)*(room.forest.biome==='falls'?.055:.025)):.009;
+  const water=room.forest.water||room.forest.biome==='cave'||room.props.some(p=>['forestSpring','forestWaterfall','forestSource'].includes(p.kind)),level=water?(.02+(room.forest.level??1)*(room.forest.biome==='falls'?.055:.025)):.009;
   if(streamGain.target!==level){streamGain.target=level;streamGain.gain.setTargetAtTime(level,e.ctx.currentTime,.65);}
  }
  function backdrop(g,view,o,t,room){
@@ -255,6 +284,7 @@
    if(Math.abs(x-256)<44||Math.abs(y-192)<32||room.props.some(p=>Math.hypot(p.x-x,p.y-y)<29))continue;
    pools.push({x,y,r:11+hash(i,3)*9,seed:seed+i});
   }
+  if(room.id==='moonPool')pools.push({x:354,y:159,r:34,seed:91});
   return pools;
  }
  function puddles(g,o,room,t){
@@ -274,10 +304,11 @@
   }
   g.restore();
  }
- function hasBrook(room){return ['spring','hollow','highCanopy','lanternCamp'].includes(room.id);}
+ function hasBrook(room){return ['spring','hollow','highCanopy','lanternCamp'].includes(room.id)&&room.props.some(p=>['forestSpring','forestSource'].includes(p.kind));}
  function brookPoints(room){
-  const endX=388+Math.sin(49*.2+room.gx)*11,end=root.AuroraForestLayout.shore(room,endX,true);
-  return Array.from({length:50},(_,n)=>[388+Math.sin(n*.2+room.gx)*11,44+(end-44)*n/49]);
+  const source=room.props.find(p=>['forestSpring','forestSource'].includes(p.kind));if(!source)return [];
+  const sway=n=>(Math.sin(n*.2+room.gx)-Math.sin(room.gx))*11,endX=source.x+sway(49),end=root.AuroraForestLayout.shore(room,endX,true);
+  return Array.from({length:50},(_,n)=>[source.x+sway(n),source.y+(end-source.y)*n/49]);
  }
  function drips(g,o,room,t){
   if(hasBrook(room)){const end=brookPoints(room).at(-1);for(let n=-4;n<=4;n++){const x=end[0]+n,y=root.AuroraForestLayout.shore(room,x,true),q=P(o,x,y);for(let k=0;k<42;k+=3){g.save();g.globalAlpha=(1-k/45)*.6;g.fillStyle=(k+t*31+n*2)%13<4?'#b8e5d7':'#579eae';g.fillRect(q.x,q.y+k,1,3);g.restore();}}}
@@ -293,13 +324,13 @@
   }return points;
  }
  function spill(g,o,room,t){
-  if(!room.forest.water)return;const f=room.forest,points=outlet(room),length=75+(f.biome==='falls'?40:0);if(!points.length)return;
+  if(!room.forest.water)return;const f=room.forest,points=outlet(room),style=f.design?.fall||'ribbon',length=style==='veil'?132:style==='threads'?95:75+(f.biome==='falls'?40:0);if(!points.length)return;
   const center=P(o,...points[Math.floor(points.length/2)]);root.AuroraLumen.glow(g,center.x,center.y+27,28,'#4a9fc0',.1);
   g.save();
   for(const [i,p]of points.entries()){
-   const q=P(o,...p),drop=length*(.7+hash(i,4)*.3);
+   const q=P(o,...p),drop=length*(style==='split'?(.5+.5*Math.sin(i/points.length*Math.PI*3)**2):.7+hash(i,4)*.3);
    for(let y=0;y<drop;y+=3){
-    g.globalAlpha=(1-y/drop)**1.3*(i%3?.65:.9);const sway=Math.sin(t*1.4+y*.035+i)*Math.max(0,y-25)*.025,slide=(y+t*38+i*7)%17;
+    g.globalAlpha=(1-y/drop)**1.3*(style==='threads'?(i%3===0?.85:.22):style==='veil'?.45:i%3?.65:.9);const sway=Math.sin(t*1.4+y*.035+i)*Math.max(0,y-25)*.025,slide=(y+t*38+i*7)%17;
     g.fillStyle=slide<4?'#d0eeee':i%3?'#5faebf':'#86d8d6';g.fillRect(q.x+sway|0,q.y+y|0,1,3);
    }
    // Foam follows the same diagonal sill as the water and cliff.
@@ -314,7 +345,7 @@
  function lighting(g,w,o,view,t){
   if(!shade||shade.width!==view.w||shade.height!==view.h){shade=document.createElement('canvas');shade.width=view.w;shade.height=view.h;}
   const s=shade.getContext('2d');s.clearRect(0,0,view.w,view.h);s.globalCompositeOperation='source-over';s.fillStyle='rgba(5,12,29,.23)';s.fillRect(0,0,view.w,view.h);s.globalCompositeOperation='destination-out';
-  const lights=[{x:w.hero.x,y:w.hero.y,z:18,r:52,color:'#e9d8ac'},...w.room.props.filter(p=>p.kind==='forestLantern'||p.kind==='forestSluice'||p.kind==='forestSpring'||p.kind==='forestTotem').map(p=>({x:p.x,y:p.y,z:p.kind==='forestLantern'?31:18,r:p.kind==='forestLantern'?58:35,color:p.kind==='forestLantern'?'#f3bd78':'#86d6d3'}))];
+  const lights=[{x:w.hero.x,y:w.hero.y,z:18,r:52,color:'#e9d8ac'},...w.room.props.filter(p=>p.kind==='forestLantern'||p.kind==='forestSluice'||p.kind==='forestSpring'||p.kind==='forestSource'||p.kind==='forestTotem'||p.kind==='forestLandmark'&&[1,11,15].includes(p.variant)).map(p=>({x:p.x,y:p.y,z:p.kind==='forestLantern'?31:18,r:p.kind==='forestLantern'?58:35,color:p.kind==='forestLantern'?'#f3bd78':'#86d6d3'}))];
   for(const p of lights){const q=P(o,p.x,p.y,p.z),v=s.createRadialGradient(q.x,q.y,3,q.x,q.y,p.r);v.addColorStop(0,'rgba(0,0,0,.95)');v.addColorStop(1,'rgba(0,0,0,0)');s.fillStyle=v;s.fillRect(q.x-p.r,q.y-p.r,p.r*2,p.r*2);}
   s.globalCompositeOperation='source-over';g.drawImage(shade,0,0);
   for(const p of lights.slice(1)){const q=P(o,p.x,p.y,p.z);root.AuroraLumen.glow(g,q.x,q.y,p.r*.7,p.color,.09+.01*Math.sin(t*2+p.x));}
@@ -373,5 +404,5 @@
  }
  function enemy(g,e,q,w,reduced){return root.AuroraForestCreatures.enemy(g,e,q,w,reduced);}
  function portrait(g,type,size){return root.AuroraForestCreatures.portrait(g,type,size);}
- root.AuroraForestArt={load,bake,backdrop,prop,floorFx,lighting,outlet,enemy,projectile,portrait,types,stamp,sprite,groundShadows,fragmentOffset,waterDetails,exitArch};
+ root.AuroraForestArt={load,bake,backdrop,prop,floorFx,lighting,outlet,enemy,projectile,portrait,types,stamp,sprite,groundShadows,springGeometry,brookPoints,fragmentOffset,waterDetails,exitArch};
 })(window);

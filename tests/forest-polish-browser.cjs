@@ -21,7 +21,7 @@ const server=fork(path.resolve(__dirname,'../tools/serve.cjs'),[],{env:{...proce
   const w=auroraDungeon.world,A=AuroraForestArt,all=[...w.floor.rooms.values()],c=document.createElement('canvas');c.width=900;c.height=620;const g=c.getContext('2d');A.groundShadows(g,w,{x:425,y:150},0);let pixels=0,opaque=0;const d=g.getImageData(0,0,c.width,c.height).data;for(let i=3;i<d.length;i+=4)if(d[i]){pixels++;if(d[i]>35)opaque++;}
   const offsets=Array.from({length:70},(_,i)=>A.fragmentOffset(1,i*.2));
   const architectures=['n','w'].map(dir=>{g.clearRect(0,0,c.width,c.height);A.exitArch(g,{x:425,y:150},dir);return [...g.getImageData(0,0,c.width,c.height).data].filter((v,i)=>i%4===3&&v>0).length});
-  return{pixels,opaque,offsets:[Math.min(...offsets),Math.max(...offsets)],pools:all.reduce((n,r)=>n+A.waterDetails(r).length,0),camp:w.room.props.some(p=>p.kind==='forestShelter'),architectures};
+  return{pixels,opaque,offsets:[Math.min(...offsets),Math.max(...offsets)],pools:all.reduce((n,r)=>n+A.waterDetails(r).length,0),camp:w.room.props.some(p=>p.kind==='forestLandmark'&&p.variant===0),architectures};
  });assert.ok(scenery.pixels>1000&&scenery.opaque>500,JSON.stringify(scenery));assert.ok(scenery.offsets[0]<0&&scenery.offsets[1]>0&&scenery.offsets[1]<=4);assert.ok(scenery.pools>15);assert.ok(scenery.camp);assert.ok(scenery.architectures.every(n=>n>200));
  console.log('OK sombras projetadas, ilhas oscilantes, poças, abrigo e arcos nas duas orientações');
  console.log('OK 8 folhas/128 quadros, transparência, barras, marcha pela distância, parada e movimento reduzido');
