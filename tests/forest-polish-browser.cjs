@@ -17,9 +17,16 @@ const server=fork(path.resolve(__dirname,'../tools/serve.cjs'),[],{env:{...proce
   const a=A.select(e,w,false);w.time=50;const b=A.select(e,w,false);e.forestTravel=A.strides.loboMusgo/8+1;const c=A.select(e,w,false);e.forestMoving=false;const d=A.select(e,w,false);const r=A.select({...e,forestMoving:true},w,true);
   const wind=A.select({...e,state:'windup',t:AuroraCombat.enemyTuning(e).windup*.9},w,false);return{same:a.img===b.img,advance:a.img!==c.img,stop:d.state,reduced:r.index,wind:wind.index};
  });assert.ok(cadence.same&&cadence.advance);assert.equal(cadence.stop,'idle');assert.equal(cadence.reduced,0);assert.equal(cadence.wind,1);
+ const scenery=await p.evaluate(()=>{
+  const w=auroraDungeon.world,A=AuroraForestArt,all=[...w.floor.rooms.values()],c=document.createElement('canvas');c.width=900;c.height=620;const g=c.getContext('2d');A.groundShadows(g,w,{x:425,y:150},0);let pixels=0,opaque=0;const d=g.getImageData(0,0,c.width,c.height).data;for(let i=3;i<d.length;i+=4)if(d[i]){pixels++;if(d[i]>35)opaque++;}
+  const offsets=Array.from({length:70},(_,i)=>A.fragmentOffset(1,i*.2));
+  const architectures=['n','w'].map(dir=>{g.clearRect(0,0,c.width,c.height);A.exitArch(g,{x:425,y:150},dir);return [...g.getImageData(0,0,c.width,c.height).data].filter((v,i)=>i%4===3&&v>0).length});
+  return{pixels,opaque,offsets:[Math.min(...offsets),Math.max(...offsets)],pools:all.reduce((n,r)=>n+A.waterDetails(r).length,0),camp:w.room.props.some(p=>p.kind==='forestShelter'),architectures};
+ });assert.ok(scenery.pixels>1000&&scenery.opaque>500,JSON.stringify(scenery));assert.ok(scenery.offsets[0]<0&&scenery.offsets[1]>0&&scenery.offsets[1]<=4);assert.ok(scenery.pools>15);assert.ok(scenery.camp);assert.ok(scenery.architectures.every(n=>n>200));
+ console.log('OK sombras projetadas, ilhas oscilantes, poças, abrigo e arcos nas duas orientações');
  console.log('OK 8 folhas/128 quadros, transparência, barras, marcha pela distância, parada e movimento reduzido');
  const enter=async id=>{await p.evaluate(id=>{const w=auroraDungeon.world;AuroraCombat.enterRoom(w,[...w.floor.rooms.values()].find(r=>r.id===id),null);w.hero.invul=999;Object.assign(w.hero,{x:240,y:247});w.roomBanner=null;},id);await p.waitForTimeout(1100)};
- for(const id of ['forestEntry','grove','falls','warden','elder']){await enter(id);await p.screenshot({path:out+'/forest-polish-'+id+'.png'});}
+ for(const id of ['forestEntry','fernTrail','lanternCamp','grove','falls','warden','elder']){await enter(id);await p.screenshot({path:out+'/forest-polish-'+id+'.png'});}
  await enter('grove');const moving=await p.evaluate(()=>{const w=auroraDungeon.world;return w.enemies.filter(e=>e.forestTravel>1).map(e=>e.type)});assert.ok(moving.includes('loboMusgo')||moving.includes('javaliCasca'));
  await p.evaluate(()=>{const w=auroraDungeon.world,e=w.enemies.find(e=>e.type==='loboMusgo');AuroraCombat.damageEnemy(w,e,1,30,{x:1,y:0});});await p.waitForTimeout(500);assert.ok(await p.evaluate(()=>auroraDungeon.world.enemies.some(e=>e.type==='loboMusgo'&&e.hp<e.maxHp&&e.state!=='stagger')));
  await enter('elder');const phase=await p.evaluate(()=>[1,2,3].map(n=>AuroraForestCreatures.sheet('cervalAntigo',n).cast[2].toDataURL()));assert.notEqual(phase[0],phase[1]);assert.notEqual(phase[1],phase[2]);

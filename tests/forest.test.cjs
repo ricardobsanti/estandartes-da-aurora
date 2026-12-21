@@ -93,3 +93,18 @@ test('quedas nas duas orientações partem da margem real da ilha',()=>{
   assert.ok(L.contains(r.boundary,...inside));assert.equal(L.contains(r.boundary,...outside),false);
  }
 });
+
+
+test('botes mantêm direção unitária fixa e aceleram/desaceleram sem perder alcance',()=>{
+ for(const type of ['loboMusgo','javaliCasca','vespaAmbar','louvaOrquidea','guardiaoPonte']){
+  const w=world(),r=roomBy(w,'grove');C.enterRoom(w,r,null);r.props=[];w.hero.x=450;w.hero.y=260;w.hero.invul=999;
+  const cfg=F.enemyData[type],e=C.spawnEnemy({type,x:140,y:190},0);e.state='lunge';e.t=0;e.dir={x:1,y:0};w.enemies=[e];
+  const samples=[],dt=cfg.lunge/80;
+  for(let n=0;n<79;n++){e.t+=dt;const before=e.x;C.AI[type].update(w,e,cfg,dt);samples.push(e.x-before);assert.ok(Math.abs(Math.hypot(e.dir.x,e.dir.y)-1)<1e-8,type);assert.equal(e.dir.y,0);}
+  const distance=e.x-140;assert.ok(distance>cfg.lungeSpeed*cfg.lunge*.94&&distance<cfg.lungeSpeed*cfg.lunge*1.06,type+': '+distance);
+  assert.ok(samples[39]>samples[0]*3&&samples[39]>samples[78]*3,type);
+ }
+});
+test('impacto guarda direção e intensidade para reação visual sem repetir dano',()=>{
+ const w=world();C.enterRoom(w,roomBy(w,'grove'),null);const e=w.enemies[0],hp=e.hp;C.damageEnemy(w,e,5,90,{x:1,y:0});assert.equal(e.hp,hp-5);assert.equal(e.state,'stagger');assert.deepEqual(e.forestHitDir,{x:1,y:0});assert.equal(e.forestHitPower,.5);
+});

@@ -67,6 +67,24 @@
   }
   const selected={data,img:list[i],state,index:i};e.forestLastPose=selected;return selected;
  }
+ // Integer offsets keep the pixel grid intact: anticipation, weight transfer, recoil.
+ function motion(e,w,state){
+  const c=root.AuroraCombat.enemyTuning(e),u=Math.max(0,Math.min(1,e.t/(c[state]||.55))),d=root.AuroraRoomModel.worldToScreen(e.dir),m=Math.hypot(d.x,d.y)||1,dx=d.x/m,dy=d.y/m;
+  let push=0,lift=0;
+  if(state==='windup'){push=-Math.sin(u*Math.PI)*3;lift=-Math.sin(u*Math.PI)*1;}
+  if(state==='lunge'){push=Math.sin(u*Math.PI)*2;lift=Math.sin(u*Math.PI)*(e.type==='loboMusgo'?5:e.type==='vespaAmbar'?4:2);}
+  if(state==='telegraph'||state==='cast')push=-Math.sin(u*Math.PI)*2;
+  if(state==='recover'){const age=w.time-e.forestReleaseAt;if(age>=0&&age<.24)push=-Math.sin(age/.24*Math.PI)*3;}
+  if(state==='stagger'){const hit=root.AuroraRoomModel.worldToScreen(e.forestHitDir||e.dir),hm=Math.hypot(hit.x,hit.y)||1,k=Math.sin(Math.min(1,e.t/.28)*Math.PI)*(2+(e.forestHitPower||0)*2);return{x:Math.round(hit.x/hm*k),y:Math.round(hit.y/hm*k),lift:0};}
+  return{x:Math.round(dx*push),y:Math.round(dy*push-lift),lift};
+ }
+ function debris(g,e,q,w,reduced){
+  if(reduced)return;const hit=w.time-e.hitAt,land=w.time-e.forestLandAt,wood=['tocoVivo','guardiaoPonte','cervalAntigo','javaliCasca'].includes(e.type),age=hit>=0&&hit<.28?hit:land>=0&&land<.3?land:-1;
+  if(age<0)return;const hurt=age===hit,k=age/.3,originY=q.y-(hurt?(root.AuroraCombat.enemyTuning(e).impactZ||20):0);
+  g.save();g.globalAlpha=1-k;
+  for(let i=0;i<(wood?7:5);i++){const a=i*2.4+e.id,r=(6+i*2)*k;g.fillStyle=wood?['#c4ad79','#7d9273','#deccb0'][i%3]:['#9bd5bd','#c5e6d2','#6dafa6'][i%3];g.fillRect(Math.round(q.x+Math.cos(a)*r),Math.round(originY+Math.sin(a)*r*.45-Math.sin(k*Math.PI)*5),i%3===0?2:1,i%2?1:2);}
+  g.restore();
+ }
  function enemy(g,e,q,w,reduced){
   const selected=select(e,w,reduced);if(!selected)return false;const{data,img,state}=selected,boss=e.type==='cervalAntigo',mini=e.type==='guardiaoPonte',dying=e.dying<0?0:Math.min(1,e.dying/.6);
   g.save();g.globalAlpha*=1-dying;
@@ -74,11 +92,14 @@
   g.fillStyle='rgba(7,17,28,.12)';g.beginPath();g.ellipse(q.x,q.y+1,contact[0]+4,contact[1]+2,0,0,Math.PI*2);g.fill();g.fillStyle=state==='lunge'?'rgba(7,17,28,.24)':'rgba(7,17,28,.36)';g.beginPath();g.ellipse(q.x,q.y,contact[0],contact[1],0,0,Math.PI*2);g.fill();
   const fly=e.type==='vespaAmbar'?13:0,sx=root.AuroraRoomModel.worldToScreen(e.dir).x;if(e.forestFace===undefined||Math.abs(sx)>.22)e.forestFace=sx<0;const flip=e.forestFace;
   if(['windup','telegraph','cast'].includes(state))root.AuroraLumen.glow(g,q.x,q.y-(boss?34:18),boss?28:14,boss?['#8acfa7','#71d7ec','#f3cc83'][(w.bossState?.phase||1)-1]:'#e5c187',.16);
-  const fx=w.time-e.hitAt<.09?'flash':e.chilled>0?'cold':null;blit(g,img,q.x,q.y-fly+dying*4,...data.anchor,flip,fx);
+  const pose=motion(e,w,state),hover=!reduced&&fly?Math.round(Math.sin(w.time*5+e.id)*2):0;
+  const fx=w.time-e.hitAt<.065?'flash':e.chilled>0?'cold':null;
+  if(!reduced&&state==='lunge'&&e.t>.03&&e.t<.19){const d=root.AuroraRoomModel.worldToScreen(e.dir),m=Math.hypot(d.x,d.y)||1;g.save();g.globalAlpha*=.11;blit(g,img,q.x+pose.x-d.x/m*5,q.y+pose.y-fly-d.y/m*5,...data.anchor,flip);g.restore();}
+  blit(g,img,q.x+(reduced?0:pose.x),q.y-fly+hover+(reduced?0:pose.y)+dying*4,...data.anchor,flip,fx);debris(g,e,q,w,reduced);
   if(boss&&(w.bossState?.phase||1)>1){const color=w.bossState.phase===2?'#80dce9':'#f0cb84';root.AuroraLumen.glow(g,q.x,q.y-35,24,color,.12);if(!reduced)for(let i=0;i<5;i++){const a=w.time*.8+i*1.3;g.globalAlpha=.35;g.fillStyle=color;g.fillRect(q.x+Math.cos(a)*23|0,q.y-25+Math.sin(a)*8|0,1,2);}}
   g.restore();return true;
  }
  function portrait(g,type,size){const data=sheet(type);if(!data)return false;const im=data.idle[0],[x,y,w,h]=bounds(im),s=Math.min((size-5)/w,(size-5)/h);g.save();g.imageSmoothingEnabled=false;g.drawImage(im,x,y,w,h,Math.round((size-w*s)/2),Math.round((size-h*s)/2),Math.round(w*s),Math.round(h*s));g.restore();return true;}
  function barLift(type){const d=sheet(type);if(!d)return null;return d.anchor[1]-Math.min(...d.idle.map(im=>bounds(im)[1]))+7+(type==='vespaAmbar'?13:0);}
- root.AuroraForestCreatures={load,sheet,select,enemy,portrait,barLift,types,cycles:Object.fromEntries(Object.entries(frames).map(([k,v])=>[k,v.length])),strides};
+ root.AuroraForestCreatures={load,sheet,select,enemy,portrait,barLift,motion,types,cycles:Object.fromEntries(Object.entries(frames).map(([k,v])=>[k,v.length])),strides};
 })(window);

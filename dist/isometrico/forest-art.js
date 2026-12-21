@@ -15,6 +15,7 @@
   g.save();if(p.broken)g.globalAlpha=.4;
   if(tree){g.fillStyle='rgba(17,37,33,.24)';g.beginPath();g.ellipse(q.x+7,q.y+1,25,9,-.3,0,Math.PI*2);g.fill();}
   const scale=1;
+  if(['forestSupply','forestShelter','forestWaypost'].includes(p.kind)){settlement(g,o,p,time);g.restore();return true;}
   if(p.kind==='forestSluice'){sluice(g,o,p,time);g.restore();return true;}
   stamp(g,sprite('props',i,time),q,scale,!!p.flip);
   if(tree){const top=P(o,p.x,p.y,64);root.AuroraLumen.glow(g,top.x,top.y,31,'#75cbbf',.055);}
@@ -26,6 +27,43 @@
   }
   if(p.kind==='forestWaterfall'||p.kind==='forestSpring'){g.save();g.globalAlpha*=p.kind==='forestSpring'?1:.25+.75*(root.auroraDungeon?.world?.room.forest.level??1);waterfall(g,q,time,p.kind==='forestSpring'?.5:1);g.restore();}
   g.restore();return true;
+ }
+ function settlement(g,o,p,t){
+  const x=p.x,y=p.y,q=P(o,x,y);
+  if(p.kind==='forestSupply'){
+   A.kit.native(g,p.variant?'barrel':'crate',q);const pack=P(o,x+12,y+5);g.fillStyle='#48565d';g.fillRect(pack.x-4,pack.y-9,8,8);g.fillStyle='#87917d';g.fillRect(pack.x-3,pack.y-9,6,2);g.fillStyle='#c3ae7e';g.fillRect(pack.x-1,pack.y-9,1,8);
+   A.line(g,o,[[x-12,y+7,0],[x+8,y+7,0]],'#b09b71');const tool=P(o,x-10,y+7);g.fillStyle='#a5b7ae';g.fillRect(tool.x-2,tool.y-2,4,2);
+  }else if(p.kind==='forestShelter'){
+   // Weathered small canvas lean-to, rope seams, folded bedding and split firewood.
+   for(const side of [-1,1]){A.line(g,o,[[x+side*23,y-6,0],[x+side*17,y-6,34]],'#403f38');A.line(g,o,[[x+side*23+1,y-6,0],[x+side*17+1,y-6,34]],'#b29a6d');}
+   poly(g,o,[[x-18,y-8,32],[x+18,y-8,32],[x+25,y+15,6],[x-25,y+15,6]],'#586a65','#2b454c');
+   for(let n=0;n<8;n++)A.line(g,o,[[x-16+n*4.5,y-8,32],[x-23+n*6,y+15,6]],n%2?'#738377':'#465c59');
+   A.line(g,o,[[x-18,y-8,33],[x+18,y-8,33]],'#b4b596');A.line(g,o,[[x-25,y+15,7],[x+25,y+15,7]],'#a9a383');
+   poly(g,o,[[x-13,y-4],[x+12,y-4],[x+12,y+13],[x-13,y+13]],'#36464c');for(let i=0;i<4;i++)A.line(g,o,[[x-11,y+i*3],[x+10,y+i*3]],'#798277');
+   const cup=P(o,x+26,y+8);g.fillStyle='#abaf95';g.fillRect(cup.x,cup.y-4,4,4);g.fillStyle='#364c51';g.fillRect(cup.x+1,cup.y-4,2,1);
+   stamp(g,root.AuroraForestProps.detail(7),P(o,x-23,y+18));
+  }else{
+   A.box(g,o,x,y,3,3,34,0,['#c0aa7c','#806b50','#4b4b42']);
+   const top=P(o,x,y,30),flutter=Math.round(Math.sin(t*2.4+x)*1.5);g.fillStyle='#3d7779';g.beginPath();g.moveTo(top.x,top.y);g.lineTo(top.x+15,top.y+2+flutter);g.lineTo(top.x+12,top.y+7+flutter);g.lineTo(top.x,top.y+6);g.fill();g.fillStyle='#d4c58f';g.fillRect(top.x+4,top.y+2,4,2);
+   const rope=P(o,x,y,14);g.fillStyle='#d1ba81';g.fillRect(rope.x-2,rope.y,5,1);
+  }
+ }
+ const shadowBank=new Map();
+ function groundShadows(g,w,o,t){
+  g.save();A.floorPath(g,o);g.clip();
+  for(const p of w.room.props){
+   if(p.broken||p.kind==='forestFern')continue;const q=P(o,p.x,p.y),tree=p.kind==='forestTree',radius=tree?17:Math.max(5,p.r||7);
+   g.save();g.translate(q.x,q.y);g.scale(1,.45);const gradient=g.createRadialGradient(0,0,1,0,0,radius*1.5);gradient.addColorStop(0,'rgba(4,13,24,.65)');gradient.addColorStop(1,'rgba(4,13,24,0)');g.fillStyle=gradient;g.fillRect(-radius*1.5,-radius*1.5,radius*3,radius*3);g.restore();
+   if(tree){
+    const variant=p.variant??0,s=sprite('props',variant,0);if(!s)continue;let shadow=shadowBank.get(variant);
+    if(!shadow){shadow=document.createElement('canvas');shadow.width=s.canvas.width;shadow.height=s.canvas.height;const z=shadow.getContext('2d');z.drawImage(s.canvas,0,0);z.globalCompositeOperation='source-in';z.fillStyle='#07162c';z.fillRect(0,0,shadow.width,shadow.height);shadowBank.set(variant,shadow);}
+    g.save();g.globalAlpha=.3;g.translate(q.x,q.y);g.transform(.85,.16,-.63,-.29,0,0);g.drawImage(shadow,-s.anchor,-s.bottom);g.restore();
+    // Canopy penumbra is broken into overlapping lobes, rather than a straight wedge.
+    g.save();g.fillStyle='rgba(8,22,35,.10)';for(let n=0;n<5;n++){g.beginPath();g.ellipse(Math.round(q.x+18+Math.cos(n*1.7)*16),Math.round(q.y+13+Math.sin(n*1.7)*6),17,7,0,0,Math.PI*2);g.fill();}g.restore();
+   }else{
+    const height=Math.min(36,p.height||14);g.save();g.fillStyle='rgba(7,20,32,.24)';poly(g,o,[[p.x-radius,p.y],[p.x+radius,p.y],[p.x+radius+height*.6,p.y+height*.3],[p.x-radius+height*.6,p.y+height*.3]],'rgba(7,20,32,.24)');g.restore();
+   }
+  }g.restore();
  }
  function sluice(g,o,p,t){
   const f=root.auroraDungeon?.world?.room.forest,level=f?.level??1,k=(1-level)/.88,raise=k*k*(3-2*k)*25;
@@ -149,17 +187,10 @@
     if(hash(x,y)<k){b.fillStyle=['#101d33','#17253e','#202c48','#24364a'][Math.min(3,Math.floor(k*3))];b.fillRect(x,y,2,2);}
    }
    for(let i=0;i<150;i++){const x=hash(i,1)*view.w,y=hash(i,2)*view.h;b.fillStyle=['#314658','#53687a','#82a4ae'][i%3];b.fillRect(x|0,y|0,1,1);}
-   // Sparse fragments at a different depth; no repeated wall of trees.
-   for(const [i,[u,v,s]]of [[.08,.33,23],[.85,.22,30],[.12,.82,17],[.86,.83,21]].entries()){
-    const x=u*view.w,y=v*view.h;
-    b.fillStyle='#233447';b.beginPath();b.moveTo(x-s,y);b.lineTo(x-s*.6,y-6);b.lineTo(x+s*.4,y-9);b.lineTo(x+s,y);b.lineTo(x+s*.3,y+19);b.lineTo(x-s*.2,y+31);b.closePath();b.fill();
-    b.fillStyle='#344e53';b.beginPath();b.moveTo(x-s,y);b.lineTo(x-s*.6,y-6);b.lineTo(x+s*.4,y-9);b.lineTo(x+s,y);b.lineTo(x,y+3);b.closePath();b.fill();
-    root.AuroraLumen.line(b,x,y-5,x+2,y-20,'#3a4b62');root.AuroraLumen.line(b,x+2,y-17,x-7,y-24,'#3a4b62');root.AuroraLumen.line(b,x+2,y-13,x+12,y-22,'#3a4b62');
-    b.fillStyle='#5a8191';b.fillRect(x-2|0,y-8|0,2,2);
-   }
    backgrounds.set(key,c);
   }
   g.drawImage(c,0,0);
+  fragments(g,view,t);
   // Layered mist belongs to the void. The opaque island is composited above it.
   for(let layer=0;layer<3;layer++){
    const y=view.h*(.4+layer*.2),drift=t*(layer+1)*1.8;
@@ -178,6 +209,81 @@
   for(let i=0;i<12;i++){
    const x=hash(i,71)*view.w,y=hash(i,83)*view.h,a=.35+.25*Math.sin(t*.65+i*2);
    g.save();g.globalAlpha=a;root.AuroraLumen.glint(g,x,y,i%2?'#89c2d1':'#b9a3d3');g.restore();
+  }
+ }
+ // Distant islands are cached pixel silhouettes with strata, roots and small cascades.
+ const fragmentsCache=new Map();
+ const fragmentsSpec=[[.08,.33,23],[.85,.22,30],[.12,.82,17],[.86,.83,21]];
+ function fragment(i,size){
+  if(fragmentsCache.has(i))return fragmentsCache.get(i);const c=document.createElement('canvas');c.width=100;c.height=110;const g=c.getContext('2d');g.imageSmoothingEnabled=false;const outline=[];
+  for(let n=0;n<18;n++){const a=n/18*Math.PI*2;outline.push([50+Math.cos(a)*(size+hash(n,i)*4),24+Math.sin(a)*(size*.29+hash(n,7)*2)]);}
+  const path=(pts,color)=>{g.fillStyle=color;g.beginPath();pts.forEach(([x,y],j)=>g[j?'lineTo':'moveTo'](Math.round(x),Math.round(y)));g.closePath();g.fill();};
+  for(let n=0;n<9;n++){const a=outline[n],b=outline[n+1];path([a,b,[52+(b[0]-50)*.26,66+hash(n,i)*9],[52+(a[0]-50)*.26,66+hash(n+1,i)*9]],['#203547','#263d50','#1b2c40'][n%3]);}
+  path(outline,'#3e6262');
+  for(let n=0;n<95;n++){const x=50+(hash(n,i)-.5)*size*1.6,y=24+(hash(n,4)-.5)*size*.42;g.fillStyle=['#4b726a','#638679','#34564f'][n%3];g.fillRect(x|0,y|0,2,1);}
+  for(let n=0;n<7;n++){const x=50-size+n*size/3;root.AuroraLumen.line(g,x,32,x+4,43+n%3*3,'#485766');root.AuroraLumen.line(g,x+4,43+n%3*3,x+2,53+n%2*8,'#4b4d62');}
+  root.AuroraLumen.line(g,51,23,50,8,'#536970');root.AuroraLumen.line(g,50,13,43,7,'#536970');
+  for(let n=0;n<5;n++){g.fillStyle=n%2?'#5d8580':'#486b69';g.fillRect(40+n*4,5+n%2*2,6,4);}
+  fragmentsCache.set(i,c);return c;
+ }
+ function fragmentOffset(i,t){return Math.round(Math.sin(t*.48+i*1.7)*(3+i%2));}
+ function fragments(g,view,t){
+  fragmentsSpec.forEach(([u,v,size],i)=>{const x=Math.round(u*view.w-50),y=Math.round(v*view.h-24)+fragmentOffset(i,t);g.drawImage(fragment(i,size),x,y);
+   g.save();g.globalAlpha=.35;for(let n=0;n<3;n++){const age=(t*.3+n*.31+i*.17)%1;g.fillStyle='#78aebc';g.fillRect(x+57+n%2,Math.round(y+29+age*57),1,2);}g.restore();});
+ }
+ // A small architectural arch built in the doorway's actual plane, never skewed by a sprite.
+ function exitArch(g,o,dir){
+  const north=dir==='n',x=north?256:M.B.x0+8,y=north?M.B.y0+7:192;
+  const at=(u,v,z)=>north?[x+u,y+v,z]:[x+v,y+u,z],point=(u,v,z)=>P(o,...at(u,v,z));
+  for(const side of [-1,1])for(let n=0;n<4;n++){
+   const p=at(side*23,0,0);A.box(g,o,p[0],p[1],north?11:12,north?12:11,9,n*10,['#8b9d8d','#647976','#394f5a']);
+   const q=point(side*23,6,n*10+6);g.fillStyle=n%2?'#8b9c84':'#4d6c59';g.fillRect(q.x-2,q.y,4,2);
+  }
+  for(let i=0;i<9;i++){
+   const a=i/9*Math.PI,b=(i+1)/9*Math.PI,front=[at(Math.cos(a)*28,6,36+Math.sin(a)*19),at(Math.cos(b)*28,6,36+Math.sin(b)*19),at(Math.cos(b)*17,6,36+Math.sin(b)*9),at(Math.cos(a)*17,6,36+Math.sin(a)*9)];
+   poly(g,o,front,i%2?'#83958a':'#72877e','#344c56');
+   poly(g,o,[at(Math.cos(a)*28,-6,36+Math.sin(a)*19),at(Math.cos(b)*28,-6,36+Math.sin(b)*19),front[1],front[0]],'#a0ad95','#4c6665');
+  }
+  const q=point(0,6,51);g.fillStyle='#b1c4a6';g.fillRect(q.x-2,q.y-2,4,3);const ivy=point(-25,7,35);root.AuroraLumen.ivy(g,ivy.x,ivy.y,17,4,true);
+ }
+ // Decorative water is separate from the sluice simulation and never changes collision.
+ function waterDetails(room){
+  const seed=[...room.id].reduce((a,c)=>a+c.charCodeAt(0),0),pools=[];
+  for(let i=0;i<4;i++){
+   const x=100+hash(seed,i)*310,y=99+hash(i,seed)*175;
+   if(room.forest.water&&root.AuroraForest.wet(room,x,y))continue;
+   if(Math.abs(x-256)<44||Math.abs(y-192)<32||room.props.some(p=>Math.hypot(p.x-x,p.y-y)<29))continue;
+   pools.push({x,y,r:11+hash(i,3)*9,seed:seed+i});
+  }
+  return pools;
+ }
+ function puddles(g,o,room,t){
+  g.save();A.floorPath(g,o);g.clip();
+  for(const p of waterDetails(room)){
+   const ring=(r,z=0)=>Array.from({length:16},(_,i)=>{const a=i/16*Math.PI*2,edge=1+Math.sin(i*2.7+p.seed)*.15;return[p.x+Math.cos(a)*r*edge,p.y+Math.sin(a)*r*.72*edge,z]});
+   poly(g,o,ring(p.r+3),'#405b53');poly(g,o,ring(p.r+1),'#1d383e');poly(g,o,ring(p.r),'#294e59');poly(g,o,ring(p.r*.72),'#37646a');
+   const q=P(o,p.x,p.y),k=(t*.36+p.seed*.13)%1;
+   g.save();g.globalAlpha=(1-k)*.4;for(let i=0;i<14;i++){const a=i/14*Math.PI*2,v=P(o,p.x+Math.cos(a)*p.r*k*.8,p.y+Math.sin(a)*p.r*k*.5);g.fillStyle='#94c8bc';g.fillRect(v.x,v.y,1,1);}g.restore();
+   g.fillStyle='#78a69c';g.fillRect(q.x-6,q.y-2,5,1);g.fillStyle='#7f9367';for(let i=0;i<3;i++)g.fillRect(q.x+4+i*3,q.y+i%2,2,1);
+  }
+  // Shallow rivulets meander through selected previously dry rooms.
+  if(hasBrook(room)){
+   const points=brookPoints(room);
+   for(const [width,color]of [[8,'#314b47'],[5,'#244c5d'],[3,'#5a9093']])for(let n=0;n<points.length-1;n++){const a=points[n],b=points[n+1];poly(g,o,[[a[0]-width,a[1]],[b[0]-width,b[1]],[b[0]+width,b[1]],[a[0]+width,a[1]]],color);}
+   for(let n=0;n<9;n++){const u=(n*5+t*2)%49,j=Math.floor(u),k=u-j,x=points[j][0]*(1-k)+points[j+1][0]*k,y=points[j][1]*(1-k)+points[j+1][1]*k,q=P(o,x,y);g.fillStyle='#a1c7bc';g.fillRect(q.x,q.y,3,1);}
+  }
+  g.restore();
+ }
+ function hasBrook(room){return ['spring','hollow','highCanopy','lanternCamp'].includes(room.id);}
+ function brookPoints(room){
+  const endX=388+Math.sin(49*.2+room.gx)*11,end=root.AuroraForestLayout.shore(room,endX,true);
+  return Array.from({length:50},(_,n)=>[388+Math.sin(n*.2+room.gx)*11,44+(end-44)*n/49]);
+ }
+ function drips(g,o,room,t){
+  if(hasBrook(room)){const end=brookPoints(room).at(-1);for(let n=-4;n<=4;n++){const x=end[0]+n,y=root.AuroraForestLayout.shore(room,x,true),q=P(o,x,y);for(let k=0;k<42;k+=3){g.save();g.globalAlpha=(1-k/45)*.6;g.fillStyle=(k+t*31+n*2)%13<4?'#b8e5d7':'#579eae';g.fillRect(q.x,q.y+k,1,3);g.restore();}}}
+  for(let i=1;i<room.boundary.length;i+=3){const p=room.boundary[i];if(p[0]+p[1]<430)continue;const q=P(o,...p),age=(t*.32+i*.137)%1,fall=age*age*85;
+   g.save();g.globalAlpha=(1-age)*.65;g.fillStyle=i%2?'#8bc6c7':'#629da9';g.fillRect(q.x,Math.round(q.y+2+fall),1,age>.4?3:2);g.restore();
+   if(age<.2){g.fillStyle='#8fbdab';g.fillRect(q.x-1,q.y,2,1);}
   }
  }
  function outlet(room){
@@ -218,10 +324,12 @@
    const [x,y]=w.room.boundary[i];if(x+y<400)continue;const q=P(o,x,y,-5);root.AuroraLumen.ivy(g,q.x,q.y,18+i%13,i,true);
   }
   spill(g,o,w.room,t);
+  drips(g,o,w.room,t);
  }
  function floorFx(g,w,o,t,reduced){
   if(!w.room.forest)return;const moving=reduced?0:t;
   const room=w.room,f=room.forest,level=f.level??1;
+  puddles(g,o,room,moving);
   if(['forestEntry','seedCircle','seasons','elder','spring'].includes(room.id)){const q=P(o,256,192);g.save();g.globalAlpha=.28;root.AuroraLumen.seal(g,q.x,q.y,32,.5,'#78b8b6','#aa9b83',5);g.restore();}
   if(f.water){
    g.save();A.floorPath(g,o);g.clip();channel(g,o,room,level);const axis=f.riverAxis==='x';
@@ -246,7 +354,7 @@
   }
   for(const dir of Object.keys(room.doors))if(!room.exitLocks?.[dir]){
    const d=dir==='n'?[256,M.B.y0+7]:dir==='s'?[256,M.B.y1-7]:dir==='w'?[M.B.x0+8,192]:[M.B.x1-8,192],q=P(o,...d);
-   if(dir==='n'||dir==='w')stamp(g,sprite('props',9),q,1);else{g.fillStyle='#d0be83';g.fillRect(q.x-2|0,q.y-1|0,4,1);}
+   if(dir==='n'||dir==='w')exitArch(g,o,dir);else{g.fillStyle='#d0be83';g.fillRect(q.x-2|0,q.y-1|0,4,1);}
   }
   for(const z of w.hazards||[])if(z.kind==='forestGeyser'){
    const q=P(o,z.x,z.y),active=z.t>=z.warning,k=Math.max(0,Math.min(1,z.t/z.warning));
@@ -265,5 +373,5 @@
  }
  function enemy(g,e,q,w,reduced){return root.AuroraForestCreatures.enemy(g,e,q,w,reduced);}
  function portrait(g,type,size){return root.AuroraForestCreatures.portrait(g,type,size);}
- root.AuroraForestArt={load,bake,backdrop,prop,floorFx,lighting,outlet,enemy,projectile,portrait,types,stamp,sprite};
+ root.AuroraForestArt={load,bake,backdrop,prop,floorFx,lighting,outlet,enemy,projectile,portrait,types,stamp,sprite,groundShadows,fragmentOffset,waterDetails,exitArch};
 })(window);

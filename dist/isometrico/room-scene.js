@@ -546,10 +546,11 @@
     const forest=!!w.room.forest;
     if(forest)root.AuroraForestArt.backdrop(g,view,o,t,w.room);else root.AuroraTides.backdrop(g,view,o,t);
     if(!cache.has(w.room))cache.set(w.room,forest?root.AuroraForestArt.bake(w.room):archive?bakeArchive(w.room):CA.bake(w.room));const b=cache.get(w.room);g.drawImage(b.canvas,o.x-b.origin.x,o.y-b.origin.y);
-    shadows(g,w,o);
+    if(!forest)shadows(g,w,o);
     root.AuroraGardenTraversalArt.floor(g,o,w,time,I.reduced);
     if(forest)root.AuroraForestArt.floorFx(g,w,o,time,I.reduced);else CA.floorFx(g,w,o,time,I.reduced);
 
+    if(forest)root.AuroraForestArt.groundShadows(g,w,o,t);
     V.effects(g,w,o,I.reduced,'floor');
     if(archive)A.vegetation(g,o,time,I.reduced,(x,y)=>V.foliage(w,x,y,I.reduced));
     if(archive||['tide','vault','sanctum'].includes(w.room.theme))root.AuroraTides.beams(g,o,t);

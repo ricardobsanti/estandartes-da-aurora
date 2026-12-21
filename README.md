@@ -2,7 +2,7 @@
 
 RPG indie de fantasia em pixel art para navegador, com suporte a **PC (teclado/mouse e controles Xbox e PlayStation)** e **celular em paisagem**.
 
-- **Versão atual:** `0.39.3`
+- **Versão atual:** `0.39.4`
 - **Execução local:** `npm run dev` → http://127.0.0.1:4173/
 - **Publicação:** GitHub Actions testa e publica `dist/` no GitHub Pages (`.github/workflows/pages.yml`).
 
@@ -10,6 +10,7 @@ RPG indie de fantasia em pixel art para navegador, com suporte a **PC (teclado/m
 
 ## Atualizações recentes
 
+- **0.39.4** — Combate da floresta com botes corrigidos, antecipação e impactos; sombras projetadas, arcos alinhados, ilhotas oscilantes, poças, córregos e vestígios de viajantes. [Detalhes](docs/FLORESTA-VIDA-0.39.4.md).
 - **0.39.3** — Polimento da Floresta dos Ecos: oito folhas de sprites com 16 quadros por criatura, anatomia e materiais mais trabalhados, marcha de oito quadros ligada à distância percorrida, orientação mais estável, sombras de contato e impactos ajustados. Novos adereços, raízes, vegetação rasteira, margens e trilhas texturizadas, com iluminação revisada. Preserva as ilhas ampliadas, o vazio, as comportas e a progressão. [Detalhes e validação](docs/FLORESTA-POLIMENTO-0.39.3.md).
 
 
@@ -166,3 +167,11 @@ Execute `npm run test:web-current` para validar o Pátio com controles Xbox/Play
 Execute `npm run test:combat-polish` para verificar os três golpes do combo, a Brasa móvel, os efeitos elementais, aprendizado pela árvore, menus e movimento reduzido no Edge. As capturas vão para a pasta temporária ou para `AURORA_SCREENSHOTS`.
 
 Execute `npm run test:tutorial` para validar o aprendizado nas primeiras telas, a troca de dispositivo, pausa, repetição, persistência e apresentação em celular.
+
+
+### 0.39.4 — Peso no combate e sinais de vida na Floresta
+- Botes com direção unitária preservada, aceleração e frenagem; antecipação, recuo e partículas de casca/folhagem nos impactos.
+- Sombras projetadas pela silhueta das árvores, penumbra da copa e contato sob os objetos.
+- Arcos construídos na perspectiva das duas orientações das portas.
+- Ilhotas com relevo, raízes, gotejamento e oscilação lenta; poças envelhecidas e córregos rasos em novas salas.
+- Abrigos abandonados, suprimentos, ferramentas e sinalizadores nas margens do percurso.

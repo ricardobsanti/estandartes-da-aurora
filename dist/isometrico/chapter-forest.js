@@ -66,13 +66,37 @@
  Object.assign(T.enemies,enemyData);(T.bosses||(T.bosses={})).cervalAntigo=enemyData.cervalAntigo;
  for(const [type,cfg]of Object.entries(enemyData)){
   const ranged=!!cfg.idle;
-  C.registerEnemy(type,{spawn(e){if(type==='guardiaoPonte'){e.showBar=true;e.miniboss=true;}},update(w,e,c,dt){const x=e.x,y=e.y;if(ranged){if(e.state==='stagger'){if(e.t>=.28){e.state='idle';e.t=0;}}else C.updateSentinela(w,e,c);e.dir={x:w.hero.x-e.x,y:w.hero.y-e.y};}else C.updateEco(w,e,c,dt);const moved=Math.hypot(e.x-x,e.y-y);e.forestMoving=moved>.01;e.forestTravel=(e.forestTravel||0)+moved;if(e.forestMoving)e.dir={x:e.x-x,y:e.y-y};},hurt(w,e){e.state='stagger';e.t=0;}});
+  C.registerEnemy(type,{
+   spawn(e){if(type==='guardiaoPonte'){e.showBar=true;e.miniboss=true;}},
+   update(w,e,c,dt){
+    const x=e.x,y=e.y,previous=e.state;
+    if(ranged){if(e.state==='stagger'){if(e.t>=.28){e.state='idle';e.t=0;}}else C.updateSentinela(w,e,c);if(e.state!=='recover')e.dir={x:w.hero.x-e.x,y:w.hero.y-e.y};}
+    else{
+     // Keep the attack vector unit length and locked throughout the committed lunge.
+     const m=Math.hypot(e.dir.x,e.dir.y)||1;e.dir={x:e.dir.x/m,y:e.dir.y/m};
+     const u=Math.max(0,Math.min(1,e.t/c.lunge)),ease=.35+1.3*Math.sin(Math.PI*u)**2;
+     C.updateEco(w,e,e.state==='lunge'?{...c,lungeSpeed:c.lungeSpeed*ease}:c,dt);
+    }
+    const moved=Math.hypot(e.x-x,e.y-y);e.forestMoving=moved>.01;e.forestTravel=(e.forestTravel||0)+moved;
+    if(e.forestMoving&&e.state==='chase')e.dir={x:(e.x-x)/moved,y:(e.y-y)/moved};
+    if(previous!==e.state){e.forestBeatAt=w.time;e.forestFrom=previous;
+     if(e.state==='recover')e.forestReleaseAt=w.time;
+     if(previous==='lunge'&&e.state==='recover')e.forestLandAt=w.time;
+    }
+   },
+   hurt(w,e,knock,dir){e.forestHitDir=dir?{...dir}:{x:0,y:1};e.forestHitPower=Math.min(1,(knock||60)/180);e.state='stagger';e.t=0;}
+  });
   Items.TABLES[type]=[['coin',1,4,11],['sap',.5],['ore',.35],['tonic',type==='guardiaoPonte'?1:.18]];
  }
  Items.TABLES.forestChest=[['coin',1,14,23],['tonic',1],['ore',1]];Items.TABLES.forestSecret=[['coin',1,24,35],['gem',1],['tonic',1]];
  Items.TABLES.forestSecret.push(['forestCharm',.55]);Items.TABLES.guardiaoPonte.push(['forestSpear',1]);Items.TABLES.cervalAntigo.push(['forestMantle',1]);
  const encounter={title:'Cerval das Cachoeiras',caption:'A última memória da chuva',scroll:'Pergaminho da Chuva',phases:[{name:'Casca Ancestral',light:'#8acfa7',white:'#edffd8'},{name:'Chifres da Tempestade',light:'#71d7ec',white:'#e2ffff'},{name:'Última Chuva',light:'#f3cc83',white:'#fff3bd'}],calls:[{type:'loboMusgo',count:2,text:'A mata atende ao chamado!'},{type:'vespaAmbar',count:2,text:'A última chuva desperta!'}]};
- function setup(room,def){if(!def)return;room.boundary=Layout.outline(room);for(const p of room.props){p.x=256+(p.x-256)*1.25;p.y=192+(p.y-192)*1.25;if(p.kind==='forestTree')p.height=128;if(p.kind==='forestLog')p.footprint={w:34,d:20};if(p.kind==='forestRuin')p.footprint={w:38,d:15};}for(const e of room.spawns){e.x=256+(e.x-256)*1.25;e.y=192+(e.y-192)*1.25;}room.forest={...def,step:0,solved:false,level:1};for(const p of room.props)if(p.kind==='forestFern')p.blockers=[];}
+ function setup(room,def){if(!def)return;room.boundary=Layout.outline(room);for(const p of room.props){p.x=256+(p.x-256)*1.25;p.y=192+(p.y-192)*1.25;if(p.kind==='forestTree')p.height=128;if(p.kind==='forestLog')p.footprint={w:34,d:20};if(p.kind==='forestRuin')p.footprint={w:38,d:15};}for(const e of room.spawns){e.x=256+(e.x-256)*1.25;e.y=192+(e.y-192)*1.25;}room.forest={...def,step:0,solved:false,level:1};const add=(kind,x,y,extra={})=>room.props.push({kind,x,y,r:8,height:20,blockers:[[0,0,8]],...extra});
+  if(['forestEntry','lanternCamp','hollow','behindFalls'].includes(room.id)){
+   add('forestShelter',158,104,{r:16,height:39,blockers:[[0,0,16]]});add('forestSupply',195,105,{variant:0});add('forestSupply',188,127,{variant:1});
+  }else if(!room.boss){add('forestSupply',145,86,{variant:room.gx%2});}
+  if(!room.boss)add('forestWaypost',460,213,{height:36,r:4,blockers:[[0,0,4]]});
+ for(const p of room.props)if(p.kind==='forestFern')p.blockers=[];}
  // Both ends of every submerged passage stay closed until the water has finished falling.
  const gates=[['den','rootVault','nascente'],['lastGate','rootVault','nascente'],['falls','behindFalls','cascata'],['cistern','moonPool','cascata']];
  function prepare(w){
