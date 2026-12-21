@@ -9,9 +9,9 @@
  grove:[[[67,116,0],[105,286,0],[435,287,2]],[[7,404,104],[5,145,90]],'root','grove','threads'],
  seedCircle:[[[70,282,3],[451,102,1]],[[6,116,108],[3,417,284]],'stone','circle','veil'],
  oldRuins:[[[72,286,2],[444,285,0]],[[3,119,100],[4,417,102],[14,120,280]],'stone','ruins','split'],
- riverBend:[[[88,104,1],[440,282,0]],[[12,408,106],[5,110,279]],'stone','river','ribbon'],
+ riverBend:[[[88,104,1],[440,282,0]],[[1,409,113],[8,125,284]],'rope','river','ribbon'],
  rootBridge:[[[84,100,2],[438,292,3]],[[15,140,85],[7,412,111]],'root','roots','threads'],
- ferry:[[[92,285,1],[429,104,1]],[[8,125,106],[12,420,287]],'rope','landing','split'],
+ ferry:[[[92,285,1],[429,104,1]],[[8,125,106],[1,420,287]],'rope','landing','split'],
  lanternCamp:[[[76,285,0],[450,286,3]],[[0,128,101],[13,414,104],[8,131,285]],'rope','camp','ribbon'],
  warden:[[[70,113,3],[443,281,2]],[[5,132,87],[3,418,98],[4,115,279]],'stone','arena','veil'],
  highCanopy:[[[65,113,0],[120,286,2],[450,285,0]],[[7,401,98],[11,140,100]],'root','canopy','threads'],
@@ -39,7 +39,7 @@
   for(const p of room.props){if(p.kind==='forestLandmark'&&p.variant!==1&&p.variant!==15)p.footprint={w:52,d:32};if(['forestSpring','forestWaterfall','forestSource'].includes(p.kind))p.footprint={w:44,d:28};}
   for(const dir of Object.keys(room.doors)){
    const ns=dir==='n'||dir==='s',x=ns?256:dir==='w'?-22:526,y=ns?(dir==='n'?38:338):192;
-   room.props.push({kind:'forestDoorFrame',x,y,dir,r:0,height:dir==='n'||dir==='w'?58:20,blockers:ns?[[-23,0,5],[23,0,5]]:[[0,-23,5],[0,23,5]]});
+   room.props.push({kind:'forestDoorFrame',x,y,dir,r:0,height:58,blockers:ns?[[-23,0,5],[23,0,5]]:[[0,-23,5],[0,23,5]]});
   }
   // Ground-cover clusters follow the composition; they never add collision.
   for(let i=0;i<d.trees.length;i++){const [x,y]=d.trees[i],a=x+18,b=y+9;if(!root.AuroraForest.wet(room,a,b))room.props.push({kind:'forestFern',x:a,y:b,r:0,blockers:[],variant:d.ground==='moon'||d.ground==='cave'?5:4+i%3});}

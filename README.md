@@ -2,7 +2,7 @@
 
 RPG indie de fantasia em pixel art para navegador, com suporte a **PC (teclado/mouse e controles Xbox e PlayStation)** e **celular em paisagem**.
 
-- **Versão atual:** `0.39.7`
+- **Versão atual:** `0.39.8`
 - **Execução local:** `npm run dev` → http://127.0.0.1:4173/
 - **Publicação:** GitHub Actions testa e publica `dist/` no GitHub Pages (`.github/workflows/pages.yml`).
 
@@ -10,6 +10,7 @@ RPG indie de fantasia em pixel art para navegador, com suporte a **PC (teclado/m
 
 ## Atualizações recentes
 
+- **0.39.8** — Água com correnteza contínua, espuma nas margens e pedras, respingos ancorados ao vertedouro e áudio em três camadas. Ponte real de madeira na Curva do Rio, adereços incoerentes removidos e entradas completas alinhadas ao piso. [Detalhes](docs/FLORESTA-AGUA-0.39.8.md).
 - **0.39.7** — Paredes em ruínas com blocos lascados, trechos desabados, entulho, raízes e vegetação animada. Lanternas presas à pedra iluminam a alvenaria e a miniatura do caderno acompanha a revisão. [Detalhes](docs/FLORESTA-RUINAS-0.39.7.md).
 - **0.39.6** — Ilhas retangulares com paredes de alvenaria e raízes; arcos alinhados às saídas, passagem e colisão coerentes; árvores animadas por conjuntos de folhas com troncos estáveis; novas ilhotas detalhadas e miniatura real no menu. [Detalhes](docs/FLORESTA-ESTRUTURA-0.39.6.md).
 - **0.39.5** — 23 composições de ilhas, 16 novos marcos em pixel art, ruínas e abrigos mais detalhados, pontes de pedra/madeira/raízes e quedas de água variadas. Nascentes conectadas à bacia e ao córrego; vegetação e trilhas próprias por cenário. [Detalhes](docs/FLORESTA-CENARIOS-0.39.5.md).

@@ -539,6 +539,7 @@
   }
   function covered(p,q,h){
     if(p.x+p.y<=h.x+h.y)return false;
+    if(p.kind==='forestDoorFrame')return Math.abs(q.x-h.screen.x)<23&&h.screen.y-16<q.y-4&&h.screen.y-16>q.y-58;
     if(p.kind==='forestTree'||p.kind==='forestLandmark'||['forestSpring','forestWaterfall','forestSource'].includes(p.kind)){
       const s=p.kind==='forestTree'?root.AuroraForestProps.sprite(p.variant??0,0):p.kind==='forestLandmark'?root.AuroraForestProps.landmark(p.variant??0):root.AuroraForestArt.springGeometry(p)?.sprite;
       if(s)return h.screen.x>q.x+s.x-s.anchor-6&&h.screen.x<q.x+s.x+s.w-s.anchor+6&&h.screen.y-12>q.y+s.y-s.bottom&&h.screen.y-12<q.y-4;
@@ -583,7 +584,7 @@
       const q=point(o,p.x,p.y,M.elevation(p.x,p.y));
       list.push({depth:p.x+p.y,draw:()=>{
         g.save();
-        if((p.kind==='column'||p.kind==='glassstalk'||p.kind==='forestTree'||p.kind==='forestLandmark'||['forestSpring','forestWaterfall','forestSource'].includes(p.kind))&&actors.some(actor=>covered(p,q,actor)))g.globalAlpha=.28;
+        if((p.kind==='column'||p.kind==='glassstalk'||p.kind==='forestTree'||p.kind==='forestLandmark'||p.kind==='forestDoorFrame'||['forestSpring','forestWaterfall','forestSource'].includes(p.kind))&&actors.some(actor=>covered(p,q,actor)))g.globalAlpha=.28;
         A.prop(g,o,p,I.reduced&&!p.chest?0:time);
         g.restore();
       }});

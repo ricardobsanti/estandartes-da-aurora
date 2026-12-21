@@ -156,3 +156,14 @@ test('ruínas quebradas preservam os vãos, a projeção e os apoios dos arcos',
   assert.strictEqual(Walls.plan(room),a);
  }
 });
+
+
+test('rio usa ponte de madeira transitável, sem ponte decorativa ou estátua isolada',()=>{
+ const w=world(),room=roomBy(w,'riverBend');assert.equal(room.forest.design.bridge,'rope');assert.ok(!room.props.some(p=>p.kind==='forestLandmark'&&[5,12].includes(p.variant)));
+ for(const r of w.floor.rooms.values())assert.ok(!r.props.some(p=>p.kind==='forestLandmark'&&p.variant===12));
+ const Water=require('../dist/isometrico/forest-water.js');for(const r of w.floor.rooms.values())if(r.forest.water){
+  const axis=r.forest.riverAxis==='x';for(const u of [80,160,250,310]){const v=Water.sample(r,u,.9),p=F.river(r,u);assert.ok(Math.abs((axis?v.x:v.y)-p.center)<=p.half);}
+  const high=Water.profile(r,{x:256,y:330}),low=Water.profile({...r,forest:{...r.forest,level:.12}},{x:256,y:330});assert.ok(high.flow>low.flow&&high.fall>low.fall);assert.ok(high.flow+high.foam+high.fall<.13);
+ }
+ assert.deepEqual(Water.profile(null),{flow:0,foam:0,fall:0});
+});

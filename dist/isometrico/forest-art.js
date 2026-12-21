@@ -110,11 +110,15 @@
    poly(g,o,[at(x,near,z),at(x+5,near,z),at(x+5,near+len,z),at(x,near+len,z)],(style==='root'?['#647950','#809163','#536d55']:['#947750','#b29663','#a78b5c'])[n%3]);
    A.line(g,o,[at(x+1,near+2,z),at(x+1,near+11+hash(n,2)*22,z)],'#d0b580');
    A.line(g,o,[at(x+3,near+14,z),at(x+3,far-7,z)],'#776344');
+   const knot=P(o,...at(x+2,near+12+hash(n,6)*15,z));g.fillStyle='#5a513d';g.fillRect(knot.x-1,knot.y,3,1);g.fillStyle='#cfb581';g.fillRect(knot.x,knot.y-1,2,1);
+   if(n%3===0)A.line(g,o,[at(x+4,far-13,z),at(x+2,far-9,z),at(x+3,far-4,z)],'#4e4939');
+   if(n<2||n>15){g.fillStyle='#728967';g.fillRect(knot.x-1,knot.y+2,2,1);}
    for(const v of [near+4,far-7]){const q=P(o,...at(x+2,v,z));g.fillStyle='#45504a';g.fillRect(q.x|0,q.y|0,1,1);}
   }
   if(style==='root'){
    for(const y of [near-1,far+1])for(let n=0;n<27;n++){const x=center-57+n*4,a=at(x,y+Math.sin(n*.8)*3,8+Math.sin(n*.4)*3),b=at(x+5,y+Math.sin((n+1)*.8)*3,8+Math.sin((n+1)*.4)*3);A.line(g,o,[a,b],n%3?'#81986b':'#b1b98b');const q=P(o,...a);g.fillStyle='#92ad83';if(n%3===0)g.fillRect(q.x,q.y-2,2,2);}
   }
+  for(const edge of [-1,1]){const p=at(center+edge*58,(near+far)/2);A.box(g,o,p[0],p[1],axis?8:43,axis?43:8,4,0,['#8a9b87','#5e7b73','#354e59']);}
   for(const y of [near-1,far+1]){
    for(let n=0;n<5;n++){const x=center-54+n*27,q=at(x,y);A.box(g,o,q[0],q[1],4,4,16,0,['#af9465','#69583e','#413d30']);}
    for(let n=0;n<12;n++){const x=center-54+n*9;A.line(g,o,[at(x,y,13-Math.sin(n/12*Math.PI)*3),at(x+9,y,13-Math.sin((n+1)/12*Math.PI)*3)],'#d2bc83');}
@@ -200,13 +204,7 @@
   return{canvas:c,origin:o};
  }
  const backgrounds=new Map(),mist=[];
- let stream=null,streamGain=null;
- function ambience(room){
-  const e=root.KalandraAudio?.engine;if(!e?.live)return;
-  if(!stream){stream=e.noise(true);streamGain=e.gainNode(0);stream.connect(e.filter('lowpass',1100,.5)).connect(streamGain).connect(e.buses.amb);stream.start();addEventListener('pagehide',()=>{try{stream.stop()}catch{}streamGain.disconnect();},{once:true});}
-  const water=room.forest.water||room.forest.biome==='cave'||room.props.some(p=>['forestSpring','forestWaterfall','forestSource'].includes(p.kind)),level=water?(.02+(room.forest.level??1)*(room.forest.biome==='falls'?.055:.025)):.009;
-  if(streamGain.target!==level){streamGain.target=level;streamGain.gain.setTargetAtTime(level,e.ctx.currentTime,.65);}
- }
+ function ambience(room){root.AuroraForestWater.audio(room,root.auroraDungeon?.world?.hero);}
  function backdrop(g,view,o,t,room){
   ambience(room);const key=view.w+','+view.h;let c=backgrounds.get(key);
   if(!c){
@@ -252,10 +250,8 @@
  function exitArch(g,o,dir){
   const north=dir==='n'||dir==='s',x=north?256:dir==='w'?M.B.x0+2:M.B.x1-10,y=north?(dir==='n'?M.B.y0+2:M.B.y1-10):192;
   const at=(u,v,z)=>north?[x+u,y+v,z]:[x+v,y+u,z],point=(u,v,z)=>P(o,...at(u,v,z));
-  if(dir==='e'||dir==='s'){
-   for(const side of [-1,1]){const p=at(side*23,0,0);A.box(g,o,p[0],p[1],12,12,15+side*2,0,['#8c9d8a','#5e7973','#3b535d']);const q=point(side*23,6,11);root.AuroraLumen.ivy(g,q.x,q.y,12,side+3,true);}
-   for(let n=0;n<3;n++){const a=at(0,-n*8,0);A.box(g,o,a[0],a[1],north?34:8,north?8:34,2,0,['#94a48e','#657e75','#415b60']);}return;
-  }
+  const inward=dir==='n'||dir==='w'?1:-1;
+  for(let n=0;n<4;n++){const v=inward*(4+n*8),a=at(-21,v,0),b=at(21,v,0);poly(g,o,[a,b,at(21,v+inward*7,0),at(-21,v+inward*7,0)],n%2?'#8b9c86':'#738e80','#435f62');A.line(g,o,[at(-18,v,1),at(16,v,1)],'#a7b49a');}
   for(const side of [-1,1])for(let n=0;n<4;n++){
    const p=at(side*23,0,0);A.box(g,o,p[0],p[1],north?11:12,north?12:11,9,n*10,['#8b9d8d','#647976','#394f5a']);
    const q=point(side*23,6,n*10+6);g.fillStyle=n%2?'#8b9c84':'#4d6c59';g.fillRect(q.x-2,q.y,4,2);g.fillStyle='#bbbea1';g.fillRect(q.x-2,q.y-4,2,1);g.fillStyle='#455c5c';g.fillRect(q.x+1,q.y-2,2,1);
@@ -316,24 +312,7 @@
    const u=root.AuroraForestLayout.shore(room,across,axis);if(Number.isFinite(u))points.push(axis?[across,u]:[u,across]);
   }return points;
  }
- function spill(g,o,room,t){
-  if(!room.forest.water)return;const f=room.forest,points=outlet(room),style=f.design?.fall||'ribbon',length=style==='veil'?132:style==='threads'?95:75+(f.biome==='falls'?40:0);if(!points.length)return;
-  const center=P(o,...points[Math.floor(points.length/2)]);root.AuroraLumen.glow(g,center.x,center.y+27,28,'#4a9fc0',.1);
-  g.save();
-  for(const [i,p]of points.entries()){
-   const q=P(o,...p),drop=length*(style==='split'?(.5+.5*Math.sin(i/points.length*Math.PI*3)**2):.7+hash(i,4)*.3);
-   for(let y=0;y<drop;y+=3){
-    g.globalAlpha=(1-y/drop)**1.3*(style==='threads'?(i%3===0?.85:.22):style==='veil'?.45:i%3?.65:.9);const sway=Math.sin(t*1.4+y*.035+i)*Math.max(0,y-25)*.025,slide=(y+t*38+i*7)%17;
-    g.fillStyle=slide<4?'#d0eeee':i%3?'#5faebf':'#86d8d6';g.fillRect(q.x+sway|0,q.y+y|0,1,3);
-   }
-   // Foam follows the same diagonal sill as the water and cliff.
-   g.globalAlpha=.7;g.fillStyle=(i+Math.floor(t*8))%5?'#a8d9d5':'#e3f2df';g.fillRect(q.x|0,q.y|0,1,1);
-  }
-  for(let i=0;i<16;i++){
-   const age=(t*.45+i*.113)%1,dx=(hash(i,3)-.5)*points.length*1.6,x=center.x+dx*age,y=center.y+length*.55+age*35;
-   g.globalAlpha=(1-age)*.7;g.fillStyle=i%2?'#87d9d2':'#b2b7e4';g.fillRect(x|0,y|0,1,2);
-  }g.restore();
- }
+ function spill(g,o,room,t){root.AuroraForestWater.fall(g,o,room,t,outlet(room));}
  let shade;
  function lighting(g,w,o,view,t){
   if(!shade||shade.width!==view.w||shade.height!==view.h){shade=document.createElement('canvas');shade.width=view.w;shade.height=view.h;}
@@ -358,10 +337,7 @@
   if(['forestEntry','seedCircle','seasons','elder','spring'].includes(room.id)){const q=P(o,256,192);g.save();g.globalAlpha=.28;root.AuroraLumen.seal(g,q.x,q.y,32,.5,'#78b8b6','#aa9b83',5);g.restore();}
   if(f.water){
    g.save();A.floorPath(g,o);g.clip();channel(g,o,room,level);const axis=f.riverAxis==='x';
-   for(let i=0;i<50;i++){
-    const u=(axis?M.B.y0:M.B.x0)+(i*19+moving*(20+level*18))%(axis?M.B.y1-M.B.y0:M.B.x1-M.B.x0),r=root.AuroraForest.river(room,u),across=(hash(i,4)-.5)*r.half*1.7,x=axis?r.center+across:u,y=axis?u:r.center+across;
-    const q=P(o,x,y);g.fillStyle=i%5?'#78b4b0':'#c0ddd0';g.fillRect(q.x|0,q.y|0,2+i%3,1);
-   }
+   root.AuroraForestWater.surface(g,o,w,moving);
    // Wet terraces, stones and a shallow residual stream remain after draining.
    if(level<.7)for(let i=0;i<40;i++){
     const u=(axis?M.B.y0+8:M.B.x0+8)+hash(i,6)*(axis?M.B.y1-M.B.y0-16:M.B.x1-M.B.x0-16),r=root.AuroraForest.river(room,u),offset=(i%2?1:-1)*(r.bed-9),x=axis?r.center+offset:u,y=axis?u:r.center+offset;
