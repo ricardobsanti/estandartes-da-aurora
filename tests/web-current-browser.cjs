@@ -22,7 +22,7 @@ const server=fork(path.join(root,'tools/serve.cjs'),[],{env:{...process.env,PORT
       Object.defineProperty(navigator,'getGamepads',{value:()=>[testPad]});
     });
     await page.goto('http://127.0.0.1:4188/');
-    assert.equal(await page.locator('.menu-version').innerText(),'v0.39.2');
+    assert.equal(await page.locator('.menu-version').innerText(),'v0.39.3');
     await page.locator('#start-story').click();
     await page.locator('#hub').waitFor({state:'visible'});
     await page.evaluate(()=>testPad.axes[0]=.8);
@@ -58,10 +58,14 @@ const server=fork(path.join(root,'tools/serve.cjs'),[],{env:{...process.env,PORT
     await page.waitForTimeout(250);
     await page.evaluate(()=>{
       const w=auroraDungeon.world;w.grace=99;w.room.props=[];
-      Object.assign(w.hero,{x:200,y:160,state:'move',t:0,invul:99,running:true,runReady:true,wasRunning:true});
+      Object.assign(w.hero,{x:200,y:160,state:'move',t:0,invul:99,running:false,runReady:false,wasRunning:false});
     });
+    await page.keyboard.down('d');await page.keyboard.down('Space');
+    await page.waitForFunction(()=>auroraDungeon.world.hero.running&&auroraDungeon.world.hero.state==='move');
+    await page.evaluate(()=>Object.assign(auroraDungeon.world.hero,{x:200,y:160,invul:99}));
     await page.keyboard.press('j');
     await page.waitForFunction(()=>auroraDungeon.world.dashBeat?.t>.10&&auroraDungeon.world.dashBeat.t<.40,{},{timeout:5000});
+    await page.keyboard.up('d');await page.keyboard.up('Space');
     const dash=await page.evaluate(()=>({x:auroraDungeon.world.hero.x,slow:AuroraCombat.timeScale(auroraDungeon.world)}));
     assert.ok(dash.slow<1&&dash.slow>=.76);
     const output=process.env.AURORA_SCREENSHOTS||path.join(os.tmpdir(),'aurora-web-0372');

@@ -19,3 +19,12 @@ O atlas `creatures.png` foi substituído no jogo por `../../forest-creatures.js`
 `props.png` também deixa de ser carregado. Flores, samambaias, rochas, totens e adereços são desenhados em `../../forest-props.js` no rasterizador nativo dos capítulos anteriores. As copas geométricas intermediárias foram substituídas por `trees-void-v2.png`, gerado com `image_gen` integrado e preservado em PNG RGBA original. O motor recorta as células, amostra em 96×128 com nearest neighbor, remove alpha residual e anima a folhagem mantendo tronco/raízes fixos. A ilha, o céu, a névoa, os meteoros e a queda de água são compostos pelo motor.
 
 [Prompt integral da nova arte das árvores](PROMPT-TREES-VOID-V2.md).
+
+## Revisão 0.39.3 — criaturas e ambiente
+As oito novas folhas originais estão em `creatures-v3/`: `loboMusgo.png`, `javaliCasca.png`, `sapoRibeiro.png`, `vespaAmbar.png`, `tocoVivo.png`, `louvaOrquidea.png`, `guardiaoPonte.png` e `cervalAntigo.png`. Cada folha tem 1536×1024 e 16 células (quatro repouso, oito locomoção e quatro poses de combate). A arte usa `image_gen` integrado; os PNGs RGBA originais são preservados, e os recortes são importados pelo jogo em pixels nativos com nearest neighbor, âncora fixa e limpeza do alpha residual. Projéteis pintados e destacados são removidos dos quadros de pose para não duplicarem os projéteis reais do combate.
+
+`scenery-v3.png` contém 16 adereços de floresta, também gerados com `image_gen` integrado: musgo, pedras de margem, flores, seixos, samambaias, sinos de luz, cogumelos, tronco, rochas, arco, ruína, totem, ponte, nascente, lanterna e toca. O motor usa os elementos de cenário e mantém a ponte/comporta funcional desenhada no mundo. Todos os recortes recebem tamanho nativo definido; o vento conserva a base das plantas fixa.
+
+[Prompts completos e arquivos finais da 0.39.3](creatures-v3/PROMPTS.md).
+
+`ground-v3.png` fornece 16 texturas de musgo, terra e pedras. O motor recorta os diamantes em 64×32 pixels nativos, suaviza a junção por alpha e os aplica somente dentro do solo da ilha. Este atlas também foi gerado com `image_gen` integrado e seu prompt está no mesmo documento da revisão.

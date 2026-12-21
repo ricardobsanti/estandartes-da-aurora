@@ -11,7 +11,7 @@ const server=fork(path.resolve(__dirname,'../tools/serve.cjs'),[],{env:{...proce
    result[type]=set;
   }return result;
  });
- for(const [type,states]of Object.entries(poses))for(const [state,n]of Object.entries(states))assert.ok(n>=3,`${type} ${state}: ${n}`);
+ for(const [type,states]of Object.entries(poses))for(const [state,n]of Object.entries(states))assert.ok(n>=(state==='walk'?6:state==='lunge'?2:3),`${type} ${state}: ${n}`);
  assert.ok(!requests.some(u=>u.includes('/forest/creatures.png')));console.log('OK oito espécies: repouso, marcha, preparação, ataque e recuperação com quadros distintos; sem atlas antigo');
  await p.evaluate(()=>{
   const c=document.createElement('canvas');c.width=720;c.height=570;const g=c.getContext('2d');g.fillStyle='#20313d';g.fillRect(0,0,c.width,c.height);g.font='12px monospace';

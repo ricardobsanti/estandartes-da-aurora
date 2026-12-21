@@ -54,19 +54,19 @@
  const links=[['forestEntry','fernTrail'],['fernTrail','spring'],['fernTrail','grove'],['spring','seedCircle'],['seedCircle','oldRuins'],['grove','riverBend'],['grove','hollow'],['hollow','den'],['riverBend','rootBridge'],['riverBend','oldRuins'],['oldRuins','ferry'],['rootBridge','ferry'],['rootBridge','lanternCamp'],['ferry','warden'],['lanternCamp','warden'],['warden','highCanopy'],['highCanopy','falls'],['falls','behindFalls'],['falls','cistern'],['behindFalls','moonPool'],['moonPool','cistern'],['cistern','seasons'],['seasons','maze'],['maze','lastGate'],['lastGate','elder'],['lastGate','rootVault'],['den','rootVault']];
  for(const [a,b]of links){const p=rooms[a],q=rooms[b],dx=q.gx-p.gx,dy=q.gy-p.gy;if(Math.abs(dx)+Math.abs(dy)!==1)throw Error('Passagem florestal inválida: '+a);const d=dx===1?'e':dx===-1?'w':dy===1?'s':'n';p.doors.push(d);q.doors.push({e:'w',w:'e',n:'s',s:'n'}[d]);}
  const enemyData={
-  loboMusgo:{label:'Lobos de Musgo',hp:96,radius:9,speed:81,sight:300,attackRange:44,windup:.48,lunge:.25,lungeSpeed:275,recover:.65,damage:19,contactRadius:10,knockResist:.15,impactZ:12,material:'ichor'},
-  javaliCasca:{label:'Javalis de Casca',hp:175,radius:12,speed:48,sight:300,attackRange:83,windup:.85,lunge:.48,lungeSpeed:305,recover:1.05,damage:26,contactRadius:15,knockResist:.8,impactZ:15,material:'wood'},
-  sapoRibeiro:{label:'Sapos do Ribeiro',hp:95,radius:9,idle:1.6,telegraph:.78,recover:.7,projectileSpeed:172,projectileRadius:4,damage:20,range:330,knockResist:.25,impactZ:18,material:'ichor',shot:'forestArrow'},
-  vespaAmbar:{label:'Vespas de Âmbar',hp:72,radius:8,speed:108,sight:310,attackRange:58,windup:.58,lunge:.3,lungeSpeed:320,recover:.8,damage:19,contactRadius:10,knockResist:.1,impactZ:22,material:'ichor',fly:18},
-  tocoVivo:{label:'Tocos Vivos',hp:145,radius:11,idle:2,telegraph:.9,recover:.8,projectileSpeed:130,projectileRadius:6,damage:22,range:300,knockResist:.9,impactZ:17,material:'wood',shot:'forestSeed'},
+  loboMusgo:{label:'Lobos de Musgo',hp:96,radius:9,speed:81,sight:300,attackRange:44,windup:.48,lunge:.25,lungeSpeed:275,recover:.65,damage:19,contactRadius:10,knockResist:.15,impactZ:20,material:'ichor'},
+  javaliCasca:{label:'Javalis de Casca',hp:175,radius:12,speed:48,sight:300,attackRange:83,windup:.85,lunge:.48,lungeSpeed:305,recover:1.05,damage:26,contactRadius:15,knockResist:.8,impactZ:20,material:'wood'},
+  sapoRibeiro:{label:'Sapos do Ribeiro',hp:95,radius:9,idle:1.6,telegraph:.78,recover:.7,projectileSpeed:172,projectileRadius:4,damage:20,range:330,knockResist:.25,impactZ:23,material:'ichor',shot:'forestArrow'},
+  vespaAmbar:{label:'Vespas de Âmbar',hp:72,radius:8,speed:108,sight:310,attackRange:58,windup:.58,lunge:.3,lungeSpeed:320,recover:.8,damage:19,contactRadius:10,knockResist:.1,impactZ:30,material:'ichor',fly:18},
+  tocoVivo:{label:'Tocos Vivos',hp:145,radius:11,idle:2,telegraph:.9,recover:.8,projectileSpeed:130,projectileRadius:6,damage:22,range:300,knockResist:.9,impactZ:23,material:'wood',shot:'forestSeed'},
   louvaOrquidea:{label:'Louva-a-deus Orquídea',hp:135,radius:10,speed:73,sight:300,attackRange:64,windup:.63,lunge:.35,lungeSpeed:285,recover:.72,damage:24,contactRadius:13,knockResist:.35,impactZ:23,material:'ichor'},
   guardiaoPonte:{label:'Velho Guardião',hp:420,radius:17,speed:39,sight:400,attackRange:84,windup:1,lunge:.42,lungeSpeed:208,recover:1.2,damage:29,contactRadius:21,knockResist:1,impactZ:34,material:'wood'},
-  cervalAntigo:{label:'Cerval das Cachoeiras',hp:760,radius:19,idle:.95,telegraph:.85,recover:.8,projectileSpeed:170,projectileRadius:5,damage:25,range:400,knockResist:1,impactZ:37,material:'wood',shot:'forestRain'}
+  cervalAntigo:{label:'Cerval das Cachoeiras',hp:760,radius:19,idle:.95,telegraph:.85,recover:.8,projectileSpeed:170,projectileRadius:5,damage:25,range:400,knockResist:1,impactZ:43,material:'wood',shot:'forestRain'}
  };
  Object.assign(T.enemies,enemyData);(T.bosses||(T.bosses={})).cervalAntigo=enemyData.cervalAntigo;
  for(const [type,cfg]of Object.entries(enemyData)){
   const ranged=!!cfg.idle;
-  C.registerEnemy(type,{spawn(e){if(type==='guardiaoPonte'){e.showBar=true;e.miniboss=true;}},update(w,e,c,dt){const x=e.x,y=e.y;if(ranged){if(e.state==='stagger'){if(e.t>=.28){e.state='idle';e.t=0;}}else C.updateSentinela(w,e,c);e.dir={x:w.hero.x-e.x,y:w.hero.y-e.y};}else C.updateEco(w,e,c,dt);if(Math.hypot(e.x-x,e.y-y)>.01)e.dir={x:e.x-x,y:e.y-y};},hurt(w,e){e.state='stagger';e.t=0;}});
+  C.registerEnemy(type,{spawn(e){if(type==='guardiaoPonte'){e.showBar=true;e.miniboss=true;}},update(w,e,c,dt){const x=e.x,y=e.y;if(ranged){if(e.state==='stagger'){if(e.t>=.28){e.state='idle';e.t=0;}}else C.updateSentinela(w,e,c);e.dir={x:w.hero.x-e.x,y:w.hero.y-e.y};}else C.updateEco(w,e,c,dt);const moved=Math.hypot(e.x-x,e.y-y);e.forestMoving=moved>.01;e.forestTravel=(e.forestTravel||0)+moved;if(e.forestMoving)e.dir={x:e.x-x,y:e.y-y};},hurt(w,e){e.state='stagger';e.t=0;}});
   Items.TABLES[type]=[['coin',1,4,11],['sap',.5],['ore',.35],['tonic',type==='guardiaoPonte'?1:.18]];
  }
  Items.TABLES.forestChest=[['coin',1,14,23],['tonic',1],['ore',1]];Items.TABLES.forestSecret=[['coin',1,24,35],['gem',1],['tonic',1]];
@@ -128,7 +128,7 @@
   for(const z of w.hazards)if(z.kind==='forestGeyser'){z.t+=dt;if(z.t>=z.warning&&z.t<z.warning+.5&&!z.hit&&h.lift<12&&Math.hypot(h.x-z.x,h.y-z.y)<z.radius)z.hit=!!C.hurtHero(w,z.damage,z.x,z.y,null);}
   w.hazards=w.hazards.filter(z=>z.kind!=='forestGeyser'||z.t<z.warning+.85);
  }
- function cast(w,phase){const h=w.hero;for(let i=0;i<phase+1;i++)w.hazards.push({kind:'forestGeyser',phase,x:Math.max(D.INNER.x0+24,Math.min(D.INNER.x1-24,h.x+(i%2?1:-1)*(i?48:0))),y:Math.max(D.INNER.y0+24,Math.min(D.INNER.y1-24,h.y+(i-1)*28)),t:0,warning:1.1+i*.13,radius:23+phase*2,damage:18+phase*2,hit:false});}
+ function cast(w,phase){const caster=w.enemies.find(e=>e.boss&&e.dying<0);if(caster)caster.forestCastAt=w.time;const h=w.hero;for(let i=0;i<phase+1;i++)w.hazards.push({kind:'forestGeyser',phase,x:Math.max(D.INNER.x0+24,Math.min(D.INNER.x1-24,h.x+(i%2?1:-1)*(i?48:0))),y:Math.max(D.INNER.y0+24,Math.min(D.INNER.y1-24,h.y+(i-1)*28)),t:0,warning:1.1+i*.13,radius:23+phase*2,damage:18+phase*2,hit:false});}
 
  const api={id:'forest',title:'Floresta dos Ecos',guardian:encounter.title,rooms,records,encounter,enemyData,setup,prepare,target,activate,river,wet,gates,update,cast};root.AuroraForest=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window==='undefined'?globalThis:window);
