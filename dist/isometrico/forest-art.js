@@ -139,22 +139,7 @@
    const x=92+i*80,y=i%2?287:99;A.line(g,o,[[x,y],[x+15,y-4],[x+34,y+5],[x+52,y+2]],'#2b4549');A.line(g,o,[[x,y-1],[x+15,y-5],[x+34,y+4],[x+52,y+1]],'#7f8c70');
   }
  }
- function forestWalls(g,o,room){
-  const B=M.B;
-  for(const side of ['n','w']){
-   const north=side==='n',lo=north?B.x0:B.y0,hi=north?B.x1:B.y1,center=north?256:192,door=room.doors[side],spans=door?[[lo,center-29],[center+29,hi]]:[[lo,hi]];
-   for(const [start,end]of spans)for(let u=start;u<end;u+=24){
-    const size=Math.min(24,end-u),v=u+size/2,near=door&&Math.abs(v-center)<65,h=near?57:52+Math.floor(hash(v,room.gx+room.gy)*4)*5;
-    A.kit.wall(g,o,north?v:B.x0-4,north?B.y0-4:v,north?size:8,north?8:size,h,side);
-    if(Math.floor(u/24)%2===0){const q=north?P(o,v,B.y0+1,h-4):P(o,B.x0+1,v,h-4);root.AuroraLumen.ivy(g,q.x,q.y,22+Math.floor(hash(u,3)*17),Math.floor(u),true);}
-    if(Math.floor(u/24)%3===0){const at=(z)=>north?[v,B.y0+1,z]:[B.x0+1,v,z];A.line(g,o,[at(h-10),at(h-19),[...at(h-25).slice(0,2),h-25]],'#2a4550');}
-   }
-  }
-  // Buttresses and roots join the two walls; their bases stay outside combat space.
-  for(const [x,y]of [[B.x0,B.y0],[B.x1-4,B.y0],[B.x0,B.y1-5]]){
-   A.box(g,o,x,y,14,14,62,0,['#8a9c8c','#55756f','#344e5c']);A.box(g,o,x,y,19,19,4,62,['#9eac96','#6f8880','#425f69']);const q=P(o,x,y+8,52);root.AuroraLumen.ivy(g,q.x,q.y,42,Math.floor(x+y),true);
-  }
- }
+ function forestWalls(g,o,room){root.AuroraForestWalls.bake(g,o,room);}
  function bake(room){
   const c=document.createElement('canvas');c.width=900;c.height=620;const g=c.getContext('2d');g.imageSmoothingEnabled=false;const o={x:425,y:150},f=room.forest,autumn=f.biome==='autumn';
   const contour=room.boundary||root.AuroraForestLayout.outline(room),cx=256,cy=192;
@@ -354,6 +339,7 @@
   if(!shade||shade.width!==view.w||shade.height!==view.h){shade=document.createElement('canvas');shade.width=view.w;shade.height=view.h;}
   const s=shade.getContext('2d');s.clearRect(0,0,view.w,view.h);s.globalCompositeOperation='source-over';s.fillStyle='rgba(5,12,29,.23)';s.fillRect(0,0,view.w,view.h);s.globalCompositeOperation='destination-out';
   const lights=[{x:w.hero.x,y:w.hero.y,z:18,r:52,color:'#e9d8ac'},...w.room.props.filter(p=>p.kind==='forestLantern'||p.kind==='forestSluice'||p.kind==='forestSpring'||p.kind==='forestSource'||p.kind==='forestTotem'||p.kind==='forestLandmark'&&[1,11,15].includes(p.variant)).map(p=>({x:p.x,y:p.y,z:p.kind==='forestLantern'?31:18,r:p.kind==='forestLantern'?58:35,color:p.kind==='forestLantern'?'#f3bd78':'#86d6d3'}))];
+  lights.push(...root.AuroraForestWalls.plan(w.room).lights);
   for(const p of lights){const q=P(o,p.x,p.y,p.z),v=s.createRadialGradient(q.x,q.y,3,q.x,q.y,p.r);v.addColorStop(0,'rgba(0,0,0,.95)');v.addColorStop(1,'rgba(0,0,0,0)');s.fillStyle=v;s.fillRect(q.x-p.r,q.y-p.r,p.r*2,p.r*2);}
   s.globalCompositeOperation='source-over';g.drawImage(shade,0,0);
   for(const p of lights.slice(1)){const q=P(o,p.x,p.y,p.z);root.AuroraLumen.glow(g,q.x,q.y,p.r*.7,p.color,.09+.01*Math.sin(t*2+p.x));}

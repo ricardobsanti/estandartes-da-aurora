@@ -143,3 +143,16 @@ test('paredes e entradas usam o perímetro retangular, sem portais decorativos s
   assert.ok(!r.props.some(p=>p.kind==='forestLandmark'&&p.variant===15));
  }
 });
+
+
+test('ruínas quebradas preservam os vãos, a projeção e os apoios dos arcos',()=>{
+ const w=world(),Walls=require('../dist/isometrico/forest-walls.js'),L=require('../dist/isometrico/forest-layout.js');
+ for(const room of w.floor.rooms.values()){
+  const a=Walls.plan(room),heights=a.segments.map(s=>s.height);assert.ok(Math.max(...heights)-Math.min(...heights)>=24,room.id);assert.ok(a.vines.length>5);assert.equal(a.lights.length,2);
+  for(const s of a.segments){assert.ok(s.u1>s.u0);const p=Walls.point(s.side,s.mid);assert.equal(s.side==='n'?p.y:p.x,s.side==='n'?L.bounds.y0:L.bounds.x0);if(s.jamb)assert.equal(s.height,57);
+   if(room.doors[s.side]){const center=s.side==='n'?256:192;assert.ok(s.u1<=center-29||s.u0>=center+29,room.id);}
+  }
+  for(const lamp of a.lights){const segment=a.segments.find(s=>s.side===lamp.side&&lamp.u>=s.u0&&lamp.u<=s.u1);assert.ok(segment);assert.ok(lamp.z>=20&&lamp.z<segment.height);}
+  assert.strictEqual(Walls.plan(room),a);
+ }
+});

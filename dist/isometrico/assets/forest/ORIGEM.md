@@ -42,3 +42,7 @@ As oito novas folhas originais estão em `creatures-v3/`: `loboMusgo.png`, `java
 `forest-postcard-v6.png` é uma renderização do próprio cenário do Véu das Cachoeiras, em 960×432, sem HUD. Substitui o desenho simplificado no caderno de expedições. Não foi gerado por IA.
 
 As árvores continuam usando `trees-void-v2.png`, mas a animação deixou de alternar silhuetas inteiras ou deslocar faixas horizontais: conjuntos de folhas são separados por cor/posição e transladados como grupos rígidos, sobre uma copa interna escura. Tronco, raízes e galhos permanecem estáveis. Os testes comparam regiões de madeira e raízes ao longo do ciclo.
+
+
+## Revisão 0.39.7 — paredes em ruínas
+A alvenaria, as raízes, o musgo, as folhas e as lanternas são desenhados pelo rasterizador do jogo em `../../forest-walls.js`, sem novos assets de IA. `forest-postcard-v7.png` é uma renderização real do cenário revisado, sem HUD, gerada por `tools/render-forest-postcard.cjs`. A versão anterior da miniatura permanece preservada.
