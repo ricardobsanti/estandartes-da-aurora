@@ -2,7 +2,7 @@
 
 RPG indie de fantasia em pixel art para navegador, com suporte a **PC (teclado/mouse e controles Xbox e PlayStation)** e **celular em paisagem**.
 
-- **Versão atual:** `0.39.5`
+- **Versão atual:** `0.39.6`
 - **Execução local:** `npm run dev` → http://127.0.0.1:4173/
 - **Publicação:** GitHub Actions testa e publica `dist/` no GitHub Pages (`.github/workflows/pages.yml`).
 
@@ -10,6 +10,7 @@ RPG indie de fantasia em pixel art para navegador, com suporte a **PC (teclado/m
 
 ## Atualizações recentes
 
+- **0.39.6** — Ilhas retangulares com paredes de alvenaria e raízes; arcos alinhados às saídas, passagem e colisão coerentes; árvores animadas por conjuntos de folhas com troncos estáveis; novas ilhotas detalhadas e miniatura real no menu. [Detalhes](docs/FLORESTA-ESTRUTURA-0.39.6.md).
 - **0.39.5** — 23 composições de ilhas, 16 novos marcos em pixel art, ruínas e abrigos mais detalhados, pontes de pedra/madeira/raízes e quedas de água variadas. Nascentes conectadas à bacia e ao córrego; vegetação e trilhas próprias por cenário. [Detalhes](docs/FLORESTA-CENARIOS-0.39.5.md).
 - **0.39.4** — Combate da floresta com botes corrigidos, antecipação e impactos; sombras projetadas, arcos alinhados, ilhotas oscilantes, poças, córregos e vestígios de viajantes. [Detalhes](docs/FLORESTA-VIDA-0.39.4.md).
 - **0.39.3** — Polimento da Floresta dos Ecos: oito folhas de sprites com 16 quadros por criatura, anatomia e materiais mais trabalhados, marcha de oito quadros ligada à distância percorrida, orientação mais estável, sombras de contato e impactos ajustados. Novos adereços, raízes, vegetação rasteira, margens e trilhas texturizadas, com iluminação revisada. Preserva as ilhas ampliadas, o vazio, as comportas e a progressão. [Detalhes e validação](docs/FLORESTA-POLIMENTO-0.39.3.md).

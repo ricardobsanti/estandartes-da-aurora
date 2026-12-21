@@ -4,12 +4,9 @@
  const cache=new Map(),bounds={x0:-24,y0:36,x1:536,y1:348};
  function outline(room){
   const key=room.id||'forest';if(cache.has(key))return cache.get(key);
-  const seed=[...key].reduce((n,c)=>n+c.charCodeAt(0),0),pts=[];
-  for(let i=0;i<64;i++){
-   const a=i/64*Math.PI*2,c=Math.cos(a),s=Math.sin(a),corner=Math.sin(a*2)**2;
-   const wobble=(Math.sin(a*7+seed)*4+Math.sin(a*13+seed)*2)*corner;
-   pts.push([Math.round(256+Math.sign(c)*Math.abs(c)**.46*(280+wobble)),Math.round(192+Math.sign(s)*Math.abs(s)**.46*(156+wobble*.55))]);
-  }
+  // Four straight edges, sampled for cliff detail and water outlets.
+  const pts=[],corners=[[bounds.x0,bounds.y0],[bounds.x1,bounds.y0],[bounds.x1,bounds.y1],[bounds.x0,bounds.y1]];
+  for(let side=0;side<4;side++){const a=corners[side],b=corners[(side+1)%4];for(let i=0;i<16;i++)pts.push([a[0]+(b[0]-a[0])*i/16,a[1]+(b[1]-a[1])*i/16]);}
   pts.safeBox=[56,92,456,292];
   cache.set(key,pts);return pts;
  }

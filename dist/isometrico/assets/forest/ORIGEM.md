@@ -34,3 +34,11 @@ As oito novas folhas originais estão em `creatures-v3/`: `loboMusgo.png`, `java
 `landmarks-v5.png` é uma arte original gerada com `image_gen` integrado em PNG RGBA, 1536×1024, com 16 células. Inclui duas tendas remendadas, marco de madeira retorcida, duas nascentes de rocha, parede arruinada, torre, estátua, altar, raízes, carroça, poço, tronco luminoso, ruína de ponte, vitral e portão. O motor recorta em 128×86 pixels nativos, limpa o alpha residual e preserva o original. Água, brilho, fumaça e pequenas ondulações da lona são animados pelo motor; a arte não contém água caindo sem origem.
 
 [Prompt integral e arquivo final](PROMPT-LANDMARKS-V5.md). As composições de cada uma das 23 salas estão em `../../forest-setpieces.js`.
+
+
+## Revisão 0.39.6 — estrutura e animação
+`islands-v6.png` contém quatro ilhotas originais geradas com `image_gen` integrado em RGBA transparente. O original 1536×1024 é preservado; os recortes recebem 128×86 pixels nativos, tonalização distante e oscilação discreta. [Prompt integral](PROMPT-ISLANDS-V6.md).
+
+`forest-postcard-v6.png` é uma renderização do próprio cenário do Véu das Cachoeiras, em 960×432, sem HUD. Substitui o desenho simplificado no caderno de expedições. Não foi gerado por IA.
+
+As árvores continuam usando `trees-void-v2.png`, mas a animação deixou de alternar silhuetas inteiras ou deslocar faixas horizontais: conjuntos de folhas são separados por cor/posição e transladados como grupos rígidos, sobre uma copa interna escura. Tronco, raízes e galhos permanecem estáveis. Os testes comparam regiões de madeira e raízes ao longo do ciclo.

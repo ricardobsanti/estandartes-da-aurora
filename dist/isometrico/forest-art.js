@@ -15,6 +15,7 @@
   g.save();if(p.broken)g.globalAlpha=.4;
   if(tree){g.fillStyle='rgba(17,37,33,.24)';g.beginPath();g.ellipse(q.x+7,q.y+1,25,9,-.3,0,Math.PI*2);g.fill();}
   const scale=1;
+  if(p.kind==='forestDoorFrame'){exitArch(g,o,p.dir);g.restore();return true;}
   if(p.kind==='forestLandmark'){const art=root.AuroraForestProps.landmark(i,time);stamp(g,art,q);if(i===0&&art)campfire(g,q,art,time);if([1,11,15].includes(i))root.AuroraLumen.glow(g,q.x,q.y-24,24,i===11?'#75d5cc':'#e5b26e',.12);g.restore();return true;}
   if(p.kind==='forestSpring'||p.kind==='forestWaterfall'||p.kind==='forestSource'){spring(g,o,p,time);g.restore();return true;}
   if(p.kind==='forestSluice'){sluice(g,o,p,time);g.restore();return true;}
@@ -54,7 +55,7 @@
  function groundShadows(g,w,o,t){
   g.save();A.floorPath(g,o);g.clip();
   for(const p of w.room.props){
-   if(p.broken||p.kind==='forestFern')continue;const q=P(o,p.x,p.y),tree=p.kind==='forestTree',radius=tree?17:Math.max(5,p.r||7);
+   if(p.broken||p.kind==='forestFern'||p.kind==='forestDoorFrame')continue;const q=P(o,p.x,p.y),tree=p.kind==='forestTree',radius=tree?17:Math.max(5,p.r||7);
    g.save();g.translate(q.x,q.y);g.scale(1,.45);const gradient=g.createRadialGradient(0,0,1,0,0,radius*1.5);gradient.addColorStop(0,'rgba(4,13,24,.65)');gradient.addColorStop(1,'rgba(4,13,24,0)');g.fillStyle=gradient;g.fillRect(-radius*1.5,-radius*1.5,radius*3,radius*3);g.restore();
    if(tree){
     const variant=p.variant??0,s=sprite('props',variant,0);if(!s)continue;let shadow=shadowBank.get(variant);
@@ -138,20 +139,34 @@
    const x=92+i*80,y=i%2?287:99;A.line(g,o,[[x,y],[x+15,y-4],[x+34,y+5],[x+52,y+2]],'#2b4549');A.line(g,o,[[x,y-1],[x+15,y-5],[x+34,y+4],[x+52,y+1]],'#7f8c70');
   }
  }
+ function forestWalls(g,o,room){
+  const B=M.B;
+  for(const side of ['n','w']){
+   const north=side==='n',lo=north?B.x0:B.y0,hi=north?B.x1:B.y1,center=north?256:192,door=room.doors[side],spans=door?[[lo,center-29],[center+29,hi]]:[[lo,hi]];
+   for(const [start,end]of spans)for(let u=start;u<end;u+=24){
+    const size=Math.min(24,end-u),v=u+size/2,near=door&&Math.abs(v-center)<65,h=near?57:52+Math.floor(hash(v,room.gx+room.gy)*4)*5;
+    A.kit.wall(g,o,north?v:B.x0-4,north?B.y0-4:v,north?size:8,north?8:size,h,side);
+    if(Math.floor(u/24)%2===0){const q=north?P(o,v,B.y0+1,h-4):P(o,B.x0+1,v,h-4);root.AuroraLumen.ivy(g,q.x,q.y,22+Math.floor(hash(u,3)*17),Math.floor(u),true);}
+    if(Math.floor(u/24)%3===0){const at=(z)=>north?[v,B.y0+1,z]:[B.x0+1,v,z];A.line(g,o,[at(h-10),at(h-19),[...at(h-25).slice(0,2),h-25]],'#2a4550');}
+   }
+  }
+  // Buttresses and roots join the two walls; their bases stay outside combat space.
+  for(const [x,y]of [[B.x0,B.y0],[B.x1-4,B.y0],[B.x0,B.y1-5]]){
+   A.box(g,o,x,y,14,14,62,0,['#8a9c8c','#55756f','#344e5c']);A.box(g,o,x,y,19,19,4,62,['#9eac96','#6f8880','#425f69']);const q=P(o,x,y+8,52);root.AuroraLumen.ivy(g,q.x,q.y,42,Math.floor(x+y),true);
+  }
+ }
  function bake(room){
   const c=document.createElement('canvas');c.width=900;c.height=620;const g=c.getContext('2d');g.imageSmoothingEnabled=false;const o={x:425,y:150},f=room.forest,autumn=f.biome==='autumn';
   const contour=room.boundary||root.AuroraForestLayout.outline(room),cx=256,cy=192;
-  // Faceted rock, a tapered underside and dangling roots establish the edge against the void.
+  // Rectangular soil shelf with vertical strata: the walkable edge never tapers inward.
   for(let i=0;i<contour.length;i++){
-   const p=contour[i],q=contour[(i+1)%contour.length],depth=35+hash(i,room.gx+7)*25,depth2=35+hash(i+1,room.gx+7)*25;
-   poly(g,o,[[...p,0],[...q,0],[cx+(q[0]-cx)*.9,cy+(q[1]-cy)*.9,-depth2],[cx+(p[0]-cx)*.9,cy+(p[1]-cy)*.9,-depth]],['#15253b','#1d3044','#263e4d','#203145'][i%4]);
-   for(const fz of [.25,.55])A.line(g,o,[[p[0]*.98+cx*.02,p[1]*.98+cy*.02,-depth*fz],[q[0]*.98+cx*.02,q[1]*.98+cy*.02,-depth2*fz]],fz<.3?'#405460':'#2e4056');
-   if(i%4===0&&p[0]+p[1]>420){
-    A.line(g,o,[[p[0],p[1],-4],[p[0]-3,p[1]+2,-24],[p[0]+2,p[1]+4,-depth-22]],'#4d4359');
-    A.line(g,o,[[p[0],p[1],-12],[p[0]+8,p[1]+6,-31],[p[0]+12,p[1]+3,-44]],'#66516b');
-    const a=P(o,p[0]+2,p[1]+4,-depth-18);g.fillStyle='#7fc6c7';g.fillRect(a.x|0,a.y|0,1,3);
+   const p=contour[i],q=contour[(i+1)%contour.length],front=i>=16&&i<48,depth=42+(i%5===0?3:0);
+   poly(g,o,[[...p,0],[...q,0],[q[0],q[1],-depth],[p[0],p[1],-depth]],front?(i<32?'#293c4b':'#203443'):'#1c2d40');
+   for(const [z,color]of [[-4,'#536659'],[-9,'#344d4e'],[-23,'#485962'],[-36,'#2b4050']]){
+    A.line(g,o,[[p[0],p[1],z],[q[0],q[1],z+(i%3-1)]],color);
    }
-   if(i%5===0){const q=P(o,p[0]*.94+cx*.06,p[1]*.94+cy*.06,-20);g.fillStyle='#63aab8';g.fillRect(q.x|0,q.y|0,1,4);g.fillStyle='#b1d9d6';g.fillRect(q.x|0,q.y|0,1,1);}
+   const mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2;
+   if(front){A.line(g,o,[[mx,my,-10],[mx+2,my,-19],[mx-2,my,-30]],'#152d3d');if(i%3===0){A.line(g,o,[[mx,my,-4],[mx+3,my+2,-29],[mx-1,my+4,-54]],'#5b4b61');const a=P(o,mx,my,-12);root.AuroraLumen.ivy(g,a.x,a.y,22,i,true);}}
   }
   g.save();poly(g,o,contour,autumn?'#484354':f.biome==='cave'?'#344451':'#344f4d');g.clip();
   // Native isometric textures replace the large flat polygon patches.
@@ -196,6 +211,7 @@
    A.line(g,o,[[x,y,.5],[nx,ny,.5]],i%4?'#7f9991':'#abc6b2');
    if(i%2===0){const q=P(o,x,y);g.fillStyle='#50776a';g.fillRect(q.x-1|0,q.y-2|0,3,3);g.fillStyle='#a0c2a5';g.fillRect(q.x|0,q.y-3|0,1,2);}
   }
+  forestWalls(g,o,room);
   return{canvas:c,origin:o};
  }
  const backgrounds=new Map(),mist=[];
@@ -241,36 +257,28 @@
   }
  }
  // Distant islands are cached pixel silhouettes with strata, roots and small cascades.
- const fragmentsCache=new Map();
- const fragmentsSpec=[[.08,.33,23],[.85,.22,30],[.12,.82,17],[.86,.83,21]];
- function fragment(i,size){
-  if(fragmentsCache.has(i))return fragmentsCache.get(i);const c=document.createElement('canvas');c.width=100;c.height=110;const g=c.getContext('2d');g.imageSmoothingEnabled=false;const outline=[];
-  for(let n=0;n<18;n++){const a=n/18*Math.PI*2;outline.push([50+Math.cos(a)*(size+hash(n,i)*4),24+Math.sin(a)*(size*.29+hash(n,7)*2)]);}
-  const path=(pts,color)=>{g.fillStyle=color;g.beginPath();pts.forEach(([x,y],j)=>g[j?'lineTo':'moveTo'](Math.round(x),Math.round(y)));g.closePath();g.fill();};
-  for(let n=0;n<9;n++){const a=outline[n],b=outline[n+1];path([a,b,[52+(b[0]-50)*.26,66+hash(n,i)*9],[52+(a[0]-50)*.26,66+hash(n+1,i)*9]],['#203547','#263d50','#1b2c40'][n%3]);}
-  path(outline,'#3e6262');
-  for(let n=0;n<95;n++){const x=50+(hash(n,i)-.5)*size*1.6,y=24+(hash(n,4)-.5)*size*.42;g.fillStyle=['#4b726a','#638679','#34564f'][n%3];g.fillRect(x|0,y|0,2,1);}
-  for(let n=0;n<7;n++){const x=50-size+n*size/3;root.AuroraLumen.line(g,x,32,x+4,43+n%3*3,'#485766');root.AuroraLumen.line(g,x+4,43+n%3*3,x+2,53+n%2*8,'#4b4d62');}
-  root.AuroraLumen.line(g,51,23,50,8,'#536970');root.AuroraLumen.line(g,50,13,43,7,'#536970');
-  for(let n=0;n<5;n++){g.fillStyle=n%2?'#5d8580':'#486b69';g.fillRect(40+n*4,5+n%2*2,6,4);}
-  fragmentsCache.set(i,c);return c;
- }
+ const fragmentsSpec=[[.07,.29],[.89,.20],[.08,.84],[.91,.84]];
  function fragmentOffset(i,t){return Math.round(Math.sin(t*.48+i*1.7)*(3+i%2));}
  function fragments(g,view,t){
-  fragmentsSpec.forEach(([u,v,size],i)=>{const x=Math.round(u*view.w-50),y=Math.round(v*view.h-24)+fragmentOffset(i,t);g.drawImage(fragment(i,size),x,y);
-   g.save();g.globalAlpha=.35;for(let n=0;n<3;n++){const age=(t*.3+n*.31+i*.17)%1;g.fillStyle='#78aebc';g.fillRect(x+57+n%2,Math.round(y+29+age*57),1,2);}g.restore();});
+  fragmentsSpec.forEach(([u,v],i)=>{const im=root.AuroraForestProps.island(i);if(!im)return;const x=Math.round(u*view.w-64),y=Math.round(v*view.h-28)+fragmentOffset(i,t);g.save();g.globalAlpha=.62;g.drawImage(im,x,y);
+   if(i===1||i===3){for(let n=0;n<2;n++){const age=(t*.3+n*.49)%1;g.globalAlpha=.5*(1-age);g.fillStyle='#81b8be';g.fillRect(x+101+n,y+51+Math.round(age*27),1,3);}}g.restore();});
  }
  // A small architectural arch built in the doorway's actual plane, never skewed by a sprite.
  function exitArch(g,o,dir){
-  const north=dir==='n',x=north?256:M.B.x0+8,y=north?M.B.y0+7:192;
+  const north=dir==='n'||dir==='s',x=north?256:dir==='w'?M.B.x0+2:M.B.x1-10,y=north?(dir==='n'?M.B.y0+2:M.B.y1-10):192;
   const at=(u,v,z)=>north?[x+u,y+v,z]:[x+v,y+u,z],point=(u,v,z)=>P(o,...at(u,v,z));
+  if(dir==='e'||dir==='s'){
+   for(const side of [-1,1]){const p=at(side*23,0,0);A.box(g,o,p[0],p[1],12,12,15+side*2,0,['#8c9d8a','#5e7973','#3b535d']);const q=point(side*23,6,11);root.AuroraLumen.ivy(g,q.x,q.y,12,side+3,true);}
+   for(let n=0;n<3;n++){const a=at(0,-n*8,0);A.box(g,o,a[0],a[1],north?34:8,north?8:34,2,0,['#94a48e','#657e75','#415b60']);}return;
+  }
   for(const side of [-1,1])for(let n=0;n<4;n++){
    const p=at(side*23,0,0);A.box(g,o,p[0],p[1],north?11:12,north?12:11,9,n*10,['#8b9d8d','#647976','#394f5a']);
-   const q=point(side*23,6,n*10+6);g.fillStyle=n%2?'#8b9c84':'#4d6c59';g.fillRect(q.x-2,q.y,4,2);
+   const q=point(side*23,6,n*10+6);g.fillStyle=n%2?'#8b9c84':'#4d6c59';g.fillRect(q.x-2,q.y,4,2);g.fillStyle='#bbbea1';g.fillRect(q.x-2,q.y-4,2,1);g.fillStyle='#455c5c';g.fillRect(q.x+1,q.y-2,2,1);
   }
   for(let i=0;i<9;i++){
    const a=i/9*Math.PI,b=(i+1)/9*Math.PI,front=[at(Math.cos(a)*28,6,36+Math.sin(a)*19),at(Math.cos(b)*28,6,36+Math.sin(b)*19),at(Math.cos(b)*17,6,36+Math.sin(b)*9),at(Math.cos(a)*17,6,36+Math.sin(a)*9)];
    poly(g,o,front,i%2?'#83958a':'#72877e','#344c56');
+   g.save();poly(g,o,front,'rgba(0,0,0,0)');g.clip();const mid=point(Math.cos((a+b)/2)*23,6,36+Math.sin((a+b)/2)*14);for(let n=0;n<8;n++){g.fillStyle=n%3?'#a2ad92':'#4d6964';g.fillRect(mid.x-5+Math.floor(hash(i,n)*10),mid.y-5+Math.floor(hash(n,i)*10),n%2?1:2,1);}g.restore();
    poly(g,o,[at(Math.cos(a)*28,-6,36+Math.sin(a)*19),at(Math.cos(b)*28,-6,36+Math.sin(b)*19),front[1],front[0]],'#a0ad95','#4c6665');
   }
   const q=point(0,6,51);g.fillStyle='#b1c4a6';g.fillRect(q.x-2,q.y-2,4,3);const ivy=point(-25,7,35);root.AuroraLumen.ivy(g,ivy.x,ivy.y,17,4,true);
@@ -385,7 +393,7 @@
   }
   for(const dir of Object.keys(room.doors))if(!room.exitLocks?.[dir]){
    const d=dir==='n'?[256,M.B.y0+7]:dir==='s'?[256,M.B.y1-7]:dir==='w'?[M.B.x0+8,192]:[M.B.x1-8,192],q=P(o,...d);
-   if(dir==='n'||dir==='w')exitArch(g,o,dir);else{g.fillStyle='#d0be83';g.fillRect(q.x-2|0,q.y-1|0,4,1);}
+   g.fillStyle='#b3b88c';g.fillRect(q.x-2|0,q.y-1|0,4,1);
   }
   for(const z of w.hazards||[])if(z.kind==='forestGeyser'){
    const q=P(o,z.x,z.y),active=z.t>=z.warning,k=Math.max(0,Math.min(1,z.t/z.warning));
@@ -404,5 +412,5 @@
  }
  function enemy(g,e,q,w,reduced){return root.AuroraForestCreatures.enemy(g,e,q,w,reduced);}
  function portrait(g,type,size){return root.AuroraForestCreatures.portrait(g,type,size);}
- root.AuroraForestArt={load,bake,backdrop,prop,floorFx,lighting,outlet,enemy,projectile,portrait,types,stamp,sprite,groundShadows,springGeometry,brookPoints,fragmentOffset,waterDetails,exitArch};
+ root.AuroraForestArt={load,bake,backdrop,prop,floorFx,lighting,outlet,enemy,projectile,portrait,types,stamp,sprite,groundShadows,forestWalls,springGeometry,brookPoints,fragmentOffset,waterDetails,exitArch};
 })(window);

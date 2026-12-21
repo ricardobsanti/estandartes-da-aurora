@@ -276,11 +276,11 @@
     if (now - last >= 1000 / FPS) { last = now; frameNo++; if (!document.hidden) live.forEach(draw); }
     raf = requestAnimationFrame(tick);
   }
+  const forestPhoto=new Image();forestPhoto.src=new URL('../isometrico/assets/forest/forest-postcard-v6.png',document.currentScript.src).href;
   function forestPostcard(canvas){
-    canvas.width=128;canvas.height=58;const g=canvas.getContext('2d');g.imageSmoothingEnabled=false;g.fillStyle='#285747';g.fillRect(0,0,128,58);
-    g.fillStyle='#45a5a4';g.fillRect(58,0,19,58);g.fillStyle='#b6e6ce';for(let i=0;i<9;i++)g.fillRect(60+i*2,i*6,2,5);
-    for(let i=0;i<13;i++){const x=(i*37)%128,y=(i*19)%45;g.fillStyle=i%2?'#244837':'#487846';g.fillRect(x,y,18,12);g.fillStyle='#8ba458';g.fillRect(x+4,y+2,8,3);}
-    g.fillStyle='#c1a76b';g.fillRect(47,33,43,7);g.fillStyle='#705d3c';for(let x=49;x<90;x+=5)g.fillRect(x,33,1,7);
+    canvas.width=480;canvas.height=216;const g=canvas.getContext('2d');g.imageSmoothingEnabled=false;
+    const paint=()=>{g.drawImage(forestPhoto,0,0,480,216);canvas.dataset.forestImageLoaded='1';};
+    if(forestPhoto.complete&&forestPhoto.naturalWidth)paint();else forestPhoto.addEventListener('load',paint,{once:true});
   }
   function mount(canvas, id) {
     if(id==='forest'){forestPostcard(canvas);return;}

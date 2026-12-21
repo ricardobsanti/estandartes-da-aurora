@@ -78,10 +78,11 @@ test('ilhas ampliadas liberam área real além dos limites antigos e restauram o
  M.prepare(w,'archive');assert.deepEqual(M.B,{x0:40,y0:72,x1:472,y1:312});assert.equal(D.INNER.x1,472);
  M.prepare(w,'glasshouse');assert.deepEqual(M.B,{x0:40,y0:72,x1:472,y1:312});
 });
-test('bordas orgânicas bloqueiam a passagem fora da silhueta, inclusive no salto',()=>{
+test('ilha retangular compartilha limites visuais e colisão, inclusive no salto',()=>{
  const w=world(),L=require('../dist/isometrico/forest-layout.js'),b=w.room.boundary;
- assert.equal(L.contains(b,256,192,8),true);assert.equal(L.contains(b,M.B.x0+2,M.B.y0+2),false);
- assert.equal(D.blockedLocal(w.room,M.B.x0+9,M.B.y0+9,8,true,true),true);
+ assert.equal(L.contains(b,256,192,8),true);assert.equal(L.contains(b,M.B.x0+9,M.B.y0+9,8),true);assert.equal(L.contains(b,M.B.x0-1,M.B.y0+20),false);
+ assert.equal(D.blockedLocal(w.room,M.B.x0+9,M.B.y0+9,8,true,true),false);
+ for(let i=0;i<b.length;i++){const p=b[i],q=b[(i+1)%b.length];assert.ok(p[0]===q[0]||p[1]===q[1]);}
  for(const r of w.floor.rooms.values())for(const s of r.spawns)assert.ok(L.contains(r.boundary,s.x,s.y,8),r.id+' '+s.type);
 });
 
@@ -131,5 +132,14 @@ test('novos marcos mantêm rotas até as entradas e fontes de cura acessíveis',
    const at={x:p.x,y:p.y+32};assert.equal(D.blockedLocal(r,at.x,at.y,6,false),false,r.id);assert.ok(D.findPath(r,{x:256,y:242},at,6).length,r.id);
    C.enterRoom(w,r,null);Object.assign(w.hero,{...at,state:'move',hp:1});assert.equal(Ch.target(w).text,'Beber da fonte');assert.ok(Ch.target(w).act());assert.equal(w.hero.hp,w.hero.maxHp);
   }
+ }
+});
+
+
+test('paredes e entradas usam o perímetro retangular, sem portais decorativos soltos',()=>{
+ const w=world();for(const r of w.floor.rooms.values()){
+  const frames=r.props.filter(p=>p.kind==='forestDoorFrame');assert.equal(frames.length,Object.keys(r.doors).length);
+  for(const p of frames){const door=D.DOOR[p.dir];assert.ok(Math.hypot(p.x-door.x,p.y-door.y)<=11,r.id);if(!r.exitLocks?.[p.dir])assert.equal(D.blockedLocal(r,p.x,p.y,6,true),false,r.id);}
+  assert.ok(!r.props.some(p=>p.kind==='forestLandmark'&&p.variant===15));
  }
 });

@@ -30,7 +30,7 @@
   function origin(view,w){
     // Leave room for the right thumb on narrower landscape screens.
     const shift=document.body.classList.contains('touch')?Math.min(62,Math.max(0,(890-view.w)*.35)):0;
-    if(w?.room.forest){const narrow=view.w<650,dx=narrow?Math.max(-48,Math.min(48,((w.hero.x-w.hero.y)-64)*M.K*.2)):0,dy=narrow?Math.max(-20,Math.min(20,(w.hero.x+w.hero.y-448)*M.K/3*.18)):0;return{x:Math.round(view.w/2-42.7-shift*.35-dx),y:Math.round(view.h/2-135-dy)};}
+    if(w?.room.forest){const narrow=view.w<650,dx=narrow?Math.max(-48,Math.min(48,((w.hero.x-w.hero.y)-64)*M.K*.2)):0,dy=narrow?Math.max(-20,Math.min(20,(w.hero.x+w.hero.y-448)*M.K/3*.18)):0;return{x:Math.round(view.w/2-42.7-shift*.35-dx),y:Math.round(view.h/2-123-dy)};}
     return{x:Math.round(view.w/2-42.7-shift),y:Math.round(view.h/2-121)};
   }
   I.screenPoint=(x,y,z=0)=>point(I.lastOrigin,x,y,z);
