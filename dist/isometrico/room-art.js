@@ -8,7 +8,7 @@
   const P=(o,x,y,z=0)=>{const p=M.project(x,y,z);return{x:Math.round(p.x+o.x),y:Math.round(p.y+o.y)};};
   function polygon(g,o,pts,color,stroke){g.beginPath();pts.forEach(([x,y,z],i)=>{const p=P(o,x,y,z||0);g[i?'lineTo':'moveTo'](p.x,p.y);});g.closePath();g.fillStyle=color;g.fill();if(stroke){g.strokeStyle=stroke;g.lineWidth=1;g.stroke();}}
   function line(g,o,pts,color){g.strokeStyle=color;g.lineWidth=1;g.beginPath();pts.forEach(([x,y,z],i)=>{const p=P(o,x,y,z||0);g[i?'lineTo':'moveTo'](p.x,p.y);});g.stroke();}
-  function floorPath(g,o){g.beginPath();[[B.x0,B.y0],[B.x1,B.y0],[B.x1,B.y1],[B.x0,B.y1]].forEach(([x,y],i)=>{const p=P(o,x,y);g[i?'lineTo':'moveTo'](p.x,p.y);});g.closePath();}
+  function floorPath(g,o){g.beginPath();(M.boundary||[[B.x0,B.y0],[B.x1,B.y0],[B.x1,B.y1],[B.x0,B.y1]]).forEach(([x,y],i)=>{const p=P(o,x,y);g[i?'lineTo':'moveTo'](p.x,p.y);});g.closePath();}
   function box(g,o,x,y,w,d,h,z=0,pal=['#75827c','#4d6065','#344952']){
     const x0=x-w/2,x1=x+w/2,y0=y-d/2,y1=y+d/2;
     polygon(g,o,[[x1,y0,z],[x1,y1,z],[x1,y1,z+h],[x1,y0,z+h]],pal[2],'#263a43');

@@ -70,3 +70,26 @@ test('inimigo de distância mostra reação ao golpe e retoma o combate',()=>{
  for(let i=0;i<8;i++)C.step(w,{move:{x:0,y:0}},1/60);assert.equal(e.state,'stagger');
  for(let i=0;i<18;i++)C.step(w,{move:{x:0,y:0}},1/60);assert.notEqual(e.state,'stagger');assert.ok(Number.isFinite(e.dir.x));
 });
+
+test('ilhas ampliadas liberam área real além dos limites antigos e restauram os capítulos anteriores',()=>{
+ const w=world();assert.equal(M.B.x1-M.B.x0,560);assert.equal(M.B.y1-M.B.y0,312);
+ assert.equal(D.blockedLocal(w.room,520,192,7,true),false);assert.equal(D.blockedLocal(w.room,256,330,7,true),false);
+ const p=D.sweep(w.room,470,192,50,0,7,true);assert.ok(p.x>=518);
+ M.prepare(w,'archive');assert.deepEqual(M.B,{x0:40,y0:72,x1:472,y1:312});assert.equal(D.INNER.x1,472);
+ M.prepare(w,'glasshouse');assert.deepEqual(M.B,{x0:40,y0:72,x1:472,y1:312});
+});
+test('bordas orgânicas bloqueiam a passagem fora da silhueta, inclusive no salto',()=>{
+ const w=world(),L=require('../dist/isometrico/forest-layout.js'),b=w.room.boundary;
+ assert.equal(L.contains(b,256,192,8),true);assert.equal(L.contains(b,M.B.x0+2,M.B.y0+2),false);
+ assert.equal(D.blockedLocal(w.room,M.B.x0+9,M.B.y0+9,8,true,true),true);
+ for(const r of w.floor.rooms.values())for(const s of r.spawns)assert.ok(L.contains(r.boundary,s.x,s.y,8),r.id+' '+s.type);
+});
+
+test('quedas nas duas orientações partem da margem real da ilha',()=>{
+ const w=world(),L=require('../dist/isometrico/forest-layout.js');
+ for(const axis of [true,false]){
+  const r=roomBy(w,axis?'riverBend':'falls'),across=axis?256:192,u=L.shore(r,across,axis);
+  assert.ok(Number.isFinite(u));const inside=axis?[across,u-2]:[u-2,across],outside=axis?[across,u+2]:[u+2,across];
+  assert.ok(L.contains(r.boundary,...inside));assert.equal(L.contains(r.boundary,...outside),false);
+ }
+});

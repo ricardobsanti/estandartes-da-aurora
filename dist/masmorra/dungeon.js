@@ -224,6 +224,7 @@
         : y - r >= door.y - DOOR_HALF && y + r <= door.y + DOOR_HALF;
       if (!inBand) return true;
     }
+    if(!sides.length&&room.boundary&&!(root.AuroraForestLayout||require('../isometrico/forest-layout.js')).contains(room.boundary,x,y,r))return true;
     for (const p of room.props) {
       if (p.broken) continue;
       if(p.footprint){if(footprintHit(p,x,y,r))return true;continue;}
@@ -291,9 +292,11 @@
   // Small cached navigation grid. Broken furniture invalidates it; no path crosses a solid base.
   const navigation = new WeakMap();
   function findPath(room, from, to, radius) {
-    const cell = 12, signature = radius + ':' + room.props.map(p => p.broken ? 1 : 0).join('');
-    let grid = navigation.get(room);
-    if (!grid || grid.signature !== signature) {
+    const cell=12,signature=[INNER.x0,INNER.y0,INNER.x1,INNER.y1].join(',')+':'+room.props.map(p=>p.broken?1:0).join('');
+    let cached=navigation.get(room);
+    if(!cached||cached.signature!==signature){cached={signature,grids:new Map()};navigation.set(room,cached);}
+    let grid=cached.grids.get(radius);
+    if(!grid){
       const cols = Math.floor((INNER.x1-INNER.x0)/cell), rows = Math.floor((INNER.y1-INNER.y0)/cell);
       const nodes = Array.from({length:cols*rows}, (_,i) => ({x:INNER.x0+cell/2+(i%cols)*cell, y:INNER.y0+cell/2+Math.floor(i/cols)*cell}));
       const free = nodes.map(p => !blockedLocal(room,p.x,p.y,radius + 1,false));
@@ -301,7 +304,7 @@
         if (!free[i]) return [];
         return [i%cols ? i-1 : -1, i%cols<cols-1 ? i+1 : -1, i-cols, i+cols].filter(j => j>=0&&j<nodes.length&&free[j]&&!sweep(room,p.x,p.y,nodes[j].x-p.x,nodes[j].y-p.y,radius + 1,false).hit);
       });
-      grid = { signature, nodes, free, edges }; navigation.set(room,grid);
+      grid = { nodes, free, edges };cached.grids.set(radius,grid);
     }
     const {nodes,free,edges} = grid;
     function closest(p) {

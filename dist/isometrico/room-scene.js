@@ -27,9 +27,10 @@
     cache.clear();
   };
   const point=(o,x,y,z=0)=>A.point(o,x,y,z);
-  function origin(view){
+  function origin(view,w){
     // Leave room for the right thumb on narrower landscape screens.
     const shift=document.body.classList.contains('touch')?Math.min(62,Math.max(0,(890-view.w)*.35)):0;
+    if(w?.room.forest){const narrow=view.w<650,dx=narrow?Math.max(-48,Math.min(48,((w.hero.x-w.hero.y)-64)*M.K*.2)):0,dy=narrow?Math.max(-20,Math.min(20,(w.hero.x+w.hero.y-448)*M.K/3*.18)):0;return{x:Math.round(view.w/2-42.7-shift*.35-dx),y:Math.round(view.h/2-135-dy)};}
     return{x:Math.round(view.w/2-42.7-shift),y:Math.round(view.h/2-121)};
   }
   I.screenPoint=(x,y,z=0)=>point(I.lastOrigin,x,y,z);
@@ -539,7 +540,7 @@
   function covered(p,q,h){return p.x+p.y>h.x+h.y&&Math.abs(q.x-h.screen.x)<21&&h.screen.y-20<q.y-8&&h.screen.y-20>q.y-(p.height||30);}
   function draw(g,w,view,time){
     g.imageSmoothingEnabled=false;g.filter='none';
-    const o=origin(view);I.lastOrigin=o;
+    const o=origin(view,w);I.lastOrigin=o;
     M.setRoom(w.room);w.studyLights=Ch.lights(w);
     const archive=w.room.id==='archive',t=I.reduced?0:time;
     const forest=!!w.room.forest;
@@ -605,7 +606,7 @@
       g.restore();
     }});
     list.sort((a,b)=>a.depth-b.depth);for(const it of list)it.draw();
-    if(!forest){A.rim(g,w,o);CA.doorSeals(g,w,o,t,'front');lighting(g,w,o,view,time);atmosphere(g,w,o,time);}else{g.save();g.globalAlpha=.07;g.fillStyle='#f1df91';g.fillRect(0,0,view.w,view.h);g.restore();}
+    if(!forest){A.rim(g,w,o);CA.doorSeals(g,w,o,t,'front');lighting(g,w,o,view,time);atmosphere(g,w,o,time);}else root.AuroraForestArt.lighting(g,w,o,view,t);
     // A gentle breathing warm rim keeps Aurora readable in the blue ambient pass.
     const heroPulse = I.reduced ? 0 : Math.sin(t * 2.6) * .025;
     root.AuroraLumen.glow(g,hero.screen.x,hero.screen.y-19,26,'#ffd790',.14 + heroPulse);

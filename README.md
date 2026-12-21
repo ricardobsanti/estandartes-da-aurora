@@ -2,13 +2,16 @@
 
 RPG indie de fantasia em pixel art para navegador, com suporte a **PC (teclado/mouse e controles Xbox e PlayStation)** e **celular em paisagem**.
 
-- **Versão atual:** `0.39.1`
+- **Versão atual:** `0.39.2`
 - **Execução local:** `npm run dev` → http://127.0.0.1:4173/
 - **Publicação:** GitHub Actions testa e publica `dist/` no GitHub Pages (`.github/workflows/pages.yml`).
 
 ---
 
 ## Atualizações recentes
+
+- **0.39.2** — Floresta dos Ecos como ilhas suspensas no vazio: céu com estrelas cadentes, névoa em camadas, fragmentos distantes e bordas rochosas com raízes. Área real ampliada de 432×240 para 560×312 unidades; caminhos, portas e câmera adaptados. Árvores com nova arte em pixel art, copas e frondes ao vento, plantas nativas animadas e iluminação fria com lanternas quentes. Cachoeiras acompanham a borda isométrica e se desfazem no vazio. [Detalhes e validação](docs/FLORESTA-NO-VAZIO-0.39.2.md).
+
 
 - **0.39.1** — Retoma o padrão de sprites nativos dos capítulos I/II na floresta: oito criaturas com quadros de repouso, marcha, preparação, ataque e recuperação; elimina o atlas de duas poses do combate. Duas comportas ligadas aos totens baixam a água e revelam três salas secretas, com mecanismo animado, corrente, roldanas e sons sincronizados. Rios curvos, margens de pedra, pontes detalhadas, trilhas, ruínas e relevo revisados. [Implementação e testes](docs/FLORESTA-COMPORTAS-0.39.1.md).
 

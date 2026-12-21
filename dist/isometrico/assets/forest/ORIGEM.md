@@ -14,3 +14,8 @@ Original production pixel-art creature atlas for the same isometric forest RPG. 
 
 ## Revisão 0.39.1
 O atlas `creatures.png` foi substituído no jogo por `../../forest-creatures.js`, com quadros nativos desenhados no mesmo rasterizador dos monstros dos capítulos I/II. O PNG permanece somente como histórico da 0.39.0 e não é solicitado na execução. Terreno, rios, ponte e comportas são desenhados em `../../forest-art.js`; o atlas `props.png` continua fornecendo árvores e adereços.
+
+## Revisão 0.39.2 — floresta no vazio
+`props.png` também deixa de ser carregado. Flores, samambaias, rochas, totens e adereços são desenhados em `../../forest-props.js` no rasterizador nativo dos capítulos anteriores. As copas geométricas intermediárias foram substituídas por `trees-void-v2.png`, gerado com `image_gen` integrado e preservado em PNG RGBA original. O motor recorta as células, amostra em 96×128 com nearest neighbor, remove alpha residual e anima a folhagem mantendo tronco/raízes fixos. A ilha, o céu, a névoa, os meteoros e a queda de água são compostos pelo motor.
+
+[Prompt integral da nova arte das árvores](PROMPT-TREES-VOID-V2.md).

@@ -9,6 +9,7 @@
   shrine:{id:'forest-shrine',title:'A ordem do ano',place:'Santuário das Estações',text:'Da raiz à folha, da folha à água. O caminho inverso devolve à floresta uma estação que lhe foi roubada.',tip:'Raiz → Folha → Água. A comporta das Estações baixa o lago e o Véu das Cachoeiras, revelando a gruta e o Poço do Luar.'},
   elder:{id:'forest-elder',title:'A memória das quedas',place:'Coroa das Cachoeiras',text:'O Cerval não protege um tesouro: protege a última lembrança da chuva. Orven chamou isso de descanso. Iara chamaria de esquecimento.',tip:'Observe a preparação dos chifres. Saia das áreas marcadas e ataque durante a recuperação. Reserve espaço para os reforços.'}
  };
+ const Layout=root.AuroraForestLayout||require('./forest-layout.js');
  const rooms={};
  const defs=[
   ['forestEntry',0,0,'Limiar dos Ecos','moss',[],{calm:true,record:'trail'}],
@@ -39,10 +40,10 @@
  const spots=[[206,133],[353,246],[369,145],[184,250],[286,178]];
  for(let i=0;i<defs.length;i++){
   const [key,gx,gy,title,biome,types,extra={}]=defs[i];
-  const props=[['forestTree',77,111,{variant:i%4,height:80,r:13}],['forestTree',437,119,{variant:(i+1)%4,height:80,r:13}],['forestFern',110,274,{blockers:[],variant:4}],['forestFern',405,276,{blockers:[],variant:5}],['forestLog',99,158,{variant:i%2?7:8,height:18}],['forestLantern',444,251,{variant:14,height:34}]];
-  props.push(['forestTree',60,279,{variant:(i+2)%3,height:75,r:11}],['forestTree',443,82,{variant:(i+2)%3,height:75,r:11}],['forestFern',169,91,{variant:4,blockers:[]}],['forestFern',361,299,{variant:6,blockers:[]}]);
+  const props=[['forestTree',90,123,{variant:i%4,height:80,r:13}],['forestTree',421,135,{variant:(i+1)%4,height:80,r:13}],['forestFern',110,274,{blockers:[],variant:4}],['forestFern',405,276,{blockers:[],variant:5}],['forestLog',99,158,{variant:i%2?7:8,height:18}],['forestLantern',444,251,{variant:14,height:34}]];
+  props.push(['forestTree',73,268,{variant:(i+2)%3,height:75,r:11}],['forestFern',169,91,{variant:4,blockers:[]}],['forestFern',361,299,{variant:6,blockers:[]}]);
   if(biome==='ruins')props.push(['forestRuin',134,110,{variant:10,height:45}]);
-  if(biome==='falls')props.push(['forestWaterfall',389,107,{variant:13,blockers:[],height:64}]);
+  if(biome==='falls')props.push(['forestWaterfall',(gx+gy)%2?256:77,(gx+gy)%2?89:192,{variant:13,blockers:[],height:64}]);
   if(extra.record)props.push(['pedestal',124,234,{record:records[extra.record]}]);
   if(extra.heal)props.push(['forestSpring',309,110,{variant:13,healing:true,height:26}]);
   if(extra.chest)props.push(['chest',369,227,{lootTable:extra.secret?'forestSecret':'forestChest'}]);
@@ -71,7 +72,7 @@
  Items.TABLES.forestChest=[['coin',1,14,23],['tonic',1],['ore',1]];Items.TABLES.forestSecret=[['coin',1,24,35],['gem',1],['tonic',1]];
  Items.TABLES.forestSecret.push(['forestCharm',.55]);Items.TABLES.guardiaoPonte.push(['forestSpear',1]);Items.TABLES.cervalAntigo.push(['forestMantle',1]);
  const encounter={title:'Cerval das Cachoeiras',caption:'A última memória da chuva',scroll:'Pergaminho da Chuva',phases:[{name:'Casca Ancestral',light:'#8acfa7',white:'#edffd8'},{name:'Chifres da Tempestade',light:'#71d7ec',white:'#e2ffff'},{name:'Última Chuva',light:'#f3cc83',white:'#fff3bd'}],calls:[{type:'loboMusgo',count:2,text:'A mata atende ao chamado!'},{type:'vespaAmbar',count:2,text:'A última chuva desperta!'}]};
- function setup(room,def){if(!def)return;room.forest={...def,step:0,solved:false,level:1};for(const p of room.props)if(p.kind==='forestFern')p.blockers=[];}
+ function setup(room,def){if(!def)return;room.boundary=Layout.outline(room);for(const p of room.props){p.x=256+(p.x-256)*1.25;p.y=192+(p.y-192)*1.25;if(p.kind==='forestTree')p.height=128;if(p.kind==='forestLog')p.footprint={w:34,d:20};if(p.kind==='forestRuin')p.footprint={w:38,d:15};}for(const e of room.spawns){e.x=256+(e.x-256)*1.25;e.y=192+(e.y-192)*1.25;}room.forest={...def,step:0,solved:false,level:1};for(const p of room.props)if(p.kind==='forestFern')p.blockers=[];}
  // Both ends of every submerged passage stay closed until the water has finished falling.
  const gates=[['den','rootVault','nascente'],['lastGate','rootVault','nascente'],['falls','behindFalls','cascata'],['cistern','moonPool','cascata']];
  function prepare(w){
@@ -127,7 +128,7 @@
   for(const z of w.hazards)if(z.kind==='forestGeyser'){z.t+=dt;if(z.t>=z.warning&&z.t<z.warning+.5&&!z.hit&&h.lift<12&&Math.hypot(h.x-z.x,h.y-z.y)<z.radius)z.hit=!!C.hurtHero(w,z.damage,z.x,z.y,null);}
   w.hazards=w.hazards.filter(z=>z.kind!=='forestGeyser'||z.t<z.warning+.85);
  }
- function cast(w,phase){const h=w.hero;for(let i=0;i<phase+1;i++)w.hazards.push({kind:'forestGeyser',phase,x:Math.max(75,Math.min(437,h.x+(i%2?1:-1)*(i?48:0))),y:Math.max(108,Math.min(278,h.y+(i-1)*28)),t:0,warning:1.1+i*.13,radius:23+phase*2,damage:18+phase*2,hit:false});}
+ function cast(w,phase){const h=w.hero;for(let i=0;i<phase+1;i++)w.hazards.push({kind:'forestGeyser',phase,x:Math.max(D.INNER.x0+24,Math.min(D.INNER.x1-24,h.x+(i%2?1:-1)*(i?48:0))),y:Math.max(D.INNER.y0+24,Math.min(D.INNER.y1-24,h.y+(i-1)*28)),t:0,warning:1.1+i*.13,radius:23+phase*2,damage:18+phase*2,hit:false});}
 
  const api={id:'forest',title:'Floresta dos Ecos',guardian:encounter.title,rooms,records,encounter,enemyData,setup,prepare,target,activate,river,wet,gates,update,cast};root.AuroraForest=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window==='undefined'?globalThis:window);
