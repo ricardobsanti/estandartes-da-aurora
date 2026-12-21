@@ -3,7 +3,7 @@
  * Pixel art procedural de 128×58 px lógicos, ampliada sem suavização pelo CSS. Uma camada-base é
  * desenhada uma vez por capítulo; por cima, a cada quadro (12 fps, como sprite), entram a água que
  * reflete a janela, as chamas, os vaga-lumes, o brilho que corre no vidro e a semente pulsando.
- *   AuroraExpeditionArt.mount(canvas, 'archive' | 'glasshouse')
+ *   AuroraExpeditionArt.mount(canvas, 'archive' | 'glasshouse' | 'forest')
  */
 (function (root) {
   'use strict';
@@ -260,7 +260,48 @@
     }
   }
 
-  const SCENES = { archive: [archiveBase, archiveFrame], glasshouse: [glassBase, glassFrame] };
+  /* Floresta: vinheta próxima da ponte e das ruínas, no mesmo raster das outras expedições. */
+  const F={sky:pal(['#050b19','#0a192b','#142c3b','#254753']),leaf:pal(['#112f31','#244c42','#3c6b50','#658c61','#a1b184']),earth:pal(['#142e30','#294c42','#48634f','#768568']),wood:pal(['#332e25','#66563b','#9f8655','#d0b67b']),water:pal(['#12323e','#24596b','#3d8b91','#79b8b2','#c0ded0']),stone:pal(['#233e4b','#4c6d70','#839582','#b0b998'])};
+  function pxline(b,x,y,X,Y,color){const n=Math.max(Math.abs(X-x),Math.abs(Y-y));for(let i=0;i<=n;i++)b.set(x+(X-x)*i/(n||1),y+(Y-y)*i/(n||1),color);}
+  function pxpoly(b,pts,palette){const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);for(let y=Math.min(...ys)|0;y<=Math.max(...ys);y++)for(let x=Math.min(...xs)|0;x<=Math.max(...xs);x++){let hit=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const a=pts[i],c=pts[j];if((a[1]>y)!==(c[1]>y)&&x<(c[0]-a[0])*(y-a[1])/(c[1]-a[1])+a[0])hit=!hit;}if(hit)b.ramp(x,y,palette,.3+noise(x,y,4)*.5);}}
+  const forestRiver=y=>({x:79-y*.62+Math.sin(y*.11)*3,r:3+y*.12});
+  function forestBase(){
+    const b=buffer();for(let y=0;y<H;y++)for(let x=0;x<W;x++){b.ramp(x,y,F.sky,.12+noise(x,y,12)*.3);if(y<25&&h2(x,y)>.988)b.set(x,y,F.sky[3]);}
+    pxpoly(b,[[0,30],[73,13],[128,26],[128,58],[0,58]],F.earth);
+    for(let n=0;n<110;n++){const x=hash(n)*128,y=26+hash(n+5)*32;if(h2(x,y)>.4)b.set(x,y,n%3?F.leaf[2]:F.earth[3]);}
+    // Crumbling wall and a luminous recessed opening on the right bank.
+    pxpoly(b,[[87,5],[121,15],[121,39],[87,28]],F.stone);
+    for(let y=9;y<37;y+=5)pxline(b,88,y,119,y+10,F.stone[0]);
+    for(let n=0;n<15;n++){const x=89+n%5*6,y=10+Math.floor(n/5)*6+(x-89)*.3;pxline(b,x,y,x,y+4,F.stone[1]);}
+    pxpoly(b,[[99,13],[108,16],[111,22],[111,30],[98,26],[98,18]],F.sky);pxline(b,98,18,101,13,F.stone[3]);pxline(b,101,13,108,16,F.stone[2]);pxline(b,99,20,99,26,F.stone[3]);
+    for(let y=12;y<52;y++)for(let x=0;x<W;x++){const r=forestRiver(y);if(Math.abs(x-r.x)<r.r+2)b.ramp(x,y,F.stone,.24+h2(x,y)*.35);if(Math.abs(x-r.x)<r.r)b.ramp(x,y,F.water,.2+noise(x,y,3)*.35);}
+    // Gnarled tree: fixed roots and branches, clustered foliage.
+    for(let n=-2;n<3;n++)pxline(b,23+n,45,25+n,15,F.wood[n<0?0:1]);pxline(b,24,31,10,21,F.wood[1]);pxline(b,25,25,38,17,F.wood[1]);pxline(b,22,43,11,49,F.wood[2]);pxline(b,24,44,35,49,F.wood[1]);
+    for(const [cx,cy,rx,ry]of [[10,19,13,7],[31,15,16,8],[24,8,12,5],[41,22,12,6]])for(let y=cy-ry-1;y<=cy+ry;y++)for(let x=cx-rx-1;x<=cx+rx;x++){const d=((x-cx)/rx)**2+((y-cy)/ry)**2;if(d<1+(h2(x,y)-.5)*.14)b.ramp(x,y,F.leaf,.22+(1-d)*.4+noise(x,y,3)*.28);}
+    // Bridge boards and anchored rope rails, large enough to read in the caderno.
+    pxpoly(b,[[43,32],[73,24],[87,33],[56,41]],F.wood);
+    for(let n=0;n<12;n++){const u=n/11,x=43+30*u,y=32-8*u;pxline(b,x,y,x+13,y+9,F.wood[0]);pxline(b,x+1,y,x+14,y+8,F.wood[n%2?2:3]);}
+    pxline(b,43,28,73,20,F.wood[3]);pxline(b,56,37,87,29,F.wood[2]);
+    for(const [x,y]of [[43,32],[58,28],[73,24],[56,41],[72,37],[87,33]])pxline(b,x,y-6,x,y,F.wood[1]);
+    pxline(b,90,31,90,22,F.wood[1]);pxline(b,88,24,92,24,F.wood[3]);pxline(b,88,28,92,28,F.wood[2]);b.set(90,26,hex('#f1ce84'));
+    for(let n=0;n<12;n++){const x=96+hash(n)*25,y=35+hash(n+3)*20;pxline(b,x,y,x-1,y-3,F.leaf[2]);b.set(x-1,y-4,n%2?F.leaf[3]:hex('#b09ab0'));}
+    for(let y=51;y<58;y++)for(let x=35;x<63;x++)b.ramp(x,y,F.sky,.22+noise(x,y,4)*.2);
+    return b;
+  }
+  function forestFrame(base,out,f){
+    out.d.set(base.d);
+    for(let y=13;y<52;y++){const r=forestRiver(y);for(let x=r.x-r.r;x<r.x+r.r;x++){
+     // Keep the solid bridge in front of the river animation.
+     if(y>=23&&y<=41&&x>42&&x<88)continue;
+     if((Math.floor(x)*3-y*2+f*2)%17<2)out.set(x,y,F.water[3]);
+    }if((y+f)%6<2){out.set(r.x-r.r,y,F.water[4]);out.set(r.x+r.r,y,F.water[3]);}}
+    for(let x=38;x<59;x+=2)for(let y=51;y<58;y++)out.set(x,y,(y+f+x)%7<2?F.water[4]:F.water[1+x%2]);
+    const glow=.75+.15*Math.sin(f*.6);for(let y=23;y<29;y++)for(let x=87;x<94;x++)if(dith(x,y)<glow-Math.hypot(x-90,y-26)*.17)out.set(x,y,hex('#e8be75'));
+    for(let n=0;n<7;n++){const x=(hash(n)*116+f*.17)%124,y=12+hash(n+13)*39+Math.sin(f*.14+n)*2;if(n%3||f%12<7)out.set(x,y,n%2?F.leaf[4]:F.water[3]);}
+    for(const [x,y]of [[7,22],[40,24],[28,11]])out.set(x+Math.round(Math.sin(f*.18+x)),y,F.leaf[3]);
+  }
+
+  const SCENES = { archive: [archiveBase, archiveFrame], glasshouse: [glassBase, glassFrame], forest: [forestBase, forestFrame] };
   const bases = {}, live = new Set();
   let raf = 0, last = 0, frameNo = 0;
   const reduced = () => root.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -276,20 +317,13 @@
     if (now - last >= 1000 / FPS) { last = now; frameNo++; if (!document.hidden) live.forEach(draw); }
     raf = requestAnimationFrame(tick);
   }
-  const forestPhoto=new Image();forestPhoto.src=new URL('../isometrico/assets/forest/forest-postcard-v9.png',document.currentScript.src).href;
-  function forestPostcard(canvas){
-    canvas.width=480;canvas.height=216;const g=canvas.getContext('2d');g.imageSmoothingEnabled=false;
-    const paint=()=>{g.drawImage(forestPhoto,0,0,480,216);canvas.dataset.forestImageLoaded='1';};
-    if(forestPhoto.complete&&forestPhoto.naturalWidth)paint();else forestPhoto.addEventListener('load',paint,{once:true});
-  }
   function mount(canvas, id) {
-    if(id==='forest'){forestPostcard(canvas);return;}
     const scene = SCENES[id]; if (!scene || !canvas) return;
     canvas.width = W; canvas.height = H;
     const g = canvas.getContext('2d'); if (!g) return;
     bases[id] ||= scene[0]();
     const item = { canvas, g, base: bases[id], out: buffer(), frame: scene[1], img: g.createImageData(W, H) };
-    draw(item);
+    draw(item);canvas.dataset.sceneReady=id;
     if (reduced()) return;
     live.add(item);
     if (!raf) raf = requestAnimationFrame(tick);

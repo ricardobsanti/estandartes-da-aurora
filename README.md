@@ -2,7 +2,7 @@
 
 RPG indie de fantasia em pixel art para navegador, com suporte a **PC (teclado/mouse e controles Xbox e PlayStation)** e **celular em paisagem**.
 
-- **Versão atual:** `0.39.9`
+- **Versão atual:** `0.39.10`
 - **Execução local:** `npm run dev` → http://127.0.0.1:4173/
 - **Publicação:** GitHub Actions testa e publica `dist/` no GitHub Pages (`.github/workflows/pages.yml`).
 
@@ -10,6 +10,7 @@ RPG indie de fantasia em pixel art para navegador, com suporte a **PC (teclado/m
 
 ## Atualizações recentes
 
+- **0.39.10** — Pontes de madeira reagem ao peso, com apoios estáveis, altura compartilhada com os personagens e rangidos. Revisão dos monumentos nas 23 salas: encostados nas paredes, orientados ao interior e com passagens livres. Miniatura animada do Capítulo III no mesmo formato das anteriores. [Detalhes](docs/FLORESTA-PONTES-0.39.10.md).
 - **0.39.9** — Rios fundos bloqueiam caminhada, dash e pulo; travessias pela ponte, com rotas e entradas preservadas. Respingos e ondulações em água rasa para Aurora e monstros terrestres, passos por material, estátuas junto à parede e baús fora da travessia. [Detalhes](docs/FLORESTA-CONTATO-0.39.9.md).
 - **0.39.8** — Água com correnteza contínua, espuma nas margens e pedras, respingos ancorados ao vertedouro e áudio em três camadas. Ponte real de madeira na Curva do Rio, adereços incoerentes removidos e entradas completas alinhadas ao piso. [Detalhes](docs/FLORESTA-AGUA-0.39.8.md).
 - **0.39.7** — Paredes em ruínas com blocos lascados, trechos desabados, entulho, raízes e vegetação animada. Lanternas presas à pedra iluminam a alvenaria e a miniatura do caderno acompanha a revisão. [Detalhes](docs/FLORESTA-RUINAS-0.39.7.md).

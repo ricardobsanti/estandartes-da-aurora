@@ -34,9 +34,16 @@
   const free=(x,y,r)=>(root.AuroraForestLayout||require('./forest-layout.js')).contains(room.boundary,x,y,r)&&!(room.forest.water&&root.AuroraForest.wet(room,x,y))&&!Object.keys(room.doors).some(dir=>{const p={n:[256,36],s:[256,348],w:[-24,192],e:[536,192]}[dir];return Math.hypot(x-p[0],y-p[1])<r+29;})&&!room.props.some(p=>p.blockers?.length&&Math.hypot(x-p.x,y-p.y)<r+(p.r||8)+8)&&!room.spawns.some(e=>Math.hypot(e.x-x,e.y-y)<r+10+20);
   const add=(kind,x,y,r,height,variant)=>{const at=[[x,y],[x-36,y],[x+36,y],[x,y-30],[x,y+30],[x-28,y+25],[x+28,y-25]].find(([a,b])=>free(a,b,r));if(at)room.props.push({kind,x:at[0],y:at[1],r,height,variant,blockers:[[0,0,r]]});};
   for(const [x,y,v]of d.trees)add('forestTree',x,y,11,128,v);
-  for(const [raw,x,y]of d.landmarks){const v=raw===15?3:raw;if(v===5){const at=[x,x-36,x+36,x-72,x+72].find(a=>free(a,52,14));if(at!==undefined)room.props.push({kind:'forestLandmark',x:at,y:52,r:14,height:70,variant:5,blockers:[[0,0,14]]});}else add('forestLandmark',x,y,v===1?5:14,v===1?44:70,v);}
+  for(const [raw,x,y]of d.landmarks){
+   const v=raw===15?3:raw;
+   if([3,4,5,6,14].includes(v)){
+    const wall=y-36<=x+24?'n':'w',inset=v===6?40:16,base=wall==='n'?x:y;
+    const candidates=[base,base-36,base+36,base-72,base+72],at=candidates.map(u=>wall==='n'?{x:u,y:36+inset}:{x:-24+inset,y:u}).find(p=>free(p.x,p.y,14));
+    if(at)room.props.push({kind:'forestLandmark',...at,r:14,height:70,variant:v,wall,flip:wall==='w',blockers:[[0,0,14]]});
+   }else add('forestLandmark',x,y,v===1?5:14,v===1?44:70,v);
+  }
   if(['hollow','highCanopy'].includes(room.id))add('forestSource',365,84,12,70,10);
-  for(const p of room.props){if(p.kind==='forestLandmark'&&p.variant!==1&&p.variant!==15)p.footprint={w:52,d:32};if(['forestSpring','forestWaterfall','forestSource'].includes(p.kind))p.footprint={w:44,d:28};}
+  for(const p of room.props){if(p.kind==='forestLandmark'&&[0,8,13].includes(p.variant))p.flip=p.x-p.y<64;if(p.kind==='forestLandmark'&&p.variant!==1&&p.variant!==15)p.footprint=p.wall==='w'?{w:32,d:52}:{w:52,d:32};if(['forestSpring','forestWaterfall','forestSource'].includes(p.kind))p.footprint={w:44,d:28};}
   for(const dir of Object.keys(room.doors)){
    const ns=dir==='n'||dir==='s',x=ns?256:dir==='w'?-22:526,y=ns?(dir==='n'?38:338):192;
    room.props.push({kind:'forestDoorFrame',x,y,dir,r:0,height:58,blockers:ns?[[-23,0,5],[23,0,5]]:[[0,-23,5],[0,23,5]]});

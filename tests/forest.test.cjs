@@ -187,3 +187,19 @@ test('estátuas encostam na parede e baús de recompensa deixam a ponte livre',(
  const w=world();for(const r of w.floor.rooms.values()){for(const p of r.props.filter(p=>p.kind==='forestLandmark'&&p.variant===5))assert.equal(p.y,52,r.id);for(const e of r.spawns)if(!F.enemyData[e.type]?.fly)assert.equal(F.deepBlocked(r,e.x,e.y,F.enemyData[e.type].radius-2),false,r.id);}
  C.enterRoom(w,roomBy(w,'riverBend'),null);w.hero.x=200;w.hero.y=120;const chest=C.spawnRewardChest(w);assert.ok(chest);assert.equal(F.onBridge(w.room,chest.x,chest.y),false);assert.equal(F.deepBlocked(w.room,chest.x,chest.y,10),false);
 });
+
+
+test('ponte amortece a carga, mantém apoios e alinha a altura dos atores',()=>{
+ const w=world(),r=roomBy(w,'riverBend'),B=require('../dist/isometrico/forest-bridge.js');C.enterRoom(w,r,null);w.enemies=[];Object.assign(w.hero,{x:256,y:192,lift:0,state:'move'});const x=w.hero.x,y=w.hero.y;
+ const unloaded=B.deck(r,256);for(let i=0;i<120;i++)B.update(w,1/60);const light=B.state(r).sink;assert.ok(light<-.7&&light>-.95);assert.ok(B.deck(r,256)<unloaded);assert.equal(B.deck(r,200),4);assert.equal(B.deck(r,312),4);M.setRoom(r);assert.equal(M.elevation(256,192),B.deck(r,256));assert.equal(w.hero.x,x);assert.equal(w.hero.y,y);
+ const e=C.spawnEnemy({type:'guardiaoPonte',x:256,y:192},0);w.enemies=[e];w.hero.x=180;for(let i=0;i<150;i++)B.update(w,1/60);assert.ok(B.state(r).sink<light-.7);assert.ok(B.state(r).sink>=-2.75);
+ w.enemies=[];for(let i=0;i<240;i++)B.update(w,1/60);assert.ok(Math.abs(B.state(r).sink)<.01);assert.ok(Math.abs(B.state(r).velocity)<.02);
+ w.hero.x=256;w.events=[];for(let i=0;i<120;i++){B.update(w,1/60);B.foot(w,w.hero);}assert.ok(w.events.filter(e=>e.type==='forestBridgeCreak').length<=3);
+ const stone=roomBy(w,'falls');assert.equal(B.active(stone),false);
+});
+test('monumentos seguem o plano da parede, a orientação e o espaço de circulação',()=>{
+ const w=world();for(const r of w.floor.rooms.values())for(const p of r.props.filter(p=>p.kind==='forestLandmark'&&[3,4,5,6,14].includes(p.variant))){
+  assert.ok(['n','w'].includes(p.wall));const inset=p.variant===6?40:16;if(p.wall==='n'){assert.equal(p.y,36+inset,r.id);assert.equal(p.flip,false);assert.deepEqual(p.footprint,{w:52,d:32});}else{assert.equal(p.x,-24+inset,r.id);assert.equal(p.flip,true);assert.deepEqual(p.footprint,{w:32,d:52});}
+  assert.equal(F.onBridge(r,p.x,p.y),false,r.id);assert.equal(F.deepBlocked(r,p.x,p.y),false,r.id);
+ }
+});

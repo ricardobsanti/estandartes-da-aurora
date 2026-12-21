@@ -15,7 +15,7 @@
     const s={side,u0:u,u1,mid,height,jamb};segments.push(s);
     if(u1-u>12&&hash(u,seed+3)>.31)vines.push({side,u:mid,z:height-3,length:Math.min(height-5,29+hash(u,4)*24),seed:Math.floor(u+seed)});
    }
-   const tall=segments.filter(s=>s.side===side&&s.height>=42&&!s.jamb&&s.u1-s.u0>17);if(tall.length){const s=tall[Math.floor(hash(seed,ns?8:9)*tall.length)],p=point(s.side,s.mid,2,s.height-15);lights.push({...p,side,u:s.mid,z:s.height-15,r:43,color:'#e6b274'});}
+   const allTall=segments.filter(s=>s.side===side&&s.height>=42&&!s.jamb&&s.u1-s.u0>17),clear=allTall.filter(s=>!room.props.some(p=>p.wall===side&&Math.abs((side==='n'?p.x:p.y)-s.mid)<43)),tall=clear.length?clear:allTall;if(tall.length){const s=tall[Math.floor(hash(seed,ns?8:9)*tall.length)],p=point(s.side,s.mid,2,s.height-15);lights.push({...p,side,u:s.mid,z:s.height-15,r:43,color:'#e6b274'});}
   }
   const result={segments,vines,lights,seed};cache.set(room,result);return result;
  }

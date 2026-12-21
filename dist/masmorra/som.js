@@ -33,6 +33,9 @@
 
   /* ---------- Efeitos por evento ---------- */
   const ON = {
+    forestBridgeCreak(ev){
+      const v=ev.volume??.2,t=now();E.tone(sfx(),{type:'triangle',f:rnd(125,155),end:85,at:t,a:.018,d:.22,v:v*.13});E.burst(sfx(),{type:'bandpass',f:650,to:390,q:5,a:.025,d:.24,v:v*.18});E.tone(sfx(),{type:'sine',f:310,end:195,at:t+.035,a:.03,d:.16,v:v*.025});
+    },
     forestFootstep(ev){
       const v=ev.volume??1,pan=ev.pan||0;
       if(ev.material==='water'){s('bolhas',.09*v,{rate:rnd(1.3,1.6),pan});E.burst(sfx(),{type:'lowpass',f:950,a:.002,d:.11,v:.055*v,pan});}

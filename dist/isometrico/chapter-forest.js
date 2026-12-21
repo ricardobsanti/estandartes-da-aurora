@@ -162,6 +162,7 @@
    if(distance>30||actor.lift>1||actor.state==='jump'||actor.state==='dead'){prev.travel=0;continue;}prev.travel+=distance;
    const stride=hero?(actor.running?14:18):22+(cfg.radius||10)*.5;if(prev.travel<stride)continue;prev.travel%=stride;
    const material=surface(w.room,actor.x,actor.y),volume=hero?1:Math.max(0,1-Math.hypot(actor.x-w.hero.x,actor.y-w.hero.y)/240)*.38;
+   if(material==='wood'&&onBridge(w.room,actor.x,actor.y))(root.AuroraForestBridge||require('./forest-bridge.js')).foot(w,actor);
    if(material==='water')w.fx.push({kind:'forestRipple',x:actor.x,y:actor.y,t:0,power:hero?1:Math.min(1.5,(cfg.radius||10)/9)});
    if(volume>.01)w.events.push({type:'forestFootstep',material:material==='deep'?'water':material,volume,pan:Math.max(-.6,Math.min(.6,(actor.x-w.hero.x)/200)),enemy:!hero});
   }
@@ -189,6 +190,7 @@
   }
   sync(w);
   if(h.lift<8&&surface(w.room,h.x,h.y)==='water')h.slow=.86;
+  (root.AuroraForestBridge||require('./forest-bridge.js')).update(w,dt);
   contacts(w);
   for(const z of w.hazards)if(z.kind==='forestGeyser'){z.t+=dt;if(z.t>=z.warning&&z.t<z.warning+.5&&!z.hit&&h.lift<12&&Math.hypot(h.x-z.x,h.y-z.y)<z.radius)z.hit=!!C.hurtHero(w,z.damage,z.x,z.y,null);}
   w.hazards=w.hazards.filter(z=>z.kind!=='forestGeyser'||z.t<z.warning+.85);
