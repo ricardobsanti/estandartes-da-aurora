@@ -98,6 +98,11 @@
  function prepare(w){
   w.floor.waterworks={nascente:{opened:false,t:0,level:1,beat:0},cascata:{opened:false,t:0,level:1,beat:0}};
   sync(w);
+  for(const room of w.floor.rooms.values()){
+   for(const source of room.props.filter(p=>p.kind==='forestWaterfall')){const axis=room.forest.riverAxis==='x',u=axis?source.y:source.x,center=river(room,u).center;if(axis)source.x=center;else source.y=center;}
+   for(const p of room.props){if(['forestDoorFrame','forestWaterfall','forestSource'].includes(p.kind))continue;if(p.blockers?.length&&(onBridge(room,p.x,p.y)||deepBlocked(room,p.x,p.y,3)))Object.assign(p,safePoint(room,p.x,p.y,12,true));}
+   for(const e of room.spawns){const cfg=enemyData[e.type],fly=!!cfg?.fly;if(D.blockedLocal(room,e.x,e.y,(cfg?.radius||10)-2,false,false,fly))Object.assign(e,safePoint(room,e.x,e.y,(cfg?.radius||10)-2,false,fly));}
+  }
  }
  function sync(w){
   const all=[...w.floor.rooms.values()],by=id=>all.find(r=>r.id===id);
@@ -114,14 +119,52 @@
  function river(room,u,level=room.forest.level??1){
   const x=room.forest.riverAxis==='x',cross=x?192:256;
   const curve=.013+(Math.abs(room.gx)%3)*.003,amplitude=10+(Math.abs(room.gy)%3)*3;
-  const center=(x?256:191)+Math.sin((u-cross)*curve)*amplitude+Math.sin((u-cross)*.047)*4;
+  const B=Layout.bounds,lo=x?B.y0:B.x0,hi=x?B.y1:B.x1,smooth=k=>{k=Math.max(0,Math.min(1,k));return k*k*(3-2*k)};
+  const start=room.doors[x?'n':'w']?90*smooth(1-(u-lo)/72):0,end=room.doors[x?'s':'e']?-90*smooth(1-(hi-u)/72):0;
+  const center=(x?256:191)+Math.sin((u-cross)*curve)*amplitude+Math.sin((u-cross)*.047)*4+start+end;
   const full=35+Math.sin(u*.027+room.gx)*5+Math.sin(u*.063+room.gy)*3;
   return{center,half:full*(.21+.79*level),bed:full+12};
  }
- function wet(room,x,y){
-  if(!room.forest?.water)return false;const axis=room.forest.riverAxis==='x',u=axis?y:x,c=river(room,u);
-  const bridge=axis?y>168&&y<216:x>232&&x<280;
-  return !bridge&&Math.abs((axis?x:y)-c.center)<c.half;
+ function onBridge(room,x,y,pad=0){
+  if(!room.forest?.water)return false;const axis=room.forest.riverAxis==='x',u=axis?y:x,v=axis?x:y,c=axis?256:191,near=axis?170:234;
+  return u>=near+pad&&u<=near+44-pad&&v>=c-56+pad&&v<=c+56-pad;
+ }
+ function wet(room,x,y){if(!room.forest?.water||onBridge(room,x,y))return false;const axis=room.forest.riverAxis==='x',u=axis?y:x,r=river(room,u);return Math.abs((axis?x:y)-r.center)<r.half;}
+ function deepBlocked(room,x,y,r=0){
+  if(!room.forest?.water||(room.forest.level??1)<=.13)return false;
+  return [[0,0],[r,0],[-r,0],[0,r],[0,-r]].some(([a,b])=>wet(room,x+a,y+b));
+ }
+ function safePoint(room,x,y,r=7,avoidBridge=false,fly=false){
+  const good=(a,b)=>!D.blockedLocal(room,a,b,r,false,false,fly)&&(!avoidBridge||!onBridge(room,a,b));
+  if(good(x,y))return{x,y};for(let radius=8;radius<=240;radius+=8)for(let i=0;i<32;i++){const a=x+Math.cos(i/32*Math.PI*2)*radius,b=y+Math.sin(i/32*Math.PI*2)*radius;if(good(a,b))return{x:a,y:b};}return{x:256,y:192};
+ }
+ const poolsCache=new WeakMap(),brookCache=new WeakMap(),hash=(a,b=0)=>{const v=Math.sin(a*71.13+b*37.19)*43758.545;return v-Math.floor(v)};
+ function pools(room){
+  if(poolsCache.has(room))return poolsCache.get(room);const seed=[...room.id].reduce((n,c)=>n+c.charCodeAt(0),0),list=[];
+  for(let i=0;i<4;i++){const x=100+hash(seed,i)*310,y=99+hash(i,seed)*175;if(room.forest.water&&wet(room,x,y))continue;if(Math.abs(x-256)<44||Math.abs(y-192)<32||room.props.some(p=>Math.hypot(p.x-x,p.y-y)<29))continue;list.push({x,y,r:11+hash(i,3)*9,seed:seed+i});}
+  if(room.id==='moonPool')list.push({x:354,y:159,r:34,seed:91});poolsCache.set(room,list);return list;
+ }
+ function poolOutline(p,r=p.r){return Array.from({length:16},(_,i)=>{const a=i/16*Math.PI*2,e=1+Math.sin(i*2.7+p.seed)*.15;return[p.x+Math.cos(a)*r*e,p.y+Math.sin(a)*r*.72*e]});}
+ function brookPoints(room){
+  if(brookCache.has(room))return brookCache.get(room);const source=room.props.find(p=>['forestSpring','forestSource'].includes(p.kind));if(!source)return[];const sway=n=>(Math.sin(n*.2+room.gx)-Math.sin(room.gx))*11,endX=source.x+sway(49),end=Layout.shore(room,endX,true),pts=Array.from({length:50},(_,n)=>[source.x+sway(n),source.y+(end-source.y)*n/49]);brookCache.set(room,pts);return pts;
+ }
+ function surface(room,x,y){
+  if(!room.forest)return'stone';if(onBridge(room,x,y))return room.forest.design?.bridge==='stone'?'stone':'wood';if(wet(room,x,y))return(room.forest.level??1)<=.13?'water':'deep';
+  for(const p of pools(room))if(Math.abs(x-p.x)<p.r*1.2&&Math.abs(y-p.y)<p.r&&Layout.contains(poolOutline(p),x,y))return'water';
+  if(['spring','hollow','highCanopy','lanternCamp'].includes(room.id)){const pts=brookPoints(room);for(let i=1;i<pts.length;i++){const [a,b]=pts[i-1],[c,d]=pts[i],dx=c-a,dy=d-b,k=Math.max(0,Math.min(1,((x-a)*dx+(y-b)*dy)/(dx*dx+dy*dy||1)));if(Math.hypot(x-a-k*dx,y-b-k*dy)<5)return'water';}}
+  return Math.abs(x-256)<23||Math.abs(y-192)<21||['ruins','arena','terrace','camp','cistern','seasons','crown','gate'].includes(room.forest.design?.ground)?'stone':'soil';
+ }
+ function contacts(w){
+  for(const actor of [w.hero,...w.enemies]){
+   const hero=actor===w.hero,cfg=hero?null:enemyData[actor.type];if(!hero&&(!cfg||cfg.fly||actor.dying>=0))continue;
+   const prev=actor.forestFoot;if(!prev||prev.room!==w.room){actor.forestFoot={room:w.room,x:actor.x,y:actor.y,travel:0};continue;}
+   const distance=Math.hypot(actor.x-prev.x,actor.y-prev.y);prev.x=actor.x;prev.y=actor.y;
+   if(distance>30||actor.lift>1||actor.state==='jump'||actor.state==='dead'){prev.travel=0;continue;}prev.travel+=distance;
+   const stride=hero?(actor.running?14:18):22+(cfg.radius||10)*.5;if(prev.travel<stride)continue;prev.travel%=stride;
+   const material=surface(w.room,actor.x,actor.y),volume=hero?1:Math.max(0,1-Math.hypot(actor.x-w.hero.x,actor.y-w.hero.y)/240)*.38;
+   if(material==='water')w.fx.push({kind:'forestRipple',x:actor.x,y:actor.y,t:0,power:hero?1:Math.min(1.5,(cfg.radius||10)/9)});
+   if(volume>.01)w.events.push({type:'forestFootstep',material:material==='deep'?'water':material,volume,pan:Math.max(-.6,Math.min(.6,(actor.x-w.hero.x)/200)),enemy:!hero});
+  }
  }
  function target(w){
   const f=w.room.forest;if(!f)return null;
@@ -145,11 +188,12 @@
    if(a.t===5.2){w.events.push({type:'forestSluiceStop',circuit:id});if(f.circuit===id)w.fx.push({kind:'label',x:h.x,y:h.y-42,text:'A água revelou uma passagem',color:'#efd69b',t:0});}
   }
   sync(w);
-  if(h.lift<8&&wet(w.room,h.x,h.y))h.slow=.7;
+  if(h.lift<8&&surface(w.room,h.x,h.y)==='water')h.slow=.86;
+  contacts(w);
   for(const z of w.hazards)if(z.kind==='forestGeyser'){z.t+=dt;if(z.t>=z.warning&&z.t<z.warning+.5&&!z.hit&&h.lift<12&&Math.hypot(h.x-z.x,h.y-z.y)<z.radius)z.hit=!!C.hurtHero(w,z.damage,z.x,z.y,null);}
   w.hazards=w.hazards.filter(z=>z.kind!=='forestGeyser'||z.t<z.warning+.85);
  }
  function cast(w,phase){const caster=w.enemies.find(e=>e.boss&&e.dying<0);if(caster)caster.forestCastAt=w.time;const h=w.hero;for(let i=0;i<phase+1;i++)w.hazards.push({kind:'forestGeyser',phase,x:Math.max(D.INNER.x0+24,Math.min(D.INNER.x1-24,h.x+(i%2?1:-1)*(i?48:0))),y:Math.max(D.INNER.y0+24,Math.min(D.INNER.y1-24,h.y+(i-1)*28)),t:0,warning:1.1+i*.13,radius:23+phase*2,damage:18+phase*2,hit:false});}
 
- const api={id:'forest',title:'Floresta dos Ecos',guardian:encounter.title,rooms,records,encounter,enemyData,setup,prepare,target,activate,river,wet,gates,update,cast};root.AuroraForest=api;if(typeof module!=='undefined')module.exports=api;
+ const api={id:'forest',title:'Floresta dos Ecos',guardian:encounter.title,rooms,records,encounter,enemyData,setup,prepare,target,activate,river,wet,onBridge,deepBlocked,safePoint,pools,poolOutline,brookPoints,surface,contacts,gates,update,cast};root.AuroraForest=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window==='undefined'?globalThis:window);

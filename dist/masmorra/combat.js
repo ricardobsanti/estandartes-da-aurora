@@ -105,6 +105,7 @@
     const h = world.hero;
     if (fromDir) Object.assign(h, D.entryPoint(fromDir));
     else { h.x = D.W / 2; h.y = (D.INNER.y0 + D.INNER.y1) / 2 + 20; }
+    if(room.forest&&root.AuroraForest.deepBlocked(room,h.x,h.y,TUNING.hero.radius))Object.assign(h,root.AuroraForest.safePoint(room,h.x,h.y,TUNING.hero.radius));
     root.AuroraGardenTraversal?.enter(world,fromDir);
     world.enemies = room.cleared ? [] : room.spawns.map(spawnEnemy);
     world.projectiles = [];
@@ -779,6 +780,7 @@
     const C = { x: (D.INNER.x0 + D.INNER.x1) / 2, y: (D.INNER.y0 + D.INNER.y1) / 2 };
     const spots = [[C.x, C.y + 34], [C.x, C.y - 30], [C.x, D.INNER.y1 - 26], [C.x - 70, C.y + 50], [C.x + 70, C.y + 50]];
     for (const [x, y] of spots) {
+      if (world.room.forest&&root.AuroraForest.onBridge(world.room,x,y))continue;
       if (D.blockedLocal(world.room, x, y, 14, false) || Math.hypot(world.hero.x - x, world.hero.y - y) < 26) continue;
       const chest = D.piece('chest', x, y, { reward: true });
       if(world.configureProp)world.configureProp(chest);
@@ -884,7 +886,7 @@
       if (e.chipDelay > 0) e.chipDelay -= dt;
       else e.chip = Math.max(e.hp, e.chip - e.maxHp * TUNING.enemyBar.chipSpeed * dt);
       if (Math.abs(e.vx) + Math.abs(e.vy) > 0.5) {
-        const p = D.sweep(world.room, e.x, e.y, e.vx * dt, e.vy * dt, cfg.radius - 2, false);
+        const p = D.sweep(world.room, e.x, e.y, e.vx * dt, e.vy * dt, cfg.radius - 2, false, false, !!cfg.fly);
         e.x = p.x; e.y = p.y;
         const decay = Math.exp(-12 * dt);
         e.vx *= decay; e.vy *= decay;
@@ -930,9 +932,9 @@
         // Afasta-se levemente dos outros ecos para não empilhar.
         let target = h;
         const radius = cfg.radius - 2;
-        if (!D.sweep(world.room, e.x, e.y, dx, dy, radius, false).hit) e.path = null;
+        if (!D.sweep(world.room, e.x, e.y, dx, dy, radius, false, false, !!cfg.fly).hit) e.path = null;
         else {
-          if (!e.navCd) { e.path = D.findPath(world.room, e, h, radius); e.navCd = .35; }
+          if (!e.navCd) { e.path = D.findPath(world.room, e, h, radius, !!cfg.fly); e.navCd = .35; }
           if (e.path?.length) {
             while (e.path.length > 1 && Math.hypot(e.path[0].x-e.x, e.path[0].y-e.y) < 5) e.path.shift();
             target = e.path[0];
@@ -946,7 +948,7 @@
           if (od > 0 && od < 26) { sx += (ox / od) * 0.8; sy += (oy / od) * 0.8; }
         }
         const sm = Math.hypot(sx, sy) || 1;
-        const p = D.sweep(world.room, e.x, e.y, (sx / sm) * cfg.speed * dt, (sy / sm) * cfg.speed * dt, cfg.radius - 2, false);
+        const p = D.sweep(world.room, e.x, e.y, (sx / sm) * cfg.speed * dt, (sy / sm) * cfg.speed * dt, cfg.radius - 2, false, false, !!cfg.fly);
         e.x = p.x; e.y = p.y;
         break;
       }
@@ -955,7 +957,7 @@
         if (e.t >= cfg.windup) { e.state = 'lunge'; e.t = 0; e.dealt = false; }
         break;
       case 'lunge': {
-        const p = D.sweep(world.room, e.x, e.y, e.dir.x * cfg.lungeSpeed * dt, e.dir.y * cfg.lungeSpeed * dt, cfg.radius - 2, false);
+        const p = D.sweep(world.room, e.x, e.y, e.dir.x * cfg.lungeSpeed * dt, e.dir.y * cfg.lungeSpeed * dt, cfg.radius - 2, false, false, !!cfg.fly);
         e.x = p.x; e.y = p.y;
         if (!e.dealt && Math.hypot(h.x - e.x, h.y - e.y) < cfg.contactRadius + TUNING.hero.radius) {
           if (hurtHero(world, cfg.damage, e.x, e.y, e)) e.dealt = true;
@@ -1077,6 +1079,7 @@
         it.vx *= Math.exp(-4 * dt); it.vy *= Math.exp(-4 * dt);
         continue;
       }
+      if(world.room.forest&&root.AuroraForest.deepBlocked(world.room,it.x,it.y)){Object.assign(it,root.AuroraForest.safePoint(world.room,it.x,it.y,3));it.vx=it.vy=0;}
       if (h.state === 'dead' || it.t < (L.pickupDelay || 0)) continue; // dá tempo de ver o que caiu
       const d = Math.hypot(h.x - it.x, h.y - it.y);
       if (d < L.magnetRadius) {

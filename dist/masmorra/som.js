@@ -33,6 +33,12 @@
 
   /* ---------- Efeitos por evento ---------- */
   const ON = {
+    forestFootstep(ev){
+      const v=ev.volume??1,pan=ev.pan||0;
+      if(ev.material==='water'){s('bolhas',.09*v,{rate:rnd(1.3,1.6),pan});E.burst(sfx(),{type:'lowpass',f:950,a:.002,d:.11,v:.055*v,pan});}
+      else if(ev.material==='wood'){E.tone(sfx(),{type:'triangle',f:rnd(160,200),end:80,a:.002,d:.095,v:.065*v,pan});E.burst(sfx(),{type:'bandpass',f:720,q:1.5,a:.001,d:.045,v:.045*v,pan});}
+      else {s('passo-'+(1+Math.floor(Math.random()*5)),(ev.material==='stone'?.16:.10)*v,{rate:ev.material==='stone'?rnd(.95,1.12):rnd(.75,.95),pan});if(ev.material==='stone')E.burst(sfx(),{type:'highpass',f:1600,a:.001,d:.025,v:.022*v,pan});}
+    },
     swing(ev) {
       const k = ev.combo || 0;
       s(['golpe-1', 'golpe-3', 'golpe-2'][k], [.42, .45, .55][k], { rate: [1.05, 1.2, .82][k] });
@@ -216,7 +222,7 @@
     if (!started || !world || !E.live) return;
     const h = world.hero;
     if (world.room !== roomRef) roomAmbience(world.room);
-    if (h.state === 'move' && h.moving) {
+    if (!world.room.forest && h.state === 'move' && h.moving) {
       last.walk += Math.hypot(h.x - last.x, h.y - last.y);
       if (last.walk > (h.running ? 15 : 19)) {
         last.walk = 0;

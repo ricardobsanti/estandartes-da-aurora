@@ -21,7 +21,7 @@ const server=fork(path.resolve(__dirname,'../tools/serve.cjs'),[],{env:{...proce
   }window.monsterSheet=c.toDataURL();
  });
  require('node:fs').writeFileSync(out+'/forest-native-cycles.png',Buffer.from((await p.evaluate(()=>monsterSheet)).split(',')[1],'base64'));
- const enter=async id=>{await p.evaluate(id=>{const w=auroraDungeon.world,r=[...w.floor.rooms.values()].find(r=>r.id===id);AuroraCombat.enterRoom(w,r,null);w.hero.invul=999;w.hero.x=230;w.hero.y=248;w.roomBanner=null;},id);await p.waitForTimeout(150)};
+ const enter=async id=>{await p.evaluate(id=>{const w=auroraDungeon.world,r=[...w.floor.rooms.values()].find(r=>r.id===id);AuroraCombat.enterRoom(w,r,null);w.hero.invul=999;Object.assign(w.hero,AuroraForest.safePoint(w.room,230,248,7));w.roomBanner=null;},id);await p.waitForTimeout(150)};
  const solve=async id=>{await enter(id);const seq=await p.evaluate(()=>auroraDungeon.world.room.forest.puzzle);for(const n of seq){await p.evaluate(n=>{const w=auroraDungeon.world,t=w.room.props.find(p=>p.kind==='forestTotem'&&p.symbol===n);Object.assign(w.hero,{x:t.x,y:t.y+17,state:'move'});},n);await p.keyboard.press('f');await p.waitForTimeout(120);}};
  await enter('riverBend');await p.screenshot({path:out+'/forest-water-high.png'});
  await solve('seedCircle');await p.waitForTimeout(800);assert.equal(await p.evaluate(()=>auroraDungeon.world.floor.waterworks.nascente.opened),true);

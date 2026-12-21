@@ -265,21 +265,11 @@
   const q=point(0,6,51);g.fillStyle='#b1c4a6';g.fillRect(q.x-2,q.y-2,4,3);const ivy=point(-25,7,35);root.AuroraLumen.ivy(g,ivy.x,ivy.y,17,4,true);
  }
  // Decorative water is separate from the sluice simulation and never changes collision.
- function waterDetails(room){
-  const seed=[...room.id].reduce((a,c)=>a+c.charCodeAt(0),0),pools=[];
-  for(let i=0;i<4;i++){
-   const x=100+hash(seed,i)*310,y=99+hash(i,seed)*175;
-   if(room.forest.water&&root.AuroraForest.wet(room,x,y))continue;
-   if(Math.abs(x-256)<44||Math.abs(y-192)<32||room.props.some(p=>Math.hypot(p.x-x,p.y-y)<29))continue;
-   pools.push({x,y,r:11+hash(i,3)*9,seed:seed+i});
-  }
-  if(room.id==='moonPool')pools.push({x:354,y:159,r:34,seed:91});
-  return pools;
- }
+ function waterDetails(room){return root.AuroraForest.pools(room);}
  function puddles(g,o,room,t){
   g.save();A.floorPath(g,o);g.clip();
   for(const p of waterDetails(room)){
-   const ring=(r,z=0)=>Array.from({length:16},(_,i)=>{const a=i/16*Math.PI*2,edge=1+Math.sin(i*2.7+p.seed)*.15;return[p.x+Math.cos(a)*r*edge,p.y+Math.sin(a)*r*.72*edge,z]});
+   const ring=(r,z=0)=>root.AuroraForest.poolOutline(p,r).map(q=>[...q,z]);
    poly(g,o,ring(p.r+3),'#405b53');poly(g,o,ring(p.r+1),'#1d383e');poly(g,o,ring(p.r),'#294e59');poly(g,o,ring(p.r*.72),'#37646a');
    const q=P(o,p.x,p.y),k=(t*.36+p.seed*.13)%1;
    g.save();g.globalAlpha=(1-k)*.4;for(let i=0;i<14;i++){const a=i/14*Math.PI*2,v=P(o,p.x+Math.cos(a)*p.r*k*.8,p.y+Math.sin(a)*p.r*k*.5);g.fillStyle='#94c8bc';g.fillRect(v.x,v.y,1,1);}g.restore();
@@ -294,11 +284,7 @@
   g.restore();
  }
  function hasBrook(room){return ['spring','hollow','highCanopy','lanternCamp'].includes(room.id)&&room.props.some(p=>['forestSpring','forestSource'].includes(p.kind));}
- function brookPoints(room){
-  const source=room.props.find(p=>['forestSpring','forestSource'].includes(p.kind));if(!source)return [];
-  const sway=n=>(Math.sin(n*.2+room.gx)-Math.sin(room.gx))*11,endX=source.x+sway(49),end=root.AuroraForestLayout.shore(room,endX,true);
-  return Array.from({length:50},(_,n)=>[source.x+sway(n),source.y+(end-source.y)*n/49]);
- }
+ function brookPoints(room){return root.AuroraForest.brookPoints(room);}
  function drips(g,o,room,t){
   if(hasBrook(room)){const end=brookPoints(room).at(-1);for(let n=-4;n<=4;n++){const x=end[0]+n,y=root.AuroraForestLayout.shore(room,x,true),q=P(o,x,y);for(let k=0;k<42;k+=3){g.save();g.globalAlpha=(1-k/45)*.6;g.fillStyle=(k+t*31+n*2)%13<4?'#b8e5d7':'#579eae';g.fillRect(q.x,q.y+k,1,3);g.restore();}}}
   for(let i=1;i<room.boundary.length;i+=3){const p=room.boundary[i];if(p[0]+p[1]<430)continue;const q=P(o,...p),age=(t*.32+i*.137)%1,fall=age*age*85;
@@ -363,6 +349,7 @@
    if(active){const h=Math.sin(Math.min(1,(z.t-z.warning)/.65)*Math.PI)*52;for(let i=0;i<6;i++){g.fillStyle=i%2?'#d8fff3':'#5ac3c6';g.fillRect((q.x-8+i*3)|0,(q.y-h)|0,2,Math.max(1,h));}}
    else if(k>.5){g.fillStyle='#e8c777';g.fillRect((q.x-1)|0,(q.y-3)|0,2,3);}
   }
+  root.AuroraForestWater.contacts(g,w,o,reduced);
   for(let i=0;i<13;i++){const x=55+hash(i+31,w.room.gx)*400,y=90+hash(i+73,w.room.gy)*200,q=P(o,x,y,8+Math.sin(moving+i)*3);g.globalAlpha=.25+.2*Math.sin(moving*1.8+i);g.fillStyle='#d4ef96';g.fillRect(q.x|0,q.y|0,1,2);}g.globalAlpha=1;
  }
  function projectile(g,o,p){

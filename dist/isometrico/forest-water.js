@@ -45,6 +45,14 @@
   for(let i=0;i<15;i++){const a=(t*.35+i*.067)%1;g.globalAlpha=(1-a)*.3;g.fillStyle='#8fc9d0';g.fillRect(Math.round(center.x+(hash(i,2)-.5)*points.length*1.2+a*Math.sin(i)*9),Math.round(center.y+length*.48+a*40),1,2);}
   g.restore();
  }
+ function contacts(g,w,o,reduced){
+  const A=root.AuroraRoomArt,F=root.AuroraForest;g.save();
+  for(const ripple of w.fx){if(ripple.kind!=='forestRipple'||ripple.t>.65)continue;const k=ripple.t/.65,power=ripple.power||1,age=reduced?.4:k;
+   g.globalAlpha=(1-k)*.65;g.fillStyle='#b3dbd0';
+   for(const delay of [0,.14]){if(age<delay)continue;const radius=(2+(age-delay)*13)*power;for(let n=0;n<20;n++){const a=n/20*Math.PI*2,x=ripple.x+Math.cos(a)*radius,y=ripple.y+Math.sin(a)*radius;if(F.surface(w.room,x,y)!=='water')continue;const q=A.point(o,x,y);g.fillRect(q.x,q.y,n%3?1:2,1);}}
+   if(!reduced&&k<.55)for(let n=0;n<5;n++){const a=n*2.4,x=ripple.x+Math.cos(a)*k*10,y=ripple.y+Math.sin(a)*k*10;if(F.surface(w.room,x,y)!=='water')continue;const q=A.point(o,x,y,Math.sin(k/.55*Math.PI)*5*power);g.fillStyle=n%2?'#cce5d7':'#84c6c5';g.fillRect(q.x,q.y,1,2);}
+  }g.restore();
+ }
  function profile(room,hero){
   if(!room?.forest)return{flow:0,foam:0,fall:0};const f=room.forest,level=f.level??1,source=room.props.some(p=>['forestSpring','forestSource','forestWaterfall'].includes(p.kind));
   if(!f.water)return{flow:source ? .014 : 0,foam:source ? .005 : 0,fall:0};
@@ -61,5 +69,5 @@
  }
  function stop(){if(!graph)return;for(const p of graph.layers){try{p.source.stop()}catch{}p.source.disconnect();p.filter.disconnect();p.gain.disconnect();}graph=null;}
  if(root.addEventListener)root.addEventListener('pagehide',stop);
- const api={sample,rocks,surface,fall,profile,audio,stop};root.AuroraForestWater=api;if(typeof module!=='undefined')module.exports=api;
+ const api={sample,rocks,surface,fall,contacts,profile,audio,stop};root.AuroraForestWater=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window==='undefined'?globalThis:window);

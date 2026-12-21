@@ -211,7 +211,7 @@
   }
 
   // Colisão local. "open" informa se as portas da sala estão abertas.
-  function blockedLocal(room, x, y, r, open, crossGap=false) {
+  function blockedLocal(room, x, y, r, open, crossGap=false, ignoreWater=false) {
     if (!crossGap && room.gap && y>room.gap.near && y<room.gap.far) return true;
     const out = { n: y - r < INNER.y0, s: y + r > INNER.y1, w: x - r < INNER.x0, e: x + r > INNER.x1 };
     const sides = Object.keys(out).filter((k) => out[k]);
@@ -225,6 +225,7 @@
       if (!inBand) return true;
     }
     if(!sides.length&&room.boundary&&!(root.AuroraForestLayout||require('../isometrico/forest-layout.js')).contains(room.boundary,x,y,r))return true;
+    if(!ignoreWater&&room.forest&&root.AuroraForest?.deepBlocked(room,x,y,r))return true;
     for (const p of room.props) {
       if (p.broken) continue;
       if(p.footprint){if(footprintHit(p,x,y,r))return true;continue;}
@@ -236,15 +237,15 @@
   }
 
   // Desloca em passos curtos, deslizando nas superfícies (não atravessa paredes).
-  function sweep(room, x, y, dx, dy, r, open, crossGap=false) {
+  function sweep(room, x, y, dx, dy, r, open, crossGap=false, ignoreWater=false) {
     const n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 2));
     let hit = false;
     for (let i = 0; i < n; i++) {
       const sx = dx / n, sy = dy / n;
-      if (!blockedLocal(room, x + sx, y + sy, r, open, crossGap)) { x += sx; y += sy; continue; }
+      if (!blockedLocal(room, x + sx, y + sy, r, open, crossGap, ignoreWater)) { x += sx; y += sy; continue; }
       hit = true;
-      if (!blockedLocal(room, x + sx, y, r, open, crossGap)) x += sx;
-      else if (!blockedLocal(room, x, y + sy, r, open, crossGap)) y += sy;
+      if (!blockedLocal(room, x + sx, y, r, open, crossGap, ignoreWater)) x += sx;
+      else if (!blockedLocal(room, x, y + sy, r, open, crossGap, ignoreWater)) y += sy;
     }
     return { x, y, hit };
   }
@@ -291,25 +292,25 @@
 
   // Small cached navigation grid. Broken furniture invalidates it; no path crosses a solid base.
   const navigation = new WeakMap();
-  function findPath(room, from, to, radius) {
-    const cell=12,signature=[INNER.x0,INNER.y0,INNER.x1,INNER.y1].join(',')+':'+room.props.map(p=>p.broken?1:0).join('');
+  function findPath(room, from, to, radius, ignoreWater=false) {
+    const cell=12,signature=[INNER.x0,INNER.y0,INNER.x1,INNER.y1].join(',')+':'+(room.forest?(room.forest.level??1).toFixed(3):'')+':'+room.props.map(p=>p.broken?1:0).join('');
     let cached=navigation.get(room);
     if(!cached||cached.signature!==signature){cached={signature,grids:new Map()};navigation.set(room,cached);}
-    let grid=cached.grids.get(radius);
+    let grid=cached.grids.get(radius+':'+ignoreWater);
     if(!grid){
       const cols = Math.floor((INNER.x1-INNER.x0)/cell), rows = Math.floor((INNER.y1-INNER.y0)/cell);
       const nodes = Array.from({length:cols*rows}, (_,i) => ({x:INNER.x0+cell/2+(i%cols)*cell, y:INNER.y0+cell/2+Math.floor(i/cols)*cell}));
-      const free = nodes.map(p => !blockedLocal(room,p.x,p.y,radius + 1,false));
+      const free = nodes.map(p => !blockedLocal(room,p.x,p.y,radius + 1,false,false,ignoreWater));
       const edges = nodes.map((p,i) => {
         if (!free[i]) return [];
-        return [i%cols ? i-1 : -1, i%cols<cols-1 ? i+1 : -1, i-cols, i+cols].filter(j => j>=0&&j<nodes.length&&free[j]&&!sweep(room,p.x,p.y,nodes[j].x-p.x,nodes[j].y-p.y,radius + 1,false).hit);
+        return [i%cols ? i-1 : -1, i%cols<cols-1 ? i+1 : -1, i-cols, i+cols].filter(j => j>=0&&j<nodes.length&&free[j]&&!sweep(room,p.x,p.y,nodes[j].x-p.x,nodes[j].y-p.y,radius + 1,false,false,ignoreWater).hit);
       });
-      grid = { nodes, free, edges };cached.grids.set(radius,grid);
+      grid = { nodes, free, edges };cached.grids.set(radius+':'+ignoreWater,grid);
     }
     const {nodes,free,edges} = grid;
     function closest(p) {
       const nearby = nodes.map((q,i)=>({i,d:Math.hypot(q.x-p.x,q.y-p.y)})).filter(n=>free[n.i]).sort((a,b)=>a.d-b.d);
-      return nearby.find(n=>!sweep(room,p.x,p.y,nodes[n.i].x-p.x,nodes[n.i].y-p.y,radius,false).hit)?.i;
+      return nearby.find(n=>!sweep(room,p.x,p.y,nodes[n.i].x-p.x,nodes[n.i].y-p.y,radius,false,false,ignoreWater).hit)?.i;
     }
     const start=closest(from), goal=closest(to);
     if(start===undefined||goal===undefined) return [];
@@ -318,7 +319,7 @@
     if(!prev.has(goal))return [];
     const path=[];for(let n=goal;n!==-1;n=prev.get(n))path.push(nodes[n]);path.reverse();path.push({x:to.x,y:to.y});
     // Keep the farthest visible waypoint: smoother turns and fewer grid-shaped detours.
-    for(let i=path.length-1;i>0;i--)if(!sweep(room,from.x,from.y,path[i].x-from.x,path[i].y-from.y,radius,false).hit)return path.slice(i);
+    for(let i=path.length-1;i>0;i--)if(!sweep(room,from.x,from.y,path[i].x-from.x,path[i].y-from.y,radius,false,false,ignoreWater).hit)return path.slice(i);
     return path;
   }
 

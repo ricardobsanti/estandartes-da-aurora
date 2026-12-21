@@ -50,3 +50,7 @@ A alvenaria, as raízes, o musgo, as folhas e as lanternas são desenhados pelo 
 
 ## Revisão 0.39.8 — água e travessias
 Água, espuma e respingos são desenhados pelo renderer nativo em `../../forest-water.js`, sem novos assets externos. O som de correnteza combina três camadas de ruído filtrado no motor Web Audio existente e segue o barramento de ambiente, os volumes e o estado de som do jogo. `forest-postcard-v8.png` é uma renderização real do cenário revisado, feita pelo mesmo utilitário da versão anterior. As miniaturas anteriores são preservadas.
+
+
+## Revisão 0.39.9 — contato com o cenário
+Ondulações e respingos são desenhados em pixels nativos pelo módulo de água. Os passos usam as amostras existentes e síntese no motor Web Audio, sem novos arquivos externos. `forest-postcard-v9.png` atualiza a renderização real do cenário com as novas posições e curvas de rio. Não há novos assets de IA nesta revisão.

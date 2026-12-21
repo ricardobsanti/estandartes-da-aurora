@@ -276,7 +276,7 @@
     if (now - last >= 1000 / FPS) { last = now; frameNo++; if (!document.hidden) live.forEach(draw); }
     raf = requestAnimationFrame(tick);
   }
-  const forestPhoto=new Image();forestPhoto.src=new URL('../isometrico/assets/forest/forest-postcard-v8.png',document.currentScript.src).href;
+  const forestPhoto=new Image();forestPhoto.src=new URL('../isometrico/assets/forest/forest-postcard-v9.png',document.currentScript.src).href;
   function forestPostcard(canvas){
     canvas.width=480;canvas.height=216;const g=canvas.getContext('2d');g.imageSmoothingEnabled=false;
     const paint=()=>{g.drawImage(forestPhoto,0,0,480,216);canvas.dataset.forestImageLoaded='1';};
