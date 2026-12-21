@@ -121,6 +121,19 @@
     gardenSecret() { E.bell(sfx(),77,now(),.1,0,.55); E.bell(sfx(),86,now()+.15,.075,0,.84); },
     gardenSplash() { s('bolhas',.35,{rate:1.2}); air(430,800,.05,.26); },
     gardenWarning() { E.bell(sfx(),75,now(),.07,0,.7); },
+    forestSluiceStart() {
+      s('corrente',.4,{rate:.65});s('impacto-pedra',.28,{rate:.65});
+      thud(72,.14,.65);air(350,110,.09,.8);
+    },
+    forestSluiceFlow(ev) {
+      const k=ev.strength??1;
+      s('corrente',.09,{rate:.85+k*.4});
+      E.burst(sfx(),{type:'lowpass',f:1000+k*900,to:450,a:.08,d:.45,v:.045+k*.03});
+    },
+    forestSluiceStop() {
+      thud(94,.12,.3);s('porta-abre',.18,{rate:.75});
+      for(const [i,n]of [72,79,84].entries())E.bell(sfx(),n,now()+i*.13,.045,0,1.1);
+    },
     gardenPlate() { E.bell(sfx(),79,now(),.09,0,1); E.bell(sfx(),86,now()+.1,.065,0,.8); },
     trapArm() { s('corrente', .12, { rate: 1.6 }); },
     trapStrike() { s('lancas', .32, { rate: rnd(.95, 1.1) }); },

@@ -11,3 +11,6 @@ Original production pixel-art sprite atlas for an isometric fantasy forest actio
 
 ### creatures.png
 Original production pixel-art creature atlas for the same isometric forest RPG. Transparent background, 1536×1024, 4×4 cells of 384×256 pixels. Eight creatures, two consecutive cells per creature, idle and clearly different attack pose. Full bodies contained in each cell, feet near x192 y224. Crisp pixel clusters, thin colored outlines, above-view isometric perspective, coherent moss/teal/amber palette, no blur/vector gradients, no text or UI. In order: briar moss wolf; armored bark boar; teal frog reed archer; amber wasp; living mushroom stump; orchid mantis; formidable wood-and-stone gorilla guardian with log club, miniboss; majestic ancient root-and-branch stag with cyan watery heart, final boss. Strong distinct silhouettes and readable attack poses. Original designs, not copied existing game characters.
+
+## Revisão 0.39.1
+O atlas `creatures.png` foi substituído no jogo por `../../forest-creatures.js`, com quadros nativos desenhados no mesmo rasterizador dos monstros dos capítulos I/II. O PNG permanece somente como histórico da 0.39.0 e não é solicitado na execução. Terreno, rios, ponte e comportas são desenhados em `../../forest-art.js`; o atlas `props.png` continua fornecendo árvores e adereços.

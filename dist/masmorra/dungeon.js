@@ -218,7 +218,7 @@
     if (sides.length > 1) return true; // cantos nunca têm passagem
     if (sides.length === 1) {
       const d = sides[0], door = DOOR[d];
-      if (!open || !room.doors[d]) return true;
+      if (!open || !room.doors[d] || room.exitLocks?.[d]) return true;
       const inBand = door.axis === 'x'
         ? x - r >= door.x - DOOR_HALF && x + r <= door.x + DOOR_HALF
         : y - r >= door.y - DOOR_HALF && y + r <= door.y + DOOR_HALF;
@@ -250,10 +250,10 @@
 
   // Indica por qual porta o herói está saindo da sala.
   function exitDirection(room, x, y) {
-    if (y < INNER.y0 - 10 && room.doors.n) return 'n';
-    if (y > INNER.y1 + 10 && room.doors.s) return 's';
-    if (x < INNER.x0 - 10 && room.doors.w) return 'w';
-    if (x > INNER.x1 + 10 && room.doors.e) return 'e';
+    if (y < INNER.y0 - 10 && room.doors.n && !room.exitLocks?.n) return 'n';
+    if (y > INNER.y1 + 10 && room.doors.s && !room.exitLocks?.s) return 's';
+    if (x < INNER.x0 - 10 && room.doors.w && !room.exitLocks?.w) return 'w';
+    if (x > INNER.x1 + 10 && room.doors.e && !room.exitLocks?.e) return 'e';
     return null;
   }
 

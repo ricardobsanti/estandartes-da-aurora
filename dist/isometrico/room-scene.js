@@ -642,6 +642,7 @@
     if(w.campaignRun?.conflict)text='O progresso mudou em outra aba';
     else if(phase==='reward')text='Recolha o pergaminho';
     else if(phase==='mastered'&&room.boss)text='Capítulo concluído · entre no portal';
+    else if(room.forest?.puzzle&&room.forest.solved&&room.forest.level>.13)text='Comporta em movimento · a água está baixando';
     else if(room.forest?.puzzle&&!room.forest.solved)text='Totens da floresta · '+room.forest.step+'/3 · leia o registro';
     else if(room.sealed&&!count)text=room.garden?.plates.length?
       'Salte sobre as placas · '+room.garden.plates.filter(p=>p.lit).length+'/'+room.garden.plates.length:

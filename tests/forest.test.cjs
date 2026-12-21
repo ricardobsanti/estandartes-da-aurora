@@ -31,3 +31,42 @@ test('equipamentos da floresta pertencem ao catálogo compartilhado do Pátio e 
  for(const id of ['forestSpear','forestMantle','forestCharm'])assert.equal(shared.NEW_ITEMS[id].name,Bag.items[id].name);
 });
 
+
+const roomBy=(w,id)=>[...w.floor.rooms.values()].find(r=>r.id===id);
+function solve(w,id){const r=roomBy(w,id);C.enterRoom(w,r,null);for(const n of r.forest.puzzle){const p=r.props.find(p=>p.kind==='forestTotem'&&p.symbol===n);Object.assign(w.hero,{x:p.x,y:p.y+16,state:'move'});assert.ok(Ch.interact(w));}}
+test('passagens submersas bloqueiam saída, inclusive por salto/dash, até drenar por completo',()=>{
+ const w=world(),r=roomBy(w,'den');assert.equal(r.exitLocks.s,true);assert.equal(D.exitDirection(r,256,M.B.y1+20),null);
+ assert.equal(D.blockedLocal(r,256,M.B.y1+5,7,true,true),true);
+ solve(w,'seedCircle');F.update(w,4.9);assert.equal(r.exitLocks.s,true);assert.ok(r.forest.level>.12);
+ F.update(w,.31);assert.equal(r.exitLocks.s,false);assert.equal(D.exitDirection(r,256,M.B.y1+20),'s');assert.equal(D.blockedLocal(r,256,M.B.y1+5,7,true,true),false);
+ assert.equal(roomBy(w,'rootVault').exitLocks.n,false);
+});
+test('comportas são independentes, irreversíveis e não recomeçam ao revisitar a sala',()=>{
+ const w=world();solve(w,'seedCircle');F.update(w,5.3);assert.ok(Math.abs(w.floor.waterworks.nascente.level-.12)<1e-9);assert.equal(w.floor.waterworks.cascata.level,1);assert.equal(roomBy(w,'falls').exitLocks.e,true);
+ C.enterRoom(w,roomBy(w,'seasons'),null);const f=w.room.forest,p=w.room.props.find(p=>p.kind==='forestTotem'&&p.symbol===1);Object.assign(w.hero,{x:p.x,y:p.y+16,state:'move'});Ch.interact(w);assert.equal(f.step,0);assert.equal(w.floor.waterworks.cascata.opened,false);
+ solve(w,'seasons');F.update(w,5.3);assert.equal(roomBy(w,'falls').exitLocks.e,false);assert.equal(roomBy(w,'cistern').exitLocks.e,false);assert.equal(F.activate(w,'cascata'),false);
+ C.enterRoom(w,roomBy(w,'seedCircle'),null);F.update(w,.1);assert.equal(w.room.forest.solved,true);assert.ok(Math.abs(w.room.forest.level-.12)<1e-9);
+});
+test('aviso sonoro de início e fim ocorre uma vez por comporta; novo capítulo restaura puzzles',()=>{
+ const w=world();solve(w,'seedCircle');for(let i=0;i<60;i++)F.update(w,.1);
+ assert.equal([...w.events,...w.pending].filter(e=>e.type==='forestSluiceStart').length,1);assert.equal(w.events.filter(e=>e.type==='forestSluiceStop').length,1);assert.ok(w.events.some(e=>e.type==='forestSluiceFlow'));
+ M.prepare(w,'forest');assert.equal(w.floor.waterworks.nascente.opened,false);assert.equal(roomBy(w,'den').exitLocks.s,true);
+});
+test('água baixa reduz a área molhada e a colisão usa a mesma curva desenhada',()=>{
+ const w=world(),r=roomBy(w,'riverBend'),u=119,full=F.river(r,u,1);assert.equal(F.wet(r,full.center+full.half*.75,u),true);
+ solve(w,'seedCircle');F.update(w,5.3);assert.equal(F.wet(r,full.center+full.half*.75,u),false);assert.equal(F.wet(r,full.center,u),true);
+ const before=w.floor.waterworks.nascente.t;F.update(w,0);assert.equal(w.floor.waterworks.nascente.t,before);
+});
+
+test('interação entrega o som da comporta após o reset de eventos do passo de combate',()=>{
+ const w=world();solve(w,'seedCircle');assert.ok(w.pending.some(e=>e.type==='forestSluiceStart'));
+ C.step(w,{move:{x:0,y:0}},1/60);Ch.update(w,1/60);assert.equal(w.events.filter(e=>e.type==='forestSluiceStart').length,1);
+ C.step(w,{move:{x:0,y:0}},1/60);Ch.update(w,1/60);assert.equal(w.events.filter(e=>e.type==='forestSluiceStart').length,0);
+});
+
+test('inimigo de distância mostra reação ao golpe e retoma o combate',()=>{
+ const w=world();C.enterRoom(w,roomBy(w,'riverBend'),null);const e=w.enemies.find(e=>e.type==='sapoRibeiro');w.hero.invul=999;w.grace=0;
+ C.damageEnemy(w,e,1,0,{x:1,y:0});assert.equal(e.state,'stagger');w.hitstop=0;
+ for(let i=0;i<8;i++)C.step(w,{move:{x:0,y:0}},1/60);assert.equal(e.state,'stagger');
+ for(let i=0;i<18;i++)C.step(w,{move:{x:0,y:0}},1/60);assert.notEqual(e.state,'stagger');assert.ok(Number.isFinite(e.dir.x));
+});

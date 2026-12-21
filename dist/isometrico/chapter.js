@@ -130,6 +130,7 @@
     };
     w.recordCatalog = second ? Object.values(second.records) :
       [archive.props.find(p => p.record)?.record, records.lantern, records.vault, records.sanctum].filter(Boolean);
+    if(second?.id==='forest')root.AuroraForest.prepare(w);
     w.hazards = [];
     w.tide = { level: 0, phase: 'low', t: 0, wet: (x, y) => wet(w, x, y) };
   }
@@ -360,7 +361,13 @@
     w.events.push({ type: 'fountain' });
     return true;
   }
-  function interact(w) { const t = target(w); return t ? (t.act(), true) : false; }
+  function interact(w) {
+    const t=target(w);if(!t)return false;
+    const before=w.events.length;t.act();
+    // Input is handled before C.step clears the combat events. Deliver interactions after that reset.
+    (w.pending||(w.pending=[])).push(...w.events.splice(before));
+    return true;
+  }
 
   /* ---------- Quadro ---------- */
   function update(w, dt) {

@@ -2,13 +2,16 @@
 
 RPG indie de fantasia em pixel art para navegador, com suporte a **PC (teclado/mouse e controles Xbox e PlayStation)** e **celular em paisagem**.
 
-- **Versão atual:** `0.39.0`
+- **Versão atual:** `0.39.1`
 - **Execução local:** `npm run dev` → http://127.0.0.1:4173/
 - **Publicação:** GitHub Actions testa e publica `dist/` no GitHub Pages (`.github/workflows/pages.yml`).
 
 ---
 
 ## Atualizações recentes
+
+- **0.39.1** — Retoma o padrão de sprites nativos dos capítulos I/II na floresta: oito criaturas com quadros de repouso, marcha, preparação, ataque e recuperação; elimina o atlas de duas poses do combate. Duas comportas ligadas aos totens baixam a água e revelam três salas secretas, com mecanismo animado, corrente, roldanas e sons sincronizados. Rios curvos, margens de pedra, pontes detalhadas, trilhas, ruínas e relevo revisados. [Implementação e testes](docs/FLORESTA-COMPORTAS-0.39.1.md).
+
 
 - **0.39.0** — Capítulo III, **Floresta dos Ecos**: 23 salas (20 principais e três secretas), mata, ruínas, rios, pontes e cachoeiras, seis espécies, o miniboss Velho Guardião e o Cerval das Cachoeiras em três fases. Dois puzzles de totens, correntes, erupções de água evitáveis com pulo e três equipamentos próprios. Atlas originais, vegetação com movimento, ambiência de água e assinatura **by Thizzuda!** na abertura. [Detalhes e validação](docs/CAPITULO-III-0.39.0.md).
 
