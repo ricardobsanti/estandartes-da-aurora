@@ -2,7 +2,7 @@
 
 RPG indie de fantasia em pixel art para navegador, com suporte a **PC (teclado/mouse e controles Xbox e PlayStation)** e **celular em paisagem**.
 
-- **Versão atual:** `0.40.1`
+- **Versão atual:** `0.40.2`
 - **Execução local:** `npm run dev` → http://127.0.0.1:4173/
 - **Publicação:** GitHub Actions testa e publica `dist/` no GitHub Pages (`.github/workflows/pages.yml`).
 
@@ -10,6 +10,7 @@ RPG indie de fantasia em pixel art para navegador, com suporte a **PC (teclado/m
 
 ## Atualizações recentes
 
+- **0.40.2** — Grupos de monstros variados por expedição nos três capítulos, com bestiário próprio e limites de ameaça, vida, atiradores, voadores e repetição. Chefes, minibosses e encontros ligados aos puzzles preservados; posições continuam sorteadas com passagens livres. [Detalhes](docs/ENCONTROS-0.40.2.md).
 - **0.40.1** — Monstros e baús recebem posições novas em cada expedição dos três capítulos, preservando composição dos combates e recompensas. Pontes, entradas, plataformas e mecanismos ficam livres; baús passam por validação de rotas, e os itens caídos repousam em lugares acessíveis. [Detalhes](docs/POPULACAO-0.40.1.md).
 - **0.40.0** — Expedições dos três capítulos embaralham suas salas de exploração a cada nova partida, preservando puzzles, segredos e chefes. Monstros da Floresta contornam obstáculos com direção suave e fila nas pontes; fonte e tenda do Acampamento reposicionadas, com bases e efeitos alinhados. [Detalhes](docs/EXPEDICOES-0.40.0.md).
 - **0.39.11** — Colisão ajustada às bases das árvores e monumentos, saídas sem travamento na borda, circulação de monstros grandes nas pontes e entradas, e desvios perto da Aurora. Transparência parcial suave sem apagar objetos; nova miniatura em vitral animado. [Detalhes](docs/FLORESTA-COLISOES-0.39.11.md).

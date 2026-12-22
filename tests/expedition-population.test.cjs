@@ -2,13 +2,13 @@ const {test}=require('node:test'),assert=require('node:assert/strict');
 const D=require('../dist/masmorra/dungeon.js'),C=require('../dist/masmorra/combat.js'),M=require('../dist/isometrico/room-model.js'),Ch=require('../dist/isometrico/chapter.js'),F=require('../dist/isometrico/chapter-forest.js'),G=require('../dist/isometrico/chapter-gardens.js'),P=require('../dist/isometrico/expedition-population.js');
 const world=(seed,id)=>{const w=C.createWorld(seed);M.prepare(w,id);return w;};
 const positions=w=>[...w.floor.rooms.values()].map(r=>[r.id,r.spawns.map(s=>[s.type,s.x,s.y]),r.props.filter(p=>p.chest).map(p=>[p.x,p.y,p.lootTable])]);
-test('população varia nos três capítulos, conserva os encontros e começa fora de entradas, pontes e sólidos',()=>{
+test('população varia nos três capítulos, conserva as quantidades e começa fora de entradas, pontes e sólidos',()=>{
  for(const id of ['archive','glasshouse','forest']){
   const seen=new Set(),source={archive:Ch.ROOMS,glasshouse:G.rooms,forest:F.rooms}[id];
   for(let seed=1;seed<=50;seed++){
    const w=world(seed,id);seen.add(JSON.stringify(positions(w)));
    for(const room of w.floor.rooms.values()){
-    assert.deepEqual(room.spawns.map(s=>s.type),source[room.id]?.spawns.map(s=>s[0])||[]);assert.equal(room.props.filter(p=>p.chest).length,room.id==='archive'?1:source[room.id].props.filter(p=>p[0]==='chest').length);
+    assert.equal(room.spawns.length,source[room.id]?.spawns.length||0);assert.equal(room.props.filter(p=>p.chest).length,room.id==='archive'?1:source[room.id].props.filter(p=>p[0]==='chest').length);
     for(const s of room.spawns){const radius=C.enemyTuning(s).radius;assert.equal(P.reserved(room,s,radius),false,id+': '+room.id);assert.equal(D.blockedLocal(room,s.x,s.y,radius,false),false,id+': '+room.id);}
     for(const chest of room.props.filter(p=>p.chest)){const free={...room,props:room.props.filter(p=>p!==chest)};assert.equal(P.reserved(room,chest,22),false,room.id);assert.equal(D.blockedLocal(free,chest.x,chest.y,22,false),false,room.id);}
     for(let i=0;i<room.spawns.length;i++)for(let j=i+1;j<room.spawns.length;j++){const a=room.spawns[i],b=room.spawns[j];assert.ok(Math.hypot(a.x-b.x,a.y-b.y)>=C.enemyTuning(a).radius+C.enemyTuning(b).radius+10,room.id);}

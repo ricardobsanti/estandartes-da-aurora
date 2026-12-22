@@ -67,7 +67,8 @@ test('Espinheiro prepara um bote e Esporeira carrega e lança um projétil próp
   const w = world();
   enter(w, 'trellis');
   w.grace = 0;
-  const [thorn, , spore] = w.enemies;
+  const thorn=C.spawnEnemy({type:'espinheiro',x:220,y:190},0),spore=C.spawnEnemy({type:'esporeira',x:350,y:170},1);
+  w.room.props=[];
   w.enemies = [thorn];
   Object.assign(w.hero, { x: thorn.x + 42, y: thorn.y });
   Object.assign(thorn, { state: 'chase', t: .5 });

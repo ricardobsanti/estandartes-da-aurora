@@ -68,7 +68,7 @@ test('interação entrega o som da comporta após o reset de eventos do passo de
 });
 
 test('inimigo de distância mostra reação ao golpe e retoma o combate',()=>{
- const w=world();C.enterRoom(w,roomBy(w,'riverBend'),null);const e=w.enemies.find(e=>e.type==='sapoRibeiro');w.hero.invul=999;w.grace=0;
+ const w=world();C.enterRoom(w,roomBy(w,'riverBend'),null);const e=C.spawnEnemy({type:'sapoRibeiro',...F.safePoint(w.room,330,140,9)},0);w.enemies=[e];w.hero.invul=999;w.grace=0;
  C.damageEnemy(w,e,1,0,{x:1,y:0});assert.equal(e.state,'stagger');w.hitstop=0;
  for(let i=0;i<8;i++)C.step(w,{move:{x:0,y:0}},1/60);assert.equal(e.state,'stagger');
  for(let i=0;i<18;i++)C.step(w,{move:{x:0,y:0}},1/60);assert.notEqual(e.state,'stagger');assert.ok(Number.isFinite(e.dir.x));

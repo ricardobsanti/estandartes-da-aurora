@@ -132,6 +132,7 @@
     };
     w.recordCatalog = second ? Object.values(second.records) :
       [archive.props.find(p => p.record)?.record, records.lantern, records.vault, records.sanctum].filter(Boolean);
+    (root.AuroraExpeditionEncounters||require('./expedition-encounters.js')).prepare(w);
     if(second?.id==='forest')root.AuroraForest.prepare(w);
     (root.AuroraExpeditionPopulation||require('./expedition-population.js')).prepare(w);
     w.hazards = [];
