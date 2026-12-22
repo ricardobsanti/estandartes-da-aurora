@@ -133,6 +133,7 @@
     w.recordCatalog = second ? Object.values(second.records) :
       [archive.props.find(p => p.record)?.record, records.lantern, records.vault, records.sanctum].filter(Boolean);
     if(second?.id==='forest')root.AuroraForest.prepare(w);
+    (root.AuroraExpeditionPopulation||require('./expedition-population.js')).prepare(w);
     w.hazards = [];
     w.tide = { level: 0, phase: 'low', t: 0, wet: (x, y) => wet(w, x, y) };
   }

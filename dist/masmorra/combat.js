@@ -779,6 +779,7 @@
   function spawnRewardChest(world) {
     const C = { x: (D.INNER.x0 + D.INNER.x1) / 2, y: (D.INNER.y0 + D.INNER.y1) / 2 };
     const spots = [[C.x, C.y + 34], [C.x, C.y - 30], [C.x, D.INNER.y1 - 26], [C.x - 70, C.y + 50], [C.x + 70, C.y + 50]];
+    if(world.floor.chapter){const point=(root.AuroraExpeditionPopulation||require('../isometrico/expedition-population.js')).rewardPoint(world);if(!point)return null;spots.splice(0,spots.length,[point.x,point.y]);}
     for (const [x, y] of spots) {
       if (world.room.forest&&root.AuroraForest.onBridge(world.room,x,y))continue;
       if (D.blockedLocal(world.room, x, y, 14, false) || Math.hypot(world.hero.x - x, world.hero.y - y) < 26) continue;
@@ -1080,6 +1081,7 @@
         it.vx *= Math.exp(-4 * dt); it.vy *= Math.exp(-4 * dt);
         continue;
       }
+      if(world.floor.chapter)(root.AuroraExpeditionPopulation||require('../isometrico/expedition-population.js')).settle(world,it);
       if(world.room.forest&&root.AuroraForest.deepBlocked(world.room,it.x,it.y)){Object.assign(it,root.AuroraForest.safePoint(world.room,it.x,it.y,3));it.vx=it.vy=0;}
       if (h.state === 'dead' || it.t < (L.pickupDelay || 0)) continue; // dá tempo de ver o que caiu
       const d = Math.hypot(h.x - it.x, h.y - it.y);
