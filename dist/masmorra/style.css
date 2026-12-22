@@ -441,3 +441,5 @@ body.touch #touchActions #btnJump { position:absolute;right:calc(100% + 9px);bot
 #mapSelection strong{font-weight:400}#mapSelection>span{font-size:.8em;color:#86623f}#mapSelection>div{display:flex;gap:8px}
 
 .map-badge.puzzle.done{opacity:1}.map-status{font-style:normal;margin-left:5px;font-size:.85em;color:#97612e}.map-badge.done .map-status{color:#456743}
+
+#mapSelection{max-height:calc(var(--u)*32);overflow:auto;scrollbar-color:#9b7147 transparent}#mapSelection>.map-passages{display:block;border-top:1px dashed #b49a6b;padding-top:5px}.map-passages small{color:#77573c;font-size:.8em}.map-passages ul{list-style:none;padding:0;margin:4px 0 0;display:grid;gap:5px}.map-passages li{display:flex;gap:6px;align-items:center}.map-passages b,.map-passages em{display:block;font-style:normal;font-weight:400;font-size:.8em}.map-passages [data-passage="blocked"] em{color:#975337}.map-passages [data-passage="open"] em{color:#466d48}.map-passages p{font-size:.8em;margin:4px 0}

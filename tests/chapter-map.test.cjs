@@ -30,3 +30,24 @@ test('puzzles diferenciam progresso parcial e solução, sem depender do combate
  assert.notDeepEqual(M.glyphs.puzzlePending,M.glyphs.puzzleDone);
  for(const k of ['puzzlePending','puzzleDone'])assert.ok(M.glyphs[k].every(row=>row.length===12));
 });
+
+function passageFixture(){const a={...room(0,0,true,{e:true}),cleared:true},b={...room(1,0,true,{w:true}),cleared:true};return{a,b,w:{room:a,doorsOpen:true,floor:{rooms:new Map([['a',a],['b',b]])}}};}
+test('passagens mostram puzzle, combate e bloqueio direcional sem alterar a simulação',()=>{
+ const {a,b,w}=passageFixture();assert.equal(M.connections(w)[0].blocked,false);w.doorsOpen=false;
+ assert.equal(M.passages(w,a)[0].blocked,true);assert.equal(M.passages(w,b)[0].blocked,false);assert.match(M.passages(w,a)[0].reason,/combate/);
+ a.sealed=true;assert.match(M.passages(w,a)[0].reason,/puzzle/);a.sealed=false;w.doorsOpen=true;
+ a.forest={};a.exitLocks={e:true};assert.match(M.passages(w,a)[0].reason,/submersa/);assert.equal(M.connections(w)[0].blocked,true);
+ a.exitLocks.e=false;assert.equal(M.connections(w)[0].blocked,false);
+ const snapshot=JSON.stringify(w);M.connections(w);M.passages(w,a);assert.equal(JSON.stringify(w),snapshot);
+});
+test('conexões e estados de bloqueio não revelam salas não visitadas',()=>{
+ const {a,b,w}=passageFixture();b.visited=false;b.secret=true;b.exitLocks={w:true};
+ assert.deepEqual(M.connections(w),[]);assert.deepEqual(M.passages(w,a),[]);assert.deepEqual(M.passages(w,b),[]);
+ b.visited=true;assert.equal(M.connections(w).length,1);
+});
+test('travessia elevada é liberada por salto e preserva o sentido de retorno',()=>{
+ const {a,b,w}=passageFixture();a.doors={};a.traversal={platforms:[{secret:'e'}]};
+ assert.equal(M.passages(w,a)[0].jump,true);assert.equal(M.passages(w,a)[0].blocked,false);assert.equal(M.passages(w,b)[0].blocked,false);
+ a.traversal=null;assert.equal(M.passages(w,a)[0].blocked,true);assert.match(M.passages(w,a)[0].reason,/sentido/);
+ assert.notDeepEqual(M.glyphs.passageLocked,M.glyphs.passageOpen);
+});

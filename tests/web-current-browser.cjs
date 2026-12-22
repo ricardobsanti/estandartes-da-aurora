@@ -22,7 +22,7 @@ const server=fork(path.join(root,'tools/serve.cjs'),[],{env:{...process.env,PORT
       Object.defineProperty(navigator,'getGamepads',{value:()=>[testPad]});
     });
     await page.goto('http://127.0.0.1:4188/');
-    assert.equal(await page.locator('.menu-version').innerText(),'v0.40.6');
+    assert.equal(await page.locator('.menu-version').innerText(),'v0.40.7');
     await page.locator('#start-story').click();
     await page.locator('#hub').waitFor({state:'visible'});
     await page.evaluate(()=>testPad.axes[0]=.8);
