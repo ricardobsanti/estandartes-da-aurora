@@ -6,7 +6,14 @@ await p.addInitScript(()=>{localStorage.setItem('estandartes-som','0');localStor
 for(const chapter of ['archive','glasshouse','forest']){
  await p.goto('http://127.0.0.1:4220/isometrico/sala.html?jornada=kalandra&entrada=portal&capitulo='+chapter);await p.waitForFunction(()=>window.auroraDungeon?.running);
  const counts=await p.evaluate(()=>{const w=auroraDungeon.world;for(const r of w.floor.rooms.values())r.visited=!r.secret;w.grace=999;return{local:AuroraChapterMap.local(w.floor,w.room).length,full:AuroraChapterMap.explored(w.floor,w.room).length};});assert.ok(counts.local<=5);assert.ok(counts.full>counts.local);
- await p.keyboard.press('Escape');await p.locator('#pauseMap').click();await p.waitForSelector('#bigMap');assert.equal(await p.locator('#pausePanel').isVisible(),false);assert.equal(await p.locator('#menuTabs').isVisible(),false);assert.equal(await p.locator('#menuCommands .cmd').count(),1);assert.equal(await p.evaluate(()=>auroraDungeon.paused),true);
+ await p.keyboard.press('Escape');await p.locator('#pauseMap').click();await p.waitForSelector('#bigMap');assert.equal(await p.locator('#pausePanel').isVisible(),false);assert.equal(await p.locator('#menuTabs').isVisible(),false);assert.equal(await p.locator('#menuCommands .cmd').count(),3);assert.equal(await p.evaluate(()=>auroraDungeon.paused),true);
+ await p.locator('#mapDestinationSet').click();assert.equal(await p.locator('#mapRouteSummary').getAttribute('data-route'),'arrived');await p.keyboard.press('Delete');assert.equal(await p.locator('#mapRouteSummary').getAttribute('data-route'),'none');
+ const destination=await p.evaluate(()=>{const w=auroraDungeon.world;return AuroraChapterMap.passages(w,w.room).find(r=>!r.blocked).to.title;});
+ await p.locator('.map-room').filter({hasText:destination}).click();await p.keyboard.press('Enter');assert.equal(await p.locator('#mapRouteSummary').getAttribute('data-route'),'ready');assert.equal(await p.locator('.map-room.map-target').count(),1);
+ await p.evaluate(()=>{auroraDungeon.world.doorsOpen=false;AuroraMenu.render()});assert.equal(await p.locator('#mapRouteSummary').getAttribute('data-route'),'blocked');
+ await p.evaluate(()=>{auroraDungeon.world.doorsOpen=true;AuroraMenu.render()});assert.equal(await p.locator('#mapRouteSummary').getAttribute('data-route'),'ready');
+ await p.evaluate(()=>{mockPad.buttons[2]={pressed:true,value:1}});await p.waitForTimeout(220);await p.evaluate(()=>{mockPad.buttons[2]={pressed:false,value:0}});await p.waitForFunction(()=>!auroraDungeon.world.mapDestinationId);assert.equal(await p.locator('#mapRouteSummary').getAttribute('data-route'),'none');await p.locator('#mapDestinationSet').click();
+ const marked=await p.evaluate(()=>auroraDungeon.world.mapDestinationId);
  const shown=await p.evaluate(()=>{const w=auroraDungeon.world,known=AuroraChapterMap.explored(w.floor,w.room);return{names:known.map(r=>r.title),hidden:[...w.floor.rooms.values()].filter(r=>!r.visited).map(r=>r.title)}});
  for(const name of shown.names)assert.ok((await p.locator('.map-room-list').innerText()).includes(name));
  for(const name of shown.hidden)assert.ok(!(await p.locator('#menuPages').innerText()).includes(name));
@@ -31,9 +38,9 @@ for(const chapter of ['archive','glasshouse','forest']){
   assert.deepEqual(gate.states,[true,true,false]);await p.locator('.map-room').filter({hasText:gate.title}).click();assert.ok(await p.locator('.map-passages [data-passage="open"]').count()>0);
  }
  const time=await p.evaluate(()=>auroraDungeon.world.time);await p.waitForTimeout(350);assert.equal(await p.evaluate(()=>auroraDungeon.world.time),time);
- if(chapter==='forest')await p.screenshot({path:'C:/Users/ricar/.codex/visualizations/2026/11/25/01a21333-b822-7303-bd77-00aad0238bf8/mapa-pausa-0.40.7.png'});
+ if(chapter==='forest')await p.screenshot({path:'C:/Users/ricar/.codex/visualizations/2026/11/25/01a21333-b822-7303-bd77-00aad0238bf8/mapa-pausa-0.40.8.png'});
  await p.keyboard.press('Escape');await p.waitForFunction(()=>!AuroraMenu.state.open);assert.equal(await p.locator('#pausePanel').isVisible(),true);assert.equal(await p.evaluate(()=>document.activeElement.id),'pauseMap');
- await p.locator('#pauseMap').click();await p.waitForTimeout(220);await p.evaluate(()=>{mockPad.buttons[1]={pressed:true,value:1}});await p.waitForTimeout(250);await p.evaluate(()=>{mockPad.buttons[1]={pressed:false,value:0}});await p.waitForFunction(()=>!AuroraMenu.state.open);assert.equal(await p.evaluate(()=>auroraDungeon.paused),true);
+ await p.locator('#pauseMap').click();assert.equal(await p.evaluate(()=>auroraDungeon.world.mapDestinationId),marked);assert.equal(await p.locator('.map-room.map-target').count(),1);await p.waitForTimeout(220);await p.evaluate(()=>{mockPad.buttons[1]={pressed:true,value:1}});await p.waitForTimeout(250);await p.evaluate(()=>{mockPad.buttons[1]={pressed:false,value:0}});await p.waitForFunction(()=>!AuroraMenu.state.open);assert.equal(await p.evaluate(()=>auroraDungeon.paused),true);
  await p.locator('#pauseMap').click();await p.waitForTimeout(200);await p.locator('#menuClose').click();await p.waitForFunction(()=>!AuroraMenu.state.open);await p.locator('#resumeGame').click();assert.equal(await p.evaluate(()=>auroraDungeon.paused),false);
  await p.evaluate(()=>auroraDungeon.openMenu('map'));assert.equal(await p.locator('#menuTabs').isVisible(),true);await p.keyboard.press('Escape');await p.waitForFunction(()=>!AuroraMenu.state.open);
  console.log(chapter,counts,'mapa, pausa, teclado, B e mouse OK');

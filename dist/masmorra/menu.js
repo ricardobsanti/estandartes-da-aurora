@@ -478,10 +478,10 @@
     const known=model.explored(w.floor,w.room).sort((a,b)=>a.gy-b.gy||a.gx-b.gx);
     const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const title=r=>r.title||r.short||'Sala explorada';
-    const icon=(kind,done=false)=>'<svg class="map-icon" viewBox="0 0 12 9" aria-hidden="true">'+model.glyphs[kind].flatMap((row,y)=>[...row].map((c,x)=>c==='0'?'':`<rect x="${x}" y="${y}" width="1" height="1" fill="${c==='1'?'#49362f':done?'#587c55':'#d69245'}"/>`)).join('')+'</svg>';
+    const icon=(kind,done=false)=>'<svg class="map-icon" viewBox="0 0 12 9" aria-hidden="true">'+model.glyphs[kind].flatMap((row,y)=>[...row].map((c,x)=>c==='0'?'':`<rect x="${x}" y="${y}" width="1" height="1" fill="${c==='1'?'#49362f':kind==='destination'?'#3d8190':done?'#587c55':'#d69245'}"/>`)).join('')+'</svg>';
     const badges=(r,details=false)=>model.markers(r).map(m=>`<span class="map-badge ${m.kind}${m.done?' done':''}" title="${m.label}" aria-label="${m.label}">${icon(m.glyph||m.kind,m.done)}${m.done&&m.kind!=='puzzle'?'<span aria-hidden="true">✓</span>':''}${details&&m.kind==='puzzle'?'<em class="map-status">'+m.label+'</em>':''}</span>`).join('');
     left.innerHTML=`<header><h2>Mapa</h2></header><p class="map-chapter">${esc((w.floor.label||'Expedição').split(' · ')[0])}</p><canvas id="bigMap" width="480" height="350" role="img" aria-label="Trilha explorada; os números correspondem aos nomes na página ao lado"></canvas><div id="mapSelection" aria-live="polite"></div>`;
-    right.innerHTML=`<header><h2>Salas exploradas</h2><span class="count">${known.length}</span></header><div class="map-key"><span>${icon('chest')} Baú</span><span>${icon('puzzlePending')} Puzzle pendente</span><span>${icon('puzzleDone',true)} Resolvido</span><span>${icon('boss')} Chefe</span><span>${icon('passageLocked')} Com bloqueio</span><span>${icon('passageOpen',true)} Liberada</span></div><p class="map-help">Selecione uma sala para consultar suas saídas. Cadeado fechado: há bloqueio em algum sentido.</p><div class="map-room-list">${known.map((r,i)=>`<button class="map-room" data-map-room="${i}" data-i="${i}" aria-pressed="false"><b>${String(i+1).padStart(2,'0')}</b><span>${esc(title(r))}${r===w.room?'<small>Você está aqui</small>':''}</span><span class="map-badges">${badges(r)}</span></button>`).join('')}</div><p class="map-help">Somente salas visitadas. Áreas desconhecidas continuam ocultas.</p>`;
+    right.innerHTML=`<header><h2>Salas exploradas</h2><span class="count">${known.length}</span></header><div class="map-key"><span>${icon('chest')} Baú</span><span>${icon('puzzlePending')} Puzzle pendente</span><span>${icon('puzzleDone',true)} Resolvido</span><span>${icon('boss')} Chefe</span><span>${icon('passageLocked')} Com bloqueio</span><span>${icon('passageOpen',true)} Liberada</span><span>${icon('destination')} Destino / rota</span></div><div id="mapRouteSummary" class="map-route-summary" aria-live="polite"></div><p class="map-help">Selecione uma sala para consultar suas saídas. Cadeado fechado: há bloqueio em algum sentido.</p><div class="map-room-list">${known.map((r,i)=>`<button class="map-room" data-map-room="${i}" data-i="${i}" aria-pressed="false"><b>${String(i+1).padStart(2,'0')}</b><span>${esc(title(r))}${r===w.room?'<small>Você está aqui</small>':''}</span><span class="map-badges">${badges(r)}</span></button>`).join('')}</div><p class="map-help">Somente salas visitadas. Áreas desconhecidas continuam ocultas.</p>`;
     const cv=$('bigMap'),g=cv.getContext('2d'),xs=known.map(r=>r.gx),ys=known.map(r=>r.gy);
     const minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
     const cw=Math.min(74,460/(maxX-minX+1)),ch=Math.min(64,326/(maxY-minY+1));
@@ -489,23 +489,36 @@
     const at=r=>({x:Math.round(ox+(r.gx-minX+.5)*cw),y:Math.round(oy+(r.gy-minY+.5)*ch)});
     const buttons=[...right.querySelectorAll('[data-map-room]')];
     function select(index,scroll=false){
-      const selected=known[index];state.mapRoom=selected;g.clearRect(0,0,480,350);g.lineWidth=3;g.strokeStyle='#90704b';
+      const selected=known[index];state.mapRoom=selected;
+      const target=model.destination(w),path=target?model.route(w,target):null;
+      const pathRooms=new Set(path||[]),onPath=(a,b)=>!!path?.some((r,i)=>i>0&&((path[i-1]===a&&r===b)||(path[i-1]===b&&r===a)));
+      const summary=$('mapRouteSummary');summary.dataset.route=!target?'none':!path?'blocked':path.length===1?'arrived':'ready';
+      summary.innerHTML=target?'<strong>Destino: '+esc(title(target))+'</strong><span>'+(!path?'Sem rota liberada entre as salas exploradas.':path.length===1?'Você chegou ao destino.':(path.length===2?'1 passagem':(path.length-1)+' passagens')+' · siga a trilha azul.')+'</span>'+(path&&path.length>1?'<small>'+path.map(r=>String(known.indexOf(r)+1).padStart(2,'0')).join(' → ')+'</small>':''):'<span>Selecione uma sala e marque um destino.</span>';
+g.clearRect(0,0,480,350);g.lineWidth=3;g.strokeStyle='#90704b';
       for(const route of model.connections(w)){
+        const highlighted=onPath(route.a,route.b),blocked=route.blocked&&!highlighted;
         const p=at(route.a),q=at(route.b),x=Math.round((p.x+q.x)/2)-6,y=Math.round((p.y+q.y)/2)-4;
-        g.strokeStyle=route.blocked?'#a15d42':'#587754';g.setLineDash(route.blocked?[3,3]:[]);g.beginPath();g.moveTo(p.x,p.y);g.lineTo(q.x,q.y);g.stroke();g.setLineDash([]);
+        g.lineWidth=highlighted?6:3;g.strokeStyle=highlighted?'#347d8e':blocked?'#a15d42':'#587754';g.setLineDash(blocked?[3,3]:[]);g.beginPath();g.moveTo(p.x,p.y);g.lineTo(q.x,q.y);g.stroke();g.setLineDash([]);
         g.fillStyle='#f4dfb0';g.fillRect(x-1,y-1,14,11);
-        model.glyphs[route.blocked?'passageLocked':'passageOpen'].forEach((row,dy)=>[...row].forEach((c,dx)=>{if(c!=='0'){g.fillStyle=c==='1'?'#49362f':route.blocked?'#bd7844':'#75936b';g.fillRect(x+dx,y+dy,1,1);}}));
+        model.glyphs[blocked?'passageLocked':'passageOpen'].forEach((row,dy)=>[...row].forEach((c,dx)=>{if(c!=='0'){g.fillStyle=c==='1'?'#49362f':highlighted?'#63a6b1':blocked?'#bd7844':'#75936b';g.fillRect(x+dx,y+dy,1,1);}}));
       }
       known.forEach((r,i)=>{const p=at(r),bw=Math.floor(cw-18),bh=Math.floor(ch-18);
-        g.fillStyle=r===w.room?'#c9733a':'#b89a6c';g.fillRect(p.x-bw/2,p.y-bh/2,bw,bh);g.lineWidth=r===selected?3:2;g.strokeStyle=r===selected?'#8c3d31':'#5f4934';g.strokeRect(p.x-bw/2-1,p.y-bh/2-1,bw+2,bh+2);
+        g.fillStyle=r===w.room?'#c9733a':pathRooms.has(r)?'#9bbdc0':'#b89a6c';g.fillRect(p.x-bw/2,p.y-bh/2,bw,bh);g.lineWidth=r===selected?3:2;g.strokeStyle=r===target?'#287486':r===selected?'#8c3d31':'#5f4934';g.strokeRect(p.x-bw/2-1,p.y-bh/2-1,bw+2,bh+2);
+        if(r===target){g.fillStyle='#286c7b';g.fillRect(Math.round(p.x+bw/2-7),Math.round(p.y-bh/2+2),2,10);g.fillRect(Math.round(p.x+bw/2-5),Math.round(p.y-bh/2+2),5,5);}
         g.font='18px Pixelify,monospace';g.textAlign='center';g.textBaseline='middle';g.fillStyle=r===w.room?'#fff3d4':'#342821';g.fillText(String(i+1).padStart(2,'0'),p.x,p.y-3);
         const marks=model.markers(r),scale=1;marks.forEach((m,j)=>{const x=Math.round(p.x-marks.length*14/2+j*14+1),y=Math.round(p.y+9);model.glyphs[m.glyph||m.kind].forEach((row,dy)=>[...row].forEach((c,dx)=>{if(c!=='0'){g.fillStyle=c==='1'?'#49362f':m.done?'#75936b':'#f3d28a';g.fillRect(x+dx*scale,y+dy*scale,scale,scale);}}));});
       });
-      buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===index?'true':'false'));
+      buttons.forEach((b,i)=>{
+        b.setAttribute('aria-pressed',i===index?'true':'false');b.classList.toggle('map-target',known[i]===target);b.classList.toggle('map-on-route',pathRooms.has(known[i]));
+        b.querySelector('.map-destination-label')?.remove();
+        if(known[i]===target)b.querySelector('span').insertAdjacentHTML('beforeend','<small class="map-destination-label">⚑ Destino</small>');
+      });
       const directions={n:'Norte',e:'Leste',s:'Sul',w:'Oeste'};
       const exits=model.passages(w,selected).sort((a,b)=>'nesw'.indexOf(a.dir)-'nesw'.indexOf(b.dir));
       const passageList='<div class="map-passages"><small>Saídas para salas exploradas</small>'+(exits.length?'<ul>'+exits.map(exit=>'<li data-passage="'+(exit.blocked?'blocked':'open')+'">'+icon(exit.blocked?'passageLocked':'passageOpen',!exit.blocked)+'<span><b>'+directions[exit.dir]+' → '+String(known.indexOf(exit.to)+1).padStart(2,'0')+'</b><em>'+(exit.blocked?'Bloqueada':'Liberada')+(exit.reason?' · '+esc(exit.reason):'')+'</em></span></li>').join('')+'</ul>':'<p>Nenhuma passagem entre salas exploradas.</p>')+'</div>';
-      $('mapSelection').innerHTML=`<strong>${String(index+1).padStart(2,'0')} · ${esc(title(selected))}</strong><span>${selected===w.room?'Você está aqui · ':''}${selected.cleared?'Sala livre':'Sala em exploração'}</span><div>${badges(selected,true)}</div>${passageList}`;
+      $('mapSelection').innerHTML=`<strong>${String(index+1).padStart(2,'0')} · ${esc(title(selected))}</strong><span>${selected===w.room?'Você está aqui · ':''}${selected.cleared?'Sala livre':'Sala em exploração'}</span><div>${badges(selected,true)}</div><div class="map-route-controls"><button id="mapDestinationSet" aria-pressed="${selected===target}">${icon('destination')}${selected===target?'Destino marcado':'Marcar destino'}</button><button id="mapDestinationClear" ${target?'':'disabled'}>Limpar</button></div>${passageList}`;
+      $('mapDestinationSet').onclick=()=>{w.mapDestinationId=selected.id;select(index);};
+      $('mapDestinationClear').onclick=()=>{delete w.mapDestinationId;select(index);};
       if(scroll)buttons[index].scrollIntoView({block:'nearest',inline:'nearest'});
     }
     buttons.forEach((b,i)=>{b.onclick=()=>{state.focus=i;select(i);};b.onfocus=()=>{state.focus=i;select(i,true);};});
@@ -714,6 +727,7 @@
       }
       cmds.push([pad ? lbl('x') : 'R', 'Organizar', 'sort']);
     }
+    if(state.tab==='map')cmds.push([pad?lbl('a'):'Enter','Marcar destino','mapSet'],[pad?lbl('x'):'Del','Limpar destino','mapClear']);
     if(!state.mapOnly)cmds.push([pad ? lbl('lb') : 'Q', 'Aba anterior', 'prev'], [pad ? lbl('rb') : 'E', 'Próxima aba', 'next']);
     cmds.push([pad ? lbl('b') : state.mapOnly ? 'Esc' : 'I', state.mapOnly ? 'Voltar à pausa' : 'Fechar', 'close']);
     const bar = $('menuCommands');
@@ -722,7 +736,9 @@
   }
 
   function command(c) {
-    if (c === 'act') act();
+    if(c==='mapSet')$('mapDestinationSet')?.click();
+    else if(c==='mapClear')$('mapDestinationClear')?.click();
+    else if (c === 'act') act();
     else if (c === 'recycle') recycleFocused();
     else if (c === 'sort') { Bag.sort(state.world.bag); state.focus = 0; flash('Mochila organizada', true); render(); }
     else if (c === 'prev') cycleTab(-1);
@@ -758,6 +774,10 @@
   function key(code) {
     if (!state.open || state.closing) return false;
     const map = { ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0] };
+    if(state.tab==='map'){
+      if(['KeyJ','Enter','Space'].includes(code)){command(document.activeElement?.id==='mapDestinationClear'?'mapClear':'mapSet');return true;}
+      if(['Delete','Backspace','KeyR'].includes(code)){command('mapClear');return true;}
+    }
     if (map[code]) { moveFocus(...map[code]); return true; }
     if (state.mapOnly && (code === 'KeyQ' || code === 'KeyE')) return true;
     if (code === 'KeyQ') { cycleTab(-1); return true; }

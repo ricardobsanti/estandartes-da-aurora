@@ -51,3 +51,24 @@ test('travessia elevada é liberada por salto e preserva o sentido de retorno',(
  a.traversal=null;assert.equal(M.passages(w,a)[0].blocked,true);assert.match(M.passages(w,a)[0].reason,/sentido/);
  assert.notDeepEqual(M.glyphs.passageLocked,M.glyphs.passageOpen);
 });
+
+function routeFixture(){
+ const coords=[[0,0],[1,0],[2,0],[0,1],[1,1],[2,1]],rooms=coords.map(([x,y],i)=>({...room(x,y),id:String(i),cleared:true}));
+ for(const a of rooms)for(const b of rooms){const dx=b.gx-a.gx,dy=b.gy-a.gy;if(Math.abs(dx)+Math.abs(dy)===1)a.doors[dx===1?'e':dx===-1?'w':dy===1?'s':'n']=true;}
+ return{rooms,w:{room:rooms[0],doorsOpen:true,floor:{rooms:new Map(rooms.map(r=>[r.id,r]))}}};
+}
+test('rota encontra menor caminho explorado e contorna bloqueios sem descobrir atalhos',()=>{
+ const {rooms:r,w}=routeFixture();assert.deepEqual(M.route(w,r[2]),[r[0],r[1],r[2]]);
+ r[1].sealed=true;assert.deepEqual(M.route(w,r[2]),[r[0],r[3],r[4],r[5],r[2]]);
+ r[5].visited=false;assert.equal(M.route(w,r[2]),null);r[5].visited=true;r[2].visited=false;assert.equal(M.route(w,r[2]),null);
+});
+test('rota respeita sentido de saída, sala atual bloqueada e chegada ao destino',()=>{
+ const {rooms:r,w}=routeFixture();r[1].exitLocks={w:true};assert.deepEqual(M.route(w,r[2]),[r[0],r[1],r[2]]);
+ w.doorsOpen=false;assert.equal(M.route(w,r[2]),null);assert.deepEqual(M.route(w,r[0]),[r[0]]);
+ assert.equal(M.route(w,{...r[2]}),null);assert.equal(M.route(w,null),null);
+});
+test('destino é limitado à expedição e a rota não modifica o estado de exploração',()=>{
+ const {rooms:r,w}=routeFixture();assert.equal(M.destination(w),null);w.mapDestinationId=r[2].id;assert.equal(M.destination(w),r[2]);
+ const before=r.map(r=>JSON.stringify(r));M.route(w,r[2]);assert.deepEqual(r.map(r=>JSON.stringify(r)),before);
+ r[2].visited=false;assert.equal(M.destination(w),null);const fresh=routeFixture().w;assert.equal(M.destination(fresh),null);
+});
