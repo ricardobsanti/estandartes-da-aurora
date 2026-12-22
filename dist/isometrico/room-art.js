@@ -262,7 +262,7 @@
     line(g,o,[[x+5,y+6,z+25],[x+5,y+12,z+24]],'#b77c60');
     box(g,o,x+12,y-6,3,3,5,z+24,['#ebd9a2','#bfad7f','#8e8d6a']);
   }
-  function prop(g,o,p,time){
+  function baseProp(g,o,p,time){
     if(root.AuroraForestArt?.prop(g,o,p,time))return;
     if(root.AuroraChapterArt?.prop(g,o,p,time))return;
     const z=M.elevation(p.x,p.y),q=P(o,p.x,p.y,z);
@@ -282,6 +282,7 @@
     if(p.kind==='brazier'){brazier(g,o,p,time);return;}
     if(p.kind==='fountain')T.fountain(g,o,p,time);
   }
+  function prop(g,o,p,time){baseProp(g,o,p,time);root.AuroraObjectPolish?.draw(g,o,p,time);}
   function vegetation(g,o,time,reduced,bend){
     const positions=[[57,116],[54,163],[65,229],[87,293],[153,300],[443,120],[459,220],[320,80],[210,84],[419,294],[421,136]];
     for(let i=0;i<positions.length;i++){const [x,y]=positions[i],q=P(o,x,y,M.elevation(x,y)),im=images.plant,sway=reduced?0:Math.round(Math.sin(time*1.8+i))+bend(x,y);g.drawImage(im,0,6,13,4,q.x-6,q.y-3,13,4);g.drawImage(im,0,0,13,6,q.x-6+sway,q.y-9,13,6);}

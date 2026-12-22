@@ -36,6 +36,7 @@
       dots(g,q.x+i,q.y-Math.abs(i)*.4+1,rim);
     }
     L.glow(g,q.x,q.y,lit?27:14,rim,lit?.35:.17+.05*Math.sin(t*3));
+    root.AuroraObjectPolish?.plate(g,o,p,t);
   }
   function lane(g,o,s,t) {
     const axis=s.axis, c=s.pos, warning=s.warning>0;

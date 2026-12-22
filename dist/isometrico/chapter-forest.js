@@ -179,9 +179,9 @@
   const f=w.room.forest;if(!f)return null;
   if(f.puzzle&&!f.solved){const p=w.room.props.find(p=>p.kind==='forestTotem'&&Math.hypot(p.x-w.hero.x,p.y-w.hero.y)<35);
    if(p)return{text:'Ressoar '+['Raiz','Água','Folha'][p.symbol],act(){
-    if(f.puzzle[f.step]===p.symbol){p.lit=true;f.step++;w.events.push({type:'gardenPlate'});
+    if(f.puzzle[f.step]===p.symbol){p.totemPulse={at:w.time,success:true};p.lit=true;f.step++;w.events.push({type:'gardenPlate'});
      if(f.step===3){f.solved=true;w.room.sealed=false;activate(w,f.circuit);}}
-    else{f.step=0;for(const q of w.room.props)if(q.kind==='forestTotem')q.lit=false;w.fx.push({kind:'label',x:p.x,y:p.y-40,text:'A mata pede outra ordem...',color:'#ffcf8c',t:0});}return true;
+    else{f.step=0;for(const q of w.room.props)if(q.kind==='forestTotem'){q.lit=false;q.totemPulse={at:w.time,success:false};}w.fx.push({kind:'label',x:p.x,y:p.y-40,text:'A mata pede outra ordem...',color:'#ffcf8c',t:0});}return true;
    }};
   }
   const valve=w.room.props.find(p=>p.kind==='forestSluice'&&Math.hypot(p.x-w.hero.x,p.y-w.hero.y)<40);

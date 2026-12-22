@@ -520,6 +520,7 @@
 
     for (const tr of w.room.traps) {
       const s = tr.view || Ch.trapState(w, tr);
+    root.AuroraObjectPolish?.trap(g,o,tr,s,t);
       if (s.state === 'down') continue;
       const x0 = tr.x - tr.w / 2, x1 = tr.x + tr.w / 2, y0 = tr.y - tr.d / 2, y1 = tr.y + tr.d / 2;
       if (s.state === 'warn') {
@@ -532,6 +533,7 @@
   // Lanças erguidas entram na ordenação de profundidade (desenhadas com os atores).
   function spikes(g, w, o, tr, t) {
     const s = tr.view || Ch.trapState(w, tr);
+    root.AuroraObjectPolish?.trap(g,o,tr,s,t);
     if (s.state !== 'up' && !(s.state === 'warn' && s.k > .7)) return;
     const rise = s.state === 'up' ? (s.k < .2 ? s.k / .2 : s.k > .8 ? (1 - s.k) / .2 : 1) : (s.k - .7) * .6;
     const x0 = tr.x - tr.w / 2, y0 = tr.y - tr.d / 2;

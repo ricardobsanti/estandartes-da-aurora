@@ -94,6 +94,7 @@
       const u=x-w+7+i*(p.w-14)/4;
       line(g,o,[[u,y-d+5,z],[u,y+d-5,z]],'#577f85');
     }
+    root.AuroraObjectPolish?.platform(g,o,p,time,active);
     const sparkle=active?'#fff2ae':p.secret?'#e1b6ff':'#96eacc';
     poly(g,o,[[x-6,y,z],[x,y-5,z],[x+6,y,z],[x,y+5,z]],sparkle,'#284c53');
     for(const a of [-1,1]){

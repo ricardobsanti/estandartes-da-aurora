@@ -132,6 +132,7 @@
     const q=P(o,p.x,p.y),act=p.alert?1:p.radius?2:0,i=t?Math.floor(t*8+p.y*.4)%8:0;
     g.drawImage(bedSprite(i,Math.round((p.bloom||0)*5)),q.x-33,q.y-45);
     if(act)L.glow(g,q.x,q.y-25,19,act===2?'#ef83ab':'#ffbb8b',.25);
+    root.AuroraObjectPolish?.hazard(g,o,p,t);
   }
   root.AuroraGardenFlora={tall,bed,hazard};
 })(window);
