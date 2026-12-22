@@ -5,7 +5,7 @@
  const records={
   trail:{id:'forest-trail',title:'A floresta que esqueceu a chuva',place:'Limiar dos Ecos',text:'A água ainda corre, mas a mata perdeu a lembrança das estações. Alguém retirou o nome de cada nascente. Os animais guardam caminhos que antes dividiam conosco.',tip:'Siga as lanternas. Árvores e troncos cortam a linha de tiro; as clareiras dão espaço para desviar.'},
   altar:{id:'forest-altar',title:'A canção da nascente',place:'Círculo das Sementes',text:'Primeiro a água acorda. Depois nasce a folha. Por último, a raiz se lembra. A mata escuta os três sinais, nessa ordem.',tip:'Água → Folha → Raiz. Os totens destravam a comporta da Nascente. Quando a água baixar, uma escada nas raízes da Toca dos Espinheiros ficará acessível.'},
-  bridge:{id:'forest-bridge',title:'O velho guardião',place:'Ponte das Raízes',text:'A ponte não cai pelo peso. Cai quando a corrente perde o compasso. Ao norte, o velho guardião ainda cobra a travessia.',tip:'Use as pontes. A corrente fora delas reduz seus passos. O Guardião se expõe após a pancada do tronco.'},
+  bridge:{id:'forest-bridge',title:'O velho guardião',place:'Ponte das Raízes',text:'A ponte não cai pelo peso. Cai quando a corrente perde o compasso. Adiante, o velho guardião ainda cobra a travessia.',tip:'Use as pontes. A corrente fora delas reduz seus passos. O Guardião se expõe após a pancada do tronco.'},
   shrine:{id:'forest-shrine',title:'A ordem do ano',place:'Santuário das Estações',text:'Da raiz à folha, da folha à água. O caminho inverso devolve à floresta uma estação que lhe foi roubada.',tip:'Raiz → Folha → Água. A comporta das Estações baixa o lago e o Véu das Cachoeiras, revelando a gruta e o Poço do Luar.'},
   elder:{id:'forest-elder',title:'A memória das quedas',place:'Coroa das Cachoeiras',text:'O Cerval não protege um tesouro: protege a última lembrança da chuva. Orven chamou isso de descanso. Iara chamaria de esquecimento.',tip:'Observe a preparação dos chifres. Saia das áreas marcadas e ataque durante a recuperação. Reserve espaço para os reforços.'}
  };
@@ -70,7 +70,9 @@
    spawn(e){if(type==='guardiaoPonte'){e.showBar=true;e.miniboss=true;}},
    update(w,e,c,dt){
     const x=e.x,y=e.y,previous=e.state;
-    if(ranged){if(e.state==='stagger'){if(e.t>=.28){e.state='idle';e.t=0;}}else C.updateSentinela(w,e,c);if(e.state!=='recover')e.dir={x:w.hero.x-e.x,y:w.hero.y-e.y};}
+    if(ranged){if(e.state==='stagger'){if(e.t>=.28){e.state='idle';e.t=0;}}else C.updateSentinela(w,e,c);if(e.state!=='recover')e.dir={x:w.hero.x-e.x,y:w.hero.y-e.y};
+     if(e.state==='idle'&&(Math.hypot(w.hero.x-e.x,w.hero.y-e.y)>170||!D.lineFree(w.room,e,w.hero)||onBridge(w.room,e.x,e.y)))(root.AuroraForestNavigation||require('./forest-navigation.js')).move(w,e,c,dt);
+    }
     else{
      // Keep the attack vector unit length and locked throughout the committed lunge.
      const m=Math.hypot(e.dir.x,e.dir.y)||1;e.dir={x:e.dir.x/m,y:e.dir.y/m};
@@ -196,6 +198,7 @@
   }
   sync(w);
   if(h.lift<8&&surface(w.room,h.x,h.y)==='water')h.slow=.86;
+  (root.AuroraForestNavigation||require('./forest-navigation.js')).separate(w,dt);
   (root.AuroraForestBridge||require('./forest-bridge.js')).update(w,dt);
   contacts(w);
   for(const z of w.hazards)if(z.kind==='forestGeyser'){z.t+=dt;if(z.t>=z.warning&&z.t<z.warning+.5&&!z.hit&&h.lift<12&&Math.hypot(h.x-z.x,h.y-z.y)<z.radius)z.hit=!!C.hurtHero(w,z.damage,z.x,z.y,null);}

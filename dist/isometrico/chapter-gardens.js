@@ -39,7 +39,7 @@
       spawns: [],
     },
     trellis: {
-      gx: 1, gy: 0, title: 'Pátio das Trepadeiras', subtitle: 'Ao norte fica o Horto; a leste, o canal',
+      gx: 1, gy: 0, title: 'Pátio das Trepadeiras', subtitle: 'Procure o Horto e siga os caminhos da estufa',
       doors: ['w', 'n', 'e'], theme: 'trellis', ambient: '#a8bbc2',
       props: [['glassstalk', 161, 186, { big: true }], ['glassstalk', 336, 221, { big: true }],
         ['glassstalk', 86, 265], ['glassstalk', 401, 120], ['brazier', 85, 96], ['brazier', 445, 277], ['urnSmall', 438, 112]],

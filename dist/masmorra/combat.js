@@ -929,6 +929,7 @@
           e.state = 'windup'; e.t = 0; e.dir = { x: dx / dist, y: dy / dist };
           break;
         }
+        if(world.room.forest){(root.AuroraForestNavigation||require('../isometrico/forest-navigation.js')).move(world,e,cfg,dt);break;}
         // Afasta-se levemente dos outros ecos para não empilhar.
         let target = h;
         const radius = cfg.radius - 2;

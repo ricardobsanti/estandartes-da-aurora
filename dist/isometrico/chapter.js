@@ -110,20 +110,22 @@
     Trials.setup(room, def.garden);
     Traversal.setup(room, def.traversal);
     if(def.forest)(root.AuroraForest||require('./chapter-forest.js')).setup(room,def.forest);
+    (root.AuroraExpeditionLayout||require('./expedition-layout.js')).clearEntrances(room);
     return room;
   }
 
   /* Monta o andar do capítulo; a sala inicial (o Arquivo) vem do modelo da sala. */
   function build(w, archive, chapterId = 'archive') {
     const second = chapterId==='forest'?(root.AuroraForest||require('./chapter-forest.js')):chapterId === 'glasshouse' ? gardens() : null;
-    const rooms = new Map();
+    const rooms = new Map(),seed=w.expeditionSeed??w.floor.seed;
+    const definitions=(root.AuroraExpeditionLayout||require('./expedition-layout.js')).arrange(second?.rooms||ROOMS,second?.id||'archive',seed);
     if (!second) {
       Object.assign(archive, { id: 'archive', theme: 'archive', doors: { e: true }, subtitle: 'Leia o registro dos vigias e siga a passagem a leste', lights: archive.lights || [] });
       rooms.set(D.key(0, 0), archive);
     }
-    for (const [id, def] of Object.entries(second?.rooms || ROOMS)) rooms.set(D.key(def.gx, def.gy), makeRoom(id, def));
+    for (const [id, def] of Object.entries(definitions)) rooms.set(D.key(def.gx, def.gy), makeRoom(id, def));
     w.floor = {
-      id: second?.id || 'archive', seed: second ? 3233 : 2525, rooms,
+      id: second?.id || 'archive', seed, randomized:true, rooms,
       start: rooms.get(D.key(0, 0)), exit: [...rooms.values()].find(r=>r.boss),
       label: second ? second.title + (second.id==='forest'?' · Capítulo III':' · Capítulo II') : 'Arquivo das Marés · Capítulo I',
       chapter: true, encounter: second?.encounter,
