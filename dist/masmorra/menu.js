@@ -111,6 +111,7 @@
     state.onClose = options.onClose;
     $('menuTabs').hidden = state.mapOnly;
     state.world = world;
+    state.mapRoom = world.room;
     if (tab) {
       state.tab = tab;
       state.focus = 0;
@@ -127,6 +128,7 @@
     m.classList.remove('closing');
     void m.offsetWidth;
     m.classList.add('opening');
+    if(tab==='map')state.focus=Math.max(0,root.AuroraChapterMap.explored(world.floor,world.room).sort((a,b)=>a.gy-b.gy||a.gx-b.gx).indexOf(world.room));
     render();
     if(state.mapOnly)$('menuClose').focus({preventScroll:true});
   }
@@ -472,45 +474,35 @@
   // ---------- Mapa ----------
 
   function renderMap(left, right) {
-    const w = state.world;
-    const rooms = [...w.floor.rooms.values()];
-    const visited = rooms.filter((r) => r.visited).length;
-    left.innerHTML = `<header><h2>Mapa</h2><span class="count">${(w.floor.label || 'Bastião · 1º andar').split(' · ')[0]}</span></header><canvas id="bigMap" width="240" height="190"></canvas>`;
-    const exitFound = w.floor.exit.visited;
-    right.innerHTML = `<header><h2>Expedição</h2></header>
-      <ul class="legend">
-        <li><i class="lg here"></i>Você está aqui</li>
-        <li><i class="lg seen"></i>Sala explorada</li>
-        <li>Trilha explorada completa · salas não visitadas ficam ocultas</li>
-        <li><i class="lg exit"></i>${w.floor.chapter ? 'Sala do chefe' : 'Altar da saída'}</li>
-      </ul>
-      <ul class="stats compact">
-        <li><span>Salas exploradas</span><b>${visited}/${rooms.length}</b></li>
-        <li><span>${w.floor.chapter ? 'Santuário encontrado' : 'Altar encontrado'}</span><b>${exitFound ? 'Sim' : 'Não'}</b></li>
-        <li><span>Inimigos derrotados</span><b>${Object.values(w.kills).reduce((a, b) => a + b, 0)}</b></li>
-      </ul>`;
-    const cv = $('bigMap');
-    const g = cv.getContext('2d');
-    const known = root.AuroraChapterMap ? root.AuroraChapterMap.explored(w.floor,w.room) : rooms.filter(r=>r.visited||r===w.room);
-    const xs = known.map((r) => r.gx), ys = known.map((r) => r.gy);
-    const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
-    const cw = Math.min(46, 220 / (maxX - minX + 1)), ch = Math.min(32, 170 / (maxY - minY + 1));
-    const ox = (240 - cw * (maxX - minX + 1)) / 2, oy = (190 - ch * (maxY - minY + 1)) / 2;
-    g.lineWidth = 3;
-    const links=root.AuroraChapterMap ? root.AuroraChapterMap.links(known) : known.flatMap(r=>Object.keys(r.doors).map(d=>[r,D.neighbor(w.floor,r,d)]).filter(([,b])=>known.includes(b)));
-    for(const [a,b] of links){
-      g.strokeStyle='#7a5a3c';g.beginPath();
-      g.moveTo(ox+(a.gx-minX+.5)*cw,oy+(a.gy-minY+.5)*ch);
-      g.lineTo(ox+(b.gx-minX+.5)*cw,oy+(b.gy-minY+.5)*ch);g.stroke();
+    const w=state.world,model=root.AuroraChapterMap;
+    const known=model.explored(w.floor,w.room).sort((a,b)=>a.gy-b.gy||a.gx-b.gx);
+    const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const title=r=>r.title||r.short||'Sala explorada';
+    const icon=kind=>'<svg class="map-icon" viewBox="0 0 12 9" aria-hidden="true">'+model.glyphs[kind].flatMap((row,y)=>[...row].map((c,x)=>c==='0'?'':`<rect x="${x}" y="${y}" width="1" height="1" fill="${c==='1'?'#49362f':'#d69245'}"/>`)).join('')+'</svg>';
+    const badges=r=>model.markers(r).map(m=>`<span class="map-badge${m.done?' done':''}" title="${m.label}" aria-label="${m.label}">${icon(m.kind)}${m.done?'<span aria-hidden="true">✓</span>':''}</span>`).join('');
+    left.innerHTML=`<header><h2>Mapa</h2></header><p class="map-chapter">${esc((w.floor.label||'Expedição').split(' · ')[0])}</p><canvas id="bigMap" width="480" height="350" role="img" aria-label="Trilha explorada; os números correspondem aos nomes na página ao lado"></canvas><div id="mapSelection" aria-live="polite"></div>`;
+    right.innerHTML=`<header><h2>Salas exploradas</h2><span class="count">${known.length}</span></header><div class="map-key"><span>${icon('chest')} Baú</span><span>${icon('puzzle')} Puzzle</span><span>${icon('boss')} Chefe</span></div><p class="map-help">O número liga a sala ao desenho. Selecione um nome para localizar. ✓ Concluído.</p><div class="map-room-list">${known.map((r,i)=>`<button class="map-room" data-map-room="${i}" data-i="${i}" aria-pressed="false"><b>${String(i+1).padStart(2,'0')}</b><span>${esc(title(r))}${r===w.room?'<small>Você está aqui</small>':''}</span><span class="map-badges">${badges(r)}</span></button>`).join('')}</div><p class="map-help">Somente salas visitadas. Áreas desconhecidas continuam ocultas.</p>`;
+    const cv=$('bigMap'),g=cv.getContext('2d'),xs=known.map(r=>r.gx),ys=known.map(r=>r.gy);
+    const minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
+    const cw=Math.min(74,460/(maxX-minX+1)),ch=Math.min(64,326/(maxY-minY+1));
+    const ox=(480-cw*(maxX-minX+1))/2,oy=(350-ch*(maxY-minY+1))/2;
+    const at=r=>({x:Math.round(ox+(r.gx-minX+.5)*cw),y:Math.round(oy+(r.gy-minY+.5)*ch)});
+    const buttons=[...right.querySelectorAll('[data-map-room]')];
+    function select(index,scroll=false){
+      const selected=known[index];state.mapRoom=selected;g.clearRect(0,0,480,350);g.lineWidth=3;g.strokeStyle='#90704b';
+      for(const [a,b]of model.links(known)){const p=at(a),q=at(b);g.beginPath();g.moveTo(p.x,p.y);g.lineTo(q.x,q.y);g.stroke();}
+      known.forEach((r,i)=>{const p=at(r),bw=Math.floor(cw-12),bh=Math.floor(ch-12);
+        g.fillStyle=r===w.room?'#c9733a':'#b89a6c';g.fillRect(p.x-bw/2,p.y-bh/2,bw,bh);g.lineWidth=r===selected?3:2;g.strokeStyle=r===selected?'#8c3d31':'#5f4934';g.strokeRect(p.x-bw/2-1,p.y-bh/2-1,bw+2,bh+2);
+        g.font='18px Pixelify,monospace';g.textAlign='center';g.textBaseline='middle';g.fillStyle=r===w.room?'#fff3d4':'#342821';g.fillText(String(i+1).padStart(2,'0'),p.x,p.y-3);
+        const marks=model.markers(r),scale=1;marks.forEach((m,j)=>{const x=Math.round(p.x-marks.length*14/2+j*14+1),y=Math.round(p.y+9);model.glyphs[m.kind].forEach((row,dy)=>[...row].forEach((c,dx)=>{if(c!=='0'){g.fillStyle=c==='1'?'#49362f':m.done?'#75936b':'#f3d28a';g.fillRect(x+dx*scale,y+dy*scale,scale,scale);}}));});
+      });
+      buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===index?'true':'false'));
+      $('mapSelection').innerHTML=`<strong>${String(index+1).padStart(2,'0')} · ${esc(title(selected))}</strong><span>${selected===w.room?'Você está aqui · ':''}${selected.cleared?'Sala livre':'Sala em exploração'}</span><div>${badges(selected)}</div>`;
+      if(scroll)buttons[index].scrollIntoView({block:'nearest',inline:'nearest'});
     }
-    for (const r of known) {
-      const x = ox + (r.gx - minX) * cw + 5, y = oy + (r.gy - minY) * ch + 5;
-      g.fillStyle = r === w.room ? '#c9733a' : r.visited ? '#8a7560' : 'rgba(138,117,96,.3)';
-      g.fillRect(x, y, cw - 10, ch - 10);
-      g.strokeStyle = '#3a2a22'; g.lineWidth = 2; g.strokeRect(x, y, cw - 10, ch - 10);
-      if ((r.type === 'exit' || r.boss) && r.visited) { g.fillStyle = '#ffe08a'; g.beginPath(); g.arc(x + (cw - 10) / 2, y + (ch - 10) / 2, 4, 0, Math.PI * 2); g.fill(); }
-      if (r === w.room) { g.fillStyle = '#fff4dc'; g.fillRect(x + (cw - 10) / 2 - 2, y + (ch - 10) / 2 - 2, 4, 4); }
-    }
+    buttons.forEach((b,i)=>{b.onclick=()=>{state.focus=i;select(i);};b.onfocus=()=>{state.focus=i;select(i,true);};});
+    cv.onclick=e=>{const rect=cv.getBoundingClientRect(),scale=Math.min(rect.width/480,rect.height/350),x=(e.clientX-rect.left-(rect.width-480*scale)/2)/scale,y=(e.clientY-rect.top-(rect.height-350*scale)/2)/scale;const i=known.findIndex(r=>{const p=at(r);return Math.abs(x-p.x)<(cw-8)/2&&Math.abs(y-p.y)<(ch-8)/2;});if(i>=0){state.focus=i;select(i,true);}};
+    select(Math.max(0,known.indexOf(state.mapRoom||w.room)));
   }
 
   // ---------- Opções ----------
@@ -636,6 +628,7 @@
 
   function focusables() {
     if (state.tab === 'bag') return [...document.querySelectorAll('#bagGrid .slot'), ...document.querySelectorAll('#menuPages .equip .slot')];
+    if (state.tab === 'map') return [...document.querySelectorAll('#menuPages .map-room')];
     if (state.tab === 'bestiary') return [...document.querySelectorAll('#menuPages .beast')];
     if (state.tab === 'options') return [...document.querySelectorAll('#menuPages .opt')];
     if (state.tab === 'techniques') return [...document.querySelectorAll('#menuPages .technique-node, #menuPages .technique-learn')];
@@ -650,6 +643,11 @@
     if (!el) { cursor.hidden = true; return; }
     // No Bestiário (lista rolável), o destaque fica preso ao próprio item (.beast.focus)
     // para rolar junto com ele sem vazar do caderno nem sumir.
+    if(state.tab==='map'){
+      list.forEach(b=>b.classList.toggle('focus',b===el));
+      if(!fromScroll){el.focus({preventScroll:true});el.scrollIntoView({block:'nearest',inline:'nearest'});}
+      cursor.hidden=true;return;
+    }
     if (state.tab === 'bestiary') {
       document.querySelectorAll('#menuPages .beast').forEach((b) => b.classList.toggle('focus', b === el));
       if (!fromScroll) el.scrollIntoView({ block: 'nearest' });

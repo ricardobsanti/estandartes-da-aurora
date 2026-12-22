@@ -268,7 +268,7 @@
     }
     if (paused) {
       held.padBlock = false; held.padRoll = false;
-      if (Menu.state.open) { if(tap.b||tap.menu||tap.view)Menu.key('Escape'); return; }
+      if (Menu.state.open) { if(tap.b||tap.menu||tap.view)Menu.key('Escape'); else if(nav)Menu.key(Gamepad.arrows[nav]); else if(tap.a)Menu.key('Enter'); return; }
       if (tap.b || tap.menu) setPaused(false);
       else Gamepad.navigate(pausePanel, padFrame);
       return;

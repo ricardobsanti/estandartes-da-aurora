@@ -2,13 +2,15 @@
 
 RPG indie de fantasia em pixel art para navegador, com suporte a **PC (teclado/mouse e controles Xbox e PlayStation)** e **celular em paisagem**.
 
-- **Versão atual:** `0.40.4`
+- **Versão atual:** `0.40.5`
 - **Execução local:** `npm run dev` → http://127.0.0.1:4173/
 - **Publicação:** GitHub Actions testa e publica `dist/` no GitHub Pages (`.github/workflows/pages.yml`).
 
 ---
 
 ## Atualizações recentes
+
+- **0.40.5** — Mapa do caderno com índice numerado de salas, nomes completos e seleção sincronizada com o desenho. Ícones pixel art para baús, puzzles e chefes encontrados, com indicação de baús abertos e chefes derrotados; exploração desconhecida permanece oculta.
 
 - **0.40.4** — Minimapa local centrado na sala atual: apenas vizinhas cardinais já visitadas. Opção Mapa na pausa abre o caderno com toda a trilha explorada e mantém o jogo congelado; voltar retorna à pausa. Salas e segredos não visitados ficam ocultos.
 

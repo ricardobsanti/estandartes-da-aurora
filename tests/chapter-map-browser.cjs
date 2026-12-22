@@ -7,8 +7,14 @@ for(const chapter of ['archive','glasshouse','forest']){
  await p.goto('http://127.0.0.1:4220/isometrico/sala.html?jornada=kalandra&entrada=portal&capitulo='+chapter);await p.waitForFunction(()=>window.auroraDungeon?.running);
  const counts=await p.evaluate(()=>{const w=auroraDungeon.world;for(const r of w.floor.rooms.values())r.visited=!r.secret;w.grace=999;return{local:AuroraChapterMap.local(w.floor,w.room).length,full:AuroraChapterMap.explored(w.floor,w.room).length};});assert.ok(counts.local<=5);assert.ok(counts.full>counts.local);
  await p.keyboard.press('Escape');await p.locator('#pauseMap').click();await p.waitForSelector('#bigMap');assert.equal(await p.locator('#pausePanel').isVisible(),false);assert.equal(await p.locator('#menuTabs').isVisible(),false);assert.equal(await p.locator('#menuCommands .cmd').count(),1);assert.equal(await p.evaluate(()=>auroraDungeon.paused),true);
+ const shown=await p.evaluate(()=>{const w=auroraDungeon.world,known=AuroraChapterMap.explored(w.floor,w.room);return{names:known.map(r=>r.title),hidden:[...w.floor.rooms.values()].filter(r=>!r.visited).map(r=>r.title)}});
+ for(const name of shown.names)assert.ok((await p.locator('.map-room-list').innerText()).includes(name));
+ for(const name of shown.hidden)assert.ok(!(await p.locator('#menuPages').innerText()).includes(name));
+ assert.equal(await p.locator('.map-room').count(),counts.full);
+ await p.locator('.map-room').last().click();const lastName=await p.locator('.map-room').last().innerText();assert.ok(lastName.includes((await p.locator('#mapSelection strong').innerText()).split(' · ')[1]));
+ await p.keyboard.press('ArrowUp');assert.equal(await p.locator('.map-room[aria-pressed="true"]').count(),1);
  const time=await p.evaluate(()=>auroraDungeon.world.time);await p.waitForTimeout(350);assert.equal(await p.evaluate(()=>auroraDungeon.world.time),time);
- if(chapter==='forest')await p.screenshot({path:'C:/Users/ricar/.codex/visualizations/2026/11/25/01a21333-b822-7303-bd77-00aad0238bf8/mapa-pausa-0.40.4.png'});
+ if(chapter==='forest')await p.screenshot({path:'C:/Users/ricar/.codex/visualizations/2026/11/25/01a21333-b822-7303-bd77-00aad0238bf8/mapa-pausa-0.40.5.png'});
  await p.keyboard.press('Escape');await p.waitForFunction(()=>!AuroraMenu.state.open);assert.equal(await p.locator('#pausePanel').isVisible(),true);assert.equal(await p.evaluate(()=>document.activeElement.id),'pauseMap');
  await p.locator('#pauseMap').click();await p.waitForTimeout(220);await p.evaluate(()=>{mockPad.buttons[1]={pressed:true,value:1}});await p.waitForTimeout(250);await p.evaluate(()=>{mockPad.buttons[1]={pressed:false,value:0}});await p.waitForFunction(()=>!AuroraMenu.state.open);assert.equal(await p.evaluate(()=>auroraDungeon.paused),true);
  await p.locator('#pauseMap').click();await p.waitForTimeout(200);await p.locator('#menuClose').click();await p.waitForFunction(()=>!AuroraMenu.state.open);await p.locator('#resumeGame').click();assert.equal(await p.evaluate(()=>auroraDungeon.paused),false);
