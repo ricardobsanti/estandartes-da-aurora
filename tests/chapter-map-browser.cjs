@@ -13,8 +13,17 @@ for(const chapter of ['archive','glasshouse','forest']){
  assert.equal(await p.locator('.map-room').count(),counts.full);
  await p.locator('.map-room').last().click();const lastName=await p.locator('.map-room').last().innerText();assert.ok(lastName.includes((await p.locator('#mapSelection strong').innerText()).split(' · ')[1]));
  await p.keyboard.press('ArrowUp');assert.equal(await p.locator('.map-room[aria-pressed="true"]').count(),1);
+ const puzzleTitle=await p.evaluate(()=>{const w=auroraDungeon.world;return [...w.floor.rooms.values()].find(r=>AuroraChapterMap.markers(r).some(m=>m.kind==='puzzle')).title});
+ await p.locator('.map-room').filter({hasText:puzzleTitle}).click();assert.equal(await p.locator('#mapSelection [aria-label="Puzzle pendente"]').count(),1);
+ const solved=await p.evaluate(()=>{const w=auroraDungeon.world,r=[...w.floor.rooms.values()].find(r=>AuroraChapterMap.markers(r).some(m=>m.kind==='puzzle')),before=w.room,hero={x:w.hero.x,y:w.hero.y,state:w.hero.state,platform:w.hero.platform};
+ w.room=r;w.hero.state='move';w.hero.platform=null;
+ if(r.forest?.puzzle){for(const symbol of r.forest.puzzle){const t=r.props.find(p=>p.kind==='forestTotem'&&p.symbol===symbol);Object.assign(w.hero,{x:t.x,y:t.y});AuroraForest.target(w).act();}}
+ else if(r.garden?.plates?.length){for(const plate of r.garden.plates){Object.assign(w.hero,{x:plate.x,y:plate.y});w.events=[{type:'jumpLand'}];AuroraGardenTrials.update(w,0);}}
+ else for(const brazier of r.props.filter(p=>p.kind==='brazier'))AuroraChapter.lightBrazier(w,brazier);
+ w.room=before;Object.assign(w.hero,hero);AuroraMenu.render();return AuroraChapterMap.markers(r).find(m=>m.kind==='puzzle');});
+ assert.equal(solved.done,true);assert.equal(await p.locator('#mapSelection [aria-label="Puzzle resolvido"]').count(),1);assert.ok((await p.locator('#mapSelection').innerText()).includes('Puzzle resolvido'));
  const time=await p.evaluate(()=>auroraDungeon.world.time);await p.waitForTimeout(350);assert.equal(await p.evaluate(()=>auroraDungeon.world.time),time);
- if(chapter==='forest')await p.screenshot({path:'C:/Users/ricar/.codex/visualizations/2026/11/25/01a21333-b822-7303-bd77-00aad0238bf8/mapa-pausa-0.40.5.png'});
+ if(chapter==='forest')await p.screenshot({path:'C:/Users/ricar/.codex/visualizations/2026/11/25/01a21333-b822-7303-bd77-00aad0238bf8/mapa-pausa-0.40.6.png'});
  await p.keyboard.press('Escape');await p.waitForFunction(()=>!AuroraMenu.state.open);assert.equal(await p.locator('#pausePanel').isVisible(),true);assert.equal(await p.evaluate(()=>document.activeElement.id),'pauseMap');
  await p.locator('#pauseMap').click();await p.waitForTimeout(220);await p.evaluate(()=>{mockPad.buttons[1]={pressed:true,value:1}});await p.waitForTimeout(250);await p.evaluate(()=>{mockPad.buttons[1]={pressed:false,value:0}});await p.waitForFunction(()=>!AuroraMenu.state.open);assert.equal(await p.evaluate(()=>auroraDungeon.paused),true);
  await p.locator('#pauseMap').click();await p.waitForTimeout(200);await p.locator('#menuClose').click();await p.waitForFunction(()=>!AuroraMenu.state.open);await p.locator('#resumeGame').click();assert.equal(await p.evaluate(()=>auroraDungeon.paused),false);

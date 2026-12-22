@@ -16,13 +16,18 @@
     const props=room.props||[],chests=props.filter(p=>p.chest||p.kind==='chest'),out=[];
     if(chests.length)out.push({kind:'chest',label:chests.every(p=>p.opened)?'Baús abertos':'Baú encontrado',done:chests.every(p=>p.opened)});
     const puzzle=room.forest?.puzzle||room.garden?.plates?.length||room.id==='lantern';
-    if(puzzle)out.push({kind:'puzzle',label:'Puzzle encontrado'});
+    if(puzzle){
+      const done=room.forest?.puzzle ? room.forest.solved===true : room.garden?.plates?.length ? room.garden.plates.every(p=>p.lit===true) : room.sealed===false;
+      out.push({kind:'puzzle',glyph:done?'puzzleDone':'puzzlePending',label:done?'Puzzle resolvido':'Puzzle pendente',done});
+    }
     if(room.boss||room.forest?.miniboss)out.push({kind:'boss',label:(room.forest?.miniboss?'Minichefe':'Chefe')+(room.cleared?' derrotado':' encontrado'),done:!!room.cleared});
     return out;
   }
   const glyphs={
     chest:['000000000000','001111111100','011222222110','011111111110','012221122210','012221122210','012222222210','011111111110','000000000000'],
     puzzle:['000011000000','000122100000','011122111100','012222222100','011112211100','000012100000','000011000000','000000000000','000000000000'],
+    puzzlePending:['000111110000','001222221000','000111221000','000001210000','000012100000','000011100000','000000000000','000011100000','000011100000'],
+    puzzleDone:['000000000000','000000000010','000000000121','000000001210','001000012100','012100121000','001211210000','000122100000','000011000000'],
     boss:['010001000010','012012100210','012222222210','011111111110','001222222100','001111111100','000000000000','000000000000','000000000000']
   };
   const api={explored,local,links,markers,glyphs};root.AuroraChapterMap=api;

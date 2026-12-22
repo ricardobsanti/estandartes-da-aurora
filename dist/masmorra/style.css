@@ -439,3 +439,5 @@ body.touch #touchActions #btnJump { position:absolute;right:calc(100% + 9px);bot
 .map-badges{display:flex;gap:3px}.map-badge{display:inline-flex;align-items:center;position:relative}.map-badge.done{opacity:.75}.map-badge>span{font-size:12px;color:#486449}
 #mapSelection{min-height:calc(var(--u)*11);border-top:2px solid #a98756;padding-top:calc(var(--u)*1.2);font-size:calc(var(--u)*2.25);display:grid;gap:3px;color:#563c2b}
 #mapSelection strong{font-weight:400}#mapSelection>span{font-size:.8em;color:#86623f}#mapSelection>div{display:flex;gap:8px}
+
+.map-badge.puzzle.done{opacity:1}.map-status{font-style:normal;margin-left:5px;font-size:.85em;color:#97612e}.map-badge.done .map-status{color:#456743}
