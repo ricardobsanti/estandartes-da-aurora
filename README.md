@@ -2,13 +2,15 @@
 
 RPG indie de fantasia em pixel art para navegador, com suporte a **PC (teclado/mouse e controles Xbox e PlayStation)** e **celular em paisagem**.
 
-- **Versão atual:** `0.40.3`
+- **Versão atual:** `0.40.4`
 - **Execução local:** `npm run dev` → http://127.0.0.1:4173/
 - **Publicação:** GitHub Actions testa e publica `dist/` no GitHub Pages (`.github/workflows/pages.yml`).
 
 ---
 
 ## Atualizações recentes
+
+- **0.40.4** — Minimapa local centrado na sala atual: apenas vizinhas cardinais já visitadas. Opção Mapa na pausa abre o caderno com toda a trilha explorada e mantém o jogo congelado; voltar retorna à pausa. Salas e segredos não visitados ficam ocultos.
 
 - **0.40.3** — Totens de pedra com pictogramas próprios de água, folha e raiz, animações de ativação e resposta ao erro. Polimento por material e estado nos objetos dos três capítulos: pedra, madeira, cerâmica, baús, registros, fontes, braseiros, vegetação e mecanismos; detalhes nas placas e plataformas. [Detalhes](docs/OBJETOS-0.40.3.md).
 - **0.40.2** — Grupos de monstros variados por expedição nos três capítulos, com bestiário próprio e limites de ameaça, vida, atiradores, voadores e repetição. Chefes, minibosses e encontros ligados aos puzzles preservados; posições continuam sorteadas com passagens livres. [Detalhes](docs/ENCONTROS-0.40.2.md).

@@ -51,22 +51,21 @@
     const floor = w.floor;
     if (!floor?.chapter) return;
     const rooms = [...floor.rooms.values()].filter(r=>!r.secret || r.discovered);
-    const known = rooms.filter(r => r.visited || Object.keys(r.doors).some(d => D.neighbor(floor, r, d)?.visited));
+    const known = root.AuroraChapterMap.local(floor, w.room);
     const u = Math.max(.75, Math.min(hud.w / 960, hud.h / 540)), cell = 22 * u, gap = 8 * u;
-    const xs = rooms.map(r => r.gx), ys = rooms.map(r => r.gy), minX = Math.min(...xs), minY = Math.min(...ys), maxX = Math.max(...xs);
     const touch = document.body.classList.contains('touch');
-    const ox = hud.w - (maxX - minX + 1) * (cell + gap) - 18 * u, oy = (touch ? 70 : 64) * u;
-    const at = r => ({ x: ox + (r.gx - minX) * (cell + gap), y: oy + (r.gy - minY) * (cell + gap) });
+    const ox = hud.w - 3 * (cell + gap) - 18 * u, oy = (touch ? 70 : 64) * u;
+    const at = r => ({ x: ox + (r.gx - w.room.gx + 1) * (cell + gap), y: oy + (r.gy - w.room.gy + 1) * (cell + gap) });
     g.save();
     // Halo escuro atrás do mapa, sem moldura.
-    const cx = ox + ((maxX - minX + 1) * (cell + gap)) / 2, cy = oy + 1.5 * (cell + gap);
+    const cx = ox + (3 * (cell + gap)) / 2, cy = oy + 1.5 * (cell + gap);
     const halo = g.createRadialGradient(cx, cy, 10, cx, cy, 110 * u);
     halo.addColorStop(0, 'rgba(5,8,16,.55)'); halo.addColorStop(1, 'rgba(5,8,16,0)');
     g.fillStyle = halo; g.fillRect(cx - 120 * u, cy - 110 * u, 240 * u, 220 * u);
     g.lineWidth = 3 * u; g.strokeStyle = '#6d5a42';
-    for (const r of known) if (r.visited) for (const d of Object.keys(r.doors)) {
-      const [dx, dy] = D.STEP[d], p = at(r);
-      g.beginPath(); g.moveTo(p.x + cell / 2, p.y + cell / 2); g.lineTo(p.x + cell / 2 + dx * (cell / 2 + gap), p.y + cell / 2 + dy * (cell / 2 + gap)); g.stroke();
+    for (const [a,b] of root.AuroraChapterMap.links(known)) {
+      const p=at(a),q=at(b);
+      g.beginPath(); g.moveTo(p.x+cell/2,p.y+cell/2); g.lineTo(q.x+cell/2,q.y+cell/2); g.stroke();
     }
     const pulse = .6 + .4 * Math.sin(performance.now() / 260);
     for (const r of known) {

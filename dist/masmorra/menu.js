@@ -106,7 +106,10 @@
     $('menu').addEventListener('pointerdown', (e) => { if (e.target.id === 'menu') close(); });
   }
 
-  function open(world, tab) {
+  function open(world, tab, options = {}) {
+    state.mapOnly = !!options.mapOnly;
+    state.onClose = options.onClose;
+    $('menuTabs').hidden = state.mapOnly;
     state.world = world;
     if (tab) {
       state.tab = tab;
@@ -125,6 +128,7 @@
     void m.offsetWidth;
     m.classList.add('opening');
     render();
+    if(state.mapOnly)$('menuClose').focus({preventScroll:true});
   }
 
   function close() {
@@ -134,7 +138,7 @@
     m.classList.remove('opening');
     m.classList.add('closing');
     document.body.classList.remove('menu-open');
-    setTimeout(() => { m.hidden = true; m.classList.remove('closing'); state.open = false; state.closing = false; }, 170);
+    setTimeout(() => { m.hidden = true; m.classList.remove('closing'); state.open = false; state.closing = false; const done=state.onClose; state.onClose=null; done?.(); }, 170);
   }
 
   function setTab(id) {
@@ -471,14 +475,14 @@
     const w = state.world;
     const rooms = [...w.floor.rooms.values()];
     const visited = rooms.filter((r) => r.visited).length;
-    left.innerHTML = `<header><h2>Mapa</h2><span class="count">${w.floor.label || 'Bastião · 1º andar'}</span></header><canvas id="bigMap" width="240" height="190"></canvas>`;
+    left.innerHTML = `<header><h2>Mapa</h2><span class="count">${(w.floor.label || 'Bastião · 1º andar').split(' · ')[0]}</span></header><canvas id="bigMap" width="240" height="190"></canvas>`;
     const exitFound = w.floor.exit.visited;
     right.innerHTML = `<header><h2>Expedição</h2></header>
       <ul class="legend">
         <li><i class="lg here"></i>Você está aqui</li>
         <li><i class="lg seen"></i>Sala explorada</li>
-        <li><i class="lg fog"></i>Passagem não explorada</li>
-        <li><i class="lg exit"></i>${w.floor.chapter ? 'Santuário do Vigia' : 'Altar da saída'}</li>
+        <li>Trilha explorada completa · salas não visitadas ficam ocultas</li>
+        <li><i class="lg exit"></i>${w.floor.chapter ? 'Sala do chefe' : 'Altar da saída'}</li>
       </ul>
       <ul class="stats compact">
         <li><span>Salas exploradas</span><b>${visited}/${rooms.length}</b></li>
@@ -487,19 +491,17 @@
       </ul>`;
     const cv = $('bigMap');
     const g = cv.getContext('2d');
-    const known = rooms.filter((r) => r.visited || Object.keys(r.doors).some((d) => D.neighbor(w.floor, r, d)?.visited));
+    const known = root.AuroraChapterMap ? root.AuroraChapterMap.explored(w.floor,w.room) : rooms.filter(r=>r.visited||r===w.room);
     const xs = known.map((r) => r.gx), ys = known.map((r) => r.gy);
     const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
     const cw = Math.min(46, 220 / (maxX - minX + 1)), ch = Math.min(32, 170 / (maxY - minY + 1));
     const ox = (240 - cw * (maxX - minX + 1)) / 2, oy = (190 - ch * (maxY - minY + 1)) / 2;
     g.lineWidth = 3;
-    for (const r of known) {
-      const x = ox + (r.gx - minX) * cw, y = oy + (r.gy - minY) * ch;
-      if (r.visited) for (const d of Object.keys(r.doors)) {
-        const [dx, dy] = D.STEP[d];
-        g.strokeStyle = '#7a5a3c';
-        g.beginPath(); g.moveTo(x + cw / 2, y + ch / 2); g.lineTo(x + cw / 2 + (dx * cw) / 2, y + ch / 2 + (dy * ch) / 2); g.stroke();
-      }
+    const links=root.AuroraChapterMap ? root.AuroraChapterMap.links(known) : known.flatMap(r=>Object.keys(r.doors).map(d=>[r,D.neighbor(w.floor,r,d)]).filter(([,b])=>known.includes(b)));
+    for(const [a,b] of links){
+      g.strokeStyle='#7a5a3c';g.beginPath();
+      g.moveTo(ox+(a.gx-minX+.5)*cw,oy+(a.gy-minY+.5)*ch);
+      g.lineTo(ox+(b.gx-minX+.5)*cw,oy+(b.gy-minY+.5)*ch);g.stroke();
     }
     for (const r of known) {
       const x = ox + (r.gx - minX) * cw + 5, y = oy + (r.gy - minY) * ch + 5;
@@ -706,7 +708,8 @@
       }
       cmds.push([pad ? lbl('x') : 'R', 'Organizar', 'sort']);
     }
-    cmds.push([pad ? lbl('lb') : 'Q', 'Aba anterior', 'prev'], [pad ? lbl('rb') : 'E', 'Próxima aba', 'next'], [pad ? lbl('b') : 'I', 'Fechar', 'close']);
+    if(!state.mapOnly)cmds.push([pad ? lbl('lb') : 'Q', 'Aba anterior', 'prev'], [pad ? lbl('rb') : 'E', 'Próxima aba', 'next']);
+    cmds.push([pad ? lbl('b') : state.mapOnly ? 'Esc' : 'I', state.mapOnly ? 'Voltar à pausa' : 'Fechar', 'close']);
     const bar = $('menuCommands');
     bar.innerHTML = cmds.map(([k, label, id]) => `<button class="cmd" data-c="${id}">${touch ? '' : `<kbd>${k}</kbd>`}<span>${label}</span></button>`).join('');
     bar.querySelectorAll('.cmd').forEach((b) => b.addEventListener('click', () => command(b.dataset.c)));
@@ -750,6 +753,7 @@
     if (!state.open || state.closing) return false;
     const map = { ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0] };
     if (map[code]) { moveFocus(...map[code]); return true; }
+    if (state.mapOnly && (code === 'KeyQ' || code === 'KeyE')) return true;
     if (code === 'KeyQ') { cycleTab(-1); return true; }
     if (code === 'KeyE') { cycleTab(1); return true; }
     if (code === 'KeyJ' || code === 'Enter' || code === 'Space') {

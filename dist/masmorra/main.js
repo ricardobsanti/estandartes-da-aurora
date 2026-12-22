@@ -110,6 +110,7 @@
   addEventListener('keydown', (e) => {
     if(guide?.blocking)return;
     if (e.code === 'Escape' && window.AuroraGameMenu?.sheetOpen) { e.preventDefault(); window.AuroraGameMenu.closeSheet(); return; }
+    if (paused && Menu.state.open) { e.preventDefault(); Menu.key(e.code); return; }
     if (e.code === 'Escape' && running && (paused || !Menu.state.open)) { e.preventDefault(); if (!e.repeat) setPaused(!paused); return; }
     if (paused || !running) return;
     if (running && Menu.isOpen) {
@@ -136,7 +137,7 @@
   const pausePanel = document.createElement('div');
   pausePanel.id = 'pausePanel'; pausePanel.className = 'veil'; pausePanel.hidden = true;
   pausePanel.setAttribute('role', 'dialog'); pausePanel.setAttribute('aria-modal', 'true'); pausePanel.setAttribute('aria-labelledby', 'pauseTitle');
-  pausePanel.innerHTML = '<section class="pause-col"><small>ESTANDARTES DA AURORA</small><h1 id="pauseTitle">Pausa</h1><nav class="game-menu"><button id="resumeGame" class="primary">Continuar</button><button data-sheet="controls">Controles</button><button data-sheet="sound">Som</button><button id="pauseRestart">Recomeçar capítulo</button><a id="pauseQuit" href="../#patio">Voltar a Kalandra</a></nav><p class="muted" id="pauseHint">Esc para continuar</p></section>';
+  pausePanel.innerHTML = '<section class="pause-col"><small>ESTANDARTES DA AURORA</small><h1 id="pauseTitle">Pausa</h1><nav class="game-menu"><button id="resumeGame" class="primary">Continuar</button><button id="pauseMap">Mapa</button><button data-sheet="controls">Controles</button><button data-sheet="sound">Som</button><button id="pauseRestart">Recomeçar capítulo</button><a id="pauseQuit" href="../#patio">Voltar a Kalandra</a></nav><p class="muted" id="pauseHint">Esc para continuar</p></section>';
   stage.append(pausePanel);
   function utilityIcon(name) {
     const paths = {
@@ -175,6 +176,14 @@
   $('touchActions').append(jumpButton);
   jumpButton.addEventListener('pointerdown',e=>{e.preventDefault();if(running&&!paused&&!Menu.state.open)pressed.add('jump');});
   $('resumeGame').onclick = () => setPaused(false);
+  $('pauseMap').onclick = () => {
+    if (!paused || Menu.state.open) return;
+    resetInput(); pausePanel.hidden=true;
+    Menu.open(world,'map',{mapOnly:true,onClose:()=>{
+      pausePanel.hidden=!paused;
+      if(paused)$('pauseMap').focus();
+    }});
+  };
   $('pauseRestart').onclick = () => start();
   canvas.addEventListener('mousedown', (e) => {
     if (!running || paused || Menu.state.open) return;
@@ -259,6 +268,7 @@
     }
     if (paused) {
       held.padBlock = false; held.padRoll = false;
+      if (Menu.state.open) { if(tap.b||tap.menu||tap.view)Menu.key('Escape'); return; }
       if (tap.b || tap.menu) setPaused(false);
       else Gamepad.navigate(pausePanel, padFrame);
       return;
