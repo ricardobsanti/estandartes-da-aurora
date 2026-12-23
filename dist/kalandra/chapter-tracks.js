@@ -9,6 +9,14 @@
    [row(1,3.3,'Kalandra.')],
    [row(1.4,3.1,'Ai…','Aurora'),row(3.2,6.5,'Onde… eu tô?','Aurora')]
   ],
+  // mesmas falas, no tempo do filme animado (planos de 3 / 6 / 4,5 / 3,5 / 3,4 / 5,6 s)
+  prologue_video:[[],
+   [row(.8,3.6,'Aurora dormia. Amanhã tinha prova.')],
+   [row(1.6,4.4,'Q-que luz é essa?!','Aurora')],
+   [row(1.2,3.4,'AAAAAH!','Aurora')],
+   [row(1,3.3,'Kalandra.')],
+   [row(.6,2,'Ai…','Aurora'),row(2.1,5.5,'Onde… eu tô?','Aurora')]
+  ],
   archive:[
    [row(1,6.5,'O Vigia do Selo enfim descansou.')],
    [row(1,6.3,'Os sinos do Arquivo voltaram a tocar. A maré recuou.')],

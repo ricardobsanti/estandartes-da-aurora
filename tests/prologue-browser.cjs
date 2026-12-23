@@ -10,7 +10,7 @@ const output='C:/Users/ricar/.codex/visualizations/2026/11/25/01a21333-b822-7303
  delta.d.forEach(n=>assert.ok(n>300));fs.writeFileSync(output+'/prologue-expression.png',Buffer.from(delta.png.split(',')[1],'base64'));console.log('OK movimento local nos quatro quadros',delta.d);
  await page.locator('#start-story').click();await page.locator('#intro-cine[data-shot="open"]').waitFor({state:'visible'});
  for(const [id,wait,text] of [['night',2000,'Amanhã tinha prova'],['crack',3000,'Q-que luz'],['rift',1600,'AAAAAH'],['fall',1600,'Kalandra'],['land',3800,'Onde']]){
-  await page.locator(`#intro-cine[data-shot="${id}"]`).waitFor({timeout:15000});await page.waitForTimeout(wait);assert.match(await page.locator('#intro-subtitle').innerText(),new RegExp(text));
+  await page.locator(`#intro-cine[data-shot="${id}"]`).waitFor({timeout:15000});await page.waitForTimeout(wait);if(id==='night')assert.equal(await page.evaluate(()=>KalandraIntro.film),true,'o prólogo deve tocar o filme animado');assert.match(await page.locator('#intro-subtitle').innerText(),new RegExp(text));
   if(['night','crack','land'].includes(id))await page.screenshot({path:output+`/prologue-${id}.png`});
  }
  await page.locator('#intro-cine').waitFor({state:'hidden',timeout:15000});await page.locator('#hub').waitFor({state:'visible'});

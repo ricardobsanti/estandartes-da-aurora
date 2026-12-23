@@ -2,7 +2,7 @@ const {test}=require('node:test');const assert=require('node:assert/strict');
 const {TRACKS,current,pulse}=require('../dist/kalandra/chapter-tracks.js');
 test('legendas dos dois capítulos cabem no plano, não se sobrepõem e preservam as falas',()=>{
  for(const [chapter,shots] of Object.entries(TRACKS)){
-  const durations={archive:[6.6,6.4,7,5.6,9,6.2],glasshouse:[6.6,6.6,7,5.6,11,6.8],prologue:[3,6.6,6.4,6.6,3.4,6.6]}[chapter];
+  const durations={archive:[6.6,6.4,7,5.6,9,6.2],glasshouse:[6.6,6.6,7,5.6,11,6.8],prologue:[3,6.6,6.4,6.6,3.4,6.6],prologue_video:[3,6,4.5,3.5,3.4,5.6]}[chapter];
   assert.equal(shots.length,6);
   for(let i=0;i<shots.length;i++)for(let j=0;j<shots[i].length;j++){
    const c=shots[i][j];assert.ok(c.start<c.end&&c.end<=durations[i]);assert.ok(c.text.length<100);if(j)assert.ok(c.start>=shots[i][j-1].end);

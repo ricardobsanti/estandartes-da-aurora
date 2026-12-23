@@ -24,6 +24,7 @@ const mime = {
   '.ogg': 'audio/ogg',
   '.wav': 'audio/wav',
   '.webm': 'video/webm',
+  '.mp4': 'video/mp4',
 };
 
 const server = http.createServer((req, res) => {
@@ -39,7 +40,18 @@ const server = http.createServer((req, res) => {
       'Content-Type': mime[path.extname(file).toLowerCase()] || 'application/octet-stream',
       'Content-Length': stat.size,
       'Cache-Control': 'no-cache',
+      'Accept-Ranges': 'bytes',
     };
+    // vídeo: o navegador pede pedaços (Range) para começar logo e para pular trechos
+    const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+    if (range && (range[1] || range[2])) {
+      const start = range[1] ? +range[1] : Math.max(0, stat.size - +range[2]);
+      const end = range[1] && range[2] ? Math.min(+range[2], stat.size - 1) : stat.size - 1;
+      if (start >= stat.size || start > end) { res.writeHead(416, { 'Content-Range': 'bytes */' + stat.size }); return res.end(); }
+      res.writeHead(206, { ...headers, 'Content-Length': end - start + 1, 'Content-Range': `bytes ${start}-${end}/${stat.size}` });
+      if (req.method === 'HEAD') return res.end();
+      return fs.createReadStream(file, { start, end }).pipe(res);
+    }
     res.writeHead(200, headers);
     if (req.method === 'HEAD') return res.end();
     res.end(fs.readFileSync(file));

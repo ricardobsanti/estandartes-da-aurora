@@ -2,7 +2,7 @@
 
 RPG indie de fantasia em pixel art para navegador, com suporte a **PC (teclado/mouse e controles Xbox e PlayStation)** e **celular em paisagem**.
 
-- **Versão atual:** `0.40.8`
+- **Versão atual:** `0.40.9`
 - **Execução local:** `npm run dev` → http://127.0.0.1:4173/
 - **Publicação:** GitHub Actions testa e publica `dist/` no GitHub Pages (`.github/workflows/pages.yml`).
 
@@ -10,6 +10,7 @@ RPG indie de fantasia em pixel art para navegador, com suporte a **PC (teclado/m
 
 ## Atualizações recentes
 
+- **0.40.9** — Prólogo agora é um filme animado por partes (26 s, desenho nativo em pixel art, trilha e efeitos próprios): Aurora desperta, a fenda se abre, ela é sugada e chega a Kalandra. Legendas no tempo do filme, avançar/pular por toque, teclado e controle; o roteiro desenhado anterior continua para movimento reduzido e como reserva se o vídeo falhar.
 - **0.40.8** — Destino marcável no mapa, trilha azul pelo menor caminho conhecido e sequência numerada. Usa apenas salas visitadas e saídas liberadas no sentido da rota; indica chegada e ausência de caminho, preserva o destino durante a expedição e permite limpar a marcação.
 
 - **0.40.7** — Cadeados fechados e abertos nas ligações do mapa, com traços distintos e detalhes das saídas por direção. Indica bloqueios por puzzle, combate e comportas ainda escoando, incluindo travessias por salto; só entre salas visitadas.

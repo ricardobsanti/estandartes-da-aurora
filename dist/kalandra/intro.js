@@ -17,6 +17,44 @@
   let running = false, loading=false, onReveal = null, onDone = null, shake = 0, particles = [], snapshot = null, blocks = null;
   let hold = 0, holding = false, holdKeys = new Set(), sceneTime = 0;
   let grain, voiceCue=false;
+  /* Filme animado (desenho por partes, com som próprio). O roteiro procedural abaixo continua
+   * valendo para movimento reduzido e como reserva se o vídeo falhar ou travar. */
+  const VIDEO_SRC = 'kalandra/assets/prologo-animado.mp4';
+  const VSTART = [0, 3, 9, 13.5, 17, 20.4], VEND = 26;   // início de cada plano no filme
+  const VFOCUS = [.5, .45, .42, .45, .5, .55];             // foco vertical do enquadramento
+  let video = null, film = false, vLast = -1, vStall = 0;
+  const track = () => film ? 'prologue_video' : 'prologue';
+  function filmVideo() {
+    if (video) return video;
+    video = document.createElement('video');
+    video.preload = 'auto'; video.playsInline = true; video.setAttribute('playsinline', ''); video.disablePictureInPicture = true;
+    video.addEventListener('error', () => { if (running && film) toProcedural(); });
+    video.src = VIDEO_SRC;
+    return video;
+  }
+  function toProcedural() {
+    if (!film) return;
+    film = false;
+    try { video.pause(); } catch {}
+    if (running && !blocks && shotIndex >= 0 && shotIndex < SHOTS.length) { shotStart = clock; S.prologueCue(SHOTS[shotIndex].id); }
+  }
+  function startFilm() {
+    video.play()?.catch(() => {
+      // sem permissão para som: segue mudo; se nem assim tocar, volta ao roteiro desenhado
+      if (!running || !film) return;
+      video.muted = true; video.play()?.catch(() => toProcedural());
+    });
+  }
+  function drawFilm(i, t, dt) {
+    if (SHOTS[i].id === 'rift' && t >= .9 && !voiceCue) { voiceCue = true; el.dispatchEvent(new CustomEvent('intro-cue', { detail: { kind: 'cry', shot: 'rift', at: .9 } })); }
+    if (SHOTS[i].id === 'open' || SHOTS[i].id === 'fall') { SHOTS[i].draw(t, dt); return; }
+    if (video.readyState < 2) return;
+    const sc = Math.max(W / 1536, H / 1024), w = 1536 * sc, h = 1024 * sc;
+    const y = clamp(H / 2 - VFOCUS[i] * h, H - h, 0);
+    g.imageSmoothingEnabled = sc < 1;
+    g.drawImage(video, (W - w) / 2, y, w, h);
+    g.imageSmoothingEnabled = false;
+  }
 
   /* ---------- Desenho básico ---------- */
   function stage() {
@@ -52,13 +90,13 @@
   function fill(color, alpha = 1) { g.save(); g.globalAlpha = alpha; g.fillStyle = color; g.fillRect(0, 0, W, H); g.restore(); }
   function font(size) { return `${Math.round(size)}px Pixelify, monospace`; }
   function subtitle(t) {
-    const box=$('intro-subtitle'),line=root.AuroraChapterTracks?.current('prologue',shotIndex,t);
+    const box=$('intro-subtitle'),line=root.AuroraChapterTracks?.current(track(),shotIndex,t);
     box.hidden=!line;
     if(!line){box.textContent='';box.removeAttribute('data-speaker');return;}
     if(box.textContent!==line.text){box.textContent=line.text;box.dataset.speaker=line.speaker;box.setAttribute('aria-label',(line.speaker?line.speaker+': ':'')+line.text);}
   }
   function soundCue(kind,action){
-    action();el.dataset.cue=kind;el.dispatchEvent(new CustomEvent('intro-cue',{detail:{kind,shot:SHOTS[shotIndex]?.id,at:0}}));
+    if(!film)action();el.dataset.cue=kind;el.dispatchEvent(new CustomEvent('intro-cue',{detail:{kind,shot:SHOTS[shotIndex]?.id,at:0}}));
   }
   function speedLines(cx, cy, alpha, count = 46, inner = .2) {
     if(reduced.matches)return;
@@ -250,7 +288,7 @@
     } },
     { id: 'land', dur: 6.6, enter() {
       soundCue('impact',()=>S.thump()); shake = 1.2;
-      for (let i = 0; i < 26; i++) emit({ kind: 'dust', x: W * (.32 + Math.random() * .2), y: H * .9, vx: (Math.random() - .5) * 700, vy: -80 - Math.random() * 200, gravity: 260, size: 6 + Math.random() * 12, life: 1.4 + Math.random() });
+      if (!film) for (let i = 0; i < 26; i++) emit({ kind: 'dust', x: W * (.32 + Math.random() * .2), y: H * .9, vx: (Math.random() - .5) * 700, vy: -80 - Math.random() * 200, gravity: 260, size: 6 + Math.random() * 12, life: 1.4 + Math.random() });
     }, draw(t) {
       shake = Math.max(0, 1.2 - t * 2.4);
       // depois do susto, Aurora olha ao redor: a câmera vai para os lados
@@ -279,6 +317,7 @@
   }
   function drawShatter(t) {
     g.clearRect(0, 0, W, H);
+    if (film && video && !video.paused) { video.volume = clamp(1 - t / .6, 0, 1); if (t >= .6) video.pause(); }
     if(reduced.matches){g.save();g.globalAlpha=1-ease(t/.45);g.drawImage(snapshot,0,0,W,H);g.restore();if(t>=.45)finish();return;}
     const sw = snapshot.width / W;
     let alive = false;
@@ -302,7 +341,7 @@
     if (i >= SHOTS.length) { shatter(); return; }
     shotIndex = i; shotStart = clock; sceneTime=0;particles = [];voiceCue=false;
     el.dataset.shot=SHOTS[i].id;el.dataset.index=String(i);$('intro-subtitle').hidden=true;$('intro-subtitle').textContent='';
-    S.prologueCue(SHOTS[i].id);
+    if (!film) S.prologueCue(SHOTS[i].id);
     SHOTS[i].enter?.();
   }
   let padSkip = false;
@@ -312,15 +351,30 @@
     if (holding || holdKeys.size || padSkip) { hold += dt; if (hold > .9 && !blocks) shatter(); } else hold = Math.max(0, hold - dt * 3);
     updateSkip();
     if (blocks) { drawShatter(clock - shotStart); raf = requestAnimationFrame(frame); return; }
-    let t = clock - shotStart;
-    if (t >= SHOTS[shotIndex].dur) { goto(shotIndex + 1); t = 0; if (blocks) { raf = requestAnimationFrame(frame); return; } }
+    let t;
+    if (film) {
+      // o relógio é o próprio vídeo: imagem, som e legenda nunca se desencontram
+      const ct = video.currentTime;
+      if (ct === vLast && !video.ended) { vStall += dt; if (vStall > 6) toProcedural(); } else vStall = 0;
+      vLast = ct;
+    }
+    if (film) {
+      const ct = video.currentTime;
+      if (video.ended || ct >= VEND - .04) { goto(SHOTS.length); raf = requestAnimationFrame(frame); return; }
+      let idx = 0; while (idx < SHOTS.length - 1 && ct >= VSTART[idx + 1]) idx++;
+      while (shotIndex < idx) goto(shotIndex + 1);
+      t = Math.max(0, ct - VSTART[shotIndex]);
+    } else {
+      t = clock - shotStart;
+      if (t >= SHOTS[shotIndex].dur) { goto(shotIndex + 1); t = 0; if (blocks) { raf = requestAnimationFrame(frame); return; } }
+    }
     sceneTime=t;
     g.save();
     g.imageSmoothingEnabled = false;
     fill('#000');
-    SHOTS[shotIndex].draw(t, dt);
+    if (film) drawFilm(shotIndex, t, dt); else SHOTS[shotIndex].draw(t, dt);
     stepParticles(dt); drawParticles();
-    vignette(); filmGrain(); letterbox();subtitle(t);
+    vignette(film ? .45 : .75); filmGrain(); letterbox(film ? .5 : 1);subtitle(t);
     g.restore();
     raf = requestAnimationFrame(frame);
   }
@@ -337,10 +391,17 @@
     ring.classList.toggle('is-idle', clock - lastInput > 3.5 && hold <= .05);
   }
   let lastInput = 0;
-  function advance() { lastInput = clock; if (!blocks && shotIndex < SHOTS.length) goto(shotIndex + 1); }
+  function advance() {
+    lastInput = clock;
+    if (blocks || shotIndex >= SHOTS.length) return;
+    const next = shotIndex + 1;
+    if (film && next < SHOTS.length) { video.currentTime = VSTART[next] + .001; vLast = -1; vStall = 0; }
+    goto(next);
+  }
   function finish() {
     if(!running)return;
     running = false; padSkip = false;holding=false;holdKeys.clear(); cancelAnimationFrame(raf);
+    if (video) { try { video.pause(); } catch {} }
     $('intro-subtitle').hidden=true;S.stopScene(.2);
     el.hidden = true; blocks = snapshot = null; particles = [];
     removeEventListener('resize', resize);
@@ -372,6 +433,7 @@
     b.setAttribute('aria-pressed', S.enabled);
     b.setAttribute('aria-label', S.enabled ? 'Som ligado' : 'Som desligado');
     b.classList.toggle('is-off', !S.enabled);
+    if (video) video.muted = !S.enabled;
   }
   let bound = false, ready = null;
   function load() {
@@ -396,14 +458,23 @@
     el.hidden = false;
     resize(); addEventListener('resize', resize);
     fill('#000');
+    // o filme precisa começar dentro do gesto do jogador (celulares só liberam som assim)
+    film = !reduced.matches && !!filmVideo().canPlayType('video/mp4');
     syncSound();
     S.unlock();
+    if (film) { video.volume = 1; startFilm(); }
     try{await load();}catch(error){
+      if(video){try{video.pause();video.currentTime=0;}catch{}}
       loading=false;running=false;el.hidden=true;removeEventListener('resize',resize);S.stopScene(.2);S.stopMusic(.2);opts.onError?.(error);return false;
     }
     loading=false;
     clock = 0; hold = 0; holding = false;padSkip=false; holdKeys.clear(); blocks = snapshot = null; lastInput = 0;
     running = true; last = performance.now();
+    if (film) {
+      S.stopMusic(.6); vLast = -1; vStall = 0;
+      if (video.currentTime > .5) video.currentTime = 0;
+      if (video.paused) startFilm();
+    }
     goto(0);
     raf = requestAnimationFrame(frame);
     return true;
@@ -418,5 +489,5 @@
     const label = root.AuroraGamepad?.active ? `Segure ${lbl} para pular` : 'Segure para pular';
     if (hint.textContent !== label) hint.textContent = label;
   }
-  root.KalandraIntro = { play, skip, load, gamepad, get running() { return running||loading; }, TOTAL };
+  root.KalandraIntro = { play, skip, load, gamepad, get running() { return running||loading; }, get film() { return film; }, TOTAL };
 })(window);
