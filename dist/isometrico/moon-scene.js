@@ -19,7 +19,7 @@
       if(own[key])return;
       const im=new Image();await new Promise((resolve,reject)=>{im.onload=resolve;im.onerror=()=>reject(new Error('Falha no cenário: '+key));im.src=base+entry.file;});images[key]=im;
     }));
-    await root.AuroraTreasure.loadChests(new URL('assets/moonlighter/iron-chest-native.png',location.href).href);
+    await root.AuroraTreasure.loadChests(new URL('assets/bau-ferro.png',location.href).href);
   };
   I.prepareWorld=w=>{
     basePrepare(w);w.dirToWorld=point;cache.clear();

@@ -15,7 +15,7 @@
     const response=await fetch('assets/otherworld/manifest.json');if(!response.ok)throw new Error('Falha no manifesto do cenário');
     const data=await response.json();
     await Promise.all(Object.entries(data.sprites).map(async([key,entry])=>{const im=new Image();await new Promise((yes,no)=>{im.onload=yes;im.onerror=()=>no(new Error('Falha no cenário: '+key));im.src='assets/otherworld/'+entry.file;});images[key]=im;}));
-    await root.AuroraTreasure.loadChests(new URL('assets/moonlighter/iron-chest-native.png',location.href).href);
+    await root.AuroraTreasure.loadChests(new URL('assets/bau-ferro.png',location.href).href);
   };
   I.prepareWorld=w=>{
     basePrepare(w);w.dirToWorld=point;cache.clear();

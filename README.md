@@ -2,7 +2,7 @@
 
 RPG indie de fantasia em pixel art para navegador, com suporte a **PC (teclado/mouse e controles Xbox e PlayStation)** e **celular em paisagem**.
 
-- **Versão atual:** `0.41.2`
+- **Versão atual:** `0.41.3`
 - **Execução local:** `npm run dev` → http://127.0.0.1:4173/
 - **Publicação:** GitHub Actions testa e publica `dist/` no GitHub Pages (`.github/workflows/pages.yml`).
 
@@ -10,6 +10,7 @@ RPG indie de fantasia em pixel art para navegador, com suporte a **PC (teclado/m
 
 ## Atualizações recentes
 
+- **0.41.3** — Baú de ferro com arte própria em pixel art (seis quadros, com a tranca cedendo e a tampa abrindo sobre o tesouro). Ele substitui o último sprite importado que ainda era usado pelos baús e não existia na versão publicada.
 - **0.41.2** — Iara ganha retrato ilustrado animado nos diálogos do Pátio e no tutorial: o mesmo rosto do painel do Capítulo I, piscando com os dois olhos juntos e movendo a boca enquanto fala (a duração acompanha o tamanho da fala). No momento de vestir o manto, segue o retrato em sprite.
 - **0.41.1** — Fluidez no PC: as fases agora rodam no limite de monitores de 144–165 Hz. O HUD e os objetos estáticos do cenário (selos, braseiros, mesas, muretas, arcos, pontes, totens, trepadeiras) são desenhados uma vez e reaproveitados, e a cachoeira é composta num único envio por quadro, com o mesmo visual. Antes, Arquivo e Jardins ficavam em ~90–100 qps e a pior sala da floresta em 86; agora Arquivo e Jardins ficam em 165 e a floresta entre 125 e 165. O filme de encerramento começa a baixar na sala do chefe e, se ainda estiver carregando, mostra o painel ilustrado em vez de tela preta. O Esc durante o fechamento do diário não é mais engolido. Novas sondas: `npm run test:perf-pc` e `npm run test:perf-rooms`.
 - **0.41.0** — Os encerramentos do Capítulo I (Arquivo das Marés, 40,8 s) e do Capítulo II (Jardins de Vidro, 43,6 s) agora são filmes animados por partes sobre os painéis originais: Aurora e Iara conversam com expressões, piscadas nos dois olhos, cabelo e capa ao vento, trilha e efeitos próprios. Legendas e cartão do título desenhados pelo jogo por cima; avançar/pular por toque, teclado e controle; os planos ilustrados continuam para movimento reduzido e como reserva se o vídeo falhar. Reticências das legendas padronizadas (…).

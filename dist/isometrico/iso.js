@@ -490,5 +490,5 @@
   }
 
   root.AuroraIso = { proj, unproj, screenToWorld, worldToScreen, bakeRoom, drawRoom, origin, cache, camera, projectEffect, depthFog,
-    load:async()=>{await root.AuroraTreasure.loadChests(new URL('assets/moonlighter/iron-chest-native.png',location.href).href);await root.AuroraIsoArt.load(new URL('assets/crypt-props.png?v=0.12.0',location.href).href);if(root.AuroraIso.isAdventure){await root.AuroraIsoArt.loadScenery(new URL('assets/crypt-scenery.png?v=0.13.0',location.href).href);await root.AuroraIsoRuins.load();}} };
+    load:async()=>{await root.AuroraTreasure.loadChests(new URL('assets/bau-ferro.png',location.href).href);await root.AuroraIsoArt.load(new URL('assets/crypt-props.png?v=0.12.0',location.href).href);if(root.AuroraIso.isAdventure){await root.AuroraIsoArt.loadScenery(new URL('assets/crypt-scenery.png?v=0.13.0',location.href).href);await root.AuroraIsoRuins.load();}} };
 })(window);

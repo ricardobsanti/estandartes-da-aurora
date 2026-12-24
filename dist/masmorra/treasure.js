@@ -1,5 +1,5 @@
-/* Original world-drop icons plus the explicitly requested native Moonlighter chest.
- * Chest source/provenance: isometrico/assets/moonlighter/. No sprite resampling. */
+/* Original world-drop icons plus the native iron chest (RibS Games pixel art,
+ * isometrico/assets/bau-ferro.png: 6 frames of 40x36). No sprite resampling. */
 (function(root){
   'use strict';
   const cache=new Map(),INK='#151820',chestFrames=[];
