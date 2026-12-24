@@ -39,7 +39,7 @@
   function stopSceneSound(){if(!sceneBus)return;const bus=sceneBus,e=E();sceneBus=null;if(e?.ctx){const at=e.ctx.currentTime;bus.gain.cancelScheduledValues(at);bus.gain.setValueAtTime(bus.gain.value,at);bus.gain.linearRampToValueAtTime(0,at+.035);}setTimeout(()=>bus.disconnect(),50);}
   /* ---------- Som: sinos, zumbidos e amostras do jogo ---------- */
   function sound(kind){
-    const e=E();if(!e?.live)return;
+    const e=E();if(!e?.live||film)return;
     const at=e.ctx.currentTime;if(!sceneBus){sceneBus=e.gainNode(1);sceneBus.connect(e.buses.sfx);}const bus=sceneBus;
     if(kind==='bells')[57,64,69,64,72].forEach((m,i)=>e.bell(bus,m,at+i*.42,.07,i%2?.4:-.4,3.2));
     else if(kind==='chime')[76,81,84,88].forEach((m,i)=>e.bell(bus,m,at+i*.11,.035,0,1.8));
@@ -291,7 +291,7 @@
   }
   function iaraDialog(){}
   function filmSubtitle(t){
-    const index=art?shot:shot>=3?shot+1:shot;
+    const index=art||film?shot:shot>=3?shot+1:shot;
     const cue=root.AuroraChapterTracks?.current(chapterId,index,t),box=el.querySelector('.cine-subtitle');
     box.hidden=!cue;
     if(!cue){box.textContent='';box.removeAttribute('data-speaker');return;}
@@ -448,7 +448,7 @@
         const ey=40,blink=(t%4)>3.85;
         if(t>2.4&&!blink){b.globalAlpha=ease((t-2.4)/1.5)*.8;for(const ex of [CX-6,CX+4]){px(ex,ey,'#ffffff',3,1);glowDot(ex+1,ey,4,'#8b6cc8',.4);}b.globalAlpha=1;}
         cue('e1',t,.2,'title');
-        titleCard(t,'CAPÍTULO II CONCLUÍDO','Jardins de Vidro','Continua...');
+        titleCard(t,'CAPÍTULO II CONCLUÍDO','Jardins de Vidro','Continua…');
       }},
     ],
   };
@@ -457,8 +457,49 @@
   const PW=768,PH=512,PANEL=[[0,0],[768,0],[0,512],[768,512]];
   const BASE=(document.currentScript?.src||location.href).replace(/[^/]*$/,'')+'assets/';
   let art=null,endingArt=null,chapterId=null,sceneTime=0,finishing=false;
+  /* Filme animado (desenho por partes sobre os painéis, com som próprio), igual ao prólogo.
+   * O vídeo é o relógio: imagem, som e legenda nunca se desencontram. Os planos ilustrados acima
+   * continuam valendo para movimento reduzido e como reserva se o vídeo falhar ou travar. */
+  const FILM={
+    archive:{src:'capitulo-archive.mp4?v=0.41.0',start:[0,6.6,13,20,25.6,34.6],end:40.8},
+    glasshouse:{src:'capitulo-glasshouse.mp4?v=0.41.0',start:[0,6.6,13.2,20.2,25.8,36.8],end:43.6},
+  };
+  let video=null,film=false,vLast=-1,vStall=0;
+  function filmVideo(id){
+    video=document.createElement('video');
+    video.preload='auto';video.playsInline=true;video.setAttribute('playsinline','');video.disablePictureInPicture=true;
+    video.addEventListener('error',()=>{if(running&&film)toIllustrated();});
+    video.src=BASE+FILM[id].src;
+    return video;
+  }
+  function startFilm(){
+    try{video.muted=K()?.enabled===false;}catch{}
+    video.play()?.catch(()=>{
+      // sem permissão para som: segue mudo; se nem assim tocar, volta aos planos ilustrados
+      if(!running||!film)return;
+      video.muted=true;video.play()?.catch(()=>toIllustrated());
+    });
+  }
+  function stopFilm(){if(!video)return;try{video.pause();video.removeAttribute('src');video.load();}catch{}video=null;}
+  function toIllustrated(){
+    if(!film)return;
+    const t=running?Math.max(0,video.currentTime-FILM[chapterId].start[shot]):0;
+    film=false;stopFilm();
+    if(!running)return;
+    if(art){shotAt=clock-t;if(el)el.dataset.render=story[shot].sheet?'illustrated':'procedural';}
+    else{story=STORIES[chapterId];go(0);}
+    try{K()?.startMusic?.(2.5,'musica-patio',14,.8);}catch{}
+  }
+  // Quadro do filme no lugar da folha: mesma moldura (entre as faixas de cinema), pixels nítidos.
+  function filmFrame(){
+    if(!video||video.readyState<2)return;
+    const bar=bars(),sc=Math.max(W/1536,(H-2*bar)/1024),w=1536*sc,h=1024*sc;
+    const y=clamp(H/2-.5*h,H-bar-h,bar);
+    pg.imageSmoothingEnabled=sc<1;pg.drawImage(video,(W-w)/2,y,w,h);pg.imageSmoothingEnabled=false;
+  }
   // Quadro com câmera (zoom, foco, inclinação) na camada de baixo; devolve o mapeador para a tela.
   function panel(i,z,fx,fy,rot=0,source=art){
+    if(film){filmFrame();const bar=bars(),sc=Math.max(W/PW,(H-2*bar)/PH);return(x,y)=>({x:W/2+(x-.5)*PW*sc,y:H/2+(y-.5)*PH*sc});}
     if(reduced.matches){z=1.04;fx=.5;fy=.5;rot=0;}
     const [sx0,sy0]=PANEL[i],sc=Math.max(W/PW,(H-2*bars())/PH)*z;
     let tx=W/2-fx*PW*sc,ty=H/2-fy*PH*sc;tx=clamp(tx,W-PW*sc,0);ty=clamp(ty,H-bars()-PH*sc,bars());
@@ -469,9 +510,9 @@
     pg.drawImage(animated||source,animated?0:sx0,animated?0:sy0,PW,PH,tx,ty,PW*sc,PH*sc);pg.restore();
     return(x,y)=>({x:tx+x*PW*sc+ox,y:ty+y*PH*sc+oy});
   }
-  function screenGlow(x,y,r,color,alpha){pg.save();pg.globalCompositeOperation='lighter';pg.globalAlpha=alpha;const gr=pg.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,color);gr.addColorStop(1,'transparent');pg.fillStyle=gr;pg.fillRect(x-r,y-r,r*2,r*2);pg.restore();}
+  function screenGlow(x,y,r,color,alpha){if(film)return;pg.save();pg.globalCompositeOperation='lighter';pg.globalAlpha=alpha;const gr=pg.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,color);gr.addColorStop(1,'transparent');pg.fillStyle=gr;pg.fillRect(x-r,y-r,r*2,r*2);pg.restore();}
   function screenSparks(dt,rate,box,color,up=true){
-    if(reduced.matches)return;
+    if(reduced.matches||film)return;
     if(Math.random()<dt*rate)motes.push({x:box[0]+Math.random()*(box[2]-box[0]),y:box[1]+Math.random()*(box[3]-box[1]),vx:(Math.random()-.5)*40,vy:up?-40-Math.random()*60:20,life:1.6,age:0,c:color,s:Math.max(2,Math.round(W/320))});
     for(const m of motes){m.age+=dt;m.x+=m.vx*dt;m.y+=m.vy*dt;}motes=motes.filter(m=>m.age<m.life);
     pg.save();pg.globalCompositeOperation='lighter';for(const m of motes){pg.globalAlpha=1-m.age/m.life;pg.fillStyle=m.c;pg.fillRect(m.x,m.y,m.s,m.s);}pg.restore();
@@ -501,7 +542,7 @@
       {dur:5.6,sheet:true,draw(t,dt){
         const at=panel(3,lerp(1.3,1.1,out(t/1.2)),.5,.5,reduced.matches?0:Math.sin(t*1.4)*.01);
         cue('d1',t,.25,'crack');if(t>.25&&t<.5)shake=1;
-        if(t>=.25&&t<.55&&!reduced.matches){pg.save();pg.globalAlpha=.65*(1-(t-.25)/.3);pg.fillStyle='#ffffff';pg.fillRect(0,0,W,H);pg.restore();}
+        if(t>=.25&&t<.55&&!reduced.matches&&!film){pg.save();pg.globalAlpha=.65*(1-(t-.25)/.3);pg.fillStyle='#ffffff';pg.fillRect(0,0,W,H);pg.restore();}
         screenSparks(dt,t>=.25&&t<1.8?90:0,[0,0,W,H*.6],'#e8fffb',false);
       }},
     ],
@@ -518,13 +559,13 @@
       }},
       {dur:7,sheet:true,draw(t,dt){
         const at=panel(2,lerp(1.1,1.35,ease(t/7)),.5,.35);
-        pg.save();pg.globalCompositeOperation='multiply';pg.globalAlpha=.25+.2*ease(t/3);pg.fillStyle='#2a1a4a';pg.fillRect(0,0,W,H);pg.restore();
+        if(!film){pg.save();pg.globalCompositeOperation='multiply';pg.globalAlpha=.25+.2*ease(t/3);pg.fillStyle='#2a1a4a';pg.fillRect(0,0,W,H);pg.restore();}
         cue('c0',t,.2,'low');
       }},
       {dur:5.6,sheet:true,draw(t,dt){
         const at=panel(3,lerp(1.3,1.1,out(t/1.2)),.5,.5);void at;
         cue('d1',t,.25,'crack');if(t>.25&&t<.5)shake=1;
-        if(t>=.25&&t<.55&&!reduced.matches){pg.save();pg.globalAlpha=.65*(1-(t-.25)/.3);pg.fillStyle='#ffffff';pg.fillRect(0,0,W,H);pg.restore();}
+        if(t>=.25&&t<.55&&!reduced.matches&&!film){pg.save();pg.globalAlpha=.65*(1-(t-.25)/.3);pg.fillStyle='#ffffff';pg.fillRect(0,0,W,H);pg.restore();}
         screenSparks(dt,t>=.25&&t<1.8?90:0,[0,0,W,H*.6],'#e8fffb',false);
       }},
     ],
@@ -539,10 +580,10 @@
       }},
       {dur:id==='archive'?6.2:6.8,sheet:true,kind:'conclusion',draw(t,dt){
         if(endingArt)panel(index+1,lerp(1.01,1.08,ease(t/7)),.5,.49,0,endingArt);else panel(3,1.02,.5,.5);
-        pg.save();pg.fillStyle='#060919';pg.globalAlpha=.38;pg.fillRect(0,0,W,H);pg.restore();
+        if(!film){pg.save();pg.fillStyle='#060919';pg.globalAlpha=.38;pg.fillRect(0,0,W,H);pg.restore();}
         screenSparks(dt,reduced.matches?0:5,[W*.1,H*.15,W*.9,H*.8],id==='archive'?'#b7ffd2':'#cab9ff');
         cue('end-title',t,.2,'title');
-        titleCard(t,id==='archive'?'CAPÍTULO I CONCLUÍDO':'CAPÍTULO II CONCLUÍDO',id==='archive'?'Arquivo das Marés':'Jardins de Vidro',id==='archive'?'Próximo destino: os Jardins de Vidro':'Continua...');
+        titleCard(t,id==='archive'?'CAPÍTULO I CONCLUÍDO':'CAPÍTULO II CONCLUÍDO',id==='archive'?'Arquivo das Marés':'Jardins de Vidro',id==='archive'?'Próximo destino: os Jardins de Vidro':'Continua…');
       }}
     ];
   }
@@ -565,7 +606,13 @@
     if(i>=story.length){finish();return;}
     stopSceneSound();shot=i;shotAt=clock;typed={};cues=new Set();motes=[];
     const subtitle=el?.querySelector('.cine-subtitle');if(subtitle){subtitle.hidden=true;subtitle.textContent='';}
-    if(el){el.dataset.shot=String(i);el.dataset.render=story[i].sheet?'illustrated':'procedural';el.dataset.kind=story[i].kind||'story';}
+    if(el){el.dataset.shot=String(i);el.dataset.render=film?'film':story[i].sheet?'illustrated':'procedural';el.dataset.kind=story[i].kind||'story';}
+  }
+  // Avançar: no filme, pula o vídeo para o começo do próximo plano.
+  function advance(){
+    if(!running)return;const next=shot+1;
+    if(film&&next<story.length){video.currentTime=FILM[chapterId].start[next]+.001;vLast=-1;vStall=0;}
+    go(next);
   }
   function frame(now){
     if(!running)return;
@@ -574,17 +621,30 @@
     if(!running)return;
     if(holding){hold+=dt;if(hold>.9){finish();return;}}else hold=Math.max(0,hold-dt*3);
     const ring=el.querySelector('.cine-skip');ring.style.setProperty('--hold',Math.min(1,hold/.9).toFixed(3));ring.classList.toggle('is-holding',hold>.05);
-    let t=clock-shotAt;
-    if(t>=story[shot].dur){go(shot+1);if(!running)return;t=0;}
+    let t;
+    if(film){
+      const ct=video.currentTime,F=FILM[chapterId];
+      if(ct===vLast&&!video.ended){vStall+=dt;if(vStall>6)toIllustrated();}else vStall=0;
+      vLast=ct;
+      if(film){
+        if(video.ended||ct>=F.end-.04){finish();return;}
+        let idx=0;while(idx<story.length-1&&ct>=F.start[idx+1])idx++;
+        while(shot<idx)go(shot+1);
+        t=Math.max(0,ct-F.start[shot]);
+      }else t=clock-shotAt;
+    }else{
+      t=clock-shotAt;
+      if(t>=story[shot].dur){go(shot+1);if(!running)return;t=0;}
+    }
     sceneTime=t;
     // Camada de cima (texto) é limpa e recebe as faixas de cinema; o quadro pinta pixels em b e texto em g.
     g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
     const bar=bars();g.fillStyle='#000';g.fillRect(0,0,W,bar);g.fillRect(0,H-bar,W,bar);
     pg.setTransform(dpr,0,0,dpr,0,0);pg.fillStyle='#000';pg.fillRect(0,0,W,H);
     shake=Math.max(0,shake-dt*2);
-    const fade=1-ease(t/.45);
+    const fade=film?0:1-ease(t/.45);
     if(story[shot].sheet){
-      story[shot].draw(t,dt);vignette();
+      story[shot].draw(t,dt);if(!film)vignette();
       if(fade>0){pg.globalAlpha=fade;pg.fillStyle='#000';pg.fillRect(0,0,W,H);pg.globalAlpha=1;}
     }else{
       b.globalAlpha=1;b.fillStyle='#000';b.fillRect(0,0,LW,LH);
@@ -599,11 +659,11 @@
   function pollPad(dt){
     const pads=navigator.getGamepads?.()||[];let a=false,bHeld=false;
     for(const p of pads){if(!p)continue;a=a||!!p.buttons[0]?.pressed;bHeld=bHeld||!!p.buttons[1]?.pressed;}
-    if(a&&!padPrev)go(shot+1);padPrev=a;
+    if(a&&!padPrev)advance();padPrev=a;
     if(bHeld){padHold+=dt;holding=true;}else if(padHold){padHold=0;holding=false;}
   }
   function finish(){
-    if(!running)return;running=false;finishing=true;cancelAnimationFrame(raf);stopSceneSound();
+    if(!running)return;running=false;finishing=true;cancelAnimationFrame(raf);stopSceneSound();film=false;stopFilm();
     removeEventListener('resize',resize);removeEventListener('keydown',onKey,true);removeEventListener('keyup',onKeyUp,true);
     const closing=el,done=onDone;closing.classList.add('is-leaving');
     setTimeout(()=>{closing.remove();finishing=false;onDone=null;done?.();},350);
@@ -612,17 +672,20 @@
     if(!running)return;e.preventDefault();e.stopImmediatePropagation();
     if(e.repeat)return;
     if(['Space','Enter','Escape','NumpadEnter'].includes(e.code)){holding=true;pressAt=clock;}
-    else if(e.code==='ArrowRight')go(shot+1);
+    else if(e.code==='ArrowRight')advance();
   }
   function onKeyUp(e){
     if(!running)return;e.preventDefault();e.stopImmediatePropagation();
-    if(['Space','Enter','Escape','NumpadEnter'].includes(e.code)){holding=false;if(clock-pressAt<.3)go(shot+1);}
+    if(['Space','Enter','Escape','NumpadEnter'].includes(e.code)){holding=false;if(clock-pressAt<.3)advance();}
   }
   function play(id,opts={}){
     if(!STORIES[id]||running||finishing)return false;
     onDone=opts.onDone;story=STORIES[id];chapterId=id;
     running=true;
-    Promise.all([loadArt('capitulo-'+id+'.png'),loadArt('capitulos-epilogos.png?v=0.38.10')]).then(([img,ending])=>{art=img;endingArt=ending;if(img)story=[...SHEETS[id],...endingPlans(id)];start();});
+    // o vídeo nasce dentro do gesto do jogador, para poder tocar com som
+    film=!!FILM[id]&&!reduced.matches&&!!document.createElement('video').canPlayType?.('video/mp4');
+    if(film){filmVideo(id);story=[...SHEETS[id],...endingPlans(id)];}
+    Promise.all([loadArt('capitulo-'+id+'.png'),loadArt('capitulos-epilogos.png?v=0.38.10')]).then(([img,ending])=>{art=img;endingArt=ending;if(img||film)story=[...SHEETS[id],...endingPlans(id)];start();});
     return true;
   }
   function start(){
@@ -638,12 +701,13 @@
     resize();addEventListener('resize',resize);
     addEventListener('keydown',onKey,true);addEventListener('keyup',onKeyUp,true);
     el.addEventListener('pointerdown',()=>{if(running){holding=true;pressAt=clock;}});
-    el.addEventListener('pointerup',()=>{if(!running||!holding)return;holding=false;if(clock-pressAt<.3)go(shot+1);});
+    el.addEventListener('pointerup',()=>{if(!running||!holding)return;holding=false;if(clock-pressAt<.3)advance();});
     el.addEventListener('pointercancel',()=>{holding=false;});
     root.AuroraSound?.stop?.();
-    try{K()?.startMusic?.(2.5,'musica-patio',14,.8);}catch{}
+    if(film){try{K()?.stopMusic?.(.6);}catch{}vLast=-1;vStall=0;}
+    else try{K()?.startMusic?.(2.5,'musica-patio',14,.8);}catch{}
     clock=0;hold=0;holding=false;padPrev=true;padHold=0;shake=0;last=performance.now();
-    go(0);raf=requestAnimationFrame(frame);
+    go(0);if(film){try{video.currentTime=0;}catch{}startFilm();}raf=requestAnimationFrame(frame);
   }
-  root.AuroraChapterCine={play,has:id=>!!STORIES[id],get running(){return running||finishing;},get sheet(){return !!art;},get illustratedEnding(){return !!endingArt;},STORIES,SHEETS};
+  root.AuroraChapterCine={play,has:id=>!!STORIES[id],get running(){return running||finishing;},get sheet(){return !!art;},get illustratedEnding(){return !!endingArt;},get film(){return film;},STORIES,SHEETS};
 })(window);

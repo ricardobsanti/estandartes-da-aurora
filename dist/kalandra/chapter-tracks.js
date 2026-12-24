@@ -20,15 +20,15 @@
   archive:[
    [row(1,6.5,'O Vigia do Selo enfim descansou.')],
    [row(1,6.3,'Os sinos do Arquivo voltaram a tocar. A maré recuou.')],
-   [row(1.5,6.8,'Esse... é o meu quarto?','Aurora')],
+   [row(1.5,6.8,'Esse… é o meu quarto?','Aurora')],
    [row(2.1,5.5,'Por um instante, a Terra pareceu perto demais.')],
-   [row(.7,4.5,'Cada selo guarda uma lembrança da sua travessia, Aurora.','Iara'),row(4.5,8.9,'Mas alguém está apagando os outros... um por um.','Iara')],[]
+   [row(.7,4.5,'Cada selo guarda uma lembrança da sua travessia, Aurora.','Iara'),row(4.5,8.9,'Mas alguém está apagando os outros… um por um.','Iara')],[]
   ],
   glasshouse:[
    [row(1,6.5,'As raízes soltaram o Regente. As sementes voltaram a brilhar.')],
-   [row(.4,2.5,'No vidro, a Terra apareceu outra vez.'),row(2.5,6.5,'É a minha cidade... a minha escola!','Aurora')],
+   [row(.4,2.5,'No vidro, a Terra apareceu outra vez.'),row(2.5,6.5,'É a minha cidade… a minha escola!','Aurora')],
    [row(1.6,6.9,'Lembrar só prolonga a dor, pequena estrangeira.','Orven')],[],
-   [row(.7,3.4,'Aquele era Orven, o Regente Vazio.','Iara'),row(3.4,7.2,'Ele apaga lembranças para que ninguém sinta falta de nada.','Iara'),row(7.2,10.9,'Se já sabe o seu nome... precisamos erguer os Estandartes.','Iara')],[]
+   [row(.7,3.4,'Aquele era Orven, o Regente Vazio.','Iara'),row(3.4,7.2,'Ele apaga lembranças para que ninguém sinta falta de nada.','Iara'),row(7.2,10.9,'Se já sabe o seu nome… precisamos erguer os Estandartes.','Iara')],[]
   ]
  };
  function current(chapter,shot,time){return TRACKS[chapter]?.[shot]?.find(c=>time>=c.start&&time<c.end)||null;}

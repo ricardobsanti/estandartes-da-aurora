@@ -15,7 +15,7 @@ const server=fork(path.resolve(__dirname,'../tools/serve.cjs'),[],{env:{...proce
    await page.locator(`[data-memory="${id}"]`).click();
    await page.waitForFunction(()=>AuroraChapterCine.illustratedEnding&&document.querySelector('.chapter-cine')?.dataset.shot==='0');
    for(let i=0;i<6;i++){
-    await page.locator(`.chapter-cine[data-shot="${i}"][data-render="illustrated"]`).waitFor();
+    await page.locator(`.chapter-cine[data-shot="${i}"]:is([data-render="film"],[data-render="illustrated"])`).waitFor();
     if(i===4||i===5){
      assert.equal(await page.locator('.chapter-cine').getAttribute('data-kind'),i===4?'dialogue':'conclusion');
      await page.waitForTimeout(i===4?(id==='glasshouse'?8100:5400):2100);

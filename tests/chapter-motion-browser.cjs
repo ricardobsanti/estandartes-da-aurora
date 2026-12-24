@@ -14,7 +14,7 @@ const server=fork(path.resolve(__dirname,'../tools/serve.cjs'),[],{env:{...proce
  assert.ok(stats.changed>500);assert.equal(stats.reducedDiff,0);console.log('OK cabelo/manto animam pixels reais; movimento reduzido preserva arte exata',stats.changed);
  await page.locator('#replay-chapters').click();await page.locator('[data-memory="archive"]').click();await page.locator('.chapter-cine[data-shot="0"]').waitFor();
  await page.evaluate(()=>{window.cineEvents=[];document.querySelector('.chapter-cine').addEventListener('cine-cue',e=>cineEvents.push(e.detail))});
- await page.keyboard.press('ArrowRight');await page.waitForTimeout(2700);
+  await page.keyboard.press('ArrowRight');await page.waitForFunction(()=>cineEvents.some(e=>e.kind==='bells'&&e.at===2.2),null,{timeout:8000});await page.waitForTimeout(300);
  const rings=await page.evaluate(()=>cineEvents.filter(e=>e.kind==='bells'));assert.deepEqual(rings.map(x=>x.at),[.3,2.2]);
  await page.keyboard.press('ArrowRight');await page.waitForFunction(()=>document.querySelector('.chapter-cine .cine-subtitle')?.textContent.includes('meu quarto'));assert.match(await page.locator('.chapter-cine .cine-subtitle').innerText(),/meu quarto/);
  await page.waitForTimeout(600);assert.match(await page.locator('.chapter-cine .cine-subtitle').innerText(),/meu quarto/);

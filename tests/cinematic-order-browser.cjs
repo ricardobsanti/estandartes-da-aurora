@@ -22,7 +22,7 @@ const server=fork(path.resolve(__dirname,'../tools/serve.cjs'),[],{env:{...proce
   await page.locator(`[data-memory="${id}"]`).click();await page.locator('.chapter-cine[data-shot="0"]').waitFor();
   await page.evaluate(()=>{window.shots=[0];window.cues=[];const el=document.querySelector('.chapter-cine');new MutationObserver(()=>{const n=Number(el.dataset.shot);if(shots.at(-1)!==n)shots.push(n)}).observe(el,{attributes:true,attributeFilter:['data-shot']});el.addEventListener('cine-cue',e=>cues.push(e.detail));});
   // No skips: every frame must advance naturally from 0 through 5, in order.
-  for(let i=1;i<=5;i++)await page.locator(`.chapter-cine[data-shot="${i}"][data-render="illustrated"]`).waitFor({timeout:20000});
+  for(let i=1;i<=5;i++)await page.locator(`.chapter-cine[data-shot="${i}"]:is([data-render="film"],[data-render="illustrated"])`).waitFor({timeout:20000});
   assert.deepEqual(await page.evaluate(()=>shots),[0,1,2,3,4,5]);
   await page.locator('.memories').waitFor({state:'visible',timeout:12000});const events=await page.evaluate(()=>cues.map(e=>e.shot+':'+e.id));assert.equal(new Set(events).size,events.length);assert.equal(await page.locator('.chapter-cine').count(),0);
   console.log(`OK ${id}: ordem natural 0→1→2→3→Iara→conclusão→galeria, sem cues duplicados`);
