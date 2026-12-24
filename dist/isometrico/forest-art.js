@@ -57,7 +57,7 @@
   g.save();A.floorPath(g,o);g.clip();
   for(const p of w.room.props){
    if(p.broken||p.kind==='forestFern'||p.kind==='forestDoorFrame')continue;const q=P(o,p.x,p.y),tree=p.kind==='forestTree',radius=tree?17:Math.max(5,p.r||7);
-   g.save();g.translate(q.x,q.y);g.scale(1,.45);const gradient=g.createRadialGradient(0,0,1,0,0,radius*1.5);gradient.addColorStop(0,'rgba(4,13,24,.65)');gradient.addColorStop(1,'rgba(4,13,24,0)');g.fillStyle=gradient;g.fillRect(-radius*1.5,-radius*1.5,radius*3,radius*3);g.restore();
+   root.AuroraLumen.drawDisc(g,q.x,q.y,root.AuroraLumen.disc([4,13,24],radius*1.5,radius*1.5*.45,[[0,.65],[1,0]]));
    if(tree){
     const variant=p.variant??0,s=sprite('props',variant,0);if(!s)continue;let shadow=shadowBank.get(variant);
     if(!shadow){shadow=document.createElement('canvas');shadow.width=s.canvas.width;shadow.height=s.canvas.height;const z=shadow.getContext('2d');z.drawImage(s.canvas,0,0);z.globalCompositeOperation='source-in';z.fillStyle='#07162c';z.fillRect(0,0,shadow.width,shadow.height);shadowBank.set(variant,shadow);}
@@ -317,7 +317,7 @@
   const s=shade.getContext('2d');s.clearRect(0,0,view.w,view.h);s.globalCompositeOperation='source-over';s.fillStyle='rgba(5,12,29,.23)';s.fillRect(0,0,view.w,view.h);s.globalCompositeOperation='destination-out';
   const lights=[{x:w.hero.x,y:w.hero.y,z:18,r:52,color:'#e9d8ac'},...w.room.props.filter(p=>p.kind==='forestLantern'||p.kind==='forestSluice'||p.kind==='forestSpring'||p.kind==='forestSource'||p.kind==='forestTotem'||p.kind==='forestLandmark'&&[1,11,15].includes(p.variant)).map(p=>({x:p.x,y:p.y,z:p.kind==='forestLantern'?31:18,r:p.kind==='forestLantern'?58:35,color:p.kind==='forestLantern'?'#f3bd78':'#86d6d3'}))];
   lights.push(...root.AuroraForestWalls.plan(w.room).lights);
-  for(const p of lights){const q=P(o,p.x,p.y,p.z),v=s.createRadialGradient(q.x,q.y,3,q.x,q.y,p.r);v.addColorStop(0,'rgba(0,0,0,.95)');v.addColorStop(1,'rgba(0,0,0,0)');s.fillStyle=v;s.fillRect(q.x-p.r,q.y-p.r,p.r*2,p.r*2);}
+  for(const p of lights){const q=P(o,p.x,p.y,p.z);root.AuroraLumen.drawDisc(s,q.x,q.y,root.AuroraLumen.disc([0,0,0],p.r,p.r,[[0,.95],[3/p.r,.95],[1,0]]));}
   s.globalCompositeOperation='source-over';g.drawImage(shade,0,0);
   for(const p of lights.slice(1)){const q=P(o,p.x,p.y,p.z);root.AuroraLumen.glow(g,q.x,q.y,p.r*.7,p.color,.09+.01*Math.sin(t*2+p.x));}
   // Broken light shafts and sparse pollen give depth without hiding the combat area.

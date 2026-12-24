@@ -7,9 +7,29 @@
     const n=Math.ceil(Math.max(Math.abs(u-x),Math.abs(v-y)))||1;
     for(let i=0;i<=n;i++)dot(g,x+(u-x)*i/n,y+(v-y)*i/n,c);
   }
+  /* Luz em pixel art (0.41.4): em vez de degradê liso, faixas de alfa com pontilhado Bayer 4x4,
+   * desenhadas uma vez por cor/raio e reaproveitadas. stops=[[distância 0..1, alfa], ...]. */
+  const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5],discs=new Map();
+  const rgbOf=c=>Array.isArray(c)?c:[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
+  function disc(color,rx,ry,stops,levels=4){
+    rx=Math.max(1,Math.round(rx));ry=Math.max(1,Math.round(ry));
+    const rgb=rgbOf(color),key=rgb+'|'+rx+'|'+ry+'|'+stops+'|'+levels;let d=discs.get(key);if(d)return d;
+    const w=rx*2+1,h=ry*2+1,c=document.createElement('canvas');c.width=w;c.height=h;
+    const cx=c.getContext('2d'),im=cx.createImageData(w,h),px=im.data,top=Math.max(...stops.map(s=>s[1]));
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      const u=(x-rx)/rx,v=(y-ry)/ry,t=Math.sqrt(u*u+v*v);if(t>=1)continue;
+      let a=0;for(let i=1;i<stops.length;i++)if(t<=stops[i][0]){const [t0,a0]=stops[i-1],[t1,a1]=stops[i];a=a0+(a1-a0)*(t-t0)/((t1-t0)||1);break;}
+      const q=a/top*levels,b=Math.floor(q),f=Math.min(1,Math.max(0,(q-b-.5)*2.6+.5)),lv=Math.min(levels,b+(f>(BAYER[(y&3)*4+(x&3)]+.5)/16?1:0));
+      if(!lv)continue;const k=(y*w+x)*4;px[k]=rgb[0];px[k+1]=rgb[1];px[k+2]=rgb[2];px[k+3]=Math.round(lv/levels*top*255);
+    }
+    cx.putImageData(im,0,0);d={canvas:c,rx,ry};
+    if(discs.size>600)discs.delete(discs.keys().next().value);discs.set(key,d);return d;
+  }
+  function drawDisc(g,x,y,d){g.drawImage(d.canvas,Math.round(x)-d.rx,Math.round(y)-d.ry);}
+  const LINEAR=[[0,1],[1,0]];
   function glow(g,x,y,r,c,opacity=1,ratio=1){
-    g.save();g.translate(x,y);g.scale(1,ratio);g.globalCompositeOperation='screen';g.globalAlpha*=opacity;
-    const f=g.createRadialGradient(0,0,0,0,0,r);f.addColorStop(0,c);f.addColorStop(1,c+'00');g.fillStyle=f;g.fillRect(-r,-r,r*2,r*2);g.restore();
+    g.save();g.globalCompositeOperation='screen';g.globalAlpha*=opacity;
+    drawDisc(g,x,y,disc(c,r,r*ratio,LINEAR));g.restore();
   }
   function loop(g,x,y,r,ratio,c,start=0,end=tau){
     const n=Math.ceil(r*(end-start)*1.5);
@@ -140,5 +160,5 @@
   const banner=(g,x,y,slope,h=38,tone=0)=>baked(g,`banner|${slope}|${h}|${tone}`,x,y,h+22+16*Math.abs(slope),(q,X,Y)=>bannerRaw(q,X,Y,slope,h,tone));
   const urn=(g,x,y,small)=>baked(g,`urn|${!!small}`,x,y,26,(q,X,Y)=>urnRaw(q,X,Y,small));
   const pool=(g,x,y,rx,ry,seed)=>baked(g,`pool|${rx}|${ry}|${seed}`,x,y,Math.max(rx*1.2,ry)+6,(q,X,Y)=>poolRaw(q,X,Y,rx,ry,seed));
-  root.AuroraLumen={baked,dot,line,glow,glint,loop,seal,ivy,garden,banner,ember,urn,brazier,pool,ink,gold,light};
+  root.AuroraLumen={baked,disc,drawDisc,dot,line,glow,glint,loop,seal,ivy,garden,banner,ember,urn,brazier,pool,ink,gold,light};
 })(window);

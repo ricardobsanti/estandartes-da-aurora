@@ -604,10 +604,7 @@
         g.restore();
       }
       if(camera.tint>0){
-        const glow=g.createRadialGradient(camera.x,camera.y,view.h*.19,camera.x,camera.y,view.h*.75);
-        glow.addColorStop(0,'rgba(13,29,30,0)');
-        glow.addColorStop(1,'rgba(11,28,34,'+camera.tint+')');
-        g.fillStyle=glow;g.fillRect(0,0,view.w,view.h);
+        drawVignette('tint',camera.x,camera.y,camera.tint);
       }
       if(Iso.isSaga)window.AuroraDawnArt.screen(g,view,camera,reduced);
       if (transition) {
@@ -699,12 +696,46 @@
     return cam;
   }
 
+  /* Vinhetas em faixas pontilhadas (0.41.4): máscara 2x a tela, feita uma vez e só deslocada;
+   * a intensidade vem do globalAlpha. stops vão de r0 (0) a r1 (1); além de r1 fica o último alfa. */
+  const VIG = new Map(), VBAYER = [0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+  const VIG_DEFS = {
+    tint: () => [[11,28,34], view.h * .19, view.h * .75, [[0,0],[1,1]]],
+    spot: () => [[4,2,10], 18, view.w * .55, [[0,0],[.35,.55],[1,1]]],
+    hurt: () => [[150,10,20], view.h * .28, view.w * .55, [[0,0],[1,1]]],
+  };
+  function vignette(id) {
+    const W = view.w, H = view.h, key = id + '|' + W + '|' + H;
+    let c = VIG.get(key);
+    if (!c) {
+      const [rgb, r0, r1, stops] = VIG_DEFS[id]();
+      c = document.createElement('canvas'); c.width = W * 2; c.height = H * 2;
+      const cx2 = c.getContext('2d'), im = cx2.createImageData(W * 2, H * 2), px = im.data, levels = 6;
+      for (let y = 0; y < H * 2; y++) for (let x = 0; x < W * 2; x++) {
+        const t = Math.max(0, Math.min(1, (Math.hypot(x - W, y - H) - r0) / (r1 - r0)));
+        let a = stops[stops.length - 1][1];
+        for (let i = 1; i < stops.length; i++) if (t <= stops[i][0]) { const [t0, a0] = stops[i - 1], [t1, a1] = stops[i]; a = a0 + (a1 - a0) * (t - t0) / ((t1 - t0) || 1); break; }
+        const q = a * levels, b = Math.floor(q), f = Math.min(1, Math.max(0, (q - b - .5) * 2.6 + .5));
+        const lv = Math.min(levels, b + (f > (VBAYER[(y & 3) * 4 + (x & 3)] + .5) / 16 ? 1 : 0));
+        if (!lv) continue; const k = (y * W * 2 + x) * 4;
+        px[k] = rgb[0]; px[k + 1] = rgb[1]; px[k + 2] = rgb[2]; px[k + 3] = Math.round(lv / levels * 255);
+      }
+      cx2.putImageData(im, 0, 0); VIG.set(key, c);
+    }
+    return c;
+  }
+  // Prepara as máscaras fora do combate para o primeiro dano ou dash não engasgar.
+  const warmVignettes = () => { for (const id of Object.keys(VIG_DEFS)) (window.requestIdleCallback || setTimeout)(() => vignette(id)); };
+  setTimeout(warmVignettes, 1200);
+  function drawVignette(id, cx, cy, alpha) {
+    const W = view.w, H = view.h, c = vignette(id);
+    g.save(); g.globalAlpha = Math.min(1, alpha); g.drawImage(c, Math.round(cx) - W, Math.round(cy) - H); g.restore();
+  }
+
   function cinematicOverlay(cam, hx, hy) {
     // Foco de luz: o resto da tela escurece em volta do herói.
     if (cam.spot > 0.01) {
-      const v = g.createRadialGradient(hx, hy, 18, hx, hy, view.w * 0.55);
-      v.addColorStop(0, 'rgba(4,2,10,0)'); v.addColorStop(0.35, `rgba(4,2,10,${cam.spot * 0.55})`); v.addColorStop(1, `rgba(4,2,10,${cam.spot})`);
-      g.fillStyle = v; g.fillRect(0, 0, view.w, view.h);
+      drawVignette('spot', hx, hy, cam.spot);
     }
     // Linhas de velocidade convergindo para o herói.
     if (cam.lines > 0.01) {
@@ -776,9 +807,7 @@
     const low = h.hp > 0 && h.hp / h.maxHp < 0.3 ? 0.34 + 0.16 * Math.sin(time * 6) : 0;
     const a = Math.max(post.hurt * 0.9, low);
     if (a > 0.01) {
-      const v = g.createRadialGradient(view.w / 2, view.h / 2, view.h * 0.28, view.w / 2, view.h / 2, view.w * 0.55);
-      v.addColorStop(0, 'rgba(150,10,20,0)'); v.addColorStop(1, `rgba(150,10,20,${a})`);
-      g.fillStyle = v; g.fillRect(0, 0, view.w, view.h);
+      drawVignette('hurt', view.w / 2, view.h / 2, a);
     }
   }
 

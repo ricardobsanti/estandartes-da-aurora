@@ -31,7 +31,7 @@ const b=await chromium.launch({executablePath:'C:/Program Files (x86)/Microsoft/
  await p.keyboard.press('i');await p.evaluate(()=>{AuroraMenu.state.focus=0;AuroraMenu.render();});await p.keyboard.press('j');await p.waitForFunction(()=>!AuroraMenu.state.open);await p.waitForFunction(()=>auroraDungeon.world.hero.hp>40);assert.equal(await p.evaluate(()=>SanctuaryBag.count(auroraDungeon.world.bag,'tonic')),tonic-1);
  console.log('OK poção pelo diário');
  // Sinais de ataque no renderizador real, com o mundo segurado na carência de entrada.
- await p.evaluate(()=>{const w=auroraDungeon.world;w.grace=99;Object.assign(w.hero,{state:'move',invul:99});const e=w.enemies[0];Object.assign(e,{x:w.hero.x-40,y:w.hero.y-40,state:'windup',t:.4,dir:{x:.8,y:.6}});});await p.waitForTimeout(100);await p.screenshot({path:out+'/02-threats.png'});
+ await p.evaluate(()=>{const w=auroraDungeon.world;w.grace=99;Object.assign(w.hero,{state:'move',invul:99});const e=AuroraCombat.spawnEnemy({type:'eco',x:w.hero.x-40,y:w.hero.y-40},4242);w.enemies=[e];Object.assign(e,{x:w.hero.x-40,y:w.hero.y-40,state:'windup',t:.4,dir:{x:.8,y:.6}});});await p.waitForTimeout(100);await p.screenshot({path:out+'/02-threats.png'});
  const cues=await p.evaluate(()=>{const v=auroraDungeon.view,c=document.createElement('canvas');c.width=v.w;c.height=v.h;const g=c.getContext('2d');AuroraIsometricRoom.threats(g,auroraDungeon.world,AuroraIsometricRoom.origin({w:v.w,h:v.h}));return g.getImageData(0,0,v.w,v.h).data.filter((v,i)=>i%4===3&&v>0).length;});assert.ok(cues>100,'sinal de ataque visível: '+cues);
  console.log('OK sinais de ataque desenhados',cues);
  // Recomeçar durante a pausa da morte não deixa o cronômetro antigo encerrar a nova partida.

@@ -58,14 +58,14 @@
     }
     g.restore();
   }
+  // Luz e sombra em faixas pontilhadas (0.41.4), no lugar dos degradês lisos.
+  const LU=root.AuroraLumen,SHADE=[4,12,23],BLACK=[0,0,0],CONTACT=[[0,.43],[.2,.43],[1,0]],
+    FALLOFF=[[0,1],[.38,1],[.53,.81],[.68,.55],[.85,.23],[1,0]],POOL=[[0,.32],[.45,.10],[1,0]],HALO=[[0,.42],[1,0]];
   function shadows(g,w,o){
     g.save();A.floorPath(g,o);g.clip();
     for(const p of w.room.props){if(p.broken)continue;const q=point(o,p.x,p.y,M.elevation(p.x,p.y));
       const r=Math.max(3,p.r);
-      g.save();g.translate(q.x,q.y);g.scale(1,.56);
-      const contact=g.createRadialGradient(0,0,r*.25,0,0,r*1.25);
-      contact.addColorStop(0,'rgba(4,12,23,.43)');contact.addColorStop(1,'rgba(4,12,23,0)');
-      g.fillStyle=contact;g.fillRect(-r*1.25,-r*1.25,r*2.5,r*2.5);g.restore();
+      LU.drawDisc(g,q.x,q.y,LU.disc(SHADE,r*1.25,r*1.25*.56,CONTACT));
       if(p.kind==='brazier'||p.kind==='fountain')continue;
       const l=w.studyLights.filter(l=>l.fire||l.hero).sort((a,b)=>Math.hypot(p.x-a.x,p.y-a.y)-Math.hypot(p.x-b.x,p.y-b.y))[0];
       if(l)castShadow(g,o,p,l);
@@ -82,12 +82,7 @@
     const step=I.reduced?0:Math.floor(time*6);
     for(const l of w.studyLights){
       const q=point(o,l.x,l.y),flick=l.fire&&!I.reduced?((step+Math.round(l.x))%3)*1.5:0,r=Math.round(l.radius*M.K*1.3+flick);
-      lg.save();lg.translate(q.x,q.y-10);lg.scale(1,.66);
-      const falloff=lg.createRadialGradient(0,0,0,0,0,r);
-      for(const [at,alpha] of [[0,1],[.38,1],[.53,.81],[.68,.55],[.85,.23],[1,0]]){
-        falloff.addColorStop(at,'rgba(0,0,0,'+alpha+')');
-      }
-      lg.fillStyle=falloff;lg.fillRect(-r,-r,r*2,r*2);lg.restore();
+      LU.drawDisc(lg,q.x,q.y-10,LU.disc(BLACK,r,r*.66,FALLOFF,5));
       if(l.fire){const top=point(o,l.x,l.y,M.elevation(l.x,l.y)+l.z);lg.globalAlpha=1;lg.beginPath();lg.arc(top.x,top.y,14,0,Math.PI*2);lg.fill();}
     }
     lg.globalAlpha=1;lg.globalCompositeOperation='source-over';
@@ -116,12 +111,11 @@
     for(const l of w.studyLights){
       lg.globalCompositeOperation='source-over';lg.clearRect(0,0,view.w,view.h);
       const q=point(o,l.x,l.y),top=point(o,l.x,l.y,M.elevation(l.x,l.y)+l.z),f=I.reduced?1:1+Math.sin(time*7+l.x)*.035;
-      lg.save();lg.translate(q.x,q.y);lg.scale(1,.5);const r=l.radius*M.K*1.414*f,gr=lg.createRadialGradient(0,0,1,0,0,r);
-      gr.addColorStop(0,'rgba('+l.color.join(',')+',.32)');gr.addColorStop(.45,'rgba('+l.color.join(',')+',.10)');gr.addColorStop(1,'rgba('+l.color.join(',')+',0)');lg.fillStyle=gr;lg.fillRect(-r,-r,r*2,r*2);lg.restore();
+      const r=l.radius*M.K*1.414*f;LU.drawDisc(lg,q.x,q.y,LU.disc(l.color,r,r*.5,POOL,6));
       // Each light loses its own cast shadows, so other lights can still fill them.
       lg.globalCompositeOperation='destination-out';
       if(l.fire||l.hero)for(const p of w.room.props){if(p.broken||p.kind==='brazier'||p.kind==='fountain')continue;if(Math.hypot(p.x-l.x,p.y-l.y)<4)continue;castShadow(lg,o,p,l,true);}
-      lg.globalCompositeOperation='source-over';const halo=lg.createRadialGradient(top.x,top.y,1,top.x,top.y,29);halo.addColorStop(0,'rgba('+l.color.join(',')+',.42)');halo.addColorStop(1,'rgba('+l.color.join(',')+',0)');lg.fillStyle=halo;lg.fillRect(top.x-29,top.y-29,58,58);
+      lg.globalCompositeOperation='source-over';LU.drawDisc(lg,top.x,top.y,LU.disc(l.color,29,29,HALO));
       g.save();g.globalCompositeOperation='screen';g.drawImage(lightCanvas,0,0);g.restore();
       if(l.fire)root.AuroraLumen.glow(g,top.x,top.y+3,17,'#ff8621',.24);
     }
