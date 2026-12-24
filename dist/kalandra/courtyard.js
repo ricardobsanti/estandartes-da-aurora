@@ -569,9 +569,9 @@
       });
       ordered.push({depth:mentor.x+mentor.y,draw:()=>Art.mentor(g,...point(mentor.x,mentor.y),elapsed,pose,flip,motion.matches)});
       if(conversation && opts.portrait && !motion.matches){
-        const frame=Math.floor(elapsed*15);
+        const frame=Math.floor(elapsed*24);
         if(frame!==conversation.frame){
-          Art.portrait(opts.portrait,frame/15,pose,false);
+          Art.portrait(opts.portrait,frame/24,pose,false,{talk:conversation.talk});
           conversation.frame=frame;
         }
       }
@@ -659,8 +659,8 @@
         rings.push({x:h.x,y:h.y,r0:5,r1:38,life:.8,max:.8,color:'#ffeabb'});
         for (let i=0;i<24;i++) spawn({kind:'spiral',x:h.x,y:h.y,z:7,ang:i*.72,orbit:8+i%9,vz:27+i%14,life:.6+i%7*.12,color:i%3?'#94e8cd':'#ffeabb'});
       },
-      setConversation(mode){
-        conversation=mode?{mode,started:time,frame:0}:null;
+      setConversation(mode,talk){
+        conversation=mode?{mode,started:time,talk:talk??3.2,frame:-1}:null;
         if(mode){
           faceToward('mentor');
           if(opts.portrait)Art.portrait(opts.portrait,0,mode,motion.matches);

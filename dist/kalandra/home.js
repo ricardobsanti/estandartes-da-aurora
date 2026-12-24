@@ -234,7 +234,7 @@
     const gift = openingMentor && mentorLine === 1;
     $('mentor-line').textContent = lines[mentorLine];
     $('mentor-next-label').textContent = gift ? 'Vestir o manto' : mentorLine + 1 < lines.length ? 'Continuar' : 'Voltar ao Pátio';
-    courtyard.setConversation(gift?'gift':mentorLine===2?'guide':'talk');
+    courtyard.setConversation(gift?'gift':mentorLine===2?'guide':'talk',Math.max(1.6,Math.min(6.5,lines[mentorLine].length*.045)));
   }
   function openMentor() {
     root.AuroraTutorial?.session.complete('mentor');

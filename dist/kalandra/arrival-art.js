@@ -302,7 +302,37 @@
     if(gift||pose==='idle')spellThread(g,u,v,time,1,pose,reduced);
     g.restore();
   }
-  function portrait(canvas,time,pose,reduced){
+  /* Retrato ilustrado (0.41.2): o rosto da Iara do painel do Capítulo I, com as mesmas pálpebras desenhadas
+   * (os dois olhos juntos) e a mesma boca do filme. Folha: colunas = pálpebra, linhas = abertura da boca. */
+  const ILL={W:168,H:172,L:[0,.2,.45,.75,.85,1],img:null,ok:false};
+  const PISCA=[.45,.85,1,1,.75,.45,.2];
+  try{
+    const base=(document.currentScript?.src||location.href).replace(/[^/]*$/,'');
+    ILL.img=new Image();ILL.img.onload=()=>{ILL.ok=ILL.img.naturalWidth===ILL.W*6;};ILL.img.src=base+'assets/retrato-iara.png?v=0.41.2';
+  }catch{}
+  const rnd=n=>{const v=Math.sin(n*127.1+311.7)*43758.5453;return v-Math.floor(v);};
+  // piscadas em intervalos vivos (2,6 a 5 s), às vezes dupla; 24 quadros/s como no filme
+  function lidAt(t){
+    let s=.9,i=0,prev=-9;
+    while(s<=t&&i<400){prev=s;s+=rnd(i)<.18?.42:2.6+2.4*rnd(i+50);i++;}
+    const f=Math.floor((t-prev)*24);return f>=0&&f<PISCA.length?PISCA[f]:0;
+  }
+  // fala: sílabas de ~0,12 s com aberturas variadas e pequenas pausas; depois, boca em repouso
+  function mouthAt(t,talk){
+    if(t>=talk)return 0;const n=Math.floor(t/.12);if(rnd(n+900)<.16)return 0;
+    return [1,2,3,2,1,3,2,1][Math.floor(rnd(n+700)*8)];
+  }
+  function illustrated(canvas,time,talk,reduced){
+    if(canvas.width!==ILL.W||canvas.height!==ILL.H){canvas.width=ILL.W;canvas.height=ILL.H;}
+    canvas.classList.add('is-illustrated');
+    const g=canvas.getContext('2d'),L=reduced?0:lidAt(time),m=reduced?0:mouthAt(time,talk);
+    let col=0;for(let i=1;i<ILL.L.length;i++)if(Math.abs(ILL.L[i]-L)<Math.abs(ILL.L[col]-L))col=i;
+    g.imageSmoothingEnabled=false;g.drawImage(ILL.img,col*ILL.W,m*ILL.H,ILL.W,ILL.H,0,0,ILL.W,ILL.H);
+  }
+  function portrait(canvas,time,pose,reduced,opts={}){
+    if(ILL.ok&&pose!=='gift'){illustrated(canvas,time,pose==='idle'?0:(opts.talk??3.2),reduced);return;}
+    if(canvas.width!==68||canvas.height!==70){canvas.width=68;canvas.height=70;}
+    canvas.classList.remove('is-illustrated');
     const g=canvas.getContext('2d'), w=canvas.width,h=canvas.height, gift=pose==='gift';
     g.imageSmoothingEnabled=false;g.clearRect(0,0,w,h);
     g.fillStyle='#213042';g.fillRect(0,0,w,h);

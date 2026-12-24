@@ -25,6 +25,10 @@
 .mentor-portrait::before {top:-2px;left:-2px}
 .mentor-portrait::after {right:-2px;bottom:-2px;rotate:180deg}
 .mentor-portrait canvas {image-rendering:pixelated;display:block;width:100%;height:auto;background:#213042}
+/* retrato ilustrado em 1:1 no PC (168 px de arte + moldura) */
+@media (min-width:900px) and (min-height:560px){
+  .mentor-dialog:has(canvas.is-illustrated){grid-template-columns:182px minmax(0,1fr)}
+}
 .mentor-label {
   display:flex;align-items:baseline;gap:.65em;flex-wrap:wrap;width:fit-content;min-width:136px;
   max-width:100%;padding:.31em 1.36em .37em .65em;

@@ -127,7 +127,7 @@
       parent.append(layer);
       const dialog=layer.querySelector('section'),confirm=layer.querySelector('[data-coach=done]');
       const heldKeys=new Set(),blockedKeys=new Set();
-      let lesson=null,blocking=false,release=false,previousFocus=null,lastKeys='',portraitTime=0;
+      let lesson=null,blocking=false,release=false,previousFocus=null,lastKeys='',portraitTime=0,talkFor=3;
       const reduced=matchMedia('(prefers-reduced-motion:reduce)');
       function close(acknowledge=false){
         if(!blocking)return;
@@ -173,7 +173,7 @@
       function update(context,dt){
         if(blocking){
           keys(context);portraitTime+=Math.min(.05,dt||0);
-          root.KalandraArrivalArt?.portrait(layer.querySelector('canvas'),portraitTime,'talk',reduced.matches);
+          root.KalandraArrivalArt?.portrait(layer.querySelector('canvas'),portraitTime,'talk',reduced.matches,{talk:talkFor});
           return;
         }
         const next=session.update(context,dt);
@@ -183,7 +183,9 @@
         lesson=next;portraitTime=0;lastKeys='';previousFocus=document.activeElement;
         layer.querySelector('.tutorial-lesson').textContent=lesson.title;
         layer.querySelector('.mentor-line').textContent=lines[lesson.id]||lesson.text;
-        root.KalandraArrivalArt?.portrait(layer.querySelector('canvas'),0,'talk',reduced.matches);
+        // fala o tempo de uma leitura em voz alta da linha (e depois só escuta, piscando)
+        talkFor=Math.max(1.6,Math.min(6.5,(lines[lesson.id]||lesson.text||'').length*.045));
+        root.KalandraArrivalArt?.portrait(layer.querySelector('canvas'),0,'talk',reduced.matches,{talk:talkFor});
         for(const code of heldKeys)blockedKeys.add(code);
         blocking=true;layer.hidden=false;document.body.classList.add('tutorial-open');
         keys(context);onBlock?.(true);confirm.focus({preventScroll:true});
