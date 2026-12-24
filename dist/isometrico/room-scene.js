@@ -663,6 +663,8 @@
       bossMeter.value=boss.hp;
     }
     const phase=w.progression.phase,count=actors.length-1,room=w.room;
+    // Na sala do chefe, baixa em segundo plano o filme de encerramento (só na primeira conclusão).
+    if(room.boss&&w.campaignRun?.id&&cinePrefetched!==w.campaignRun.id){cinePrefetched=w.campaignRun.id;if(!Campaign.read().completed.includes(cinePrefetched))root.AuroraChapterCine?.prefetch?.(cinePrefetched);}
     let text;
     if(w.campaignRun?.conflict)text='O progresso mudou em outra aba';
     else if(phase==='reward')text='Recolha o pergaminho';
@@ -687,6 +689,7 @@
   document.title=displayTitle+' — Estandartes da Aurora';document.getElementById('again').textContent='Recomeçar capítulo';
   const bar=document.createElement('div');bar.id='roomStudyBar';bar.innerHTML='<div><strong id="roomTitle"></strong><small id="roomState"></small></div><button id="roomFight" hidden>Voltar a Kalandra</button>';document.getElementById('stage').append(bar);
   const statusLine=document.getElementById('roomState'),fight=document.getElementById('roomFight'),roomTitle=document.getElementById('roomTitle');
+  let cinePrefetched=null;
   const bossBar=document.createElement('div');
   bossBar.id='roomBossBar';
   bossBar.hidden=true;

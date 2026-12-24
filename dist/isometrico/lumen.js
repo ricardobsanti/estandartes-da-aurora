@@ -16,7 +16,7 @@
     for(let i=0;i<=n;i++){const a=start+(end-start)*i/n;dot(g,x+r*Math.cos(a),y+r*ratio*Math.sin(a),c);}
   }
   function glint(g,x,y,c){dot(g,x-1,y,c,3);dot(g,x,y-2,c,1,5);dot(g,x,y,'#fffae0');}
-  function seal(g,x,y,r,ratio,accent,metal,points=8){
+  function sealRaw(g,x,y,r,ratio,accent,metal,points=8){
     // Inlaid compass rose. Interrupted arcs give the edge a worn, tessellated finish.
     g.save();g.globalAlpha=.67;
     for(const [dr,c]of [[3,ink],[2,metal],[-2,ink],[-3,accent],[-9,metal]]){
@@ -34,7 +34,7 @@
     }
     loop(g,x,y,6,ratio,ink);loop(g,x,y,4,ratio,accent);g.restore();
   }
-  function ivy(g,x,y,len,seed,cool=false){
+  function ivyRaw(g,x,y,len,seed,cool=false){
     const pal=cool?['#102f38','#165052','#347e6c','#68af88']:['#162939','#22473f','#397052','#82a858'];
     let u=x;
     for(let i=0;i<len;i++){
@@ -45,7 +45,7 @@
       dot(g,u+(d>0?1:-w),y+i,pal[2],w,2);dot(g,u+d*w,y+i,pal[3]);
     }
   }
-  function garden(g,x,y,seed,size=1){
+  function gardenRaw(g,x,y,seed,size=1){
     const rand=root.AuroraDungeon.rng(5427+seed*73);
     for(let i=0;i<30*size;i++){
       const u=x+(rand()-.5)*28*size,v=y+(rand()-.5)*7,l=2+rand()*6,dx=(rand()-.5)*10;
@@ -53,7 +53,7 @@
       dot(g,u+dx,v-l,i%3?'#4e9867':'#92b964',2);if(i%11===0){dot(g,u+dx,v-l-1,'#ffca70');dot(g,u+dx-1,v-l,'#c98059');}
     }
   }
-  function banner(g,x,y,slope,h=38,tone=0){
+  function bannerRaw(g,x,y,slope,h=38,tone=0){
     const colors=[['#411f3d','#712742','#a73b52','#cf5b59'],['#103143','#135060','#19727b','#309d9c'],['#281e44','#443368','#64558d','#8876ac']][tone];
     for(let u=-10;u<=10;u++){
       const v=y+Math.round(u*slope),len=h-Math.floor(Math.abs(u)*.58)-(u===7||u===-4?4:0);
@@ -82,7 +82,7 @@
     }
     dot(g,x-2,y-3,'#fff9ba',5,4);dot(g,x,y-6,'#ffef89',2,4);
   }
-  function urn(g,x,y,small){
+  function urnRaw(g,x,y,small){
     const h=small?12:17;
     for(let i=0;i<h;i++){
       const k=i/h,r=Math.round((small?5:7)*(.56+.45*Math.sin(k*Math.PI))),u=x-r,v=y-i;
@@ -99,7 +99,7 @@
     ember(g,x,y-27,t);
     for(const i of [-9,-5,5,9]){dot(g,x+i-1,y-31,ink,2,6);dot(g,x+i,y-32,gold,1,4);}
   }
-  function pool(g,x,y,rx,ry,seed){
+  function poolRaw(g,x,y,rx,ry,seed){
     for(let j=-ry;j<=ry;j++){
       const r=Math.sqrt(1-(j/ry)**2)*rx,lo=Math.round(x-r*(1+.13*Math.sin(j*.74+seed))),w=Math.max(1,Math.round(2*r+Math.sin(j*2)*1.3));
       dot(g,lo-1,y+j,'#122d3c',w+2);dot(g,lo,y+j,j>0?'#285968':'#204858',w);
@@ -107,5 +107,38 @@
       if(j===1||j===-2)dot(g,x+(j===1?-3:1),y+j,'#71b4b0',Math.ceil(rx*.48));
     }
   }
-  root.AuroraLumen={dot,line,glow,glint,loop,seal,ivy,garden,banner,ember,urn,brazier,pool,ink,gold,light};
+  /* Motivos estáticos (selo, trepadeira, canteiro, estandarte, urna, poça) dependem só dos parâmetros:
+   * são pintados uma vez numa imagem e depois só copiados. Mesmo pixel no mesmo lugar (a fração da
+   * posição entra na chave), sem milhares de fillRect por quadro, que ocupavam a GPU. */
+  const memo=new Map();let scratch=null,sq=null,painting=false;
+  function baked(g,key,x,y,R,paint,ownAlpha){
+    // dentro de outra peça sendo pintada, desenha direto (a tela de rascunho é uma só)
+    if(typeof document==='undefined'||!g.drawImage||root.AURORA_SEM_CACHE||painting){paint(g,x,y);return;}
+    const ix=Math.floor(x),iy=Math.floor(y),fx=x-ix,fy=y-iy,k=key+'|'+fx.toFixed(3)+'|'+fy.toFixed(3);
+    let m=memo.get(k);
+    if(!m){
+      const S=Math.ceil(R)*2+8,c0=S>>1;
+      if(!scratch||scratch.width<S){scratch=document.createElement('canvas');scratch.width=scratch.height=Math.max(S,256);sq=scratch.getContext('2d',{willReadFrequently:true});}
+      sq.setTransform(1,0,0,1,0,0);sq.globalAlpha=1;sq.globalCompositeOperation='source-over';sq.imageSmoothingEnabled=false;sq.clearRect(0,0,S,S);
+      painting=true;try{paint(sq,c0+fx,c0+fy);}finally{painting=false;}
+      const d=sq.getImageData(0,0,S,S).data;let x0=S,y0=S,x1=-1,y1=-1;
+      for(let yy=0;yy<S;yy++)for(let xx=0;xx<S;xx++)if(d[(yy*S+xx)*4+3]){if(xx<x0)x0=xx;if(xx>x1)x1=xx;if(yy<y0)y0=yy;if(yy>y1)y1=yy;}
+      if(x1<0)m={c:null};
+      else{const c=document.createElement('canvas');c.width=x1-x0+1;c.height=y1-y0+1;c.getContext('2d').drawImage(scratch,x0,y0,c.width,c.height,0,0,c.width,c.height);m={c,dx:x0-c0,dy:y0-c0};}
+      if(memo.size>3000)memo.clear();
+      memo.set(k,m);
+    }
+    if(!m.c)return;
+    const sm=g.imageSmoothingEnabled,al=g.globalAlpha;g.imageSmoothingEnabled=false;if(ownAlpha)g.globalAlpha=1;
+    g.drawImage(m.c,ix+m.dx,iy+m.dy);
+    g.imageSmoothingEnabled=sm;if(ownAlpha)g.globalAlpha=al;
+  }
+  // o selo fixa a própria opacidade (.67), por isso é copiado com opacidade 1
+  const seal=(g,x,y,r,ratio,accent,metal,points=8)=>baked(g,`seal|${r}|${ratio}|${accent}|${metal}|${points}`,x,y,r+18,(q,X,Y)=>sealRaw(q,X,Y,r,ratio,accent,metal,points),true);
+  const ivy=(g,x,y,len,seed,cool=false)=>baked(g,`ivy|${len}|${seed}|${cool}`,x,y,len+10,(q,X,Y)=>ivyRaw(q,X,Y,len,seed,cool));
+  const garden=(g,x,y,seed,size=1)=>baked(g,`garden|${seed}|${size}`,x,y,30*size+16,(q,X,Y)=>gardenRaw(q,X,Y,seed,size));
+  const banner=(g,x,y,slope,h=38,tone=0)=>baked(g,`banner|${slope}|${h}|${tone}`,x,y,h+22+16*Math.abs(slope),(q,X,Y)=>bannerRaw(q,X,Y,slope,h,tone));
+  const urn=(g,x,y,small)=>baked(g,`urn|${!!small}`,x,y,26,(q,X,Y)=>urnRaw(q,X,Y,small));
+  const pool=(g,x,y,rx,ry,seed)=>baked(g,`pool|${rx}|${ry}|${seed}`,x,y,Math.max(rx*1.2,ry)+6,(q,X,Y)=>poolRaw(q,X,Y,rx,ry,seed));
+  root.AuroraLumen={baked,dot,line,glow,glint,loop,seal,ivy,garden,banner,ember,urn,brazier,pool,ink,gold,light};
 })(window);

@@ -57,7 +57,10 @@
       el.prepend(c);surfaces.set(el,c);new ResizeObserver(start).observe(el);
     });start();
   }
-  new MutationObserver(scan).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden']});
+  // Só interessa quando o painel de pausa aparece; outras mudanças de "hidden" (botões, HUD) não pedem busca.
+  const wanted=n=>n.nodeType===1&&(n.id==='pause'||n.id==='pausePanel'||!!n.querySelector?.('#pause,#pausePanel'));
+  new MutationObserver(list=>{if(list.some(r=>r.type==='attributes'?wanted(r.target):[...r.addedNodes].some(wanted)))scan();})
+    .observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden']});
   document.addEventListener('visibilitychange',start);reduced.addEventListener('change',start);
   scan();
 })(window);

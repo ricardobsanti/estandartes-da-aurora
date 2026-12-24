@@ -110,7 +110,7 @@
   addEventListener('keydown', (e) => {
     if(guide?.blocking)return;
     if (e.code === 'Escape' && window.AuroraGameMenu?.sheetOpen) { e.preventDefault(); window.AuroraGameMenu.closeSheet(); return; }
-    if (paused && Menu.state.open) { e.preventDefault(); Menu.key(e.code); return; }
+    if (paused && Menu.isOpen) { e.preventDefault(); Menu.key(e.code); return; }
     if (e.code === 'Escape' && running && (paused || !Menu.state.open)) { e.preventDefault(); if (!e.repeat) setPaused(!paused); return; }
     if (paused || !running) return;
     if (running && Menu.isOpen) {

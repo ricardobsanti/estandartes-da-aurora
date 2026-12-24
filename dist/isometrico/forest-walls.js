@@ -57,7 +57,7 @@
   for(const v of vines){const start=A.point(o,...coords(v.side,v.u,2,v.z-2));
    for(let i=0;i<6;i++){
     const k=i/5,drop=k*v.length,wind=Math.round(Math.sin(phase*1.8+v.seed*.13-k*.8)*k*1.5),x=Math.round(start.x+Math.sin(k*4+v.seed)*2+wind),y=Math.round(start.y+drop),color=['#4f8067','#779775','#a0b58a'][i%3];
-    L.line(g,x,y-2,x+(i%2?4:-4),y,color);const side=i%2?1:-1;g.fillStyle=color;g.beginPath();g.moveTo(x+side,y);g.lineTo(x+side*4,y-3);g.lineTo(x+side*6,y-1);g.lineTo(x+side*4,y+2);g.closePath();g.fill();g.fillStyle='#a9bc91';g.fillRect(x+side*3,y-1,2,1);
+    const side=i%2?1:-1;L.baked(g,'folha|'+side+'|'+color,x,y,10,(q,X,Y)=>{L.line(q,X,Y-2,X+side*4,Y,color);q.fillStyle=color;q.beginPath();q.moveTo(X+side,Y);q.lineTo(X+side*4,Y-3);q.lineTo(X+side*6,Y-1);q.lineTo(X+side*4,Y+2);q.closePath();q.fill();q.fillStyle='#a9bc91';q.fillRect(X+side*3,Y-1,2,1);});
     if(i===0){g.fillStyle='#6f946f';g.fillRect(x-3,y-4,5,2);g.fillStyle='#a2b78a';g.fillRect(x-2,y-5,2,1);}
    }
   }

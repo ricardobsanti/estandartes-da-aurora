@@ -91,7 +91,14 @@
    poly(g,o,[...left,...right.reverse()],color);
   }
  }
+ // A ponte só muda com o nível da água (altura das tábuas): é pintada uma vez por estado.
  function bridge(g,o,room){
+  const axis=room.forest.riverAxis==='x',center=axis?256:191,near=axis?170:234,D=root.AuroraForestBridge,deck=[];
+  for(let x=center-60;x<=center+60;x+=6)deck.push(D?.deck?Math.round(D.deck(room,x)*100):0);
+  const w=[axis?center:near+22,axis?near+22:center];
+  A.bakedAt(g,o,`ponte|${room.id}|${room.gx}|${room.forest.design?.bridge||'rope'}|${axis}|${deck.join(',')}`,w[0],w[1],0,130,(q,oo)=>bridgeRaw(q,oo,room));
+ }
+ function bridgeRaw(g,o,room){
   const axis=room.forest.riverAxis==='x',at=(u,v,z=0)=>axis?[u,v,z]:[v,u,z],center=axis?256:191,near=axis?170:234,far=near+44;
   const style=room.forest.design?.bridge||'rope';
   if(style==='stone'){
@@ -249,6 +256,10 @@
  }
  // A small architectural arch built in the doorway's actual plane, never skewed by a sprite.
  function exitArch(g,o,dir){
+  const north=dir==='n'||dir==='s',x=north?256:dir==='w'?M.B.x0+2:M.B.x1-10,y=north?(dir==='n'?M.B.y0+2:M.B.y1-10):192;
+  A.bakedAt(g,o,'arco|'+dir,x,y,0,96,(q,oo)=>exitArchRaw(q,oo,dir));
+ }
+ function exitArchRaw(g,o,dir){
   const north=dir==='n'||dir==='s',x=north?256:dir==='w'?M.B.x0+2:M.B.x1-10,y=north?(dir==='n'?M.B.y0+2:M.B.y1-10):192;
   const at=(u,v,z)=>north?[x+u,y+v,z]:[x+v,y+u,z],point=(u,v,z)=>P(o,...at(u,v,z));
   const inward=dir==='n'||dir==='w'?1:-1;

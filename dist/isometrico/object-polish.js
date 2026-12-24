@@ -18,10 +18,13 @@
  function totem(g,o,p,time){
   const A=root.AuroraRoomArt,w=root.auroraDungeon?.world,reduced=!!root.AuroraIso?.reduced,now=w?.time??time,s=sigils[p.symbol]||sigils[0],beat=pulse(p,now),age=reduced?99:beat.age,q=A.point(o,p.x,p.y);
   const active=!!p.lit,flash=age<.09,shake=age<.36&&!beat.success?Math.round(Math.sin(age*54)*(1-age/.36)*2):0;
-  g.save();A.box(g,o,p.x,p.y,20,18,3,0,['#899481','#52665f','#344c4d']);A.box(g,o,p.x,p.y,17,15,29,3,['#a1aa8e','#62786b','#3c5857']);
+  g.save();
+  // pedra e cabeça do totem são pintadas uma vez (só mudam com a runa, o estado aceso e o clarão)
+  A.bakedAt(g,o,'totem-base',p.x,p.y,0,48,(g,o)=>{A.box(g,o,p.x,p.y,20,18,3,0,['#899481','#52665f','#344c4d']);A.box(g,o,p.x,p.y,17,15,29,3,['#a1aa8e','#62786b','#3c5857']);
   for(const z of [6,13,22])A.line(g,o,[[p.x-7,p.y+7,z],[p.x-3,p.y+7,z-1],[p.x+6,p.y+7,z]],'#344f4b');
-  A.box(g,o,p.x,p.y,19,17,3,10,['#8b9982','#586e63','#3b5653']);
-  const x=Math.round(q.x)+shake,y=Math.round(q.y)-45;
+  A.box(g,o,p.x,p.y,19,17,3,10,['#8b9982','#586e63','#3b5653']);});
+  const x=Math.round(q.x)+shake,y=Math.round(q.y)-45,bright=flash&&beat.success;
+  root.AuroraLumen.baked(g,`totem|${p.symbol}|${active}|${bright}|${s.key}`,x,y+12,40,(g,x,y)=>{y-=12;
   // Worn arched stone head, integrated into the carved shaft rather than a UI panel.
   const halves=[4,7,9,10,11];
   for(let row=0;row<25;row++){
@@ -40,8 +43,9 @@
   // Recess has chipped corners and room for a full thirteen-pixel pictogram.
   for(let row=0;row<16;row++)dot(g,x-7+(row===0||row===15?1:0),y+6+row,active?'#4a6b60':'#425b58',row===0||row===15?13:15,1);
   line(g,x-7,y+7,x-7,y+19,'#2e4948');line(g,x-6,y+6,x+5,y+6,'#3c5350');line(g,x-5,y+22,x+6,y+22,'#a5ad8e');
-  glyph(g,s.key,x-6,y+8,s,flash&&beat.success);
+  glyph(g,s.key,x-6,y+8,s,bright);
   for(const side of [-1,1]){line(g,x+side*10,y+9,x+side*9,y+12,'#354e4a');dot(g,x+side*10,y+17,'#b7b99b');}
+  });
   // Small chips and moss stay attached to the base. The stone itself never wobbles.
   for(let n=0;n<9;n++){const dx=-12+Math.floor(hash(n,p.symbol+17)*25),dy=-2+Math.floor(hash(n+30,p.symbol)*5);dot(g,q.x+dx,q.y+dy,n%3?'#638267':'#9baf84',n%4?2:3,1);}
   dot(g,x-2,q.y-6,active?s.light:s.shade,5,2);dot(g,x-1,q.y-7,active?s.base:'#41544d',3,1);

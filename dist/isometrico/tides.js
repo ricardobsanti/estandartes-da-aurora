@@ -1,7 +1,7 @@
 /* Arquivo das Marés. Everything in stone() and masonry() is baked once per room. */
 (function(root){
   'use strict';
-  const {dot,line,glow,glint,loop,seal,ivy,garden,banner,ember,urn,brazier,pool,ink,gold,light}=root.AuroraLumen;
+  const {baked,dot,line,glow,glint,loop,seal,ivy,garden,banner,ember,urn,brazier,pool,ink,gold,light}=root.AuroraLumen;
   const M=root.AuroraRoomModel,{B}=M;
   function at(o,x,y,z=0){const p=M.project(x,y,z);return [Math.round(o.x+p.x),Math.round(o.y+p.y)];}
   const windows=[[232,72,1],[40,186,-1],[370,72,1],[40,120,-1]];
@@ -163,12 +163,15 @@
   function fountain(g,o,p,t){
     const [x,y]=at(o,p.x,p.y);
     const rim=(z,r,c)=>{for(let j=-r/2;j<=r/2;j++){const w=Math.min(r,Math.floor(r*1.4-Math.abs(j)*1.7));dot(g,x-w,y-z+j,c,2*w+1);}};
+    // Partes de pedra são pintadas uma vez (AuroraLumen.baked); água, moedas e brilho seguem animados.
+    baked(g,'fonte-base',x,y,48,(q,X,Y)=>{const g=q,x=X,y=Y,rim=(z,r,c)=>{for(let j=-r/2;j<=r/2;j++){const w=Math.min(r,Math.floor(r*1.4-Math.abs(j)*1.7));dot(g,x-w,y-z+j,c,2*w+1);}};
     // Degrau de pedra gasta e base larga da fonte dos desejos.
     for(const [z,r,c] of [[2,28,ink],[3,27,'#2c3c4b'],[4,27,'#556a72'],[7,25,ink],[9,24,'#34455b'],[12,26,ink],[14,26,'#6e858c'],[16,25,'#93aea8'],[16,21,'#10283d'],[16,19,'#1f5f76'],[16,14,'#184a60']])rim(z,r,c);
     // Entalhes verticais na bacia antiga.
     for(const i of [-20,-14,-7,0,7,14,20])dot(g,x+i,y-6-Math.round(Math.abs(i)*.18),'#192b40',1,6);
     // Musgo e desgaste agarrados na borda da bacia.
     for(const [mx,my] of [[-19,-10],[-12,-14],[15,-12],[21,-8],[-6,-5]])dot(g,x+mx,y+my,'#467360',3,2);
+    });
     // Moedas antigas brilhando no fundo da água!
     for(let i=0;i<7;i++){
       const cx=x-14+(i*5)%28, cy=y-15+((i*7)%5);
@@ -176,7 +179,8 @@
       dot(g,cx,cy,shine?'#fff3b8':i%3===0?'#b8d4d8':'#d9ad4e',shine?2:1,1);
     }
     // Pedestal esculpido e segunda bacia superior.
-    for(const [z,r,c]of [[19,6,'#334354'],[22,7,'#709091'],[26,5,'#3f5a6d'],[29,12,ink],[31,13,'#9aa795'],[32,12,'#bac4ae'],[32,9,'#184d62'],[32,7,'#2c8c9c']])rim(z,r,c);
+    baked(g,'fonte-pedestal',x,y,48,(q,X,Y)=>{const rim2=(z,r,c)=>{for(let j=-r/2;j<=r/2;j++){const w=Math.min(r,Math.floor(r*1.4-Math.abs(j)*1.7));dot(q,X-w,Y-z+j,c,2*w+1);}};
+    for(const [z,r,c]of [[19,6,'#334354'],[22,7,'#709091'],[26,5,'#3f5a6d'],[29,12,ink],[31,13,'#9aa795'],[32,12,'#bac4ae'],[32,9,'#184d62'],[32,7,'#2c8c9c']])rim2(z,r,c);});
     // Cinco jorros de água caindo em arco com ondulações na bacia principal.
     for(let i=-2;i<=2;i++){
       const u=x+i*6.5, top=i===0?34:31, h=top-15;
@@ -185,20 +189,20 @@
       loop(g,u,y-15,2+(t*3.2+i+5)%3.6,.42,'#8ee0de',.34,3.2);
     }
     // Crista / chafariz brilhante no topo.
-    dot(g,x-2,y-41,'#7df5f0',4,9);
-    dot(g,x-1,y-42,'#d6fff9',2,6);
-    glint(g,x,y-43,'#d0fff6');
+    baked(g,'fonte-crista',x,y,48,(q,X,Y)=>{dot(q,X-2,Y-41,'#7df5f0',4,9);dot(q,X-1,Y-42,'#d6fff9',2,6);glint(q,X,Y-43,'#d0fff6');});
     glow(g,x,y-24,30,'#52e2eb',.34);
   }
   function trim(g,o,p,t){
     const [x,y]=at(o,p.x,p.y,M.elevation(p.x,p.y));
     if(p.kind==='column'){
-      for(const [z,c]of [[48,ink],[49,'#b79859'],[50,'#745535'],[53,'#e7be76'],[15,'#8b7548']]){
-        for(const d of [-1,1])line(g,x,y-z,x+d*9,y-z-4,c);
-      }
-      for(let i=-3;i<=3;i++)dot(g,x+i,y-39+Math.abs(i)*2,ink,1,13-Math.abs(i)*4);
-      for(let i=-2;i<=2;i++)dot(g,x+i,y-37+Math.abs(i)*2,'#50bfb3',1,9-Math.abs(i)*4);
-      dot(g,x,y-35,'#d7ffee',1,4);glow(g,x,y-33,10,'#3ed3d4',.28);
+      baked(g,'friso-coluna',x,y,64,(q,X,Y)=>{
+        for(const [z,c]of [[48,ink],[49,'#b79859'],[50,'#745535'],[53,'#e7be76'],[15,'#8b7548']]){
+          for(const d of [-1,1])line(q,X,Y-z,X+d*9,Y-z-4,c);
+        }
+        for(let i=-3;i<=3;i++)dot(q,X+i,Y-39+Math.abs(i)*2,ink,1,13-Math.abs(i)*4);
+        for(let i=-2;i<=2;i++)dot(q,X+i,Y-37+Math.abs(i)*2,'#50bfb3',1,9-Math.abs(i)*4);
+        dot(q,X,Y-35,'#d7ffee',1,4);
+      });glow(g,x,y-33,10,'#3ed3d4',.28);
       for(let i=0;i<5;i++)ivy(g,x-11+i*2,y-62+i,7+(i*13+p.x)%21,i,true);
     }
     if(p.kind==='pedestal'){

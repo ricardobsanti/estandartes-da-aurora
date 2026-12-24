@@ -465,7 +465,16 @@
     glasshouse:{src:'capitulo-glasshouse.mp4?v=0.41.0',start:[0,6.6,13.2,20.2,25.8,36.8],end:43.6},
   };
   let video=null,film=false,vLast=-1,vStall=0;
+  const ready={};
+  // Pré-carregamento (sala do chefe): o filme e as folhas já estão no cache quando o capítulo termina.
+  function prefetch(id){
+    if(!FILM[id]||reduced.matches||ready[id]||running)return;
+    const v=document.createElement('video');v.preload='auto';v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');v.src=BASE+FILM[id].src;v.load?.();
+    ready[id]={video:v,art:loadArt('capitulo-'+id+'.png'),ending:loadArt('capitulos-epilogos.png?v=0.38.10')};
+  }
   function filmVideo(id){
+    const pre=ready[id];delete ready[id];
+    if(pre?.video){video=pre.video;video.addEventListener('error',()=>{if(running&&film)toIllustrated();});return video;}
     video=document.createElement('video');
     video.preload='auto';video.playsInline=true;video.setAttribute('playsinline','');video.disablePictureInPicture=true;
     video.addEventListener('error',()=>{if(running&&film)toIllustrated();});
@@ -499,7 +508,7 @@
   }
   // Quadro com câmera (zoom, foco, inclinação) na camada de baixo; devolve o mapeador para a tela.
   function panel(i,z,fx,fy,rot=0,source=art){
-    if(film){filmFrame();const bar=bars(),sc=Math.max(W/PW,(H-2*bar)/PH);return(x,y)=>({x:W/2+(x-.5)*PW*sc,y:H/2+(y-.5)*PH*sc});}
+    if(film&&(video?.readyState>=2||!source)){filmFrame();const bar=bars(),sc=Math.max(W/PW,(H-2*bar)/PH);return(x,y)=>({x:W/2+(x-.5)*PW*sc,y:H/2+(y-.5)*PH*sc});}
     if(reduced.matches){z=1.04;fx=.5;fy=.5;rot=0;}
     const [sx0,sy0]=PANEL[i],sc=Math.max(W/PW,(H-2*bars())/PH)*z;
     let tx=W/2-fx*PW*sc,ty=H/2-fy*PH*sc;tx=clamp(tx,W-PW*sc,0);ty=clamp(ty,H-bars()-PH*sc,bars());
@@ -685,7 +694,8 @@
     // o vídeo nasce dentro do gesto do jogador, para poder tocar com som
     film=!!FILM[id]&&!reduced.matches&&!!document.createElement('video').canPlayType?.('video/mp4');
     if(film){filmVideo(id);story=[...SHEETS[id],...endingPlans(id)];}
-    Promise.all([loadArt('capitulo-'+id+'.png'),loadArt('capitulos-epilogos.png?v=0.38.10')]).then(([img,ending])=>{art=img;endingArt=ending;if(img||film)story=[...SHEETS[id],...endingPlans(id)];start();});
+    const pre=ready[id];
+    Promise.all([pre?.art||loadArt('capitulo-'+id+'.png'),pre?.ending||loadArt('capitulos-epilogos.png?v=0.38.10')]).then(([img,ending])=>{art=img;endingArt=ending;if(img||film)story=[...SHEETS[id],...endingPlans(id)];start();});
     return true;
   }
   function start(){
@@ -709,5 +719,5 @@
     clock=0;hold=0;holding=false;padPrev=true;padHold=0;shake=0;last=performance.now();
     go(0);if(film){try{video.currentTime=0;}catch{}startFilm();}raf=requestAnimationFrame(frame);
   }
-  root.AuroraChapterCine={play,has:id=>!!STORIES[id],get running(){return running||finishing;},get sheet(){return !!art;},get illustratedEnding(){return !!endingArt;},get film(){return film;},STORIES,SHEETS};
+  root.AuroraChapterCine={play,has:id=>!!STORIES[id],get running(){return running||finishing;},get sheet(){return !!art;},get illustratedEnding(){return !!endingArt;},get film(){return film;},prefetch,STORIES,SHEETS};
 })(window);
