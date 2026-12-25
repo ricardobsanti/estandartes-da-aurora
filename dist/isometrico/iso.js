@@ -413,6 +413,7 @@
     depthFog(g, hq);
     if(root.AuroraIsoScenery)root.AuroraIsoScenery.directions(g,world,room,o,time);
     for (const f of world.fx) R.drawFx(g,projectEffect(f,o));
+    if (h.state === 'dead' && R.fallGlow) R.fallGlow(g, { ...h, x: hq.x, y: hq.y }, time);
     g.restore();
   }
 

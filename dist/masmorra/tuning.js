@@ -21,6 +21,8 @@
       potions: 3,
       potion: { duration: 0.75, healAt: 0.6, heal: 45 },
       hurt: { knock: 0.14, knockSpeed: 150, invulnerable: 0.8 },
+      // Queda (0.44): cambaleia, apoia a mão, fica de joelhos e se desfaz em luz. Instantes em s desde o golpe.
+      fall: { hitstop: 0.14, stagger: 0.26, knockSpeed: 92, kneel: 0.5, dissolve: 0.78, gone: 1.55, summary: 2.3 },
       walkFrameDistance: 7.4, // troca de quadro de caminhada pela distância (passada mais fluida)
     },
 

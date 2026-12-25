@@ -470,6 +470,119 @@
     return { img: assets.hero, sx: frame * 48, sy: view * 48, size: 48, ox: -24, oy: -44, flip };
   }
 
+  // ---------- Queda da Aurora (0.44): cambaleia, apoia a mão, ajoelha e se desfaz em luz ----------
+  // Nada gira nem estica: só troca de quadro, deslocamento de pixel inteiro e máscara pontilhada (Bayer 8x8).
+  const BAYER8 = [0,32,8,40,2,34,10,42,48,16,56,24,50,18,58,26,12,44,4,36,14,46,6,38,60,28,52,20,62,30,54,22,
+    3,35,11,43,1,33,9,41,51,19,59,27,49,17,57,25,15,47,7,39,13,45,5,37,63,31,55,23,61,29,53,21];
+  const fallMasks = new Map();
+  const clamp01 = (v) => Math.max(0, Math.min(1, v));
+  const hash01 = (i, k) => {
+    let x = Math.imul(i ^ Math.imul(k, 0x9e3779b1), 0x85ebca6b); x ^= x >>> 13;
+    x = Math.imul(x, 0xc2b2ae35); x ^= x >>> 16; return (x >>> 0) / 4294967296;
+  };
+  const EMBER = [[0, -1, '#fff0c0'], [-1, -1, '#ffc05a'], [1, -2, '#ffd27a'], [0, -2, '#ffb04a'], [2, -1, '#f39a3e']];
+
+  function fallState(h) {
+    const F = TUNING.hero.fall, t = h.t || 0;
+    const p = clamp01((t - F.dissolve) / (F.gone - F.dissolve));
+    // Ao tocar o chão (mão e depois joelhos) o corpo afunda um pixel por um instante.
+    const press = (t >= F.stagger && t < F.stagger + .06) || (t >= F.kneel && t < F.kneel + .05) ? 1 : 0;
+    // De joelhos ainda respira (1 px), cada vez mais devagar, até a luz começar a tomar o corpo.
+    const age = Math.max(0, t - F.kneel - .05);
+    const bob = t >= F.kneel + .05 && p < .3 && Math.sin(age * (6.5 - 3 * Math.min(1, age))) > .35 ? 1 : 0;
+    return { F, t, p, dy: press + bob };
+  }
+
+  function fallSprite(h, time) {
+    const F = TUNING.hero.fall, view = VIEW[h.face] ?? 0, flip = h.face === 'left';
+    if ((h.t || 0) < F.stagger) return heroSprite({ ...h, state: 'hurt' }, time);
+    // Quadros do rolamento reaproveitados: 3 = mão no chão, 1 = encolhida, cabeça baixa.
+    return { img: assets.actions, sx: (h.t < F.kneel ? 3 : 1) * 64, sy: (3 + view) * 64, size: 64, ox: -32, oy: -58, flip };
+  }
+
+  // Cada pixel ganha um limiar: do capuz para os pés, com pontilhado e um pouco de acaso.
+  function fallMask(s) {
+    const key = s.sx + ',' + s.sy;
+    let m = fallMasks.get(key);
+    if (m) return m;
+    const size = s.size, c = document.createElement('canvas');
+    c.width = c.height = size;
+    const cx = c.getContext('2d', { willReadFrequently: true });
+    cx.drawImage(s.img, s.sx, s.sy, size, size, 0, 0, size, size);
+    const src = cx.getImageData(0, 0, size, size), d = src.data;
+    let top = size, bottom = 0;
+    for (let i = 0; i < size * size; i++) if (d[i * 4 + 3] > 24) { const y = (i / size) | 0; top = Math.min(top, y); bottom = Math.max(bottom, y); }
+    const px = [];
+    for (let i = 0; i < size * size; i++) {
+      if (d[i * 4 + 3] <= 24) continue;
+      const x = i % size, y = (i / size) | 0, ny = (y - top) / Math.max(1, bottom - top);
+      const th = Math.min(.999, .8 * ny + .14 * BAYER8[(y & 7) * 8 + (x & 7)] / 64 + .06 * hash01(i, 7));
+      px.push({ i, x, y, th, mote: hash01(i, 3) < .2, seed: hash01(i, 11) });
+    }
+    m = { canvas: c, ctx: cx, src, out: cx.createImageData(size, size), px, p: -1 };
+    fallMasks.set(key, m);
+    return m;
+  }
+
+  function drawFall(g, h, time) {
+    const st = fallState(h);
+    if (st.p >= 1) return;
+    const s = fallSprite(h, time), y = s.oy + st.dy;
+    if (s.flip) g.scale(-1, 1);
+    if (st.p <= 0) {
+      const img = st.t < .08 ? tinted(s.img, '#ffffff') : s.img;
+      g.drawImage(img, s.sx, s.sy, s.size, s.size, s.ox, y, s.size, s.size);
+      return;
+    }
+    const m = fallMask(s);
+    if (m.p !== st.p) {
+      m.p = st.p;
+      const out = m.out.data, src = m.src.data;
+      out.fill(0);
+      for (const q of m.px) if (q.th >= st.p) { const o = q.i * 4; out[o] = src[o]; out[o + 1] = src[o + 1]; out[o + 2] = src[o + 2]; out[o + 3] = src[o + 3]; }
+      m.ctx.putImageData(m.out, 0, 0);
+    }
+    g.drawImage(m.canvas, s.ox, y);
+  }
+
+  // Passada de luz, depois da escuridão: borda acesa, fagulhas que sobem e a brasa que fica no chão.
+  function fallGlow(g, h, time) {
+    if (h.state !== 'dead') return;
+    const st = fallState(h), F = st.F;
+    if (st.t < F.dissolve) return;
+    g.save();
+    g.translate(Math.round(h.x), Math.round(h.y));
+    const ember = clamp01((st.t - F.dissolve) / .5), pulse = .78 + .22 * Math.sin(time * 5.2);
+    root.AuroraLumen?.glow(g, 0, -1, Math.round(9 + 8 * ember), '#ffcf7a', (.6 - .3 * st.p) * ember * pulse, .5);
+    const flick = Math.floor(time * 7);
+    for (let i = 0; i < EMBER.length; i++) {
+      if (i > 0 && (i > 1 + 3 * ember || hash01(i + flick * 8, 5) < .3)) continue;
+      g.fillStyle = EMBER[i][2]; g.fillRect(EMBER[i][0], EMBER[i][1], 1, 1);
+    }
+    const s = fallSprite(h, time), m = fallMask(s), oy = s.oy + st.dy;
+    if (s.flip) g.scale(-1, 1);
+    if (st.p < 1) for (const q of m.px) {
+      const d = q.th - st.p;
+      if (d < 0 || d >= .045) continue;
+      g.fillStyle = d < .018 ? '#fff6dc' : '#ffd98a';
+      g.fillRect(s.ox + q.x, oy + q.y, 1, 1);
+    }
+    // Fagulhas: parte dos pixels sobe e esfria do ouro para o verde-água da aurora.
+    const span = F.gone - F.dissolve;
+    for (const q of m.px) {
+      if (!q.mote) continue;
+      const age = st.t - (F.dissolve + q.th * span), life = .4 + .3 * q.seed;
+      if (age <= 0 || age >= life) continue;
+      const k = age / life;
+      const mx = s.ox + q.x + (q.seed - .5) * 7 * k + Math.round(Math.sin(age * 8 + q.i) * .8);
+      const my = oy + q.y - (20 + 18 * q.seed) * age - 26 * age * age;
+      g.fillStyle = k < .22 ? '#fff4d2' : k < .5 ? '#ffd27a' : k < .78 ? '#a6ecd8' : '#5fb3ad';
+      const size = q.seed > .86 && k < .45 ? 2 : 1;
+      g.fillRect(Math.round(mx), Math.round(my), size, size);
+    }
+    g.restore();
+  }
+
   function drawHero(g, h, time) {
     g.save();
     g.translate(Math.round(h.x), Math.round(h.y));
@@ -479,10 +592,11 @@
     if (!h.echo && h.state === 'special' && h.t < TUNING.special.charge) drawAura(g, h, time);
     if(!h.echo){
       const shade=Math.min(1,Math.max(0,lift)/36);
-      g.fillStyle='rgba(6,4,14,'+(.5-.26*shade)+')';
+      const fade=h.state==='dead'?1-fallState(h).p:1;
+      g.fillStyle='rgba(6,4,14,'+(.5-.26*shade)*fade+')';
       g.beginPath();g.ellipse(0,0,10-4*shade,3.5-shade,0,0,Math.PI*2);g.fill();
     }
-    if (h.state === 'dead') { g.rotate(Math.PI / 2); g.globalAlpha = 0.85; }
+    if (h.state === 'dead') { drawFall(g, h, time); g.restore(); return; }
     const s = heroSprite(h, time);
     if (s.flip) g.scale(-1, 1);
     // Recuo no dano: leve inclinação para trás.
@@ -1296,6 +1410,7 @@
       g.save();
       g.translate(ox, oy);
       for (const f of world.fx) drawFx(g, f); // efeitos acima da escuridão, sempre legíveis
+      if (world.hero.state === 'dead') fallGlow(g, world.hero, time);
       g.restore();
     }
   }
@@ -1531,5 +1646,5 @@
 
   root.AuroraLighting = root.AuroraLighting || { darkness: 0.5 };
   try { const saved = parseFloat(localStorage.getItem('aurora-darkness')); if ([0.35, 0.5, 0.62].includes(saved)) root.AuroraLighting.darkness = saved; } catch { /* sem armazenamento */ }
-  root.AuroraRender = { MATERIAL, ghosts, load, assets, bakeRoom, drawRoom, drawHud, text, drawLootIcon, roomCache, SEQ, heroSprite, drawHero, drawEco, drawSentinela, drawEnemyBar, drawProp, drawLoot, drawProjectile, drawFx, drawPortal, tinted };
+  root.AuroraRender = { MATERIAL, ghosts, load, assets, bakeRoom, drawRoom, drawHud, text, drawLootIcon, roomCache, SEQ, heroSprite, drawHero, fallState, fallGlow, drawEco, drawSentinela, drawEnemyBar, drawProp, drawLoot, drawProjectile, drawFx, drawPortal, tinted };
 })(window);

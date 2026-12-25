@@ -367,11 +367,31 @@
     h.t = 0;
     h.skillBuffer = null; h.skillBufferTime = 0;
     h.attackBuffer = h.rollBuffer = 0;
-    world.hitstop = Math.max(world.hitstop, 0.05);
+    world.hitstop = Math.max(world.hitstop, h.state === 'dead' ? TUNING.hero.fall.hitstop : 0.05);
     world.fx.push({ kind: 'number', x: h.x, y: h.y - 30, value: damage, color: 'hero', t: 0 });
     splatter(world, h.x, h.y, h.knock, 'blood', 0.6);
     world.events.push({ type: h.hp <= 0 ? 'heroDied' : 'heroHurt', damage });
     return true;
+  }
+
+  /* Lanterna de Aurora durante a queda: tremula e se apaga junto com o corpo (1 viva, 0 apagada).
+   * Em oitavos, para a luz pontilhada reaproveitar os mesmos discos. */
+  function heroLantern(h) {
+    if (h.state !== 'dead') return 1;
+    const F = TUNING.hero.fall, k = Math.max(0, Math.min(1, 1 - (h.t - F.dissolve) / (F.gone - F.dissolve)));
+    const flicker = h.t > F.stagger && k > 0 && Math.floor(h.t * 13) % 4 === 0 ? .875 : 1;
+    return Math.ceil(k * flicker * 8) / 8;
+  }
+
+  /* Queda: desliza no sentido do golpe e para; depois só marca os instantes para o som. */
+  function updateFall(world, h, dt) {
+    const F = TUNING.hero.fall, before = h.t - dt;
+    if (h.t <= F.stagger) {
+      const k = 1 - h.t / F.stagger;
+      moveHero(world, h.knock.x * F.knockSpeed * k * dt, h.knock.y * F.knockSpeed * k * dt, dt);
+    }
+    if (before < F.stagger && h.t >= F.stagger) world.events.push({ type: 'heroKneel' });
+    if (before < F.dissolve && h.t >= F.dissolve) world.events.push({ type: 'heroFade' });
   }
 
   function updateHero(world, input, dt) {
@@ -404,7 +424,8 @@
     h.moving = false;
     h.lift = 0;
 
-    if (h.state==='dead' || root.AuroraGardenTraversal?.recover(world)) return;
+    if (h.state==='dead') { updateFall(world, h, dt); return; }
+    if (root.AuroraGardenTraversal?.recover(world)) return;
     if(Number.isFinite(h.landAge))h.landAge+=dt;
     if (h.state === 'jump') {
       const terrain=root.AuroraGardenTraversal;
@@ -1231,10 +1252,10 @@
       world.secretExit=null;
       return dir;
     }
-    return world.doorsOpen && h.state!=='jump' && h.state!=='sinking' && !world.finishBeat ? D.exitDirection(world.room,h.x,h.y) : null;
+    return world.doorsOpen && h.state!=='jump' && h.state!=='sinking' && h.state!=='dead' && !world.finishBeat ? D.exitDirection(world.room,h.x,h.y) : null;
   }
 
-  const api = { registerEnemy, AI, updateEco, spawnEnemy, updateSentinela, splatter, spawnLoot, openChest, spawnRewardChest, timeScale, dashEnvelope, skillEnvelope, spinProgress, gainEnergy, knowsSkill, knownSkills, selectedSkill, swapSkill, canAfford, enemyTuning, sentinelVolley, createWorld, createHero, createBag, heroStats, enterRoom, step, hurtHero, damageEnemy, faceOf, FACE_VEC, rollSpeed };
+  const api = { registerEnemy, AI, updateEco, spawnEnemy, updateSentinela, splatter, spawnLoot, openChest, spawnRewardChest, heroLantern, timeScale, dashEnvelope, skillEnvelope, spinProgress, gainEnergy, knowsSkill, knownSkills, selectedSkill, swapSkill, canAfford, enemyTuning, sentinelVolley, createWorld, createHero, createBag, heroStats, enterRoom, step, hurtHero, damageEnemy, faceOf, FACE_VEC, rollSpeed };
   root.AuroraCombat = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window === 'undefined' ? globalThis : window);

@@ -424,7 +424,11 @@
       else if (ev.type === 'specialReady') toast('Alvorada pronta!  ' + (touch ? 'Toque na estrela' : Gamepad.active ? 'Aperte RB' : 'Aperte K'));
       else if (ev.type === 'specialRelease') { post.flash = Iso?.isSaga ? (reduced?.28:.68) : 0.9; post.blur = 0.9; post.chroma = 1; post.title = 1; kickShake(0.36, 4.8); }
       else if (ev.type === 'potBroken') kickShake(0.06, 1.0);
-      else if (ev.type === 'heroDied') { Menu.close(); const deadWorld=world; clearTimeout(deathTimer); deathTimer=setTimeout(() => { if(world===deadWorld && world.hero.state==='dead')finish(false); }, 1100); }
+      else if (ev.type === 'heroDied') {
+        Menu.close(); kickShake(0.3, 4.4); post.flash = Math.max(post.flash, 0.5); post.blur = Math.max(post.blur, 0.5); post.hurt = 0.6;
+        const deadWorld=world, F=TUNING.hero.fall; clearTimeout(deathTimer);
+        deathTimer=setTimeout(() => { if(world===deadWorld && world.hero.state==='dead')finish(false); }, (F.summary + F.hitstop + 1.5) * 1000);
+      }
       else if (ev.type === 'floorComplete') { Menu.close(); finish(true); }
     }
   }
@@ -525,6 +529,7 @@
     handleEvents(world.events);
     window.AuroraSound?.events(world.events);
     window.AuroraSound?.frame(world, dt);
+    if (running && world.hero.state === 'dead' && world.hero.t >= TUNING.hero.fall.summary) { finish(false); return; }
     if (exit) {
       const next = D.neighbor(world.floor, world.room, exit);
       if (next) transition = { from: world.room, to: next, dir: exit, t: 0 };
@@ -633,6 +638,7 @@
       if(camera.tint>0){
         drawVignette('tint',camera.x,camera.y,camera.tint);
       }
+      if(world.hero.state==='dead'&&Iso.screenPoint){const q=Iso.screenPoint(world.hero.x,world.hero.y,14);fallOverlay(q.x,q.y);}
       if(Iso.isSaga)window.AuroraDawnArt.screen(g,view,camera,reduced);
       if (transition) {
         g.fillStyle = `rgba(7,6,12,${transition.t < 0.5 ? transition.t * 2 : (1 - transition.t) * 2})`;
@@ -654,6 +660,7 @@
       g.filter = 'none';
       g.setTransform(1, 0, 0, 1, 0, 0);
       cinematicOverlay(cam, hx, hy);
+      if (world.hero.state === 'dead') fallOverlay(hx, hy);
     }
     postFx();
     hg.setTransform(1, 0, 0, 1, 0, 0); hg.clearRect(0, 0, hudCanvas.width, hudCanvas.height);
@@ -757,6 +764,11 @@
   function drawVignette(id, cx, cy, alpha) {
     const W = view.w, H = view.h, c = vignette(id);
     g.save(); g.globalAlpha = Math.min(1, alpha); g.drawImage(c, Math.round(cx) - W, Math.round(cy) - H); g.restore();
+  }
+
+  function fallOverlay(x, y) {
+    const t = world.hero.t, k = Math.max(0, Math.min(1, (t - .12) / 1.25));
+    drawVignette('spot', x, y, .88 * k * k * (3 - 2 * k));
   }
 
   function cinematicOverlay(cam, hx, hy) {

@@ -399,7 +399,8 @@
       const age = p.litAt !== undefined ? Math.min(1, (w.time - p.litAt) / .6) : 1;
       list.push({ x: p.x, y: p.y, z: 38, radius: (p.radius || 152) * (.3 + .7 * age), color: FIRE, fire: true });
     }
-    if (room.dark) list.push({ x: w.hero.x, y: w.hero.y, z: 22, radius: 108, color: [255, 214, 150], hero: true });
+    const lantern = C.heroLantern ? C.heroLantern(w.hero) : 1;
+    if (room.dark && lantern > 0) list.push({ x: w.hero.x, y: w.hero.y, z: 22, radius: 108 * lantern, color: [255, 214, 150], hero: true });
     if (w.chapterPortal && room.boss) list.push({ x: w.chapterPortal.x, y: w.chapterPortal.y, z: 14, radius: 120, color: [150, 210, 255] });
     return list;
   }

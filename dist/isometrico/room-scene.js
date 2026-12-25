@@ -653,7 +653,9 @@
     if(!forest){A.rim(g,w,o);CA.doorSeals(g,w,o,t,'front');lighting(g,w,o,view,time);atmosphere(g,w,o,time);}else root.AuroraForestArt.lighting(g,w,o,view,t);
     // A gentle breathing warm rim keeps Aurora readable in the blue ambient pass.
     const heroPulse = I.reduced ? 0 : Math.sin(t * 2.6) * .025;
-    root.AuroraLumen.glow(g,hero.screen.x,hero.screen.y-19,26,'#ffd790',.14 + heroPulse);
+    const fallen=w.hero.state==='dead'?R.fallState(w.hero).p:0;
+    root.AuroraLumen.glow(g,hero.screen.x,hero.screen.y-19,26,'#ffd790',(.14 + heroPulse)*(1-fallen));
+    if(w.hero.state==='dead')R.fallGlow(g,{...w.hero,x:hero.screen.x,y:hero.screen.y},I.reduced?w.time:time);
     V.blade(g,w,o,I.reduced);
     root.AuroraDawnArt.charge(g,o,w.hero,I.reduced);
     V.effects(g,w,o,I.reduced,'air');

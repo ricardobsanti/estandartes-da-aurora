@@ -83,6 +83,22 @@ test('Espinheiro prepara um bote e Esporeira carrega e lança um projétil próp
   assert.ok(w.projectiles.some(p => p.skin === 'spore') || spore.state === 'recover');
 });
 
+test('Espinheiro atordoado não tem o atordoamento reiniciado por um golpe novo', () => {
+  const w = world();
+  enter(w, 'trellis');
+  w.grace = 0;
+  const thorn = C.spawnEnemy({ type: 'espinheiro', x: 220, y: 190 }, 0);
+  w.room.props = [];
+  w.enemies = [thorn];
+  Object.assign(w.hero, { x: thorn.x + 30, y: thorn.y });
+  C.damageEnemy(w, thorn, 5, 60, { x: -1, y: 0 });
+  assert.equal(thorn.state, 'stagger');
+  thorn.t = .2;
+  C.damageEnemy(w, thorn, 5, 60, { x: -1, y: 0 });
+  assert.equal(thorn.state, 'stagger');
+  assert.equal(thorn.t, .2);
+});
+
 test('Regente alterna as três formas, chama espécies diferentes e solta ondas próprias', () => {
   const w = world();
   enter(w, 'heart');

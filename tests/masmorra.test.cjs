@@ -425,3 +425,23 @@ test('dano do cenário em inimigos não congela o jogo nem treme a câmera', () 
   assert.ok(w.events.some((e) => e.type === 'enemyHit' && e.ambient));
   assert.ok(!w.events.some((e) => e.type === 'interrupt'));
 });
+
+test('queda: Aurora desliza, ajoelha, se desfaz e a lanterna apaga sem trocar de sala', () => {
+  const w = emptyRoomWorld(), F = TUNING.hero.fall, h = w.hero;
+  const x0 = h.x;
+  Object.assign(h, { hp: 1, invul: 0 });
+  assert.equal(C.hurtHero(w, 50, h.x - 20, h.y), true);
+  assert.equal(h.state, 'dead');
+  assert.ok(w.hitstop >= F.hitstop - 1e-9, 'golpe final segura a cena');
+  assert.equal(C.heroLantern(h), 1);
+  const events = [];
+  for (let t = 0; t < F.summary + .3; t += 1 / 60) { C.step(w, idle(), 1 / 60); events.push(...w.events.map(e => e.type)); }
+  assert.ok(h.x > x0 + 6 && h.x < x0 + 20, 'desliza um pouco no sentido do golpe: ' + (h.x - x0));
+  assert.equal(events.filter(e => e === 'heroKneel').length, 1);
+  assert.equal(events.filter(e => e === 'heroFade').length, 1);
+  assert.equal(C.heroLantern(h), 0, 'lanterna apagada ao fim');
+  // Caída junto da porta aberta, a sala não muda.
+  Object.assign(w.room.doors, { e: true }); w.doorsOpen = true;
+  Object.assign(h, { x: D.INNER.x1 + 4, y: D.DOOR.e.y });
+  assert.equal(C.step(w, idle(), 1 / 60), null);
+});

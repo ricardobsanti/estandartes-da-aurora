@@ -56,6 +56,13 @@
     block() { s('bloqueio', .42, { rate: 1.1 }); thud(160, .08, .1); },
     guardBreak() { s('bloqueio', .6, { rate: .72 }); thud(70, .2, .28); },
     wallSlam() { thud(60, .22, .3); s('impacto-pedra', .4, { rate: .6 }); },
+    // Queda: joelhos no chão e, depois, a luz levando o corpo (sinos descendo devagar).
+    heroKneel() { thud(52, .2, .32); s('rolar', .16, { rate: .62 }); },
+    heroFade() {
+      const t = now();
+      s('magia', .2, { rate: .55 }); air(700, 4800, .04, 1.1);
+      E.bell(sfx(), 81, t + .05, .03, 0, 1.6); E.bell(sfx(), 76, t + .3, .026, 0, 1.8); E.bell(sfx(), 69, t + .6, .022, 0, 2.4);
+    },
     parry() { s('aparar', .6); s('bloqueio', .35, { rate: 1.45 }); E.bell(sfx(), 93, now() + .02, .05, 0, 1.4); },
     enemyHit(ev) {
       const heavy = ev.heavy, stone = ev.enemy === 'sentinela' || ev.enemy === 'cascudo';

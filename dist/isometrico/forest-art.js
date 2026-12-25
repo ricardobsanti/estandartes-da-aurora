@@ -315,7 +315,8 @@
  function lighting(g,w,o,view,t){
   if(!shade||shade.width!==view.w||shade.height!==view.h){shade=document.createElement('canvas');shade.width=view.w;shade.height=view.h;}
   const s=shade.getContext('2d');s.clearRect(0,0,view.w,view.h);s.globalCompositeOperation='source-over';s.fillStyle='rgba(5,12,29,.23)';s.fillRect(0,0,view.w,view.h);s.globalCompositeOperation='destination-out';
-  const lights=[{x:w.hero.x,y:w.hero.y,z:18,r:52,color:'#e9d8ac'},...w.room.props.filter(p=>p.kind==='forestLantern'||p.kind==='forestSluice'||p.kind==='forestSpring'||p.kind==='forestSource'||p.kind==='forestTotem'||p.kind==='forestLandmark'&&[1,11,15].includes(p.variant)).map(p=>({x:p.x,y:p.y,z:p.kind==='forestLantern'?31:18,r:p.kind==='forestLantern'?58:35,color:p.kind==='forestLantern'?'#f3bd78':'#86d6d3'}))];
+  const lantern=root.AuroraCombat?.heroLantern?.(w.hero)??1;
+  const lights=[{x:w.hero.x,y:w.hero.y,z:18,r:Math.max(1,52*lantern),color:'#e9d8ac'},...w.room.props.filter(p=>p.kind==='forestLantern'||p.kind==='forestSluice'||p.kind==='forestSpring'||p.kind==='forestSource'||p.kind==='forestTotem'||p.kind==='forestLandmark'&&[1,11,15].includes(p.variant)).map(p=>({x:p.x,y:p.y,z:p.kind==='forestLantern'?31:18,r:p.kind==='forestLantern'?58:35,color:p.kind==='forestLantern'?'#f3bd78':'#86d6d3'}))];
   lights.push(...root.AuroraForestWalls.plan(w.room).lights);
   for(const p of lights){const q=P(o,p.x,p.y,p.z);root.AuroraLumen.drawDisc(s,q.x,q.y,root.AuroraLumen.disc([0,0,0],p.r,p.r,[[0,.95],[3/p.r,.95],[1,0]]));}
   s.globalCompositeOperation='source-over';g.drawImage(shade,0,0);
