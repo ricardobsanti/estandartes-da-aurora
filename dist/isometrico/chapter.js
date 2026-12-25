@@ -228,7 +228,7 @@
       for (const e of w.enemies) {
         if (e.dying >= 0 || e.type === 'mariposa' || e.boss || t.hitEnemies.has(e) || !inTrap(t, e.x, e.y)) continue;
         t.hitEnemies.add(e);
-        C.damageEnemy(w, e, 22, 40, { x: 0, y: -1 });
+        C.damageEnemy(w, e, 22, 40, { x: 0, y: -1 }, { hitstop: 0, ambient: true });
       }
     }
     if (armed) w.events.push({ type: 'trapArm' });

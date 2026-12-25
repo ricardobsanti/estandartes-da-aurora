@@ -176,6 +176,7 @@
       knock: Math.max(baseStep.knock, 155),
       attack: heroStats(world).attack,
     } : { ...baseStep, attack: heroStats(world).attack };
+    assistAim(world, h.attackStep.reach);
     h.hits = new Set();
     h.attackBuffer = 0;
     h.shocked = false;
@@ -190,6 +191,24 @@
       world.events.push({ type: 'dashAttack' });
     }
     world.events.push({ type: 'swing', combo: index, dash });
+  }
+
+  // Mira assistida: as 8 direções do teclado (giradas no isométrico) erram alvos na diagonal; o golpe
+  // puxa para o inimigo vivo mais próximo dentro de ±35° e do alcance + 24 px (nunca para objetos).
+  function assistAim(world, reach) {
+    const h = world.hero, A = TUNING.aimAssist;
+    if (!A || !h.attackDir) return;
+    const cx = h.x, cy = h.y - 8, facing = Math.atan2(h.attackDir.y, h.attackDir.x), cone = A.angle * Math.PI / 180;
+    let best = null, bestD = Infinity;
+    for (const e of world.enemies) {
+      if (e.dying >= 0 || e.hidden) continue;
+      const ex = e.x, ey = e.y - 8, d = Math.hypot(ex - cx, ey - cy);
+      if (d < 1 || d > reach + A.extra + e.radius || d >= bestD) continue;
+      let diff = Math.atan2(ey - cy, ex - cx) - facing; diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+      if (Math.abs(diff) > cone || !D.lineFree(world.room, { x: cx, y: cy }, { x: ex, y: ey })) continue;
+      best = e; bestD = d;
+    }
+    if (best) { const dx = best.x - h.x, dy = best.y - h.y, m = Math.hypot(dx, dy) || 1; h.attackDir = { x: dx / m, y: dy / m }; }
   }
 
   function attackStep(world, index) {
@@ -277,12 +296,12 @@
     return p;
   }
 
-  // Retorna false (sem efeito), true (acertou), 'blocked' (defendido) ou 'parried' (aparado).
+  // Retorna false (sem efeito), true (acertou), 'blocked' (defendido), 'broken' (guarda quebrada) ou 'parried' (aparado).
   function hurtHero(world, damage, fromX, fromY, source) {
     const h = world.hero;
     if (h.state === 'dead' || h.state === 'special' || h.invul > 0) return false;
     if (h.state === 'roll' && h.t < TUNING.roll.invulnerableUntil) {
-      if (!(h.dodgeCd > 0)) {
+      if (h.t <= TUNING.roll.perfectWindow && !(h.dodgeCd > 0)) {
         h.dodgeCd = 0.28;
         world.hitstop = Math.max(world.hitstop, 0.075);
         world.fx.push({ kind: 'shock', x: h.x, y: h.y, t: 0, dodge: true });
@@ -315,14 +334,26 @@
           h.invul = 0.2;
           return 'parried';
         }
-        const dmg = Math.max(0, Math.round(damage * G.reduce) - heroStats(world).defense);
+        const dmg = Math.max(1, Math.round(damage * G.reduce) - Math.floor(heroStats(world).defense / G.defenseDiv));
         h.hp = Math.max(1, h.hp - dmg);
         h.chipDelay = 0.35;
         moveHero(world, (-vx / vm) * 5, (-vy / vm) * 5);
         world.fx.push({ kind: 'block', x: mx, y: my, t: 0 });
-        if (dmg) world.fx.push({ kind: 'number', x: h.x, y: h.y - 30, value: dmg, color: 'hero', t: 0 });
-        world.events.push({ type: 'block' });
+        world.fx.push({ kind: 'number', x: h.x, y: h.y - 30, value: dmg, color: 'hero', t: 0 });
         h.invul = 0.25;
+        // Carga da guarda: golpes seguidos (ela esvazia com o tempo) acabam quebrando a defesa.
+        h.guardLoad = (h.guardLoad || 0) + damage;
+        if (h.guardLoad > G.breakAt) {
+          h.guardLoad = 0;
+          h.state = 'hurt'; h.t = 0; h.stun = G.breakStun;
+          h.knock = { x: -vx / vm, y: -vy / vm };
+          h.attackBuffer = h.rollBuffer = 0;
+          world.hitstop = Math.max(world.hitstop, 0.09);
+          world.fx.push({ kind: 'label', x: h.x, y: h.y - 44, text: 'Guarda quebrada!', color: '#ff9a7a', t: 0 });
+          world.events.push({ type: 'guardBreak' });
+          return 'broken';
+        }
+        world.events.push({ type: 'block' });
         return 'blocked';
       }
     }
@@ -348,6 +379,7 @@
     const H = TUNING.hero;
     h.invul = Math.max(0, h.invul - dt);
     h.dodgeCd = Math.max(0, (h.dodgeCd || 0) - dt);
+    h.guardLoad = Math.max(0, (h.guardLoad || 0) - TUNING.guard.breakDecay * dt);
     h.rollCd = Math.max(0, h.rollCd - dt);
     for (const id of Object.keys(h.cooldowns)) h.cooldowns[id] = Math.max(0,h.cooldowns[id]-dt);
     h.attackBuffer = Math.max(0, h.attackBuffer - dt);
@@ -446,7 +478,8 @@
     if (h.state === 'hurt') {
       const k = TUNING.hero.hurt;
       if (h.t < k.knock) moveHero(world, h.knock.x * k.knockSpeed * dt, h.knock.y * k.knockSpeed * dt, dt);
-      else { h.state = 'move'; h.t = 0; }
+      else if (h.t < k.knock + (h.stun || 0)) { /* guarda quebrada: tonta, sem agir */ }
+      else { h.state = 'move'; h.t = 0; h.stun = 0; }
       return;
     }
 
@@ -641,13 +674,13 @@
     const baseDmg = Math.round((step.attack ?? stats.attack) * step.mult);
     const finalDmg = crit ? Math.round(baseDmg * 1.75) : baseDmg;
     const landed = damageEnemy(world, e, finalDmg, step.knock, h.attackDir, { crit, weight: step.heavy ? 1.4 : h.combo === 1 ? 1.05 : .85,
-      hitstop: step.heavy ? .088 : h.combo === 1 ? .062 : .052 });
+      hitstop: step.heavy ? .095 : h.combo === 1 ? .07 : .064 });
     if (landed === false) return; // casco anulou o golpe: sem runa nem energia
     enchantHit(world, e);
     if (crit) {
       world.hitstop = Math.max(world.hitstop, 0.115);
       world.events.push({ type: 'crit', enemy: e.type, amount: finalDmg });
-    } else if (step.heavy) world.hitstop = Math.max(world.hitstop, .088);
+    } else if (step.heavy) world.hitstop = Math.max(world.hitstop, .095);
     gainEnergy(world, step.heavy ? TUNING.special.gain.heavy : TUNING.special.gain.hit);
   }
 
@@ -694,7 +727,7 @@
       if (e.dying >= 0) continue;
       const dx = e.x - h.x, dy = e.y - h.y, d = Math.hypot(dx, dy) || 1;
       if (d > S.radius + e.radius) continue;
-      damageEnemy(world, e, S.damage, S.knock, { x: dx / d, y: dy / d });
+      damageEnemy(world, e, Math.round(S.damage + (S.attackScale || 0) * heroStats(world).attack), S.knock, { x: dx / d, y: dy / d });
     }
     for (const p of world.room.props) {
       if (p.breakable && !p.broken && Math.hypot(p.x - h.x, p.y - h.y) < S.radius) {
@@ -869,18 +902,19 @@
     const k = knock * (1 - cfg.knockResist);
     e.vx = dir.x * k;
     e.vy = dir.y * k;
+    const ambient = !!opts?.ambient; // dano do cenário: sem pausa de impacto nem tremor de câmera
     world.hitstop = Math.max(world.hitstop, opts?.hitstop ?? TUNING.hitstop);
     world.fx.push({ kind: 'impact', x: (e.x + world.hero.x) / 2 + dir.x * 6, y: e.y - 10, targetX: e.x, targetY: e.y, targetZ: cfg.impactZ ?? (e.type === 'eco' ? 13 : 23), angle: Math.atan2(dir.y, dir.x), weight: opts?.weight ?? 1, element: opts?.element, t: 0 });
     const isCrit = !!opts?.crit;
     world.fx.push({ kind: 'number', x: e.x, y: e.y - 34, value: amount, color: 'enemy', crit: isCrit, t: 0 });
     splatter(world, e.x, e.y, dir, cfg.material || (e.type === 'eco' ? 'ichor' : 'stone'), e.hp <= 0 || isCrit ? 2 : 1);
-    world.events.push({ type: 'enemyHit', enemy: e.type, amount, dir: { ...dir }, heavy: knock >= 150 || isCrit, crit: isCrit });
+    world.events.push({ type: 'enemyHit', enemy: e.type, amount, dir: { ...dir }, heavy: knock >= 150 || isCrit, crit: isCrit, ambient });
     if (e.hp <= 0) {
       e.dying = 0;
       e.state = 'dying';
-      world.hitstop = Math.max(world.hitstop, 0.092);
+      if (!ambient) world.hitstop = Math.max(world.hitstop, 0.092);
       world.kills[e.type] = (world.kills[e.type] || 0) + 1;
-      world.events.push({ type: 'enemyDied', enemy: e.type });
+      world.events.push({ type: 'enemyDied', enemy: e.type, ambient });
       if (world.floor.chapter && !world.room.cleared && world.enemies.every(other=>other.dying>=0 || other.parent===e)) {
         world.finishBeat={x:e.x,y:e.y,t:0};
         world.projectiles.length=0;
@@ -888,9 +922,11 @@
     } else if (ai?.hurt) ai.hurt(world, e, knock, dir);
     else if (e.type === 'eco') {
       if (e.state === 'windup' || e.state === 'lunge') {
-        world.hitstop = Math.max(world.hitstop, 0.1);
-        world.fx.push({ kind: 'label', x: e.x, y: e.y - 48, text: 'Interrompido!', color: '#f1e6cc', t: 0 });
-        world.events.push({ type: 'interrupt' });
+        if (!ambient) {
+          world.hitstop = Math.max(world.hitstop, 0.1);
+          world.fx.push({ kind: 'label', x: e.x, y: e.y - 48, text: 'Interrompido!', color: '#f1e6cc', t: 0 });
+          world.events.push({ type: 'interrupt' });
+        }
         e.state = 'stagger'; e.t = -0.2; // atordoamento um pouco maior que o normal
       } else if (e.state !== 'stagger') { e.state = 'stagger'; e.t = 0; }
     }
@@ -1055,7 +1091,7 @@
         for (const e of world.enemies) {
           if (e.dying >= 0 || Math.hypot(p.x - e.x, p.y - (e.y - 10)) > p.r + e.radius) continue;
           const m = Math.hypot(p.vx, p.vy) || 1;
-          damageEnemy(world, e, 35, 90, { x: p.vx / m, y: p.vy / m });
+          damageEnemy(world, e, 35, 90, { x: p.vx / m, y: p.vy / m }, { hitstop: 0, ambient: true });
           popProjectile(world, p);
           break;
         }

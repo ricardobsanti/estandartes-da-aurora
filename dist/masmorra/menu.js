@@ -26,8 +26,15 @@
     { type: 'armor', label: 'Traje' },
     { type: 'charm', label: 'Talismã' },
   ];
+  // Floresta (0.43): cada espécie corpo a corpo tem um jeito próprio de atacar.
+  const FOREST_MOVES = {
+    loboMusgo: ['Contorna você e salta', 'O lobo gira ao seu redor antes do bote: acompanhe o giro e role para o lado de onde ele veio.'],
+    javaliCasca: ['Investida até bater', 'A casca aguenta golpes leves durante o bote. Saia da linha da investida: se ele bater numa parede ou árvore, fica tonto.'],
+    louvaOrquidea: ['Dois cortes seguidos', 'Depois do primeiro corte vem outro logo em seguida. Espere o segundo passar para contra-atacar.'],
+    vespaAmbar: ['Sobe e mergulha', 'A vespa sobe antes do mergulho; a faixa no chão mostra onde ela vai descer.'],
+  };
   const BESTIARY = {
-    ...Object.fromEntries(Object.entries(root.AuroraForest?.enemyData||{}).map(([id,e])=>[id,{name:e.label,element:'Floresta / Natureza',pace:id==='cervalAntigo'?'Chefe (3 fases)':id==='guardiaoPonte'?'Minichefe':e.idle?'À distância':'Corpo a corpo',moves:e.idle?'Preparação visível e disparo':'Perseguição, preparação e investida',text:'Uma criatura da Floresta dos Ecos, alterada pelo esquecimento das estações.',tip:'Observe a preparação do ataque e aproveite a recuperação. Troncos e ruínas oferecem cobertura.'}])),
+    ...Object.fromEntries(Object.entries(root.AuroraForest?.enemyData||{}).map(([id,e])=>[id,{name:e.label,element:'Floresta / Natureza',pace:id==='cervalAntigo'?'Chefe (3 fases)':id==='guardiaoPonte'?'Minichefe':e.idle?'À distância':'Corpo a corpo',moves:FOREST_MOVES[id]?.[0]||(e.idle?'Preparação visível e disparo':'Perseguição, preparação e investida'),text:'Uma criatura da Floresta dos Ecos, alterada pelo esquecimento das estações.',tip:FOREST_MOVES[id]?.[1]||'Observe a preparação do ataque e aproveite a recuperação. Troncos e ruínas oferecem cobertura.'}])),
     espinheiro: {
       name: 'Espinheiro', element: 'Natureza / Espinho', pace: 'Rápido', moves: 'Bote com raízes e investida diagonal',
       text: 'Trepadeira que aprendeu a correr sobre as próprias raízes.',

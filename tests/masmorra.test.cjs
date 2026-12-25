@@ -171,10 +171,11 @@ test('golpe especial: barra enche com acertos, câmera lenta na carga, dano em �
   assert.ok(C.timeScale(w) < 0.2, 'mundo deve ficar em câmera lenta durante a carga');
   assert.equal(C.hurtHero(w, 50, w.hero.x + 5, w.hero.y), false, 'herói protegido durante o especial');
   const hpBefore = w.enemies.map((e) => e.hp);
+  const dawn = Math.round(TUNING.special.damage + TUNING.special.attackScale * C.heroStats(w).attack); // cresce com o ataque
   run(w, TUNING.special.charge + TUNING.special.recover + 0.2);
   assert.equal(w.hero.state, 'move');
-  assert.equal(w.enemies[0].hp, hpBefore[0] - TUNING.special.damage);
-  assert.equal(w.enemies[1].hp, hpBefore[1] - TUNING.special.damage);
+  assert.equal(w.enemies[0].hp, hpBefore[0] - dawn);
+  assert.equal(w.enemies[1].hp, hpBefore[1] - dawn);
   assert.equal(w.enemies[2].hp, hpBefore[2], 'inimigo fora do raio não é atingido');
   assert.equal(C.timeScale(w), 1);
 });
@@ -358,4 +359,69 @@ test('correr: segurar o rolamento depois de rolar acelera; soltar volta a andar'
   const x1 = w.hero.x;
   run(w, 0.5, () => ({ ...idle(), move: { x: 1, y: 0 } }));
   assert.ok(Math.abs(w.hero.x - x1 - TUNING.hero.speed * 0.5) < 4, 'sem segurar, volta à caminhada');
+});
+
+test('defesa sempre custa ao menos 1 de vida e a carga de golpes quebra a guarda', () => {
+  const w = emptyRoomWorld();
+  w.hero.face = 'right';
+  run(w, 0.3, () => ({ ...idle(), block: true }));
+  assert.equal(C.hurtHero(w, 3, w.hero.x + 20, w.hero.y), 'blocked');
+  assert.equal(w.hero.hp, 99, 'golpe fraco ainda tira 1');
+  w.hero.invul = 0;
+  assert.equal(C.hurtHero(w, 30, w.hero.x + 20, w.hero.y), 'blocked');
+  w.hero.invul = 0;
+  assert.equal(C.hurtHero(w, 30, w.hero.x + 20, w.hero.y), 'broken', 'acima da carga a guarda quebra');
+  assert.equal(w.hero.state, 'hurt');
+  assert.ok(w.events.some((e) => e.type === 'guardBreak'));
+  run(w, 0.35, () => ({ ...idle(), attack: true }));
+  assert.equal(w.hero.state, 'hurt', 'tonta: não age logo depois da quebra');
+  run(w, 0.3);
+  assert.notEqual(w.hero.state, 'hurt', 'volta a agir (o golpe apertado na tontura sai em seguida)');
+});
+
+test('a carga da guarda esvazia com o tempo', () => {
+  const w = emptyRoomWorld();
+  w.hero.face = 'right';
+  run(w, 0.3, () => ({ ...idle(), block: true }));
+  assert.equal(C.hurtHero(w, 30, w.hero.x + 20, w.hero.y), 'blocked');
+  run(w, 1.5, () => ({ ...idle(), block: true }));
+  w.hero.invul = 0;
+  assert.equal(C.hurtHero(w, 30, w.hero.x + 20, w.hero.y), 'blocked');
+});
+
+test('esquiva perfeita só no começo do rolamento; depois, apenas evita o dano', () => {
+  const early = emptyRoomWorld(), late = emptyRoomWorld();
+  for (const w of [early, late]) run(w, 1 / 60, () => ({ ...idle(), roll: true, move: { x: 1, y: 0 } }));
+  early.hero.t = 0.1; late.hero.t = 0.3;
+  const e0 = early.hero.energy, l0 = late.hero.energy, hp = late.hero.hp;
+  assert.equal(C.hurtHero(early, 30, early.hero.x + 20, early.hero.y, mkEco(1, 0, 0)), false);
+  assert.equal(C.hurtHero(late, 30, late.hero.x + 20, late.hero.y, mkEco(1, 0, 0)), false);
+  assert.ok(early.hero.energy > e0 && early.events.some((e) => e.type === 'perfectDodge'));
+  assert.equal(late.hero.energy, l0);
+  assert.equal(late.hero.hp, hp, 'ainda invulnerável');
+  assert.ok(!late.events.some((e) => e.type === 'perfectDodge'));
+});
+
+test('mira assistida puxa o golpe para o inimigo dentro de 35°, mas não além', () => {
+  const at = (deg) => {
+    const w = emptyRoomWorld();
+    w.hero.face = 'right';
+    const a = -deg * Math.PI / 180;
+    w.enemies = [mkEco(1, w.hero.x + Math.cos(a) * 34, w.hero.y + Math.sin(a) * 34)];
+    run(w, 1 / 60, () => ({ ...idle(), attack: true }));
+    return Math.atan2(w.hero.attackDir.y, w.hero.attackDir.x) * 180 / Math.PI;
+  };
+  assert.ok(Math.abs(at(30) + 30) < 1, 'alvo a 30° vira o golpe');
+  assert.ok(Math.abs(at(55)) < 1, 'alvo a 55° não puxa');
+});
+
+test('dano do cenário em inimigos não congela o jogo nem treme a câmera', () => {
+  const w = emptyRoomWorld();
+  const eco = mkEco(1, w.hero.x + 60, w.hero.y, { state: 'windup' });
+  w.enemies = [eco];
+  w.hitstop = 0;
+  C.damageEnemy(w, eco, 22, 40, { x: 0, y: -1 }, { hitstop: 0, ambient: true });
+  assert.equal(w.hitstop, 0);
+  assert.ok(w.events.some((e) => e.type === 'enemyHit' && e.ambient));
+  assert.ok(!w.events.some((e) => e.type === 'interrupt'));
 });

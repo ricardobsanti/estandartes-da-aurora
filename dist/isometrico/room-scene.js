@@ -527,7 +527,9 @@
       const lunger=['eco','espinheiro'].includes(e.type)||(w.room.forest&&cfg.lungeSpeed&&!cfg.idle);
       if(lunger && e.state==='windup'){
         const k=Math.min(1,e.t/cfg.windup),dm=Math.hypot(e.dir.x,e.dir.y)||1,d={x:e.dir.x/dm,y:e.dir.y/dm};
-        const end=D.sweep(w.room,e.x,e.y,d.x*cfg.lungeSpeed*cfg.lunge,d.y*cfg.lungeSpeed*cfg.lunge,e.radius-2,false,!!cfg.fly);
+        // A investida do javali segue até bater: a faixa vai até onde ele vai parar.
+        const reach=cfg.lungeSpeed*cfg.lunge*(cfg.charge?cfg.charge*1.1:1);
+        const end=D.sweep(w.room,e.x,e.y,d.x*reach,d.y*reach,e.radius-2,false,false,!!cfg.fly);
         const nx=-d.y*cfg.contactRadius,ny=d.x*cfg.contactRadius;
         const pts=[[e.x+nx,e.y+ny],[end.x+nx,end.y+ny],[end.x-nx,end.y-ny],[e.x-nx,e.y-ny]].map(([x,y])=>[x,y,M.elevation(x,y)+.5]);
         g.globalAlpha=.13+k*.14;A.polygon(g,o,pts,'#efb16c');

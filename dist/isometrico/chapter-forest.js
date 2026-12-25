@@ -54,30 +54,72 @@
  const links=[['forestEntry','fernTrail'],['fernTrail','spring'],['fernTrail','grove'],['spring','seedCircle'],['seedCircle','oldRuins'],['grove','riverBend'],['grove','hollow'],['hollow','den'],['riverBend','rootBridge'],['riverBend','oldRuins'],['oldRuins','ferry'],['rootBridge','ferry'],['rootBridge','lanternCamp'],['ferry','warden'],['lanternCamp','warden'],['warden','highCanopy'],['highCanopy','falls'],['falls','behindFalls'],['falls','cistern'],['behindFalls','moonPool'],['moonPool','cistern'],['cistern','seasons'],['seasons','maze'],['maze','lastGate'],['lastGate','elder'],['lastGate','rootVault'],['den','rootVault']];
  for(const [a,b]of links){const p=rooms[a],q=rooms[b],dx=q.gx-p.gx,dy=q.gy-p.gy;if(Math.abs(dx)+Math.abs(dy)!==1)throw Error('Passagem florestal inválida: '+a);const d=dx===1?'e':dx===-1?'w':dy===1?'s':'n';p.doors.push(d);q.doors.push({e:'w',w:'e',n:'s',s:'n'}[d]);}
  const enemyData={
-  loboMusgo:{label:'Lobos de Musgo',hp:96,radius:9,speed:81,sight:300,attackRange:44,windup:.48,lunge:.25,lungeSpeed:275,recover:.65,damage:19,contactRadius:10,knockResist:.15,impactZ:20,material:'ichor'},
-  javaliCasca:{label:'Javalis de Casca',hp:175,radius:12,speed:48,sight:300,attackRange:83,windup:.85,lunge:.48,lungeSpeed:305,recover:1.05,damage:26,contactRadius:15,knockResist:.8,impactZ:20,material:'wood'},
+  loboMusgo:{label:'Lobos de Musgo',flank:60,hp:96,radius:9,speed:81,sight:300,attackRange:44,windup:.48,lunge:.25,lungeSpeed:275,recover:.65,damage:19,contactRadius:10,knockResist:.15,impactZ:20,material:'ichor'},
+  javaliCasca:{label:'Javalis de Casca',charge:2.1,dizzy:.85,hp:175,radius:12,speed:48,sight:300,attackRange:83,windup:.85,lunge:.48,lungeSpeed:305,recover:1.05,damage:26,contactRadius:15,knockResist:.8,impactZ:20,material:'wood'},
   sapoRibeiro:{label:'Sapos do Ribeiro',hp:95,radius:9,idle:1.6,telegraph:.78,recover:.7,projectileSpeed:172,projectileRadius:4,damage:20,range:330,knockResist:.25,impactZ:23,material:'ichor',shot:'forestArrow'},
   vespaAmbar:{label:'Vespas de Âmbar',hp:72,radius:8,speed:108,sight:310,attackRange:58,windup:.58,lunge:.3,lungeSpeed:320,recover:.8,damage:19,contactRadius:10,knockResist:.1,impactZ:30,material:'ichor',fly:18},
   tocoVivo:{label:'Tocos Vivos',hp:145,radius:11,idle:2,telegraph:.9,recover:.8,projectileSpeed:130,projectileRadius:6,damage:22,range:300,knockResist:.9,impactZ:23,material:'wood',shot:'forestSeed'},
-  louvaOrquidea:{label:'Louva-a-deus Orquídea',hp:135,radius:10,speed:73,sight:300,attackRange:64,windup:.63,lunge:.35,lungeSpeed:285,recover:.72,damage:24,contactRadius:13,knockResist:.35,impactZ:23,material:'ichor'},
+  louvaOrquidea:{label:'Louva-a-deus Orquídea',secondCut:.25,hp:135,radius:10,speed:73,sight:300,attackRange:64,windup:.63,lunge:.35,lungeSpeed:285,recover:.72,damage:24,contactRadius:13,knockResist:.35,impactZ:23,material:'ichor'},
   guardiaoPonte:{label:'Velho Guardião',hp:420,radius:17,speed:39,sight:400,attackRange:84,windup:1,lunge:.42,lungeSpeed:208,recover:1.2,damage:29,contactRadius:21,knockResist:1,impactZ:34,material:'wood'},
   cervalAntigo:{label:'Cerval das Cachoeiras',hp:760,radius:19,idle:.95,telegraph:.85,recover:.8,projectileSpeed:170,projectileRadius:5,damage:25,range:400,knockResist:1,impactZ:43,material:'wood',shot:'forestRain'}
  };
  Object.assign(T.enemies,enemyData);(T.bosses||(T.bosses={})).cervalAntigo=enemyData.cervalAntigo;
+ /* Variedade de comportamento (0.43.0): o lobo contorna Aurora antes do bote, o javali investe até bater
+  * em parede ou árvore e fica tonto, o louva-a-deus emenda um segundo corte e a vespa mergulha do alto
+  * (o mergulho é desenhado em forest-creatures). Tudo sobre o mesmo ciclo do Eco. */
+ // Lobo: ao chegar perto, gira em torno de Aurora (c.flank graus) antes de preparar o bote.
+ function flank(w,e,c,dt){
+  if(e.state!=='chase'){if(e.state==='recover'||e.state==='stagger')e.flankDone=false;e.flank=null;return false;}
+  const h=w.hero,dx=e.x-h.x,dy=e.y-h.y,dist=Math.hypot(dx,dy)||1;
+  if(!e.flank){
+   if(e.flankDone||e.t<=.3||dist>c.attackRange+40||!D.lineFree(w.room,e,h))return false;
+   e.flankSide=-(e.flankSide||(e.id%2?1:-1));e.flank={t:0,a0:Math.atan2(dy,dx)};
+  }
+  const F=e.flank;F.t+=dt;
+  const a=F.a0+e.flankSide*c.flank*Math.PI/180*Math.min(1,F.t/.55),r=c.attackRange-6;
+  const tx=h.x+Math.cos(a)*r-e.x,ty=h.y+Math.sin(a)*r-e.y,tm=Math.hypot(tx,ty);
+  if(F.t>.95||(F.t>=.55&&tm<4)){e.flank=null;e.flankDone=true;return false;}
+  const step=Math.min(c.speed*1.3*dt,tm),p=D.sweep(w.room,e.x,e.y,tx/tm*step,ty/tm*step,c.radius-2,false,false,!!c.fly);
+  if(p.hit){e.flank=null;e.flankDone=true;return false;}
+  e.x=p.x;e.y=p.y;return true;
+ }
+ // Velocidade do bote: acelera, atinge o pico no meio e solta. O javali mantém o embalo até o fim da investida.
+ function lungeEase(e,c){
+  const u=Math.max(0,Math.min(1,e.t/c.lunge));
+  if(!c.charge||e.t<c.lunge*.5)return .35+1.3*Math.sin(Math.PI*u)**2;
+  return 1+.65*Math.exp(-(e.t-c.lunge*.5)*3);
+ }
  for(const [type,cfg]of Object.entries(enemyData)){
   const ranged=!!cfg.idle;
   C.registerEnemy(type,{
    spawn(e){if(type==='guardiaoPonte'){e.showBar=true;e.miniboss=true;}},
    update(w,e,c,dt){
     const x=e.x,y=e.y,previous=e.state;
-    if(ranged){if(e.state==='stagger'){if(e.t>=.28){e.state='idle';e.t=0;}}else C.updateSentinela(w,e,c);if(e.state!=='recover')e.dir={x:w.hero.x-e.x,y:w.hero.y-e.y};
+    if(ranged){if(e.state==='stagger'){if(e.t>=.28){e.state='idle';e.t=c.idle*.6;}}else C.updateSentinela(w,e,c);if(e.state!=='recover')e.dir={x:w.hero.x-e.x,y:w.hero.y-e.y};
      if(e.state==='idle'&&(Math.hypot(w.hero.x-e.x,w.hero.y-e.y)>170||!D.lineFree(w.room,e,w.hero)||onBridge(w.room,e.x,e.y)))(root.AuroraForestNavigation||require('./forest-navigation.js')).move(w,e,c,dt);
     }
     else{
      // Keep the attack vector unit length and locked throughout the committed lunge.
      const m=Math.hypot(e.dir.x,e.dir.y)||1;e.dir={x:e.dir.x/m,y:e.dir.y/m};
-     const u=Math.max(0,Math.min(1,e.t/c.lunge)),ease=.35+1.3*Math.sin(Math.PI*u)**2;
-     C.updateEco(w,e,e.state==='lunge'?{...c,lungeSpeed:c.lungeSpeed*ease}:c,dt);
+     if(!(c.flank&&flank(w,e,c,dt))){
+      const lungeAge=e.t,span=c.lunge*(c.charge||1);
+      C.updateEco(w,e,e.state==='lunge'?{...c,lunge:span,lungeSpeed:c.lungeSpeed*lungeEase(e,c)}:c,dt);
+      if(previous==='lunge'&&e.state==='recover'){
+       // Javali: a investida terminou antes do tempo porque bateu em algo sólido.
+       if(c.charge&&lungeAge>.08&&lungeAge<span-1e-6){
+        e.state='stagger';e.t=-c.dizzy;e.forestDizzyUntil=w.time+c.dizzy+.28;
+        w.fx.push({kind:'dust',x:e.x+e.dir.x*c.radius,y:e.y+e.dir.y*c.radius,t:0});
+        w.fx.push({kind:'label',x:e.x,y:e.y-44,text:'Tonto!',color:'#f1e6cc',t:0});
+        w.events.push({type:'wallSlam',enemy:type});
+       }
+       // Louva-a-deus: segundo corte logo depois do primeiro, com nova mira.
+       else if(c.secondCut&&!e.secondCut){
+        e.secondCut=true;e.state='windup';e.t=Math.max(0,c.windup-c.secondCut);
+        const hx=w.hero.x-e.x,hy=w.hero.y-e.y,hm=Math.hypot(hx,hy)||1;e.dir={x:hx/hm,y:hy/hm};
+       }
+       else e.secondCut=false;
+      }
+     }
     }
     const moved=Math.hypot(e.x-x,e.y-y);e.forestMoving=moved>.01;e.forestTravel=(e.forestTravel||0)+moved;
     if(e.forestMoving&&e.state==='chase')e.dir={x:(e.x-x)/moved,y:(e.y-y)/moved};
@@ -87,11 +129,13 @@
     }
    },
    hurt(w,e,knock,dir){e.forestHitDir=dir?{...dir}:{x:0,y:1};e.forestHitPower=Math.min(1,(knock||60)/180);
-    // Chefe e miniboss não ficam presos em atordoamento: o chefe nunca cambaleia e o Guardião
-    // só cambaleia fora do bote e sem reiniciar um atordoamento que já está correndo.
+    // Sem atordoamento em cadeia: o chefe nunca cambaleia; Guardião e javali (com casca) aguentam golpes
+    // leves durante o bote; e nenhum atordoamento em curso é reiniciado por um novo golpe.
     if(e.boss)return;
-    if(e.miniboss&&(e.state==='stagger'||['windup','lunge','telegraph'].includes(e.state)&&(knock||0)<150))return;
-    e.state='stagger';e.t=0;},
+    const armored=e.miniboss||type==='javaliCasca';
+    if(armored&&(knock||0)<150&&['windup','lunge','telegraph'].includes(e.state))return;
+    if(e.state==='stagger')return;
+    e.state='stagger';e.t=0;e.flank=null;e.secondCut=false;},
    parried(w,e,away){if(e.boss)return;e.state='stagger';e.t=-.6;e.vx=-away.x*130;e.vy=-away.y*130;}
   });
   Items.TABLES[type]=[['coin',1,4,11],['sap',.5],['ore',.35],['tonic',type==='guardiaoPonte'?1:.18]];

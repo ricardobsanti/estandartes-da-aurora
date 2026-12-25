@@ -75,6 +75,16 @@
   if(state==='lunge'){push=Math.sin(u*Math.PI)*2;lift=Math.sin(u*Math.PI)*(e.type==='loboMusgo'?5:e.type==='vespaAmbar'?4:2);}
   if(state==='telegraph'||state==='cast')push=-Math.sin(u*Math.PI)*2;
   if(state==='recover'){const age=w.time-e.forestReleaseAt;if(age>=0&&age<.24)push=-Math.sin(age/.24*Math.PI)*3;}
+  // Vespa: sobe na preparação, mergulha no bote quase até o chão e volta à altura de voo na recuperação.
+  if(e.type==='vespaAmbar'&&['windup','lunge','recover'].includes(e.state)){
+   const k=Math.max(0,Math.min(1,e.t/(c[e.state]||.55)));
+   if(e.state==='windup'){lift=9*Math.sin(k*Math.PI/2);push=-Math.sin(k*Math.PI)*2;}
+   else if(e.state==='lunge'){lift=9-19*k;push=Math.sin(k*Math.PI)*2;}
+   else lift=-10*(1-k)*(1-k);
+   return{x:Math.round(dx*push),y:Math.round(dy*push-lift),lift};
+  }
+  // Javali tonto depois de bater: balança de um lado para o outro.
+  if(state==='stagger'&&e.forestDizzyUntil>w.time)return{x:Math.round(Math.sin(w.time*16)*2),y:0,lift:0};
   if(state==='stagger'){const hit=root.AuroraRoomModel.worldToScreen(e.forestHitDir||e.dir),hm=Math.hypot(hit.x,hit.y)||1,k=Math.sin(Math.min(1,e.t/.28)*Math.PI)*(2+(e.forestHitPower||0)*2);return{x:Math.round(hit.x/hm*k),y:Math.round(hit.y/hm*k),lift:0};}
   return{x:Math.round(dx*push),y:Math.round(dy*push-lift),lift};
  }

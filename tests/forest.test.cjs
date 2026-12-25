@@ -105,7 +105,10 @@ test('botes mantêm direção unitária fixa e aceleram/desaceleram sem perder a
   const cfg=F.enemyData[type],e=C.spawnEnemy({type,x:140,y:190},0);e.state='lunge';e.t=0;e.dir={x:1,y:0};w.enemies=[e];
   const samples=[],dt=cfg.lunge/80;
   for(let n=0;n<79;n++){e.t+=dt;const before=e.x;C.AI[type].update(w,e,cfg,dt);samples.push(e.x-before);assert.ok(Math.abs(Math.hypot(e.dir.x,e.dir.y)-1)<1e-8,type);assert.equal(e.dir.y,0);}
-  const distance=e.x-140;assert.ok(distance>cfg.lungeSpeed*cfg.lunge*.94&&distance<cfg.lungeSpeed*cfg.lunge*1.06,type+': '+distance);
+  const distance=e.x-140;
+  // O javali mantém o embalo depois do bote normal (investida até bater); os outros param no alcance.
+  if(cfg.charge){assert.ok(distance>cfg.lungeSpeed*cfg.lunge*1.06,type+': '+distance);assert.equal(e.state,'lunge');assert.ok(samples[39]>samples[0]*3,type);continue;}
+  assert.ok(distance>cfg.lungeSpeed*cfg.lunge*.94&&distance<cfg.lungeSpeed*cfg.lunge*1.06,type+': '+distance);
   assert.ok(samples[39]>samples[0]*3&&samples[39]>samples[78]*3,type);
  }
 });
@@ -259,4 +262,37 @@ test('monstro grande contorna a árvore quando Aurora está junto à base com se
  const w=world(),r=w.room,p=r.props.find(p=>p.kind==='forestTree'&&p.x>400&&p.y>200),f=p.footprint,c={x:p.x+f.x,y:p.y+f.y};r.props=[p];
  const hero={x:c.x+f.w/2+7,y:c.y},enemy={x:c.x-65,y:c.y};assert.equal(D.blockedLocal(r,hero.x,hero.y,6,false),false);assert.equal(D.blockedLocal(r,hero.x,hero.y,15,false),true);
  const route=D.findPath(r,enemy,hero,15);assert.ok(route.length);let previous=enemy;for(const next of route){assert.equal(D.sweep(r,previous.x,previous.y,next.x-previous.x,next.y-previous.y,15,false).hit,false);previous=next;}assert.ok(Math.hypot(previous.x-hero.x,previous.y-hero.y)<25);
+});
+
+const fight=(type,setup)=>{const w=world(),r=roomBy(w,'grove');C.enterRoom(w,r,null);r.props=[];Object.assign(w.hero,{x:300,y:200,invul:999});
+ const cfg=C.enemyTuning({type}),e=C.spawnEnemy({type,x:200,y:200},0);w.enemies=[e];setup?.(e,w);
+ const tick=(dt=1/120)=>{e.t+=dt;w.time+=dt;C.AI[type].update(w,e,cfg,dt);};return {w,e,cfg,tick};};
+
+test('javali investe até bater e fica tonto; golpe leve não o tira do bote',()=>{
+ const {w,e,cfg,tick}=fight('javaliCasca',(e,w)=>{e.state='lunge';e.t=0;e.dir={x:-1,y:0};w.hero.x=420;});
+ let n=0;while(e.state==='lunge'&&n++<2000)tick();
+ assert.equal(e.state,'stagger','bateu na borda e ficou tonto');assert.ok(e.t<0&&e.forestDizzyUntil>w.time);
+ assert.ok(w.events.some(v=>v.type==='wallSlam'));
+ const b=fight('javaliCasca',e=>{e.state='windup';e.t=.2;});C.damageEnemy(b.w,b.e,10,70,{x:1,y:0});assert.equal(b.e.state,'windup','casca segura golpe leve');
+ C.damageEnemy(b.w,b.e,10,170,{x:1,y:0});assert.equal(b.e.state,'stagger','golpe pesado atordoa');
+});
+
+test('atordoamento em curso não é reiniciado por novos golpes',()=>{
+ const {w,e,tick}=fight('loboMusgo');C.damageEnemy(w,e,5,60,{x:1,y:0});assert.equal(e.state,'stagger');
+ for(let i=0;i<20;i++)tick();const t=e.t;C.damageEnemy(w,e,5,60,{x:1,y:0});assert.equal(e.t,t);
+});
+
+test('louva-a-deus emenda um segundo corte logo depois do primeiro',()=>{
+ const {e,cfg,tick}=fight('louvaOrquidea',e=>{e.state='lunge';e.t=0;e.dir={x:1,y:0};});
+ let n=0;while(e.state==='lunge'&&n++<2000)tick();
+ assert.equal(e.state,'windup');assert.ok(e.secondCut);assert.ok(Math.abs(e.t-(cfg.windup-cfg.secondCut))<.02);
+ n=0;while(e.state!=='lunge'&&n++<2000)tick();n=0;while(e.state==='lunge'&&n++<2000)tick();
+ assert.equal(e.state,'recover');assert.equal(e.secondCut,false);
+});
+
+test('lobo contorna Aurora antes de preparar o bote',()=>{
+ const {w,e,tick}=fight('loboMusgo',(e,w)=>{e.x=w.hero.x-50;e.y=w.hero.y;e.state='chase';e.t=.5;});
+ const a0=Math.atan2(e.y-w.hero.y,e.x-w.hero.x);let turned=0,n=0;
+ while(e.state==='chase'&&n++<600){tick();let d=Math.atan2(e.y-w.hero.y,e.x-w.hero.x)-a0;d=Math.atan2(Math.sin(d),Math.cos(d));turned=Math.max(turned,Math.abs(d));}
+ assert.equal(e.state,'windup');assert.ok(turned>35*Math.PI/180,'girou '+(turned*180/Math.PI).toFixed(0)+'°');
 });

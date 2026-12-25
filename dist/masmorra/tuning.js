@@ -35,6 +35,7 @@
       lift: 6, // altura do corpo no mergulho (a sombra fica no chão)
       cooldown: 0.04,
       buffer: 0.28, // rolar apertado no começo de um golpe ainda sai no fim dele
+      perfectWindow: 0.18, // "Esquiva!" (energia e câmera lenta) só no começo do rolamento; depois, só evita o dano
     },
 
     // Ritmo medido na referência (~15 quadros/s, golpe final com recuperação longa); poses próprias: corte → estocada → golpe pesado.
@@ -50,12 +51,16 @@
     special: {
       max: 100, gain: { hit: 10, heavy: 17 },
       charge: 0.62, recover: 0.5, slowScale: 0.12, fxLife: .83,
-      radius: 150, damage: 82, knock: 260,
+      radius: 150, damage: 40, attackScale: 1.6, knock: 260, // dano = 40 + 1,6 × ataque (82 com o ataque inicial)
     },
     jump: { duration:.56, height:23, speed:110 },
     finishing: { duration:.55, slow:.57 },
     // Defesa: segurando, anda devagar e reduz o dano frontal; erguer a guarda logo antes do golpe apara.
-    guard: { speed: 0.45, parryWindow: 0.2, reduce: 0.2, parryEnergy: 20, staggerOnParry: 0.9 },
+    // Defender reduz o dano (mínimo 1) e acumula carga; acima do limite a guarda quebra e Aurora fica tonta.
+    guard: { speed: 0.45, parryWindow: 0.2, reduce: 0.2, parryEnergy: 20, staggerOnParry: 0.9,
+      defenseDiv: 3, breakAt: 45, breakDecay: 25, breakStun: 0.36 },
+    // Mira assistida: o golpe puxa para o inimigo mais próximo dentro do cone e do alcance extra.
+    aimAssist: { angle: 35, extra: 24 },
     // Correr: segurar o botão do rolamento depois de rolar.
     run: { mult: 1.65, dustEvery: 12 },
     attack: { base: 25, buffer: 0.35, rollCancelAfterActive: true },

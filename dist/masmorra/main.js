@@ -34,6 +34,8 @@
   let time = 0;
   let transition = null;
   let shake = 0, shakeMax = 0.01, shakeMag = 0;
+  // O deslocamento do tremor dura 1/60 s: a 165 Hz ele vibraria 2,75 vezes mais rápido que a 60 Hz.
+  const shakeOffset = { x: 0, y: 0, at: -1 };
   function kickShake(duration, mag = 2) {
     if (duration > shake) { shake = duration; shakeMax = Math.max(duration, 0.01); }
     shakeMag = Math.max(shakeMag, mag);
@@ -401,6 +403,7 @@
         }
       }
       else if (ev.type === 'heroHurt') { lastHurtAt = world.time; kickShake(0.22, 3.8); post.hurt = 0.45; post.blur = Math.max(post.blur, 0.45); }
+      else if (ev.type === 'enemyHit' && ev.ambient) { /* armadilha ou projétil devolvido: sem coice nem tremor */ }
       else if (ev.type === 'enemyHit') {
         // Coice de câmera na direção do golpe (mais forte no golpe pesado).
         const k = ev.heavy ? 4.5 : 2.2;
@@ -409,7 +412,9 @@
         if (ev.heavy) { kickShake(0.16, 2.8); post.flash = Math.max(post.flash, .28); post.blur = Math.max(post.blur,.12); }
         else kickShake(0.08, 1.2);
       }
-      else if (ev.type === 'enemyDied') { kickShake(0.14, 2.2); }
+      else if (ev.type === 'enemyDied') { if (!ev.ambient) kickShake(0.14, 2.2); }
+      else if (ev.type === 'guardBreak') { lastHurtAt = world.time; kickShake(0.2, 3.2); post.flash = Math.max(post.flash, 0.3); post.blur = Math.max(post.blur, 0.3); }
+      else if (ev.type === 'wallSlam') kickShake(0.14, 2.4);
       else if (ev.type === 'interrupt') { kickShake(0.16, 2.6); post.flash = Math.max(post.flash, 0.42); }
       else if (ev.type === 'heavy') kickShake(0.18, 2.8);
       else if (ev.type === 'skillRelease') kickShake(ev.skill === 'whirlwind' ? 0.14 : 0.08, ev.skill === 'whirlwind' ? 2.4 : 1.5);
@@ -602,8 +607,11 @@
     if (shake > 0 && !reduced) {
       const k = (shake / shakeMax);
       const amp = shakeMag * k * k;
-      sx = Math.round((Math.random() * 2 - 1) * amp);
-      sy = Math.round((Math.random() * 2 - 1) * amp);
+      if (!(time - shakeOffset.at < 1 / 60) || time < shakeOffset.at) {
+        shakeOffset.x = Math.random() * 2 - 1; shakeOffset.y = Math.random() * 2 - 1; shakeOffset.at = time;
+      }
+      sx = Math.round(shakeOffset.x * amp);
+      sy = Math.round(shakeOffset.y * amp);
     }
     if (Iso) {
       const camera=isoCamera();
