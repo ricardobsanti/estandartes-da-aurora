@@ -11,7 +11,7 @@ const SHOTS = process.env.SHOTS;
   const browser = await chromium.launch({ executablePath: EDGE });
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 864 } });
-    const errors = [];
+    const errors = []; await page.addInitScript(()=>localStorage.setItem('estandartes-tutorial:v1',JSON.stringify({version:1,enabled:false,done:[]})));
     page.on('pageerror', (e) => errors.push(e.message));
     page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
     await page.goto('http://127.0.0.1:4173/masmorra/');
@@ -88,7 +88,7 @@ const SHOTS = process.env.SHOTS;
     await page.keyboard.press('i');
     await page.waitForTimeout(400);
     assert.equal(await page.evaluate(() => document.getElementById('menu').hidden), false, 'diário deveria abrir');
-    assert.ok((await page.evaluate(() => window.auroraDungeon.world.time)) > t0 + 0.2, 'o mundo não deve pausar com o diário aberto');
+    assert.ok((await page.evaluate(() => window.auroraDungeon.world.time)) < t0 + 0.05, 'o diário pausa o mundo');
     const bladeIndex = await page.evaluate(() => window.auroraDungeon.world.bag.slots.findIndex((s) => s && s.id === 'blade'));
     for (let i = 0; i < bladeIndex; i++) await page.keyboard.press('ArrowRight');
     await page.keyboard.press('j');

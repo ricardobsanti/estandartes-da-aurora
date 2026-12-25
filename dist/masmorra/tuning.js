@@ -34,6 +34,7 @@
       invulnerableUntil: 0.36,
       lift: 6, // altura do corpo no mergulho (a sombra fica no chão)
       cooldown: 0.04,
+      buffer: 0.28, // rolar apertado no começo de um golpe ainda sai no fim dele
     },
 
     // Ritmo medido na referência (~15 quadros/s, golpe final com recuperação longa); poses próprias: corte → estocada → golpe pesado.

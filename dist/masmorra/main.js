@@ -184,7 +184,21 @@
       if(paused)$('pauseMap').focus();
     }});
   };
-  $('pauseRestart').onclick = () => start();
+  // Recomeçar e sair perdem o progresso do capítulo: o primeiro toque só pede confirmação.
+  function confirmStep(el, ask, act) {
+    const label = el.textContent;
+    let armed = false, timer = 0;
+    const disarm = () => { armed = false; clearTimeout(timer); el.textContent = label; el.classList.remove('confirming'); };
+    el.addEventListener('click', e => {
+      if (armed) { disarm(); act(e); return; }
+      e.preventDefault(); armed = true; el.textContent = ask; el.classList.add('confirming');
+      timer = setTimeout(disarm, 4000);
+    });
+    el.addEventListener('blur', () => { if (armed) setTimeout(() => { if (document.activeElement !== el) disarm(); }, 0); });
+    new MutationObserver(() => { if (pausePanel.hidden && armed) disarm(); }).observe(pausePanel, { attributes: true, attributeFilter: ['hidden'] });
+  }
+  confirmStep($('pauseRestart'), 'Recomeçar? Aperte de novo', () => start());
+  confirmStep($('pauseQuit'), 'Sair do capítulo? Aperte de novo', () => {});
   canvas.addEventListener('mousedown', (e) => {
     if (!running || paused || Menu.state.open) return;
     if (e.button === 0) pressed.add('attack');
@@ -227,6 +241,7 @@
   readButton.innerHTML='<kbd></kbd><span></span>';
   stage.append(readButton);
   readButton.addEventListener('click',()=>{if(running&&!paused&&!Menu.state.open)pressed.add('interact');});
+  const fighting=w=>!!w?.enemies?.some(e=>e.dying<0);
   function interaction(w) {
     if(!w||!running||paused||transition||Menu.state.open)return null;
     const scroll=Iso?.scrollTarget?.(w);
@@ -295,7 +310,8 @@
     if (transition) return;
     if (tap.b) pressed.add(world.floor.chapter ? 'jump' : 'potion');
     if (tap.lt && world.floor.chapter) pressed.add('potion');
-    if(tap.a && interaction(world)){
+    // Em combate o A sempre rola; para interagir com inimigos vivos, use LS (o aviso mostra o botão certo).
+    if(tap.a && !fighting(world) && interaction(world)){
       pressed.add('interact');
       held.padRoll=false;
     }
@@ -511,30 +527,33 @@
   }
 
   let lastCombo = -1, lastTonics = -1;
+  // Escritas no DOM só quando o valor muda: evita invalidar estilo a cada quadro (165 Hz no PC).
+  const setHidden=(el,v)=>{if(el.hidden!==v)el.hidden=v;};
+  const setStyle=(el,k,v)=>{if(el.style[k]!==v)el.style[k]=v;};
   function updateButtons() {
     const prompt=interaction(world);
-    readButton.hidden=!prompt;
+    setHidden(readButton,!prompt);
     if(prompt){
       const [key,label]=readButton.children;
-      const hint=touch?'':Gamepad.active?Gamepad.label('a'):'F';
-      key.hidden=!hint;
+      const hint=touch?'':Gamepad.active?Gamepad.label(fighting(world)?'ls':'a'):'F';
+      setHidden(key,!hint);
       if(key.textContent!==hint)key.textContent=hint;
       if(label.textContent!==prompt.text)label.textContent=prompt.text;
       const p=Iso?.screenPoint?.(prompt.at.x,prompt.at.y);
       readButton.classList.toggle('world-prompt',!!p);
       if(p){
-        readButton.style.left=(Math.max(.13,Math.min(.87,p.x/view.w))*100)+'%';
-        readButton.style.top=(Math.max(.09,Math.min(.82,(p.y+14)/view.h))*100)+'%';
+        setStyle(readButton,'left',(Math.round(Math.max(.13,Math.min(.87,p.x/view.w))*1e4)/100)+'%');
+        setStyle(readButton,'top',(Math.round(Math.max(.09,Math.min(.82,(p.y+14)/view.h))*1e4)/100)+'%');
       }
     }
-    jumpButton.hidden=!world?.floor.chapter;
-    pauseButton.hidden = !running;
+    setHidden(jumpButton,!world?.floor.chapter);
+    setHidden(pauseButton,!running);
     if (!world || !touch) return;
     const h = world.hero;
     const combo = h.state === 'attack' ? h.combo : -1;
     {
       const id=C.selectedSkill(h),known=C.knownSkills(h).length;
-      techniqueButton.hidden=!id;swapButton.hidden=known<2;
+      setHidden(techniqueButton,!id);setHidden(swapButton,known<2);
       if(id){
         const sk=TUNING.skills[id],card=TUNING.technique.card,cost=Math.round(sk.cost/card),have=Math.min(cost,Math.floor(h.energy/card+1e-6));
         techniqueButton.classList.toggle('frost',id==='frost');

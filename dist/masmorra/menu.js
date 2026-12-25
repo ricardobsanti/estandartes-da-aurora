@@ -27,7 +27,7 @@
     { type: 'charm', label: 'Talismã' },
   ];
   const BESTIARY = {
-    ...Object.fromEntries(Object.entries(root.AuroraForest?.enemyData||{}).map(([id,e])=>[id,{name:e.label,element:'Floresta / Natureza',pace:id==='cervalAntigo'?'Chefe (3 fases)':id==='guardiaoPonte'?'Miniboss':e.idle?'À distância':'Corpo a corpo',moves:e.idle?'Preparação visível e disparo':'Perseguição, preparação e investida',text:'Uma criatura da Floresta dos Ecos, alterada pelo esquecimento das estações.',tip:'Observe a preparação do ataque e aproveite a recuperação. Troncos e ruínas oferecem cobertura.'}])),
+    ...Object.fromEntries(Object.entries(root.AuroraForest?.enemyData||{}).map(([id,e])=>[id,{name:e.label,element:'Floresta / Natureza',pace:id==='cervalAntigo'?'Chefe (3 fases)':id==='guardiaoPonte'?'Minichefe':e.idle?'À distância':'Corpo a corpo',moves:e.idle?'Preparação visível e disparo':'Perseguição, preparação e investida',text:'Uma criatura da Floresta dos Ecos, alterada pelo esquecimento das estações.',tip:'Observe a preparação do ataque e aproveite a recuperação. Troncos e ruínas oferecem cobertura.'}])),
     espinheiro: {
       name: 'Espinheiro', element: 'Natureza / Espinho', pace: 'Rápido', moves: 'Bote com raízes e investida diagonal',
       text: 'Trepadeira que aprendeu a correr sobre as próprias raízes.',
@@ -114,7 +114,7 @@
     state.mapRoom = world.room;
     if (tab) {
       state.tab = tab;
-      state.focus = 0;
+      state.focus = 0; state.recycleArmed = null;
     }
     if(state.tab==='records'){
       const known=(world.recordCatalog||Object.values(root.AuroraRoomRecords?.entries||{})).filter(e=>(world.records||[]).includes(e.id));
@@ -146,7 +146,7 @@
   function setTab(id) {
     if (state.tab === id) return;
     state.tab = id;
-    state.focus = 0;
+    state.focus = 0; state.recycleArmed = null;
     render(true);
   }
 
@@ -305,6 +305,14 @@
     if (!it || it.from !== 'slot') return false;
     const gain = Bag.recycleValue(it.id);
     if (!gain) return false;
+    // Equipamento e itens raros pedem um segundo toque: reciclar por engano não tem volta.
+    const precious = ['weapon', 'armor', 'charm'].includes(Bag.items[it.id]?.type) || Bag.items[it.id]?.rarity === 'Raro';
+    if (precious && state.recycleArmed !== state.focus) {
+      state.recycleArmed = state.focus;
+      flash('Aperte de novo para reciclar ' + (Bag.items[it.id]?.name || 'o item') + '.', false);
+      return false;
+    }
+    state.recycleArmed = null;
     const bag = state.world.bag;
     if (!Bag.recycle(bag, state.focus)) {
       flash('Mochila cheia: abra espaço para receber o Cobre Bruto.', false);

@@ -2,7 +2,7 @@
 
 RPG indie de fantasia em pixel art para navegador, com suporte a **PC (teclado/mouse e controles Xbox e PlayStation)** e **celular em paisagem**.
 
-- **Versão atual:** `0.42.0`
+- **Versão atual:** `0.42.1`
 - **Execução local:** `npm run dev` → http://127.0.0.1:4173/
 - **Publicação:** GitHub Actions testa e publica `dist/` no GitHub Pages (`.github/workflows/pages.yml`).
 
@@ -10,6 +10,7 @@ RPG indie de fantasia em pixel art para navegador, com suporte a **PC (teclado/m
 
 ## Atualizações recentes
 
+- **0.42.1** — Revisão de mecânicas e fluidez. Esquiva, poção, técnica e salto apertados um instante antes da hora agora saem assim que possível, também durante o congelamento do impacto. Segurar a defesa não renova mais a janela de aparar, perigos do cenário passam pela defesa e um eco aparado é empurrado para longe de Aurora. Chefes e minichefes não ficam presos em atordoamento; minichefe passa a se chamar assim no jogo; todo inimigo que avança mostra o aviso da investida. Recomeçar e Sair do capítulo pedem confirmação; reciclar equipamento ou item raro também, e o Ovo de Brasa não pode mais ser reciclado. Com a mochila cheia, materiais e ovos deixados no chão ainda chegam ao Pátio. Saves com dados inválidos são corrigidos ao abrir, e um save ilegível é guardado como cópia em vez de perdido. No Pátio, a pausa bloqueia o mapa e as conversas, as setas navegam a pausa e voltar pelo navegador restaura a tela. Filmes podem ser pulados ainda no carregamento. Fluidez no PC: a navegação dos inimigos ficou cerca de 45 vezes mais rápida com os mesmos caminhos; a colisão não aloca memória; o HUD e os botões só mexem na página quando algo muda; árvores, plantas, marcos e criaturas da Floresta são montados no carregamento (cerca de 0,25 s), sem leituras de pixel no meio do jogo.
 - **0.42.0** — Ilhas suspensas em todos os capítulos: as salas do Arquivo e dos Jardins agora pendem sobre o vazio, como na Floresta. Embaixo de cada sala há uma quilha de rocha com estratos, estalactites, raízes, heras e fios de água, e gotas se soltam das pontas. Ao fundo, ilhotas distantes (com ruínas no Capítulo I e pequenas estufas no II) flutuam devagar.
 - **0.41.4** — Luz em pixel art: brilhos, poças de luz, halos dos braseiros, escuridão do Salão das Lanternas, feixes das janelas, sombras de contato, névoa do fundo e vinhetas de tela trocam o degradê liso por faixas com pontilhado Bayer. Poeira, anéis de aparar, ondas de choque, nova e projéteis passam a ser desenhados pixel a pixel, sem antialiasing.
 - **0.41.3** — Baú de ferro com arte própria em pixel art (seis quadros, com a tranca cedendo e a tampa abrindo sobre o tesouro). Ele substitui o último sprite importado que ainda era usado pelos baús e não existia na versão publicada.

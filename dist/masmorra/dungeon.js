@@ -213,18 +213,19 @@
   // Colisão local. "open" informa se as portas da sala estão abertas.
   function blockedLocal(room, x, y, r, open, crossGap=false, ignoreWater=false) {
     if (!crossGap && room.gap && y>room.gap.near && y<room.gap.far) return true;
-    const out = { n: y - r < INNER.y0, s: y + r > INNER.y1, w: x - r < INNER.x0, e: x + r > INNER.x1 };
-    const sides = Object.keys(out).filter((k) => out[k]);
-    if (sides.length > 1) return true; // cantos nunca têm passagem
-    if (sides.length === 1) {
-      const d = sides[0], door = DOOR[d];
+    // Sem objetos temporários: roda milhares de vezes por quadro (varreduras e navegação).
+    const n = y - r < INNER.y0, s = y + r > INNER.y1, w = x - r < INNER.x0, e = x + r > INNER.x1;
+    const count = n + s + w + e;
+    if (count > 1) return true; // cantos nunca têm passagem
+    if (count === 1) {
+      const d = n ? 'n' : s ? 's' : w ? 'w' : 'e', door = DOOR[d];
       if (!open || !room.doors[d] || room.exitLocks?.[d]) return true;
       const inBand = door.axis === 'x'
         ? x - r >= door.x - DOOR_HALF && x + r <= door.x + DOOR_HALF
         : y - r >= door.y - DOOR_HALF && y + r <= door.y + DOOR_HALF;
       if (!inBand) return true;
     }
-    if(!sides.length&&room.boundary&&!(root.AuroraForestLayout||require('../isometrico/forest-layout.js')).contains(room.boundary,x,y,r))return true;
+    if(!count&&room.boundary&&!(root.AuroraForestLayout||require('../isometrico/forest-layout.js')).contains(room.boundary,x,y,r))return true;
     if(!ignoreWater&&room.forest&&root.AuroraForest?.deepBlocked(room,x,y,r))return true;
     for (const p of room.props) {
       if (p.broken) continue;
@@ -248,6 +249,14 @@
       else if (!blockedLocal(room, x, y + sy, r, open, crossGap, ignoreWater)) y += sy;
     }
     return { x, y, hit };
+  }
+
+  // Mesmo resultado de !sweep(...).hit, mas para no primeiro bloqueio: até o primeiro choque a varredura
+  // segue a reta, então o primeiro passo bloqueado decide. Para testes de visão/navegação.
+  function clear(room, x, y, dx, dy, r, open, crossGap=false, ignoreWater=false) {
+    const n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 2)), sx = dx / n, sy = dy / n;
+    for (let i = 0; i < n; i++) { if (blockedLocal(room, x + sx, y + sy, r, open, crossGap, ignoreWater)) return false; x += sx; y += sy; }
+    return true;
   }
 
   // Indica por qual porta o herói está saindo da sala.
@@ -303,14 +312,25 @@
       const free = nodes.map(p => !blockedLocal(room,p.x,p.y,radius + 1,false,false,ignoreWater));
       const edges = nodes.map((p,i) => {
         if (!free[i]) return [];
-        return [i%cols ? i-1 : -1, i%cols<cols-1 ? i+1 : -1, i-cols, i+cols].filter(j => j>=0&&j<nodes.length&&free[j]&&!sweep(room,p.x,p.y,nodes[j].x-p.x,nodes[j].y-p.y,radius + 1,false,false,ignoreWater).hit);
+        return [i%cols ? i-1 : -1, i%cols<cols-1 ? i+1 : -1, i-cols, i+cols].filter(j => j>=0&&j<nodes.length&&free[j]&&clear(room,p.x,p.y,nodes[j].x-p.x,nodes[j].y-p.y,radius + 1,false,false,ignoreWater));
       });
       grid = { nodes, free, edges };cached.grids.set(radius+':'+ignoreWater,grid);
     }
     const {nodes,free,edges} = grid;
+    // Nearest free node with a clear line. Linear picks (same tie-break as the stable sort: lowest index)
+    // avoid allocating and sorting the whole grid each call; long runs of hidden nodes fall back to the sort.
     function closest(p,nearSolid=false) {
-      const nearby = nodes.map((q,i)=>({i,d:Math.hypot(q.x-p.x,q.y-p.y)})).filter(n=>free[n.i]).sort((a,b)=>a.d-b.d);
-      return nearby.find(n=>nearSolid||!sweep(room,p.x,p.y,nodes[n.i].x-p.x,nodes[n.i].y-p.y,radius,false,false,ignoreWater).hit)?.i;
+      const n=nodes.length,d=new Float64Array(n);
+      for(let i=0;i<n;i++)d[i]=free[i]?Math.hypot(nodes[i].x-p.x,nodes[i].y-p.y):Infinity;
+      for(let tries=0;tries<24;tries++){
+        let b=-1,bd=Infinity;for(let i=0;i<n;i++)if(d[i]<bd){bd=d[i];b=i;}
+        if(b<0)return undefined;
+        if(nearSolid||clear(room,p.x,p.y,nodes[b].x-p.x,nodes[b].y-p.y,radius,false,false,ignoreWater))return b;
+        d[b]=Infinity;
+      }
+      const rest=[];for(let i=0;i<n;i++)if(d[i]<Infinity)rest.push(i);
+      rest.sort((a,b)=>d[a]-d[b]||a-b);
+      return rest.find(i=>clear(room,p.x,p.y,nodes[i].x-p.x,nodes[i].y-p.y,radius,false,false,ignoreWater));
     }
     // A large creature may approach Aurora beside a trunk without trying to occupy her smaller footprint.
     const nearSolid=!!room.forest&&blockedLocal(room,to.x,to.y,radius,false,false,ignoreWater);
@@ -321,11 +341,11 @@
     if(!prev.has(goal))return [];
     const path=[];for(let n=goal;n!==-1;n=prev.get(n))path.push(nodes[n]);path.reverse();if(!nearSolid)path.push({x:to.x,y:to.y});
     // Keep the farthest visible waypoint: smoother turns and fewer grid-shaped detours.
-    for(let i=path.length-1;i>0;i--)if(!sweep(room,from.x,from.y,path[i].x-from.x,path[i].y-from.y,radius,false,false,ignoreWater).hit)return path.slice(i);
+    for(let i=path.length-1;i>0;i--)if(clear(room,from.x,from.y,path[i].x-from.x,path[i].y-from.y,radius,false,false,ignoreWater))return path.slice(i);
     return path;
   }
 
-  const api = { findPath, solidAt, KINDS, TEMPLATES, composeRoom, piece, W, H, T, INNER, DOOR, DOOR_HALF, STEP, OPPOSITE, rng, key, generateFloor, neighbor, blockedLocal, sweep, exitDirection, entryPoint, lineFree };
+  const api = { findPath, solidAt, KINDS, TEMPLATES, composeRoom, piece, W, H, T, INNER, DOOR, DOOR_HALF, STEP, OPPOSITE, rng, key, generateFloor, neighbor, blockedLocal, sweep, clear, exitDirection, entryPoint, lineFree };
   root.AuroraDungeon = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window === 'undefined' ? globalThis : window);

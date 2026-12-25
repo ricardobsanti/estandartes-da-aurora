@@ -165,6 +165,7 @@
       if (e.state === 'chase' && Math.hypot(e.x - x, e.y - y) > .01) e.dir = { x: e.x - x, y: e.y - y };
     },
     hurt(w, e) { e.state = 'stagger'; e.t = 0; },
+    parried(w, e, away) { e.state = 'stagger'; e.t = -0.6; e.vx = -away.x * 130; e.vy = -away.y * 130; },
   });
   C.registerEnemy('esporeira', {
     update(w, e, cfg, dt) {

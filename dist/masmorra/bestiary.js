@@ -50,7 +50,7 @@
   // Caminha até um alvo contornando obstáculos (mesma navegação dos ecos).
   function walk(w, e, target, speed, dt, radius) {
     let goal = target;
-    if (D.sweep(w.room, e.x, e.y, target.x - e.x, target.y - e.y, radius, false).hit) {
+    if (!D.clear(w.room, e.x, e.y, target.x - e.x, target.y - e.y, radius, false)) {
       if (!e.navCd) { e.path = D.findPath(w.room, e, target, radius); e.navCd = 0.4; }
       if (e.path?.length) {
         while (e.path.length > 1 && dist(e.path[0], e) < 5) e.path.shift();

@@ -7,7 +7,7 @@
  const live=e=>e.dying<0;
  function point(room,e){const axis=room.forest.riverAxis==='x';return {u:axis?e.x:e.y,v:axis?e.y:e.x,c:axis?256:191,lane:axis?192:256};}
  function bridgeNear(room,e,pad=22){return root.AuroraForest.onBridge(room,e.x,e.y,-pad);}
- function free(room,a,b,r,fly){const p=D.sweep(room,a.x,a.y,b.x-a.x,b.y-a.y,r,false,false,fly);return !p.hit;}
+ function free(room,a,b,r,fly){return D.clear(room,a.x,a.y,b.x-a.x,b.y-a.y,r,false,false,fly);}
  function move(w,e,cfg,dt){
   const radius=cfg.radius-2,fly=!!cfg.fly,N=e.forestNav||(e.forestNav={timer:0,vx:0,vy:0,stalled:0,lastX:e.x,lastY:e.y}),h=w.hero;
   N.timer=Math.max(0,N.timer-dt);const traveled=Math.hypot(e.x-N.lastX,e.y-N.lastY);N.lastX=e.x;N.lastY=e.y;

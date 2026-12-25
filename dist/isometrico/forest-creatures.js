@@ -32,9 +32,9 @@
  function build(type){
   if(raw[type])return raw[type];const im=images[type];if(!im)return null;
   const large=type==='guardiaoPonte'||type==='cervalAntigo',W=large?128:96,H=large?86:64;
-  const all=Array.from({length:16},(_,i)=>{const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(im,(i%4)*384,Math.floor(i/4)*256,384,256,0,0,W,H);return clean(c);});
+  const all=Array.from({length:16},(_,i)=>{const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingEnabled=false;g.drawImage(im,(i%4)*384,Math.floor(i/4)*256,384,256,0,0,W,H);return clean(c);});
   const boxes=all.map(bounds),max=Math.max(...boxes.map(b=>b[2])),scale=Math.min(1,sizes[type]/max),feet=boxes.slice(0,4).map(b=>b[1]+b[3]-1).sort((a,b)=>a-b),anchor=[W/2,Math.round((feet[1]+feet[2])/2)];
-  const normalized=all.map(im=>{if(scale===1)return im;const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(im,Math.round(anchor[0]*(1-scale)),Math.round(anchor[1]*(1-scale)),Math.round(W*scale),Math.round(H*scale));return c;});
+  const normalized=all.map(im=>{if(scale===1)return im;const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingEnabled=false;g.drawImage(im,Math.round(anchor[0]*(1-scale)),Math.round(anchor[1]*(1-scale)),Math.round(W*scale),Math.round(H*scale));return c;});
   return raw[type]={anchor,all:normalized};
  }
  function tint(im,phase){

@@ -49,7 +49,7 @@
   if(extra.chest)props.push(['chest',369,227,{lootTable:extra.secret?'forestSecret':'forestChest'}]);
   if(extra.puzzle)props.push(['forestSluice',363,113,{height:48,r:15,circuit:circuitFor(key)}]);
   if(extra.puzzle)for(const [n,[x,y]]of [[151,150],[258,190],[359,244]].entries())props.push(['forestTotem',x,y,{variant:11,symbol:n,height:36}]);
-  rooms[key]={gx,gy,title,subtitle:extra.puzzle?'Escute o registro e faça os totens ressoarem':extra.miniboss?'Miniboss · o Velho Guardião protege a travessia':extra.secret?'Um caminho escondido entre as raízes':'Siga as lanternas entre a mata e o rio',doors:[],theme:'forest-'+biome,ambient:'#b7cc9b',calm:!!extra.calm,sealed:!!extra.puzzle,boss:!!extra.boss,secret:!!extra.secret,props,lights:[{x:444,y:251,z:26,radius:100,color:[240,191,111]}],spawns:types.map((type,n)=>[type,...(extra.boss?[282,176]:extra.miniboss?[285,178]:spots[n]),...(extra.boss?[{boss:true}]:[])]),forest:{circuit:circuitFor(key),water:!!extra.puzzle||['den','lastGate'].includes(key)||['river','bridge','falls'].includes(biome),biome,riverAxis:(gx+gy)%2?'x':'y',puzzle:extra.puzzle||null,miniboss:!!extra.miniboss}};
+  rooms[key]={gx,gy,title,subtitle:extra.puzzle?'Escute o registro e faça os totens ressoarem':extra.miniboss?'Minichefe · o Velho Guardião protege a travessia':extra.secret?'Um caminho escondido entre as raízes':'Siga as lanternas entre a mata e o rio',doors:[],theme:'forest-'+biome,ambient:'#b7cc9b',calm:!!extra.calm,sealed:!!extra.puzzle,boss:!!extra.boss,secret:!!extra.secret,props,lights:[{x:444,y:251,z:26,radius:100,color:[240,191,111]}],spawns:types.map((type,n)=>[type,...(extra.boss?[282,176]:extra.miniboss?[285,178]:spots[n]),...(extra.boss?[{boss:true}]:[])]),forest:{circuit:circuitFor(key),water:!!extra.puzzle||['den','lastGate'].includes(key)||['river','bridge','falls'].includes(biome),biome,riverAxis:(gx+gy)%2?'x':'y',puzzle:extra.puzzle||null,miniboss:!!extra.miniboss}};
  }
  const links=[['forestEntry','fernTrail'],['fernTrail','spring'],['fernTrail','grove'],['spring','seedCircle'],['seedCircle','oldRuins'],['grove','riverBend'],['grove','hollow'],['hollow','den'],['riverBend','rootBridge'],['riverBend','oldRuins'],['oldRuins','ferry'],['rootBridge','ferry'],['rootBridge','lanternCamp'],['ferry','warden'],['lanternCamp','warden'],['warden','highCanopy'],['highCanopy','falls'],['falls','behindFalls'],['falls','cistern'],['behindFalls','moonPool'],['moonPool','cistern'],['cistern','seasons'],['seasons','maze'],['maze','lastGate'],['lastGate','elder'],['lastGate','rootVault'],['den','rootVault']];
  for(const [a,b]of links){const p=rooms[a],q=rooms[b],dx=q.gx-p.gx,dy=q.gy-p.gy;if(Math.abs(dx)+Math.abs(dy)!==1)throw Error('Passagem florestal inválida: '+a);const d=dx===1?'e':dx===-1?'w':dy===1?'s':'n';p.doors.push(d);q.doors.push({e:'w',w:'e',n:'s',s:'n'}[d]);}
@@ -86,7 +86,13 @@
      if(previous==='lunge'&&e.state==='recover')e.forestLandAt=w.time;
     }
    },
-   hurt(w,e,knock,dir){e.forestHitDir=dir?{...dir}:{x:0,y:1};e.forestHitPower=Math.min(1,(knock||60)/180);e.state='stagger';e.t=0;}
+   hurt(w,e,knock,dir){e.forestHitDir=dir?{...dir}:{x:0,y:1};e.forestHitPower=Math.min(1,(knock||60)/180);
+    // Chefe e miniboss não ficam presos em atordoamento: o chefe nunca cambaleia e o Guardião
+    // só cambaleia fora do bote e sem reiniciar um atordoamento que já está correndo.
+    if(e.boss)return;
+    if(e.miniboss&&(e.state==='stagger'||['windup','lunge','telegraph'].includes(e.state)&&(knock||0)<150))return;
+    e.state='stagger';e.t=0;},
+   parried(w,e,away){if(e.boss)return;e.state='stagger';e.t=-.6;e.vx=-away.x*130;e.vy=-away.y*130;}
   });
   Items.TABLES[type]=[['coin',1,4,11],['sap',.5],['ore',.35],['tonic',type==='guardiaoPonte'?1:.18]];
  }

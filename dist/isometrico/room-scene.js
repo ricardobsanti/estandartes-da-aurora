@@ -2,6 +2,7 @@
 (function(root){
   'use strict';
   const M=root.AuroraRoomModel,A=root.AuroraRoomArt,D=root.AuroraDungeon,R=root.AuroraRender,B=M.B,V=root.AuroraRoomMotion,C=root.AuroraCombat,P=root.AuroraRoomProgression,Ch=root.AuroraChapter,CA=root.AuroraChapterArt,Vigia=root.AuroraVigia,Gardens=root.AuroraGardensArt;
+  const OPEN_ROOM=Object.freeze({doors:Object.freeze({}),props:Object.freeze([])}); // sala vazia: testa só os limites, sem alocar por quadro
   Object.assign(D.INNER,B);Object.assign(D.DOOR.n,{x:256,y:B.y0});Object.assign(D.DOOR.s,{x:256,y:B.y1});Object.assign(D.DOOR.w,{x:B.x0,y:192});Object.assign(D.DOOR.e,{x:B.x1,y:192});
   const cache=new Map(),lightCanvas=document.createElement('canvas');
   const I={isSaga:true,proj:M.project,unproj:M.unproject,screenToWorld:M.screenToWorld,worldToScreen:M.worldToScreen,cache,isAdventure:true,isTrial:true,crispEffects:true,title:'Arquivo das Marés',playLabel:'Entrar no arquivo',fog:true,load:A.load};
@@ -20,7 +21,28 @@
   I.returnToHub=fromKalandra&&!state.mantle;
   I.autoStart=I.portalArrival&&!I.returnToHub;
   if(chapter==='glasshouse')I.playLabel='Entrar nos Jardins';
-  if(chapter==='forest'){I.playLabel='Entrar na Floresta';I.load=()=>Promise.all([A.load(),root.AuroraForestArt.load()]);}
+  if(chapter==='forest'){I.playLabel='Entrar na Floresta';I.load=()=>Promise.all([A.load(),root.AuroraForestArt.load()]).then(warmForest);}
+  /* Aquecimento (0.42.1): as folhas das criaturas são montadas na tela do portal; os quadros de vento das
+   * árvores, plantas e marcos (e os pontos das faíscas de cada um) também, antes de a floresta abrir.
+   * Antes isso acontecia no meio do jogo, com leituras de pixel que travavam a troca de sala. */
+  function warmForest(){
+    const C=root.AuroraForestCreatures,F=root.AuroraForestProps,O=root.AuroraObjectPolish;
+    for(const t of C.types)C.sheet(t);
+    const sway=[0,2,4,5,6],jobs=[];
+    for(let s=0;s<48;s++)for(let i=0;i<4;i++)jobs.push(()=>F.sprite(i,s/16));
+    for(let i=0;i<16;i++)for(let s=0;s<([0,13].includes(i)?8:1);s++)jobs.push(()=>F.landmark(i,s/4));
+    for(let i=0;i<16;i++)for(let s=0;s<(sway.includes(i)?8:1);s++)jobs.push(()=>F.detail(i,s/5));
+    // Feito durante o carregamento, em fatias de 10 ms (a tela de entrada continua animada); o jogo só
+    // começa quando tudo está pronto. Fica registrado em AuroraForestWarm para os testes de desempenho.
+    const begin=performance.now();
+    return new Promise(done=>{
+      const run=()=>{const start=performance.now();
+        do{try{const s=jobs.shift()();if(s&&O?.specks)O.specks(s);}catch(e){console.warn("aquecimento da floresta",e);}}while(jobs.length&&performance.now()-start<10);
+        if(jobs.length)setTimeout(run,0);else{root.AuroraForestWarm={ms:Math.round(performance.now()-begin)};done();}
+      };
+      setTimeout(run,0);
+    });
+  }
   I.prepareWorld=w=>{
     M.prepare(w,chapter);
     if(fromKalandra&&!w.preview)Campaign.enterChapter(w);
@@ -501,9 +523,11 @@
     for(const e of w.enemies){
       if(e.dying>=0)continue;
       const cfg=C.enemyTuning(e);
-      if(['eco','espinheiro'].includes(e.type) && e.state==='windup'){
-        const k=Math.min(1,e.t/cfg.windup),d=e.dir;
-        const end=D.sweep(w.room,e.x,e.y,d.x*cfg.lungeSpeed*cfg.lunge,d.y*cfg.lungeSpeed*cfg.lunge,e.radius-2,false);
+      // Todo bote corpo a corpo mostra sua faixa no chão (os da Floresta também: Lobo, Javali, Vespa, Louva, Guardião).
+      const lunger=['eco','espinheiro'].includes(e.type)||(w.room.forest&&cfg.lungeSpeed&&!cfg.idle);
+      if(lunger && e.state==='windup'){
+        const k=Math.min(1,e.t/cfg.windup),dm=Math.hypot(e.dir.x,e.dir.y)||1,d={x:e.dir.x/dm,y:e.dir.y/dm};
+        const end=D.sweep(w.room,e.x,e.y,d.x*cfg.lungeSpeed*cfg.lunge,d.y*cfg.lungeSpeed*cfg.lunge,e.radius-2,false,!!cfg.fly);
         const nx=-d.y*cfg.contactRadius,ny=d.x*cfg.contactRadius;
         const pts=[[e.x+nx,e.y+ny],[end.x+nx,end.y+ny],[end.x-nx,end.y-ny],[e.x-nx,e.y-ny]].map(([x,y])=>[x,y,M.elevation(x,y)+.5]);
         g.globalAlpha=.13+k*.14;A.polygon(g,o,pts,'#efb16c');
@@ -520,7 +544,7 @@
         for(const d of C.sentinelVolley(e)){
           for(let r=8;r<cfg.range;r+=4){
             const x=e.x+d.x*r,y=e.y-22+d.y*r;
-            if(D.blockedLocal({doors:{},props:[]},x,y+8,0,false)||D.solidAt(w.room,x,y+8,0))break;
+            if(D.blockedLocal(OPEN_ROOM,x,y+8,0,false)||D.solidAt(w.room,x,y+8,0))break;
             if(!end&&r%8===0)continue;
             const p=V.shotPosition(o,x,y,r/cfg.projectileSpeed,shot);
             g.fillStyle=end?'#fff0c4':color;
@@ -646,15 +670,15 @@
       labels.push({text:w.floor.encounter?.scroll||'Pergaminho do Selo',x:q.x,y:q.y+12});
     }
     const boss=w.enemies.find(e=>e.boss&&e.dying<0);
-    bossBar.hidden=!boss;
+    if(bossBar.hidden!==!boss)bossBar.hidden=!boss;
     if(boss){
       const p=boss.type==='cervalAntigo'?root.AuroraForest.encounter.phases[(w.bossState?.phase||1)-1]:boss.type==='regente'?Gardens.palette(w.bossState?.phase):Vigia.palette(w.bossState?.phase);
       const name=w.floor.encounter?.title||P.TITLE;
       if(bossTitle.textContent!==name)bossTitle.textContent=name;
       if(bossPhase.textContent!==p.name)bossPhase.textContent=p.name;
-      bossBar.style.setProperty('--boss-seal',p.light);
-      bossMeter.max=boss.maxHp;
-      bossMeter.value=boss.hp;
+      if(bossBar.dataset.seal!==p.light){bossBar.dataset.seal=p.light;bossBar.style.setProperty('--boss-seal',p.light);}
+      if(bossMeter.max!==boss.maxHp)bossMeter.max=boss.maxHp;
+      if(bossMeter.value!==boss.hp)bossMeter.value=boss.hp;
     }
     const phase=w.progression.phase,count=actors.length-1,room=w.room;
     // Na sala do chefe, baixa em segundo plano o filme de encerramento (só na primeira conclusão).
@@ -676,7 +700,7 @@
     if(statusLine.textContent!==text)statusLine.textContent=text;
     if(roomTitle.textContent!==room.title)roomTitle.textContent=room.title;
     const back=Campaign.canReturn(w);
-    fight.hidden=!back;fight.disabled=!back;
+    if(fight.hidden!==!back){fight.hidden=!back;fight.disabled=!back;}
     if(back&&fight.textContent!=='Voltar a Kalandra')fight.textContent='Voltar a Kalandra';
   }
   I.drawRoom=draw;
@@ -692,7 +716,9 @@
   const bossMeter=bossBar.querySelector('meter'),bossPhase=bossBar.querySelector('#roomBossPhase'),bossTitle=bossBar.querySelector('#roomBossTitle');
   // Itens ainda no chão (inclusive o ovo) vão para a mochila antes do retorno.
   function goHome(w){
-    for(const it of w.loot.splice(0)){if(it.id==='coin')w.bag.gold+=it.qty;else root.SanctuaryBag.add(w.bag,it.id,it.qty);}
+    // Com a mochila cheia, materiais e ovos ainda chegam ao Pátio (viram estoque) em vez de sumir.
+    const over=[];for(const it of w.loot.splice(0)){if(it.id==='coin')w.bag.gold+=it.qty;else if(!root.SanctuaryBag.add(w.bag,it.id,it.qty))over.push({id:it.id,qty:it.qty});}
+    w.campaignOverflow=over;
     const id=w.campaignRun?.id,first=!!id&&!Campaign.read().completed.includes(id);
     if(Campaign.returnFromChapter(w)){
       const home=()=>location.assign('../#retorno'),cine=root.AuroraChapterCine;

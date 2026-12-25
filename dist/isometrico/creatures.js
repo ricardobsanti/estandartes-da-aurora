@@ -59,7 +59,7 @@
       },
       canvas() {
         const c = document.createElement('canvas'); c.width = w; c.height = h;
-        const g = c.getContext('2d'), im = g.createImageData(w, h);
+        const g = c.getContext('2d', { willReadFrequently: true }), im = g.createImageData(w, h); // lido por bounds(): fica na CPU
         px.forEach((p, i) => { if (!p) return; im.data.set([p[0], p[1], p[2], 255], i * 4); });
         g.putImageData(im, 0, 0);
         return c;

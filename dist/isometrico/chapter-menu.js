@@ -7,7 +7,8 @@
   const $ = id => document.getElementById(id);
   const touch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in root;
   const fromKalandra = new URLSearchParams(location.search).get('jornada') === 'kalandra';
-  const gardens = root.AuroraIso.title === root.AuroraGardens.title;
+  const forest = new URLSearchParams(location.search).get('capitulo') === 'forest';
+  const gardens = !forest && root.AuroraIso.title === root.AuroraGardens.title;
   const S = () => root.AuroraSound;
   const K = () => root.KalandraAudio;
 
@@ -138,8 +139,9 @@
     section.className = 'title-col';
     section.innerHTML = `
       <small class="kicker">ESTANDARTES DA AURORA</small>
-      <h1>${gardens ? 'Jardins de<br>Vidro' : 'Arquivo das<br>Marés'}</h1>
-      <p class="chapter-tag"><b>${gardens ? 'Capítulo II' : 'Capítulo I'}</b><span>${gardens ?
+      <h1>${forest ? 'Floresta dos<br>Ecos' : gardens ? 'Jardins de<br>Vidro' : 'Arquivo das<br>Marés'}</h1>
+      <p class="chapter-tag"><b>${forest ? 'Capítulo III' : gardens ? 'Capítulo II' : 'Capítulo I'}</b><span>${forest ?
+        'A mata esqueceu a chuva. Siga as lanternas até as cachoeiras.' : gardens ?
         'As raízes da estufa escondem um rastro da Terra.' : 'Sete salas sob a maré. No fundo, o Vigia do Selo.'}</span></p>
       <nav class="game-menu"></nav>
       <p class="credit">Pedras: MRPI · Música: cynicmusic · Sons: CC0 · <a href="../credits.html">Créditos</a></p>`;

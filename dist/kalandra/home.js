@@ -33,7 +33,7 @@
     b.innerHTML = `<em class="quest-mark" aria-hidden="true">!</em>${icon(INFO[id].icon)}<span>${World.stations[id].label}</span><kbd aria-hidden="true">F</kbd>`;
     b.setAttribute('aria-label', `${World.stations[id].label}: ir até a estação`);
     b.onclick = () => {
-      if(!dialogue.hidden || Intro.running || hub.classList.contains('is-leaving'))return;
+      if(!dialogue.hidden || !pause.hidden || Intro.running || hub.classList.contains('is-leaving'))return;
       S.sfx('click');
       const destination=id==='gate'&&(replayArrival||!C.read().mantle)?'mentor':id;
       courtyard.walkTo(destination,destination==='mentor'?openMentor:()=>openStation(destination));
@@ -239,6 +239,7 @@
   function openMentor() {
     root.AuroraTutorial?.session.complete('mentor');
     guide?.hide();
+    if (!pause.hidden || hub.classList.contains('is-leaving')) return;
     closeStation(true);
     if (!dialogue.hidden) return;
     const state=C.read();
@@ -370,7 +371,7 @@
     if (!info.definition) return 'Nenhum traje equipado.';
     if (info.gear.rank >= C.MAX_RANK) return 'Este equipamento já está no nível máximo.';
     if (state.bag.gold < info.forgeCost.gold) return `Faltam ${info.forgeCost.gold - state.bag.gold} moedas.`;
-    return `Falta ${info.forgeCost.material - state.supplies.ore} de cobre bruto.`;
+    { const n = info.forgeCost.material - state.supplies.ore; return n === 1 ? 'Falta 1 unidade de cobre bruto.' : `Faltam ${n} unidades de cobre bruto.`; }
   }
   function renderStation() {
     if (!openId) return;
@@ -419,7 +420,7 @@
       const info = C.equipment(state, gearSlot);
       const list = Object.entries(info.runes).map(([id, rune]) => {
         const on = info.gear.rune === id, ok = !on && info.canEnchant(id);
-        const why = !state.bag ? 'Conclua o primeiro capítulo primeiro.' : gold < info.runeCost.gold ? `Faltam ${info.runeCost.gold - gold} moedas.` : 'Falta 1 fragmento de eco.';
+        const why = !state.bag ? 'Conclua o Capítulo I antes.' : gold < info.runeCost.gold ? `Faltam ${info.runeCost.gold - gold} moedas.` : 'Falta 1 fragmento de eco.';
         return `<li class="sv-rune rune-${id}${on ? ' is-on' : ''}">
           <span class="sv-glyph">${icon(RUNE_ICON[id])}</span>
           <div><b>${esc(rune.name)}</b><small>${esc(rune.element)}</small><p>${esc(rune.text)}</p></div>
@@ -504,8 +505,17 @@
       fade.classList.add('is-vortex');
       root.AuroraPortalVortex.play(fade, { x: at?.[0], y: at?.[1], palette: chapter, duration: 1.9 });
     }
-    setTimeout(() => { location.href = 'isometrico/sala.html?jornada=kalandra&entrada=portal&capitulo=' + chapter; }, 1900);
+    travelTimer = setTimeout(() => { location.href = 'isometrico/sala.html?jornada=kalandra&entrada=portal&capitulo=' + chapter; }, 1900);
   }
+  // Voltar pelo navegador restaura a página do cache ainda "atravessando o portal": desfaz a travessia.
+  let travelTimer = 0;
+  addEventListener('pageshow', e => {
+    if (!e.persisted || !hub.classList.contains('is-leaving')) return;
+    clearTimeout(travelTimer); hub.classList.remove('is-leaving');
+    const fade = $('portal-fade'); fade.hidden = true; fade.classList.remove('is-vortex'); fade.replaceChildren();
+    courtyard.freeze(!pause.hidden || !!openId || !dialogue.hidden);
+    S.startMusic(1.5); S.startAmbience(); renderHud();
+  });
   function refreshIncubator(state) {
     if (hub.hidden) return;
     const egg = state.incubating;
@@ -522,6 +532,8 @@
   function setPause(on, silent = false) {
     if (on === !pause.hidden) return;
     pause.hidden = !on;
+    // O foco não escapa da pausa para o mapa, o HUD ou uma estação aberta.
+    for (const el of [$('station-map'), document.querySelector('.hud-top'), prompt, veil]) if (el) el.inert = on || (el === $('station-map') && !dialogue.hidden);
     if(on){root.AuroraTutorial?.session.complete('pause');guide?.hide();}
     courtyard.freeze(on);
     hub.classList.toggle('is-paused', on);
@@ -554,14 +566,26 @@
       $('mentor-next').focus({preventScroll:true});
       return;
     }
+    if (!pause.hidden && (e.code === 'ArrowUp' || e.code === 'ArrowDown')) {
+      const items = [...pause.querySelectorAll('button:not([hidden]),input')].filter(el => el.offsetParent);
+      const i = items.indexOf(document.activeElement);
+      if (items.length) {
+        e.preventDefault();
+        items[(i + (e.code === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus({ preventScroll: true });
+        S.sfx('tab');
+      }
+      return;
+    }
     if (e.code === 'Escape') {
       e.preventDefault();
+      if (hub.classList.contains('is-leaving')) return;
       if (!dialogue.hidden) closeMentor(); else if (!pause.hidden) setPause(false); else if (openId) closeStation(); else setPause(true);
     } else if ((e.code === 'Enter' || e.code === 'NumpadEnter') && openId && pause.hidden && !e.target.closest?.('button,a,input')) {
       e.preventDefault(); veil.querySelector('.banner-btn')?.click();
     }
   });
 
+  let mantleAt=-1e9,mantleNow=false; // lido do save no máximo 2x por segundo, não a cada quadro
   function pollPad(now) {
     requestAnimationFrame(pollPad);
     padFrame = Gamepad.read(now);
@@ -569,7 +593,7 @@
     if(guide){
       const blocked=memories.active||root.AuroraChapterCine?.running||hub.hidden||document.hidden||!pause.hidden||!dialogue.hidden||!!openId||Intro.running||hub.classList.contains('is-leaving');
       if(blocked)guide.hide();
-      else guide.update({scene:'hub',mantle:C.read().mantle},guideDt);
+      else{if(now-mantleAt>500){mantleAt=now;mantleNow=C.read().mantle;}guide.update({scene:'hub',mantle:mantleNow},guideDt);}
     }
     if (Gamepad.active !== usingPad || Gamepad.kind !== padKind) {
       padKind = Gamepad.kind;

@@ -410,7 +410,7 @@
       if (outAt > t) { outAt = t; outD = .45; }
     }
     function onKey(e) {
-      if (e.repeat||['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return;
+      if (e.repeat||['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)||/^F([1-9]|1[0-2])$/.test(e.code)) return;
       e.preventDefault(); e.stopImmediatePropagation();
       if(!started)activate();else skip();
     }

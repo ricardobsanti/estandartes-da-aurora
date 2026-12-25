@@ -24,6 +24,7 @@
   let DS = 1;
   const f2 = (v) => Math.round(v * 100) / 100;
   function cached(g, key, w, h, paint) {
+    if (root.AURORA_SEM_CACHE) { paint(g); return; } // depuração e testes: desenha direto, sem bitmap
     const k = key + '@' + DS;
     let c = BMP.get(k);
     if (!c) {
@@ -68,7 +69,7 @@
   const fontReady = () => !document.fonts || document.fonts.check(`12px Pixelify`);
   function label(g, str, x, y, size, color, align = 'center') {
     str = String(str);
-    if (!fontReady()) { labelRaw(g, str, x, y, size, color, align); return; }
+    if (!fontReady() || root.AURORA_SEM_CACHE) { labelRaw(g, str, x, y, size, color, align); return; }
     const k = `t|${str}|${f2(size)}|${color}|${align}@${DS}`;
     let c = BMP.get(k);
     if (!c) {
@@ -531,6 +532,7 @@
     g.restore();
   }
   function places(g,labels,view){
+    if(!labels.length)return;
     const size=Math.max(16,Math.min(22,Math.round(view.h/40)));
     g.save();g.font=`${size}px Pixelify, monospace`;
     for(const p of labels){

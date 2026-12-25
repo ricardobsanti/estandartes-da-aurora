@@ -12,7 +12,7 @@ function sort(b){b.slots.sort((a,c)=>!a&&!c?0:!a?1:!c?-1:items[a.id].type.locale
 
 function recycleValue(id) {
   const item = items[id];
-  if (!item || id === 'ore' || id === 'tonic') return 0;
+  if (!item || item.quest || id === 'ore' || id === 'tonic') return 0; // itens de missão (ovos) não se reciclam
   return item.rarity === 'Raro' ? 4 : item.rarity === 'Incomum' ? 2 : 1;
 }
 function recycle(bag, index) {

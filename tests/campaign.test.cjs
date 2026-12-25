@@ -107,3 +107,32 @@ test('Runa da Maré acelera a Alvorada',()=>{
   C.gainEnergy(a,10);C.gainEnergy(b,10);
   assert.equal(b.hero.energy,a.hero.energy*1.3);
 });
+
+test('save com item desconhecido é saneado e não quebra a mochila',()=>{
+  const bag=C.createBag();bag.slots[0]={id:'itemQueNaoExiste',qty:2};bag.slots[1]={id:'tonic',qty:-3};bag.equipment.weapon='coat';bag.gold='muito';
+  const c=campaign({completed:['archive'],bag});
+  const s=c.read();
+  assert.equal(s.bag.slots[0],null);
+  assert.equal(s.bag.slots[1],null);
+  assert.equal(s.bag.equipment.weapon,'starter');
+  assert.equal(s.bag.gold,0);
+  assert.doesNotThrow(()=>Bag.sort(s.bag));
+});
+test('save ilegível ganha uma cópia de segurança antes de ser sobrescrito',()=>{
+  const s=memory({[KEY]:'{quebrado'});const c=create(s,Bag);
+  c.read();
+  assert.equal(s.data[KEY+':corrompido'],'{quebrado');
+});
+test('ovo de missão não se recicla',()=>{
+  assert.equal(Bag.recycleValue('eggEmber'),0);
+});
+test('com a mochila cheia, o ovo e o cobre do chão ainda chegam ao Pátio',()=>{
+  const c=campaign();c.finishPrologue();c.acceptMantle();
+  const w=chapter(c);finish(w);
+  w.campaignOverflow=[{id:'eggEmber',qty:1},{id:'ore',qty:3}];
+  const before=c.read().supplies.ore;
+  assert.ok(c.returnFromChapter(w));
+  const s=c.read();
+  assert.ok(s.eggs.includes('emberling'));
+  assert.ok(s.supplies.ore>=before+3);
+});

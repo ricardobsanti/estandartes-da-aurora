@@ -65,8 +65,9 @@
   for(let y=3;y<canvas.height-6;y++)for(let x=2;x<canvas.width-2;x++){const k=(y*canvas.width+x)*4;if(d[k+3]>220&&(x*7+y*11)%29===0&&d[k]+d[k+1]+d[k+2]>180)points.push([x,y]);}samples.set(canvas,points);return points;
  }
  function atlasDetail(g,q,p,t){
-  const F=root.AuroraForestProps;if(!F)return;const s=p.kind==='forestLandmark'?F.landmark(p.variant||0,t):['forestSpring','forestSource','forestWaterfall'].includes(p.kind)?root.AuroraForestArt.springGeometry(p)?.sprite:p.kind==='forestTree'||p.kind==='forestFern'?F.sprite(p.variant||0,t):null,points=specks(s);if(!points.length)return;
-  const phase=(t*.21+hash(p.x,p.y))%1;if(phase>.11)return;const pt=points[Math.floor(hash(p.x+13,p.y)*points.length)],x=q.x+(pt[0]-s.anchor)*(p.flip?-1:1),y=q.y+pt[1]-s.bottom;
+  const F=root.AuroraForestProps;if(!F)return;const s=p.kind==='forestLandmark'?F.landmark(p.variant||0,t):['forestSpring','forestSource','forestWaterfall'].includes(p.kind)?root.AuroraForestArt.springGeometry(p)?.sprite:p.kind==='forestTree'||p.kind==='forestFern'?F.sprite(p.variant||0,t):null;
+  const phase=(t*.21+hash(p.x,p.y))%1;if(phase>.11)return;const points=specks(s);if(!points.length)return; // só lê o sprite quando a faísca vai aparecer
+  const pt=points[Math.floor(hash(p.x+13,p.y)*points.length)],x=q.x+(pt[0]-s.anchor)*(p.flip?-1:1),y=q.y+pt[1]-s.bottom;
   g.save();g.globalAlpha*=Math.sin(phase/.11*Math.PI)*.55;dot(g,x,y,colors[families[p.kind]]||'#c3b68f');g.restore();
  }
  function state(p){return p.broken?'broken':p.opened?'open':p.used?'spent':p.lit===true?'lit':p.lit===false?'unlit':'rest';}
@@ -112,5 +113,5 @@
  function platform(g,o,p,t,active){const A=root.AuroraRoomArt,z=root.AuroraGardenTraversal.height(p);for(const [sx,sy]of [[-1,-1],[1,1]]){const x=p.x+sx*(p.w/2-5),y=p.y+sy*(p.d/2-5);A.line(g,o,[[x-sx*4,y,z+.3],[x,y,z+.3],[x,y-sy*4,z+.3]],active?'#ece0af':'#91b3b4');}}
  function trap(g,o,p,state,t){const A=root.AuroraRoomArt,color=state.state==='up'?'#e5c796':state.state==='warn'?'#dda788':'#637678';g.save();g.globalAlpha*=state.state==='warn'?.8:.55;for(const [sx,sy]of [[-1,-1],[-1,1],[1,-1],[1,1]]){const x=p.x+sx*(p.w/2-3),y=p.y+sy*(p.d/2-3);A.line(g,o,[[x-sx*5,y,.2],[x,y,.2],[x,y-sy*5,.2]],color);}g.restore();}
  function hazard(g,o,p,t){const q=root.AuroraRoomArt.point(o,p.x,p.y);if(!p.alert&&!p.radius)return;g.save();g.globalAlpha*=.55;for(let i=0;i<3;i++){const drift=root.AuroraIso?.reduced?0:Math.round(Math.sin(t*2+i)*2);dot(g,q.x-9+i*9+drift,q.y-23-i%2*5,p.alert?'#e9c4a0':'#f0b3cb');}g.restore();}
- const api={glyphs,sigils,families,glyph,totem,draw,plate,platform,trap,hazard,pulse};root.AuroraObjectPolish=api;if(typeof module!=='undefined')module.exports=api;
+ const api={glyphs,sigils,families,glyph,totem,draw,plate,platform,trap,hazard,pulse,specks};root.AuroraObjectPolish=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window==='undefined'?globalThis:window);

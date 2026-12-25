@@ -199,3 +199,6 @@
 @media(prefers-reduced-motion:reduce) { .memories-book.sv-page { animation:none; }.memories-cards button { transition:none; } }
 
 .main-menu .title-error { margin:0 0 12px;color:#8a2e2e;font:15px/1.3 Pixelify,monospace; }
+
+/* 0.42.1: confirmação de recomeçar/sair, em tinta vermelha do caderno. */
+#pausePanel .game-menu :is(button,a).confirming,#pausePanel .game-menu :is(button,a).confirming:is(:hover,:focus-visible){color:#a3271c;text-decoration:underline wavy #a3271c 1px;text-underline-offset:4px;}

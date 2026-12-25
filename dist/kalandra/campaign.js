@@ -78,11 +78,28 @@
 
   function create(storage, Bag) {
     let memory = fresh();
+    // Itens que não existem mais (ou um save editado) não podem quebrar a mochila, o diário ou o resumo.
+    function sanitize(state) {
+      const bag = state.bag;
+      if (!bag || !Bag?.items) return state;
+      bag.slots = bag.slots.map(x => x && Bag.items[x.id] && count(x.qty) > 0 ? { id: x.id, qty: count(x.qty) } : null);
+      bag.equipment = bag.equipment || {};
+      for (const type of ['weapon', 'armor', 'charm']) {
+        const id = bag.equipment[type];
+        if (id != null && Bag.items[id]?.type !== type) bag.equipment[type] = type === 'weapon' ? 'starter' : null;
+      }
+      bag.gold = count(bag.gold);
+      return state;
+    }
     function read() {
+      let raw = null;
       try {
-        const raw = storage?.getItem(KEY);
-        if (raw) memory = normalize(JSON.parse(raw));
-      } catch { /* Mantém a sessão caso o navegador bloqueie o armazenamento. */ }
+        raw = storage?.getItem(KEY);
+        if (raw) memory = sanitize(normalize(JSON.parse(raw)));
+      } catch {
+        // Save ilegível: guarda uma cópia antes que o próximo save o sobrescreva.
+        try { if (raw && !storage.getItem(KEY + ':corrompido')) storage.setItem(KEY + ':corrompido', raw); } catch { /* armazenamento bloqueado */ }
+      }
       return copy(memory);
     }
     function save(state) {
@@ -149,6 +166,10 @@
         if (!found) continue;
         Bag.remove(state.bag, pet.item, found);
         if (!owns(state, kind)) state.eggs.push(kind);
+      }
+      for (const it of world.campaignOverflow || []) {
+        if (it.id in state.supplies) state.supplies[it.id] += count(it.qty);
+        for (const [kind, pet] of Object.entries(PETS)) if (pet.item === it.id && !owns(state, kind) && !state.eggs.includes(kind)) state.eggs.push(kind);
       }
       const id = world.campaignRun.id;
       if (!state.completed.includes(id)) {

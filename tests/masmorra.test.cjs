@@ -273,6 +273,57 @@ test('aparar: guarda erguida logo antes do golpe anula o dano, atordoa e dá ene
   assert.ok(w.hero.energy >= TUNING.guard.parryEnergy);
 });
 
+test('aparo empurra o eco para longe da Aurora, não para cima dela', () => {
+  const w = emptyRoomWorld();
+  w.hero.face = 'right';
+  const eco = mkEco(3, w.hero.x + 20, w.hero.y, { state: 'lunge' });
+  w.enemies = [eco];
+  run(w, 0.05, () => ({ ...idle(), block: true }));
+  assert.equal(C.hurtHero(w, 40, eco.x, eco.y, eco), 'parried');
+  assert.ok(eco.vx > 0, 'eco à direita deve ser empurrado para a direita');
+});
+
+test('a janela de aparar não se rearma sem soltar a guarda', () => {
+  const w = emptyRoomWorld();
+  w.hero.face = 'right';
+  run(w, 0.4, () => ({ ...idle(), block: true }));
+  w.hero.t = 0; // simula a volta à guarda depois de outra ação, com L ainda seguro
+  assert.equal(C.hurtHero(w, 40, w.hero.x + 20, w.hero.y), 'blocked');
+});
+
+test('perigos do cenário (sem origem) não se bloqueiam nem se aparam', () => {
+  const w = emptyRoomWorld();
+  w.hero.face = 'right';
+  run(w, 0.05, () => ({ ...idle(), block: true }));
+  assert.equal(C.hurtHero(w, 30, w.hero.x + 20, w.hero.y, null), true);
+  assert.equal(w.hero.hp, 100 - Math.max(1, 30 - C.heroStats(w).defense));
+});
+
+test('poção apertada durante o rolamento sai quando o rolamento termina', () => {
+  const w = emptyRoomWorld();
+  w.hero.hp = 40;
+  const tonics = require('../dist/santuario/bag.js').count(w.bag, 'tonic');
+  if (!tonics) return;
+  run(w, 1 / 60, () => ({ ...idle(), roll: true, move: { x: 1, y: 0 } }));
+  assert.equal(w.hero.state, 'roll');
+  run(w, 0.22); // segunda metade do rolamento
+  assert.equal(w.hero.state, 'roll');
+  run(w, 1 / 60, () => ({ ...idle(), potion: true }));
+  run(w, 0.6);
+  assert.ok(['potion', 'move'].includes(w.hero.state));
+  assert.equal(require('../dist/santuario/bag.js').count(w.bag, 'tonic'), tonics - 1, 'tônico deveria ser usado');
+});
+
+test('rolamento apertado no começo do golpe sai ao fim dele', () => {
+  const w = emptyRoomWorld();
+  run(w, 1 / 60, () => ({ ...idle(), attack: true }));
+  assert.equal(w.hero.state, 'attack');
+  run(w, 1 / 60, () => ({ ...idle(), roll: true }));
+  let rolled = false;
+  run(w, 0.6, () => { if (w.hero.state === 'roll') rolled = true; return idle(); });
+  assert.ok(rolled, 'o rolamento guardado deveria acontecer');
+});
+
 test('projétil aparado volta e fere inimigos', () => {
   const w = emptyRoomWorld();
   w.hero.face = 'right';

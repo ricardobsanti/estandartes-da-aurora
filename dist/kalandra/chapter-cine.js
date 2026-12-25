@@ -619,7 +619,7 @@
   }
   // Avançar: no filme, pula o vídeo para o começo do próximo plano.
   function advance(){
-    if(!running)return;const next=shot+1;
+    if(!running||loading)return;const next=shot+1;
     if(film&&next<story.length){video.currentTime=FILM[chapterId].start[next]+.001;vLast=-1;vStall=0;}
     go(next);
   }
@@ -678,7 +678,8 @@
     setTimeout(()=>{closing.remove();finishing=false;onDone=null;done?.();},350);
   }
   function onKey(e){
-    if(!running)return;e.preventDefault();e.stopImmediatePropagation();
+    if(!running||/^F([1-9]|1[0-2])$/.test(e.code))return; // F5, F11 e afins continuam com o navegador
+    e.preventDefault();e.stopImmediatePropagation();
     if(e.repeat)return;
     if(['Space','Enter','Escape','NumpadEnter'].includes(e.code)){holding=true;pressAt=clock;}
     else if(e.code==='ArrowRight')advance();
@@ -694,11 +695,27 @@
     // o vídeo nasce dentro do gesto do jogador, para poder tocar com som
     film=!!FILM[id]&&!reduced.matches&&!!document.createElement('video').canPlayType?.('video/mp4');
     if(film){filmVideo(id);story=[...SHEETS[id],...endingPlans(id)];}
-    const pre=ready[id];
-    Promise.all([pre?.art||loadArt('capitulo-'+id+'.png'),pre?.ending||loadArt('capitulos-epilogos.png?v=0.38.10')]).then(([img,ending])=>{art=img;endingArt=ending;if(img||film)story=[...SHEETS[id],...endingPlans(id)];start();});
+    const pre=ready[id],token=++playToken;
+    // A cena aparece na hora (tela preta com "segure para pular") e já aceita pular enquanto a arte carrega.
+    mount();loading=true;clock=0;hold=0;holding=false;padPrev=true;padHold=0;last=performance.now();raf=requestAnimationFrame(waitFrame);
+    Promise.all([pre?.art||loadArt('capitulo-'+id+'.png'),pre?.ending||loadArt('capitulos-epilogos.png?v=0.38.10')]).then(([img,ending])=>{
+      if(!running||token!==playToken)return;
+      art=img;endingArt=ending;if(img||film)story=[...SHEETS[id],...endingPlans(id)];
+      loading=false;cancelAnimationFrame(raf);start();
+    });
     return true;
   }
-  function start(){
+  let loading=false,playToken=0;
+  function waitFrame(now){
+    if(!running||!loading)return;
+    const dt=Math.min(.05,(now-last)/1000||0);last=now;
+    let bHeld=false;for(const p of navigator.getGamepads?.()||[])if(p)bHeld=bHeld||!!p.buttons[1]?.pressed;
+    if(bHeld){padHold+=dt;holding=true;}else if(padHold){padHold=0;holding=false;}
+    if(holding){hold+=dt;if(hold>.9){loading=false;finish();return;}}else hold=Math.max(0,hold-dt*3);
+    const ring=el.querySelector('.cine-skip');ring.style.setProperty('--hold',Math.min(1,hold/.9).toFixed(3));ring.classList.toggle('is-holding',hold>.05);
+    raf=requestAnimationFrame(waitFrame);
+  }
+  function mount(){
     el=document.createElement('section');el.className='chapter-cine';el.setAttribute('aria-label','Cena de encerramento do capítulo');
     el.innerHTML='<canvas class="cine-pix"></canvas><canvas class="cine-text"></canvas><p class="sr-only" aria-live="polite"></p><p class="cine-subtitle" aria-live="polite" hidden></p><div class="cine-skip"><span class="cine-ring"></span><span class="cine-hint">Segure para pular</span></div>';
     document.body.append(el);
@@ -713,10 +730,12 @@
     el.addEventListener('pointerdown',()=>{if(running){holding=true;pressAt=clock;}});
     el.addEventListener('pointerup',()=>{if(!running||!holding)return;holding=false;if(clock-pressAt<.3)advance();});
     el.addEventListener('pointercancel',()=>{holding=false;});
+  }
+  function start(){
     root.AuroraSound?.stop?.();
     if(film){try{K()?.stopMusic?.(.6);}catch{}vLast=-1;vStall=0;}
     else try{K()?.startMusic?.(2.5,'musica-patio',14,.8);}catch{}
-    clock=0;hold=0;holding=false;padPrev=true;padHold=0;shake=0;last=performance.now();
+    clock=0;shake=0;last=performance.now(); // quem já segurava para pular durante o carregamento continua segurando
     go(0);if(film){try{video.currentTime=0;}catch{}startFilm();}raf=requestAnimationFrame(frame);
   }
   root.AuroraChapterCine={play,has:id=>!!STORIES[id],get running(){return running||finishing;},get sheet(){return !!art;},get illustratedEnding(){return !!endingArt;},get film(){return film;},prefetch,STORIES,SHEETS};

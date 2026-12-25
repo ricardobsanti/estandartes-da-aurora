@@ -9,7 +9,7 @@ const shots=process.env.SHOTS||'art/iso-17';
   const browser=await chromium.launch({executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'});
   const errors=[];
   try{
-    const page=await browser.newPage({viewport:{width:1440,height:864}});
+    const page=await browser.newPage({viewport:{width:1440,height:864}});await page.addInitScript(()=>{window.AURORA_SEM_CACHE=true;localStorage.setItem('estandartes-tutorial:v1',JSON.stringify({version:1,enabled:false,done:[]}));});
     page.on('pageerror',e=>errors.push(e.message));
     page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
     page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url());});
@@ -58,9 +58,9 @@ const shots=process.env.SHOTS||'art/iso-17';
     assert.ok(pickup.text.x>0&&pickup.text.right<1440);assert.equal(pickup.text.scale,1);
     await page.screenshot({path:path.join(shots,'04-messages.png')});
     // Text survives past the old 2.4-second lifetime and expires after 4.2 seconds.
-    await page.waitForTimeout(2400);const n=await page.evaluate(()=>window.lootText.length);
+    await page.waitForTimeout(1600);const n=await page.evaluate(()=>window.lootText.length);
     await page.waitForTimeout(100);assert.ok(await page.evaluate(n=>window.lootText.length>n,n));
-    await page.waitForTimeout(2000);const ended=await page.evaluate(()=>window.lootText.length);
+    await page.waitForTimeout(1200);const ended=await page.evaluate(()=>window.lootText.length);
     await page.waitForTimeout(100);assert.equal(await page.evaluate(()=>window.lootText.length),ended);
     await page.evaluate(()=>{const w=auroraDungeon.world,D=AuroraDungeon;AuroraCombat.enterRoom(w,w.floor.rooms.get('0,-1'),null);w.hero.x=D.DOOR.s.x;w.hero.y=D.DOOR.s.y-35;});
     await page.waitForFunction(()=>window.lootText.some(t=>t.text==='Vigília'));

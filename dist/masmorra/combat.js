@@ -292,13 +292,13 @@
       }
       return false;
     }
-    if (h.state === 'guard') {
+    if (h.state === 'guard' && source !== null) { // perigos do cenário (null) não se bloqueiam nem se aparam
       const G = TUNING.guard;
       const vx = fromX - h.x, vy = fromY - h.y, vm = Math.hypot(vx, vy) || 1;
       const f = h.aimDir || toWorld(world, FACE_VEC[h.face]);
       if ((vx / vm) * f.x + (vy / vm) * f.y > 0.1) {
         const mx = (h.x + fromX) / 2, my = (h.y + fromY) / 2 - 10;
-        if (h.t < G.parryWindow) {
+        if ((h.blockAge ?? h.t) < G.parryWindow) {
           world.hitstop = Math.max(world.hitstop, 0.14);
           world.fx.push({ kind: 'parry', x: mx, y: my, t: 0 });
           world.fx.push({ kind: 'shock', x: h.x, y: h.y, t: 0, parry: true });
@@ -310,7 +310,7 @@
             h.hp += healed;
             world.fx.push({ kind: 'label', x: h.x, y: h.y - 54, text: '+' + healed + ' vida', color: '#9ff0b0', t: 0 });
           }
-          if (source && source.type === 'eco') { source.state = 'stagger'; source.t = -G.staggerOnParry; source.vx = (-vx / vm) * 120; source.vy = (-vy / vm) * 120; }
+          if (source && source.type === 'eco') { source.state = 'stagger'; source.t = -G.staggerOnParry; source.vx = (vx / vm) * 120; source.vy = (vy / vm) * 120; }
           else if (source && AI[source.type]?.parried) AI[source.type].parried(world, source, { x: -vx / vm, y: -vy / vm });
           h.invul = 0.2;
           return 'parried';
@@ -357,7 +357,14 @@
     if (input.swapSkill) swapSkill(world);
     if (input.skill) bufferSkill(h, input.skill);
     if (input.attack) h.attackBuffer = TUNING.attack.buffer;
-    if (input.roll) h.rollBuffer = 0.15;
+    if (input.roll) h.rollBuffer = TUNING.roll.buffer;
+    // Poção, Alvorada e pulo também ficam guardados por um instante (antes duravam um quadro só).
+    h.potionBuffer = Math.max(0, (h.potionBuffer || 0) - dt);
+    h.specialBuffer = Math.max(0, (h.specialBuffer || 0) - dt);
+    h.jumpBuffer = Math.max(0, (h.jumpBuffer || 0) - dt);
+    bufferActions(h, input);
+    // A janela de aparar conta desde que L foi apertado, não desde a última volta à guarda.
+    h.blockAge = input.block ? (h.blockAge || 0) + dt : 0;
     if (h.chipDelay > 0) h.chipDelay -= dt;
     else h.chipHp = Math.max(h.hp, h.chipHp - 60 * dt);
     if (h.hp > h.chipHp) h.chipHp = h.hp;
@@ -372,7 +379,8 @@
       if(input.jump && h.air && terrain?.jumpFromEdge(world,terrain.launchSpeed(TUNING.jump)))return;
       updateJump(world,input,dt); return;
     }
-    if (input.jump && world.floor.chapter && ['move','guard'].includes(h.state)) {
+    if ((input.jump || h.jumpBuffer > 0) && world.floor.chapter && ['move','guard'].includes(h.state)) {
+      h.jumpBuffer = 0;
       if(world.room.traversal){
         const {x,y}=input.move, speed=TUNING.jump.speed/Math.max(1,Math.hypot(x,y));
         const terrain=root.AuroraGardenTraversal;
@@ -428,7 +436,9 @@
       if (h.t >= S.charge + S.recover) { h.state = 'move'; h.t = 0; h.lift = 0; }
       return;
     }
-    if (input.special && h.energy >= TUNING.special.max && (h.state === 'move' || h.state === 'attack' || h.state === 'potion')) {
+    if ((input.special || h.specialBuffer > 0) && h.energy >= TUNING.special.max &&
+        (h.state === 'move' || h.state === 'attack' || h.state === 'guard' || (h.state === 'potion' && h.healed))) {
+      h.specialBuffer = 0;
       startSpecial(world);
       return;
     }
@@ -530,7 +540,8 @@
     if (h.rollBuffer > 0 && h.rollCd <= 0) { startRoll(world, input); return; }
     if (h.attackBuffer > 0) { startAttack(world, 0, input); return; }
     if (input.block) { h.state = 'guard'; h.t = 0; world.events.push({ type: 'guardUp' }); return; }
-    if (input.potion) {
+    if (input.potion || h.potionBuffer > 0) {
+      h.potionBuffer = 0;
       if (Bag.count(world.bag, 'tonic') > 0 && h.hp < h.maxHp) {
         Bag.remove(world.bag, 'tonic', 1);
         h.state = 'potion'; h.t = 0; h.healed = false;
@@ -616,6 +627,12 @@
     resolvePropHits(world, step, cx, cy, facing);
   }
 
+  function bufferActions(h, input) {
+    if (input.potion) h.potionBuffer = 0.25;
+    if (input.special) h.specialBuffer = 0.25;
+    if (input.jump && h.state !== 'jump') h.jumpBuffer = 0.25;
+  }
+
   function hitEnemy(world, e, step) {
     const h = world.hero;
     h.hits.add(e.id);
@@ -623,8 +640,9 @@
     const crit = (world.floor?.chapter || world.critEnabled) && stats.critChance > 0 && Math.random() * 100 < stats.critChance;
     const baseDmg = Math.round((step.attack ?? stats.attack) * step.mult);
     const finalDmg = crit ? Math.round(baseDmg * 1.75) : baseDmg;
-    damageEnemy(world, e, finalDmg, step.knock, h.attackDir, { crit, weight: step.heavy ? 1.4 : h.combo === 1 ? 1.05 : .85,
+    const landed = damageEnemy(world, e, finalDmg, step.knock, h.attackDir, { crit, weight: step.heavy ? 1.4 : h.combo === 1 ? 1.05 : .85,
       hitstop: step.heavy ? .088 : h.combo === 1 ? .062 : .052 });
+    if (landed === false) return; // casco anulou o golpe: sem runa nem energia
     enchantHit(world, e);
     if (crit) {
       world.hitstop = Math.max(world.hitstop, 0.115);
@@ -841,7 +859,7 @@
     if (ai?.hit) {
       // A criatura pode reduzir (casco) ou anular o golpe; devolve o dano final ou null.
       const final = ai.hit(world, e, amount, knock, dir);
-      if (final === null) return;
+      if (final === null) return false;
       amount = final;
     }
     e.hp = Math.max(0, e.hp - amount);
@@ -934,7 +952,7 @@
         // Afasta-se levemente dos outros ecos para não empilhar.
         let target = h;
         const radius = cfg.radius - 2;
-        if (!D.sweep(world.room, e.x, e.y, dx, dy, radius, false, false, !!cfg.fly).hit) e.path = null;
+        if (D.clear(world.room, e.x, e.y, dx, dy, radius, false, false, !!cfg.fly)) e.path = null;
         else {
           if (!e.navCd) { e.path = D.findPath(world.room, e, h, radius, !!cfg.fly); e.navCd = .35; }
           if (e.path?.length) {
@@ -1147,7 +1165,8 @@
       world.hitstop -= dt;
       updateFx(world, dt);
       if (input.attack) world.hero.attackBuffer = TUNING.attack.buffer;
-      if (input.roll) world.hero.rollBuffer = 0.15;
+      if (input.roll) world.hero.rollBuffer = TUNING.roll.buffer;
+      bufferActions(world.hero, input);
       if (input.swapSkill) swapSkill(world);
       if (input.skill) bufferSkill(world.hero, input.skill);
       return null;
