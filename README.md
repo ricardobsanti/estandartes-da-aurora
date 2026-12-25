@@ -2,7 +2,7 @@
 
 RPG indie de fantasia em pixel art para navegador, com suporte a **PC (teclado/mouse e controles Xbox e PlayStation)** e **celular em paisagem**.
 
-- **Versão atual:** `0.41.4`
+- **Versão atual:** `0.42.0`
 - **Execução local:** `npm run dev` → http://127.0.0.1:4173/
 - **Publicação:** GitHub Actions testa e publica `dist/` no GitHub Pages (`.github/workflows/pages.yml`).
 
@@ -10,6 +10,7 @@ RPG indie de fantasia em pixel art para navegador, com suporte a **PC (teclado/m
 
 ## Atualizações recentes
 
+- **0.42.0** — Ilhas suspensas em todos os capítulos: as salas do Arquivo e dos Jardins agora pendem sobre o vazio, como na Floresta. Embaixo de cada sala há uma quilha de rocha com estratos, estalactites, raízes, heras e fios de água, e gotas se soltam das pontas. Ao fundo, ilhotas distantes (com ruínas no Capítulo I e pequenas estufas no II) flutuam devagar.
 - **0.41.4** — Luz em pixel art: brilhos, poças de luz, halos dos braseiros, escuridão do Salão das Lanternas, feixes das janelas, sombras de contato, névoa do fundo e vinhetas de tela trocam o degradê liso por faixas com pontilhado Bayer. Poeira, anéis de aparar, ondas de choque, nova e projéteis passam a ser desenhados pixel a pixel, sem antialiasing.
 - **0.41.3** — Baú de ferro com arte própria em pixel art (seis quadros, com a tranca cedendo e a tampa abrindo sobre o tesouro). Ele substitui o último sprite importado que ainda era usado pelos baús e não existia na versão publicada.
 - **0.41.2** — Iara ganha retrato ilustrado animado nos diálogos do Pátio e no tutorial: o mesmo rosto do painel do Capítulo I, piscando com os dois olhos juntos e movendo a boca enquanto fala (a duração acompanha o tamanho da fala). No momento de vestir o manto, segue o retrato em sprite.

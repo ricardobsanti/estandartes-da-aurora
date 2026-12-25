@@ -560,7 +560,7 @@
     M.setRoom(w.room);w.studyLights=Ch.lights(w);
     const archive=w.room.id==='archive',t=I.reduced?0:time;
     const forest=!!w.room.forest;
-    if(forest)root.AuroraForestArt.backdrop(g,view,o,t,w.room);else root.AuroraTides.backdrop(g,view,o,t);
+    if(forest)root.AuroraForestArt.backdrop(g,view,o,t,w.room);else{root.AuroraTides.backdrop(g,view,o,t);root.AuroraFloating.backdrop(g,view,t,w.room);root.AuroraFloating.keel(g,o,w.room,t,I.reduced);}
     if(!cache.has(w.room))cache.set(w.room,forest?root.AuroraForestArt.bake(w.room):archive?bakeArchive(w.room):CA.bake(w.room));const b=cache.get(w.room);g.drawImage(b.canvas,o.x-b.origin.x,o.y-b.origin.y);
     if(forest)root.AuroraForestWalls.motion(g,o,w.room,t);
     if(!forest)shadows(g,w,o);
