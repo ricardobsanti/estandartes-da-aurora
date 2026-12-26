@@ -174,7 +174,9 @@
     host.removeAttribute('aria-hidden');host.setAttribute('role', 'region'); host.setAttribute('aria-label', 'RibS Games apresenta · '+CREDIT);
     const canvas = document.createElement('canvas');
     host.replaceChildren(canvas);
-    const prompt=document.createElement('button');prompt.type='button';prompt.className='studio-start';prompt.textContent='Pressione para iniciar com som';prompt.hidden=true;host.append(prompt);
+    // "Pressione para começar" de jogo: só texto piscando com losangos, sem caixa (o gesto libera o som do navegador).
+    const touchStart=matchMedia('(pointer: coarse)').matches;
+    const prompt=document.createElement('button');prompt.type='button';prompt.className='studio-start';prompt.textContent=touchStart?'Toque para começar':'Pressione qualquer tecla';prompt.hidden=true;host.append(prompt);
     const g = canvas.getContext('2d');
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     let W = 0, H = 0, P = 1, img = null, buf = null, sky = null, stars = [], layout = null;

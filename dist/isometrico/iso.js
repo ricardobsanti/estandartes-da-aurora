@@ -400,7 +400,7 @@
       list.push({ d: depth(e.x, e.y), draw: () => (e.type === 'eco' ? R.drawEco : R.drawSentinela)(g, { ...e, x: q.x, y: q.y }, time, now) });
     }
     const h = world.hero, hq = at(o, h.x, h.y);
-    list.push({ d: depth(h.x, h.y), draw: () => R.drawHero(g, { ...h, x: hq.x, y: hq.y, attackDir: worldToScreen(h.attackDir), aimDir: h.aimDir ? worldToScreen(h.aimDir) : null }, time) });
+    list.push({ d: depth(h.x, h.y), draw: () => R.drawHero(g, { ...h, x: hq.x, y: hq.y, attackDir: worldToScreen(h.attackDir), aimDir: h.aimDir ? worldToScreen(h.aimDir) : null }, time, R.runeOf(world)) });
     list.sort((a, b) => a.d - b.d);
     for (const it of list) it.draw();
     drawCutaway(g,world,o,time);

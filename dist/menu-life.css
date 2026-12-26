@@ -142,14 +142,6 @@
 #pausePanel .game-menu :is(button,a):is(:hover,:focus-visible)::before,#pausePanel .game-menu :is(button,a):is(:hover,:focus-visible)::after { opacity:1;translate:0 0;animation:title-cursor 1s steps(4,end) infinite; }
 #pause .pause-menu button[hidden] { display:none; }
 #pausePanel .muted { margin:10px 0 0;color:#7a5a3c;font:12px Pixelify,monospace; }
-/* Volume em tinta: trilho de papel escuro, preenchimento vermelho do diário, cursor de tinta. */
-#pause .pause-slider { display:grid;grid-template-columns:auto minmax(0,1fr);min-width:0;width:100%;box-sizing:border-box;gap:12px;padding:7px 10px 9px;color:#7a5a3c;font:15px Pixelify,monospace;
-  background:linear-gradient(#7a5a3c2e,#7a5a3c2e) left bottom / 100% 2px no-repeat; }
-#pause .pause-slider input { height:10px;background:linear-gradient(#c45a4a,#8a2e2e) 0/calc(var(--v,80) * 1%) 100% no-repeat,#e2c48e;box-shadow:0 0 0 2px #4a2c1e; }
-#pause .pause-slider input::-webkit-slider-thumb { width:10px;height:20px;background:#f4d9a7;border:2px solid #4a2c1e;box-shadow:none; }
-#pause .pause-slider input::-moz-range-thumb { width:8px;height:18px;background:#f4d9a7;border:2px solid #4a2c1e; }
-#pause .pause-slider:focus-within { color:#2c1810; }
-#pause .pause-slider input:focus-visible { box-shadow:0 0 0 2px #4a2c1e,0 0 0 5px #a8443a88; }
 @media (max-height:560px) { #pause .pause-col,#pausePanel .pause-col { padding:20px 28px 16px; } #pause h2,#pausePanel h1 { font-size:30px; }
   #pause .pause-menu button,#pausePanel .game-menu :is(button,a) { height:28px;font-size:16px; } }
 
@@ -167,7 +159,12 @@
 @media (prefers-reduced-motion:reduce) { .main-menu.title-entering :is(.title-cover,.menu-content,.menu-version),.main-menu.title-entering.has-cover::before { animation:title-fade .4s both; } }
 
 /* Galeria de cenas: moldura em degraus, ouro envelhecido e quadros do próprio jogo. */
-.studio-start{position:absolute;left:50%;bottom:15%;transform:translateX(-50%);padding:14px 22px;background:#10232d;color:#f7df9b;border:2px solid #b78d50;box-shadow:0 0 0 3px #070e18,0 0 0 4px #567579;font:inherit;cursor:pointer;white-space:nowrap}
+.studio-start{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);display:flex;align-items:center;gap:14px;padding:8px 12px;border:0;background:none;box-shadow:none;cursor:pointer;white-space:nowrap;
+  font:clamp(15px,1.4vw,20px) Pixelify,AuroraPixel,monospace;letter-spacing:.14em;text-transform:uppercase;color:#f7df9b;text-shadow:0 2px #050810;animation:studio-blink 1.2s steps(1,end) infinite}
+.studio-start::before,.studio-start::after{content:"";width:7px;height:7px;background:#d6a55e;box-shadow:0 0 0 2px #050810;rotate:45deg}
+.studio-start:focus-visible{outline:none}
+@keyframes studio-blink{0%,62%{opacity:1}63%,100%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.studio-start{animation:none}}
 .memories { position:fixed;inset:0;z-index:8500;display:grid;place-items:center;padding:clamp(22px,4vw,42px);overflow:auto;
   background:#060d19db;color:#4a2c1e;font-family:Pixelify,monospace;--ink:#4a2c1e;--ink-soft:#7a5a3c;--ink-strong:#2c1810;--paper:#f4d9a7; }
 .memories[hidden] { display:none; }

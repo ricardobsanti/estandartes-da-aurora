@@ -579,9 +579,6 @@
     S.duck(on ? 2 : openId ? 1 : 0);
     if (!silent) S.sfx(on ? 'pause' : 'resume');
     if (on) {
-      $('vol-music').value = Math.round(S.volume.music * 100); $('vol-sfx').value = Math.round(S.volume.sfx * 100);
-      fill($('vol-music')); fill($('vol-sfx'));
-      $('toggle-tutorial').textContent='Dicas de comandos: '+(root.AuroraTutorial?.session.read().enabled?'ligadas':'desligadas');
       pause.querySelector('button').focus({ preventScroll: true });
     }
     syncPrompt();
@@ -591,12 +588,12 @@
     const b = e.target.closest('[data-pause]');
     if (!b) { if (e.target === pause) setPause(false); return; }
     S.sfx('click');
-    ({ tutorialToggle:()=>{const session=root.AuroraTutorial?.session;if(session?.read().enabled)session.disable();else{session?.reset();guideSteps=0;}setPause(false);}, resume: () => setPause(false), title: showTitle })[b.dataset.pause]();
+    ({ options: () => Options?.open('som', b), resume: () => setPause(false), title: showTitle })[b.dataset.pause]();
   });
-  const fill = el => el.style.setProperty('--v', el.value);
-  $('vol-music').oninput = e => { S.setVolume('music', e.target.value / 100); fill(e.target); };
-  $('vol-sfx').oninput = e => { S.setVolume('sfx', e.target.value / 100); fill(e.target); };
-  $('vol-sfx').onchange = () => S.sfx('tab');
+  /* Opções: o mesmo caderno do menu principal, da pausa e dos capítulos. */
+  const Options = root.AuroraOptions;
+  $('open-options').onclick = e => { S.unlock(); Options?.open('som', e.currentTarget); };
+  Options?.onChange((id, v) => { if (id === 'sound') syncSound(); if (id === 'tips' && v) guideSteps = 0; });
   addEventListener('keydown', e => {
     if (memories.active || root.AuroraChapterCine?.running || hub.hidden || Intro.running || e.repeat || guide?.blocking) return;
     if (!dialogue.hidden && e.code==='Tab'){
@@ -636,7 +633,7 @@
     padFrame = Gamepad.read(now);
     const guideDt=Math.min(.1,(now-guideLast)/1000);guideLast=now;
     if(guide){
-      const blocked=memories.active||root.AuroraChapterCine?.running||hub.hidden||document.hidden||!pause.hidden||!dialogue.hidden||!!openId||Intro.running||hub.classList.contains('is-leaving');
+      const blocked=memories.active||Options?.isOpen||root.AuroraChapterCine?.running||hub.hidden||document.hidden||!pause.hidden||!dialogue.hidden||!!openId||Intro.running||hub.classList.contains('is-leaving');
       if(blocked)guide.hide();
       else{if(now-mantleAt>500){mantleAt=now;mantleNow=C.read().mantle;}guide.update({scene:'hub',mantle:mantleNow},guideDt);}
     }
@@ -661,6 +658,7 @@
     const {tap, held, dpad} = padFrame;
     if(root.AuroraChapterCine?.running||memories.playing)return;
     if(memories.active){memories.pad(padFrame);return;}
+    if(Options?.isOpen){Options.pad(padFrame);return;}
     if (splash) { if (tap.a || tap.b || tap.menu) { S.unlock(); splash.skip(); } return; }
     if (Intro.running) {
       if (tap.a) S.unlock();

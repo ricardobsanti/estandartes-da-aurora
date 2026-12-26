@@ -646,7 +646,7 @@
       const h={...w.hero,x:hero.screen.x,y:hero.screen.y,attackDir:M.worldToScreen(w.hero.attackDir),aimDir:w.hero.aimDir?M.worldToScreen(w.hero.aimDir):null,groundProjection:true,archivePose:V.heroPose(w,w.hero,I.reduced)};
       const dawn=w.fx.find(f=>f.kind==='dawn');
       if(dawn && dawn.t<.44 && !I.reduced)root.AuroraDawnArt.echoes(g,h,dawn.t,time);
-      R.drawHero(g,h,I.reduced?w.time:time);
+      R.drawHero(g,h,I.reduced?w.time:time,R.runeOf(w));
       g.restore();
     }});
     list.sort((a,b)=>a.depth-b.depth);for(const it of list)it.draw();

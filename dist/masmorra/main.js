@@ -40,8 +40,11 @@
     if (duration > shake) { shake = duration; shakeMax = Math.max(duration, 0.01); }
     shakeMag = Math.max(shakeMag, mag);
   }
-  let reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Movimento reduzido do sistema ou "Tremor de tela: Reduzido" nas Opções.
+  const prefersReduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let reduced = prefersReduced || !!window.AuroraOptions?.shakeReduced;
   if(Iso)Iso.reduced=reduced;
+  window.AuroraOptions?.onChange((id, v) => { if (id === 'shake') { reduced = prefersReduced || v === 'reduced'; if(Iso)Iso.reduced=reduced; } });
   let menuPotion = false;
   let paused = false, deathTimer = null;
   // Pós-processamento: desfoque radial, clarão, coice de câmera e borda vermelha.
@@ -139,7 +142,7 @@
   const pausePanel = document.createElement('div');
   pausePanel.id = 'pausePanel'; pausePanel.className = 'veil'; pausePanel.hidden = true;
   pausePanel.setAttribute('role', 'dialog'); pausePanel.setAttribute('aria-modal', 'true'); pausePanel.setAttribute('aria-labelledby', 'pauseTitle');
-  pausePanel.innerHTML = '<section class="pause-col"><h1 id="pauseTitle">Pausa</h1><nav class="game-menu"><button id="resumeGame" class="primary">Continuar</button><button id="pauseMap">Mapa</button><button data-sheet="controls">Controles</button><button data-sheet="sound">Som</button><button id="pauseRestart">Recomeçar capítulo</button><a id="pauseQuit" href="../#patio">Voltar a Kalandra</a></nav></section>';
+  pausePanel.innerHTML = '<section class="pause-col"><h1 id="pauseTitle">Pausa</h1><nav class="game-menu"><button id="resumeGame" class="primary">Continuar</button><button id="pauseMap">Mapa</button><button data-sheet="options">Opções</button><button id="pauseRestart">Recomeçar capítulo</button><a id="pauseQuit" href="../#patio">Voltar a Kalandra</a></nav></section>';
   stage.append(pausePanel);
   function utilityIcon(name) {
     const paths = {
@@ -275,10 +278,9 @@
     window.AuroraGameMenu?.controllerStatus();
     if(guide?.pad(padFrame)){held.padBlock=false;held.padRoll=false;padFrame={...padFrame,stick:{x:0,y:0},move:{x:0,y:0},held:{},tap:{}};return;}
     if (document.hidden) { held.padBlock = false; held.padRoll = false; return; }
-    if (window.AuroraGameMenu?.sheetOpen) {
+    if (window.AuroraOptions?.isOpen) {
       held.padBlock = false; held.padRoll = false;
-      if (tap.b || tap.menu) window.AuroraGameMenu.closeSheet();
-      else Gamepad.navigate(document.querySelector('#gameSheet .sheet:not([hidden])'), padFrame);
+      window.AuroraOptions.pad(padFrame);
       return;
     }
     if (paused) {
@@ -365,7 +367,6 @@
   }
   Menu.onUse = (id) => { if (id === 'tonic') { menuPotion = true; Menu.close(); } };
   Menu.onRestart = () => start();
-  Menu.onOption = (o) => { reduced = o.reduced; if(Iso)Iso.reduced=reduced; };
 
   // ---------- Avisos ----------
 

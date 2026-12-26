@@ -74,6 +74,10 @@
       img('warden.png').then((a) => (assets.hero = a)),
       img('idle.png').then((a) => (assets.idle = a)),
       img('actions.png').then((a) => (assets.actions = a)),
+      // 0.46: combo e corrida próprios (células de 80 px, pé em 40,64) — tools/hero-frames/build.py
+      img('combo.png').then((a) => (assets.combo = a)),
+      img('combo-fx.png').then((a) => (assets.comboFx = a)),
+      img('run.png').then((a) => (assets.run = a)),
       img('echo.png').then((a) => (assets.echo = a)),
       img('fire.png').then((a) => (assets.fire = a)),
     ]);
@@ -425,6 +429,24 @@
   };
   const pick = (seq, t) => { for (const [f, until] of seq) if (t < until) return f; return seq[seq.length - 1][0]; };
 
+  // 0.46 — cada golpe do combo tem seus quadros (combo.png): linha = golpe*3 + vista.
+  // Por fase do golpe: [até (fração da fase), quadro]. O clarão do pesado cai junto com a onda de choque.
+  const COMBO_SEQ = {
+    corte:    { row: 0, windup: [[1, 0]],                   active: [[.45, 1], [1, 2]],         recover: [[.3, 3], [.65, 4], [1, 5]] },
+    estocada: { row: 3, windup: [[.4, 0], [1, 1]],          active: [[1, 2]],                   recover: [[.3, 3], [.65, 4], [1, 5]] },
+    pesado:   { row: 6, windup: [[.3, 0], [.6, 1], [1, 2]], active: [[.3, 3], [.6, 4], [1, 5]], recover: [[.2, 5], [.45, 6], [.72, 7], [1, 8]] },
+  };
+  const COMBO_NAMES = ['corte', 'estocada', 'pesado'];
+  const RUNE_ROW = { ember: 9, frost: 18 };
+  function comboFrame(seq, step, t) {
+    let phase, p;
+    if (t < step.windup) { phase = seq.windup; p = t / step.windup; }
+    else if (t < step.windup + step.active) { phase = seq.active; p = (t - step.windup) / step.active; }
+    else { phase = seq.recover; p = (t - step.windup - step.active) / Math.max(.01, step.duration - step.windup - step.active); }
+    for (const [until, f] of phase) if (p < until) return f;
+    return phase[phase.length - 1][1];
+  }
+
   function heroSprite(h, time) {
     const spinning=h.state==='skill'&&h.skill==='whirlwind'&&h.skillReleased;
     const cycle=['right','down','left','up'], start=Math.max(0,cycle.indexOf(h.face));
@@ -433,11 +455,10 @@
     const flip = face === 'left';
     if (h.state === 'attack') {
       const step=h.attackStep || TUNING.combo[h.combo];
-      const prep=Math.min(1,h.t/step.windup);
-      const strike=Math.max(0,(h.t-step.windup)/step.active);
-      const recover=Math.max(0,(h.t-step.windup-step.active)/Math.max(.01,step.duration-step.windup-step.active));
-      const frame=h.t<step.windup ? (prep<.3?0:prep<.65?1:2) : strike<1 ? 3 : recover<.48 ? 4 : 5;
-      return { img: assets.actions, sx: frame * 64, sy: view * 64, size: 64, ox: -32, oy: -58, flip };
+      const seq=COMBO_SEQ[step.name] || COMBO_SEQ[COMBO_NAMES[h.combo]] || COMBO_SEQ.corte;
+      const frame=comboFrame(seq, step, h.t), row=seq.row + view;
+      return { img: assets.combo, sx: frame * 80, sy: row * 80, size: 80, ox: -40, oy: -64, flip,
+        fx: { sx: frame * 80, sy: row * 80, back: 720 } };
     }
     if (h.state === 'skill') {
       const s = TUNING.skills[h.skill], released = h.t >= s.windup;
@@ -465,6 +486,11 @@
       const v = h.state === 'potion' ? 0 : view;
       const f = h.state === 'hurt' ? 0 : Math.floor(time * 4) % 4;
       return { img: assets.idle, sx: f * 48, sy: v * 48, size: 48, ox: -24, oy: -44, flip: h.state === 'potion' ? false : flip };
+    }
+    if (h.running && assets.run) {
+      // 0.46: corrida própria — tronco inclinado, fase de voo e passada mais longa.
+      const frame = Math.floor(h.walk / TUNING.hero.runFrameDistance) % 8;
+      return { img: assets.run, sx: frame * 80, sy: view * 80, size: 80, ox: -40, oy: -64, flip };
     }
     const frame = Math.floor(h.walk / TUNING.hero.walkFrameDistance) % 8;
     return { img: assets.hero, sx: frame * 48, sy: view * 48, size: 48, ox: -24, oy: -44, flip };
@@ -583,7 +609,10 @@
     g.restore();
   }
 
-  function drawHero(g, h, time) {
+  // Arma com runa: o rastro do golpe troca de cor (brasa/gelo), o desenho da Aurora não.
+  const runeOf = (world) => { const r = world?.gear?.[world?.bag?.equipment?.weapon]?.rune; return r === true || r === 'ember' ? 'ember' : r === 'frost' ? 'frost' : null; };
+
+  function drawHero(g, h, time, rune = h.rune) {
     g.save();
     g.translate(Math.round(h.x), Math.round(h.y));
     // Sombra fica no chão; encolhe quando o corpo sobe no rolamento.
@@ -604,19 +633,21 @@
     const blink = h.invul > 0 && h.state !== 'hurt' && Math.floor(time * 20) % 2 === 0;
     const img = h.state === 'hurt' && h.t < 0.08 ? tinted(s.img, '#ffffff') : s.img;
     if (blink && !h.echo) g.globalAlpha *= 0.45;
-    const lean = h.running ? 1 : 0; // corrida: corpo levemente à frente
+    let dx = s.ox + knockX, dy = s.oy - lift, dw = s.size, dh = s.size;
     if (pose) {
-      const x = s.ox + (s.flip ? -pose.x : pose.x) - Math.round(pose.width / 2);
-      const y = s.oy - lift + pose.y - pose.height;
-      g.drawImage(img, s.sx, s.sy, s.size, s.size, Math.round(x), Math.round(y), s.size + Math.round(pose.width), s.size + Math.round(pose.height));
-    } else {
-      g.drawImage(img, s.sx, s.sy, s.size, s.size, s.ox + knockX + lean, s.oy - lift + lean, s.size, s.size);
+      dx = Math.round(s.ox + (s.flip ? -pose.x : pose.x) - Math.round(pose.width / 2));
+      dy = Math.round(s.oy - lift + pose.y - pose.height);
+      dw = s.size + Math.round(pose.width); dh = s.size + Math.round(pose.height);
     }
+    // Rastros e faíscas do combo (combo-fx.png): uma camada atrás do corpo e outra na frente.
+    const fx = s.fx && assets.comboFx, fy = fx ? s.fx.sy + (RUNE_ROW[rune] || 0) * 80 : 0;
+    if (fx) g.drawImage(assets.comboFx, s.fx.sx + s.fx.back, fy, s.size, s.size, dx, dy, dw, dh);
+    g.drawImage(img, s.sx, s.sy, s.size, s.size, dx, dy, dw, dh);
+    if (fx) g.drawImage(assets.comboFx, s.fx.sx, fy, s.size, s.size, dx, dy, dw, dh);
     g.restore();
     if (h.state === 'guard') drawGuard(g, h, time);
     if (h.state === 'skill' && !h.skillReleased && !h.groundProjection) drawSkillCharge(g,h);
     if (h.state === 'potion') drawPotion(g, h);
-    if (!pose && h.state === 'attack' && TUNING.combo[h.combo].name === 'estocada') drawThrust(g, h);
   }
 
   // Aura do especial: anel dourado no chão e partículas de luz convergindo para a lâmina.
@@ -665,34 +696,6 @@
     g.fillStyle = '#e8d7b4'; g.fillRect(x, y - 3, 2, 2);
     g.fillStyle = '#d9423f'; g.fillRect(x - 1, y - 1, 4, 5);
     g.fillStyle = '#ff9a8a'; g.fillRect(x, y, 1, 2);
-  }
-
-  // Estocada: traço de velocidade curto e nítido à frente da lâmina (o sprite não tem rastro próprio nessa pose).
-  function drawThrust(g, h) {
-    const s = h.attackStep || TUNING.combo[h.combo];
-    const t = h.t - s.windup;
-    if (t < 0 || t > s.active + 0.05) return;
-    const k = t / (s.active + 0.05);
-    const dx = h.attackDir.x, dy = h.attackDir.y;
-    const bx = Math.round(h.x + dx * 14), by = Math.round(h.y - 12 + dy * 8);
-    const len = Math.round(10 + 10 * Math.min(1, t / 0.04));
-    g.globalAlpha = 1 - k;
-    g.fillStyle = '#fff4dc';
-    if (Math.abs(dx) > .01 && Math.abs(dy) > .01) {
-      // Integer pixel trail follows the actual diagonal strike instead of a horizontal slash.
-      for(let i=0;i<len;i++) {
-        const x=Math.round(bx+dx*i), y=Math.round(by+dy*i);
-        g.fillStyle='#fff4dc';g.fillRect(x,y,2,2);
-        if(i>3&&i<len-3){g.fillStyle='#ffc46e';g.fillRect(Math.round(x-dy*3),Math.round(y+dx*3),1,1);}
-      }
-    } else if (dx) {
-      g.fillRect(dx > 0 ? bx : bx - len, by, len, 2);
-      g.fillStyle = '#ffc46e'; g.fillRect(dx > 0 ? bx + 3 : bx - len + 3, by + 3, len - 6, 1); g.fillRect(dx > 0 ? bx + 3 : bx - len + 3, by - 2, len - 8, 1);
-    } else {
-      g.fillRect(bx, dy > 0 ? by + 4 : by - len - 4, 2, len);
-      g.fillStyle = '#ffc46e'; g.fillRect(bx + 3, dy > 0 ? by + 7 : by - len - 1, 1, len - 6); g.fillRect(bx - 2, dy > 0 ? by + 7 : by - len - 1, 1, len - 8);
-    }
-    g.globalAlpha = 1;
   }
 
   // ---------- Inimigos ----------
@@ -1389,7 +1392,7 @@
       const now = world.time;
       for (const it of world.loot) list.push({ y: it.y - 1, draw: () => drawLoot(g, it, time) });
       for (const e of world.enemies) list.push({ y: e.y, draw: () => { if (e.dying < 0) castShadow(g, room, e.x, e.y, e.type === 'sentinela' ? 56 : 30, 16, time); (e.type === 'eco' ? drawEco : drawSentinela)(g, e, time, now); } });
-      list.push({ y: world.hero.y, draw: () => { castShadow(g, room, world.hero.x, world.hero.y, 34, 14, time); drawHero(g, world.hero, time); } });
+      list.push({ y: world.hero.y, draw: () => { castShadow(g, room, world.hero.x, world.hero.y, 34, 14, time); drawHero(g, world.hero, time, runeOf(world)); } });
     }
     list.sort((a, b) => a.y - b.y);
     for (const item of list) item.draw();
@@ -1646,5 +1649,5 @@
 
   root.AuroraLighting = root.AuroraLighting || { darkness: 0.5 };
   try { const saved = parseFloat(localStorage.getItem('aurora-darkness')); if ([0.35, 0.5, 0.62].includes(saved)) root.AuroraLighting.darkness = saved; } catch { /* sem armazenamento */ }
-  root.AuroraRender = { MATERIAL, ghosts, load, assets, bakeRoom, drawRoom, drawHud, text, drawLootIcon, roomCache, SEQ, heroSprite, drawHero, fallState, fallGlow, drawEco, drawSentinela, drawEnemyBar, drawProp, drawLoot, drawProjectile, drawFx, drawPortal, tinted };
+  root.AuroraRender = { MATERIAL, ghosts, load, assets, bakeRoom, drawRoom, drawHud, text, drawLootIcon, roomCache, SEQ, heroSprite, drawHero, fallState, fallGlow, drawEco, drawSentinela, drawEnemyBar, drawProp, drawLoot, drawProjectile, drawFx, drawPortal, tinted, runeOf, COMBO_SEQ, comboFrame };
 })(window);

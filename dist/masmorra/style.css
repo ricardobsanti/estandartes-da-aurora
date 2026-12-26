@@ -453,3 +453,11 @@ body.touch #touchActions #btnJump { position:absolute;right:calc(100% + 9px);bot
 .element-future { justify-content:flex-start;opacity:.75; }
 #menuPages .keys kbd { font-size:calc(var(--u)*2.3);padding:calc(var(--u)*.4) calc(var(--u)*.9); }
 .opt { gap:calc(var(--u)*2); }
+/* Opções do diário: as mesmas linhas do caderno de Opções, compactas para caber na página. */
+#menuPages .opt { min-height:calc(var(--u)*6.4);padding:0 calc(var(--u)*1.6);gap:calc(var(--u)*1.2);text-align:left;font-size:calc(var(--u)*2.7); }
+#menuPages .opt .opt-name { flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+#menuPages .opt .opt-val { flex:none;gap:calc(var(--u)*.8);font-size:calc(var(--u)*2.6); }
+#menuPages .opt .opt-val b { min-width:0; }
+#menuPages .opt .opt-bar { gap:1px; }
+#menuPages .opt .opt-bar i { width:calc(var(--u)*.8);height:calc(var(--u)*2.2); }
+#menuPages .opt .opt-arrow { display:none; }

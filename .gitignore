@@ -10,3 +10,6 @@ art/
 # Não versionar nem publicar.
 dist/isometrico/assets/moonlighter/
 dist/isometrico/assets/otherworld/
+
+# Python (tools/hero-frames)
+__pycache__/

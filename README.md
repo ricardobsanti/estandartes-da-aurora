@@ -2,7 +2,7 @@
 
 RPG indie de fantasia em pixel art para navegador, com suporte a **PC (teclado/mouse e controles Xbox e PlayStation)** e **celular em paisagem**.
 
-- **Versão atual:** `0.45.0`
+- **Versão atual:** `0.46.0`
 - **Execução local:** `npm run dev` → http://127.0.0.1:4173/
 - **Publicação:** GitHub Actions testa e publica `dist/` no GitHub Pages (`.github/workflows/pages.yml`).
 
@@ -10,6 +10,7 @@ RPG indie de fantasia em pixel art para navegador, com suporte a **PC (teclado/m
 
 ## Atualizações recentes
 
+- **0.46.0** — Um menu só de Opções, no estilo caderno, com abas Som, Controles e Jogo. Ele abre do menu principal, das duas pausas e do diário. Lá ficam música e efeitos em níveis, som ligado/desligado, tela cheia, tremor de tela reduzido e dicas do tutorial, e Q/E ou LB/RB trocam de aba. A tela inicial do estúdio virou um aviso piscando, sem caixa. O combo da Aurora ganhou quadros próprios para cada golpe, nas três vistas. O corte recolhe a espada e deixa um rastro que se desfaz pontilhado. A estocada recua, avança e solta uma agulha de luz. O golpe pesado brilha no alto, passa por cima da cabeça e crava a lâmina no chão, com clarão, faíscas e poeira. Os rastros mudam de cor com runa de brasa ou de gelo. A corrida também ganhou quadros: tronco inclinado, fase de voo e passada mais longa. Os golpes não achatam nem esticam mais o desenho: o agachamento já vem nos quadros.
 - **0.45.0** — Menus de jogo, sem texto sobrando. As Expedições viraram um livro: cada capítulo ocupa uma página dupla (foto, guardião, salas, situação e recompensas), as fitas I, II e III marcam onde você está e a página vira com Q/E, setas, LB/RB ou arrastando; ao partir, o livro carimba "Portal aberto". O bestiário ganhou retrato próprio para cada criatura da Floresta e para a sentinela, além de elemento e descrição individuais. Pausas, estações, diário, Controles, Som e o resumo final foram enxugados: títulos curtos, custos como "tem/precisa", nada de legendas, dicas fixas ou opções duplicadas (rever cenas e prólogo ficam só no menu principal). Controles e Som do capítulo e o resumo de fim agora usam o mesmo caderno da pausa.
 - **0.44.0** — Nova queda da Aurora. No golpe final a cena congela, ela cambaleia, apoia a mão no chão e fica de joelhos com a cabeça baixa; depois uma faixa de luz desce do capuz aos pés e ela se desfaz em fagulhas douradas que esfriam para o verde-água da aurora, deixando só uma brasa no chão. A lanterna se apaga junto, a tela escurece em volta dela e o resumo abre quando a animação termina (cerca de 2,5 s). Nada gira nem estica: só troca de quadro, pixel inteiro e máscara pontilhada. O Espinheiro (Cap. II) não tem mais o atordoamento reiniciado por golpes seguidos, e o tutorial e o diário explicam que a guarda reduz o dano e quebra se aguentar golpes demais.
 - **0.43.0** — Combate mais justo e com mais leitura. A defesa agora reduz o dano em vez de anulá-lo (sempre custa ao menos 1 de vida) e golpes seguidos quebram a guarda, deixando Aurora tonta por meio segundo. A "Esquiva!" (energia e câmera lenta) só vale no começo do rolamento; depois, o rolamento apenas evita o dano. O golpe puxa levemente para o inimigo mais próximo dentro de 35°. A pausa de impacto do combo ficou um pouco mais marcada, e armadilhas ou projéteis devolvidos que ferem inimigos não congelam mais o jogo nem tremem a câmera. A Alvorada passa a crescer com o ataque (40 + 1,6 × ataque). Na Floresta, nenhum atordoamento é reiniciado por golpes seguidos; o javali aguenta golpes leves durante o bote, investe até bater em parede ou árvore e fica tonto; o lobo contorna Aurora antes de saltar; o louva-a-deus emenda um segundo corte; e a vespa sobe e mergulha. O bestiário explica cada um. O tremor de câmera troca de posição no ritmo de 60 Hz também em monitores de 165 Hz.
@@ -165,8 +166,10 @@ npm run test:gameplay
 - `dist/isometrico/sala.html` e módulos `chapter*.js`, `garden-*.js`, `room-*.js`, `creatures.js`, `vigia.js`: Capítulos I e II em projeção isométrica 2:1.
 - `dist/masmorra/`: motor compartilhado de combate, itens, bestiário, HUD, menu/diário, tuning e renderização.
 - `dist/gamepad.js`: camada padronizada de suporte a controles Xbox e PlayStation com standard mapping.
+- `dist/options.js` e `dist/options.css`: menu único de Opções (Som, Controles, Jogo), usado no menu principal, nas pausas e no diário.
 - `dist/santuario/bag.js`: modelo de inventário/equipamento ainda reutilizado pela jornada principal.
 - `tools/serve.cjs`: servidor estático local de desenvolvimento (com suporte completo a MIME types de áudio, fontes e vídeo).
+- `tools/hero-frames/`: gerador (Python + Pillow) dos quadros do combo e da corrida da Aurora (`combo.png`, `combo-fx.png`, `run.png`), feitos a partir da própria arte dela, sem escala.
 - `tests/`: testes unitários (`node:test`) e testes automatizados em navegador (Playwright).
 
 ### Código legado e protótipos anteriores

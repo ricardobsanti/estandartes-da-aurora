@@ -136,7 +136,6 @@
       if (step.dash) {
         const slide=Math.sin(Math.PI*clamp(h.t/step.duration));
         out.x=dir.x*3.5*slide;out.y=dir.y*slide*.6+1.5*slide;
-        out.width=reduced?0:2*slide;out.height=reduced?0:-2*slide;
         return out;
       }
       const contact=clamp((h.t-step.windup)/step.active);
@@ -146,11 +145,7 @@
       const turn=h.combo===1 ? -1 : 1;
       out.x=dir.x*weight-dir.y*turn*Math.sin(contact*Math.PI)*(1-recovery)*1.4;
       out.y=dir.y*weight*.5-(step.heavy&&h.t<step.windup?2*smooth(windup):0);
-      if(!reduced){
-        const plant=h.t<step.windup?smooth(windup):1-recovery;
-        out.height=(h.t<step.windup?1:-1)*(step.heavy?2:1)*plant;
-        out.width=-out.height*.65;
-      }
+      // 0.46: sem achatar/esticar o desenho — o agachamento e o avanço já estão nos quadros do combo.
     } else if(h.state==='skill') {
       const s=T.skills[h.skill],d=M.worldToScreen(h.attackDir);
       const prep=clamp(h.t/s.windup),age=Math.max(0,h.t-s.windup);
@@ -332,9 +327,11 @@
     g.restore();
   }
 
+  // Rastro da espada desenhado no chão. Desde a 0.46 os golpes trazem o próprio rastro em pixel art
+  // (combo-fx.png, com as cores da runa); este fica só como reserva caso a folha não carregue.
   function blade(g, w, o, reduced = false) {
     const h = w.hero;
-    if (h.state !== 'attack') return;
+    if (h.state !== 'attack' || R.assets.comboFx) return;
     const step = h.attackStep || T.combo[h.combo];
     const t = h.t - step.windup;
     if (t < 0 || t >= step.active + .085) return;

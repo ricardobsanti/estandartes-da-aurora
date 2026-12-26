@@ -95,7 +95,7 @@
 
   const state = {
     open: false, closing: false, tab: 'bag', focus: 0, bestiary: 'eco', drag: null,
-    world: null, onUse: null, onRestart: null, options: { reduced: false },
+    world: null, onUse: null, onRestart: null,
   };
   let portraitTimer = 0;
 
@@ -587,31 +587,16 @@ g.clearRect(0,0,480,350);g.lineWidth=3;g.strokeStyle='#90704b';
 
   // ---------- Opções ----------
 
+  /* Os mesmos ajustes do caderno de Opções (../options.js): ←/→ ajustam, Enter avança. */
+  const OPTION_ROWS = ['music', 'sfx', 'sound', 'fullscreen', 'shake', 'tips'];
   function renderOptions(left, right) {
-    left.innerHTML = `<header><h2>Opções</h2></header>
-      <div class="options">
-        <button class="opt" data-o="reduced"><span>Reduzir tremor de tela</span><b>${state.options.reduced ? 'Ligado' : 'Desligado'}</b></button>
-        <button class="opt" data-o="dark"><span>Escuridão da masmorra</span><b>${{ 0.35: 'Baixa', 0.5: 'Média', 0.62: 'Alta' }[root.AuroraLighting ? root.AuroraLighting.darkness : 0.5] || 'Média'}</b></button>
-      </div>`;
-    const pad = root.AuroraGamepad?.active, P = b => root.AuroraGamepad.label(b);
-    const binds = pad
-      ? [['Mover', 'L'], ['Atacar', P('x')], ['Rolar', P('a')], ['Pular', P('b')], ['Defender', P('lb')], ['Alvorada', P('rb')], ['Técnica', P('rt')], ['Trocar técnica', P('y')], ['Tônico', P('lt')], ['Interagir', P('ls')], ['Diário', 'View'], ['Pausa', '☰']]
-      : [['Mover', 'WASD'], ['Atacar', 'J'], ['Pular', 'V'], ['Rolar', 'Espaço'], ['Defender', 'L'], ['Alvorada', 'K'], ['Técnica', 'Q'], ['Trocar técnica', 'R'], ['Tônico', 'E'], ['Interagir', 'F'], ['Diário', 'I'], ['Pausa', 'Esc']];
+    const O = root.AuroraOptions;
+    left.innerHTML = `<header><h2>Opções</h2></header><div class="options">${O ? O.rowsHtml(OPTION_ROWS, 'opt') : ''}</div>`;
     right.innerHTML = `<header><h2>Controles</h2></header>
-      <ul class="keys">${binds.map(([name, key]) => `<li><span>${name}</span><kbd>${key}</kbd></li>`).join('')}</ul>`;
-    document.querySelectorAll('#menuPages .opt').forEach((el, i) => {
-      el.dataset.i = i;
-      el.addEventListener('click', (e) => {
-        if (el.dataset.o === 'reduced') { state.options.reduced = !state.options.reduced; if (state.onOption) state.onOption(state.options); render(); }
-        else if (el.dataset.o === 'dark') {
-          const levels = [0.35, 0.5, 0.62];
-          const L = root.AuroraLighting || (root.AuroraLighting = { darkness: 0.5 });
-          L.darkness = levels[(levels.indexOf(L.darkness) + 1) % levels.length];
-          try { localStorage.setItem('aurora-darkness', String(L.darkness)); } catch { /* sem armazenamento */ }
-          render();
-        }
-      });
-    });
+      <ul class="keys">${(O ? O.bindings() : []).map(([name, key]) => `<li><span>${name}</span><kbd>${key}</kbd></li>`).join('')}</ul>`;
+    const rows = [...left.querySelectorAll('.opt')];
+    rows.forEach((el, i) => { el.dataset.i = i; });
+    if (O) O.bindRows(left, () => { const i = rows.indexOf(document.activeElement); if (i >= 0) state.focus = i; render(); });
   }
 
   function renderRecords(left,right){
@@ -831,6 +816,11 @@ g.clearRect(0,0,480,350);g.lineWidth=3;g.strokeStyle='#90704b';
       if(['KeyJ','Enter','Space'].includes(code)){command(document.activeElement?.id==='mapDestinationClear'?'mapClear':'mapSet');return true;}
       if(['Delete','Backspace','KeyR'].includes(code)){command('mapClear');return true;}
     }
+    if (state.tab === 'options' && map[code] && map[code][0] && root.AuroraOptions) {
+      const row = focusables()[state.focus];
+      if (row?.dataset.opt && root.AuroraOptions.step(row.dataset.opt, map[code][0])) { root.AuroraSound?.ui('click'); render(); }
+      return true;
+    }
     if (map[code]) { moveFocus(...map[code]); return true; }
     if (state.mapOnly && (code === 'KeyQ' || code === 'KeyE')) return true;
     if (code === 'KeyQ') { cycleTab(-1); return true; }
@@ -860,7 +850,6 @@ g.clearRect(0,0,480,350);g.lineWidth=3;g.strokeStyle='#90704b';
     get isOpen() { return state.open && !state.closing; },
     set onUse(fn) { state.onUse = fn; },
     set onRestart(fn) { state.onRestart = fn; },
-    set onOption(fn) { state.onOption = fn; },
     state,
   };
 })(window);

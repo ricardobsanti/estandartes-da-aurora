@@ -60,8 +60,10 @@ const server=fork(path.join(root,'tools/serve.cjs'),[],{env:{...process.env,PORT
   await confirm.click();await page.keyboard.press('i');await page.waitForFunction(()=>AuroraMenu.isOpen);
   assert.ok(await layer.isHidden());await page.keyboard.press('Escape');await page.locator('#menu').waitFor({state:'hidden'});
   await page.keyboard.press('Escape');await page.locator('#pausePanel').waitFor({state:'visible'});
-  await page.locator('#pausePanel [data-sheet="controls"]').click();await page.locator('[data-toggle-tutorial]').click();assert.equal(await page.evaluate(()=>AuroraTutorial.session.read().enabled),false);
-  await page.locator('#pausePanel [data-sheet="controls"]').click();await page.locator('[data-toggle-tutorial]').click();assert.equal(await page.evaluate(()=>AuroraTutorial.session.read().enabled),true);
+  await page.locator('#pausePanel [data-sheet="options"]').click();await page.locator('#optionsSheet [data-otab="jogo"]').click();
+  await page.locator('#optionsSheet [data-opt="tips"]').click();assert.equal(await page.evaluate(()=>AuroraTutorial.session.read().enabled),false);
+  await page.locator('#optionsSheet [data-opt="tips"]').click();assert.equal(await page.evaluate(()=>AuroraTutorial.session.read().enabled),true);
+  await page.keyboard.press('Escape');await page.locator('#optionsSheet').waitFor({state:'hidden'});assert.equal(await page.locator('#pausePanel').isVisible(),true);
   assert.deepEqual(await page.evaluate(()=>AuroraTutorial.session.read().explained),[]);
   await page.locator('#resumeGame').click();await layer.waitFor({state:'visible'});
   await page.locator('[data-coach="off"]').click();assert.equal(await page.evaluate(()=>AuroraTutorial.session.read().enabled),false);
