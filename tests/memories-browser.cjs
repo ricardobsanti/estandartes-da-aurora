@@ -77,13 +77,12 @@ const server=fork(path.resolve(__dirname,'../tools/serve.cjs'),[],{env:{...proce
   await page.evaluate(()=>localStorage.setItem('estandartes-kalandra:v1',JSON.stringify({version:1,revision:3,prologue:true,mantle:true,completed:['archive']})));
   await page.goto('http://127.0.0.1:4193/?abertura=0');
   await page.locator('#start-story').click();await page.locator('#hub').waitFor({state:'visible'});
-  await page.locator('#open-pause').click();await page.locator('[data-pause="scenes"]').click();
+  await page.locator('#open-pause').click();await page.locator('[data-pause="title"]').click();await page.locator('#replay-chapters').click();
   await page.locator('[data-memory="glasshouse"]').click();await page.waitForFunction(()=>AuroraChapterCine.running);
   await page.keyboard.down('Escape');await page.waitForTimeout(1300);await page.keyboard.up('Escape');
   await page.locator('.memories').waitFor({state:'visible'});await page.locator('.memories-back').click();
-  assert.equal(await page.locator('#pause').isVisible(),true);
-  await page.locator('[data-pause="resume"]').click();assert.equal(await page.locator('#pause').isVisible(),false);
-  console.log('OK replay pela pausa e retorno ao Pátio');
+  assert.equal(await page.locator('#main-menu').isVisible(),true);assert.equal(await page.locator('#pause').isVisible(),false);
+  console.log('OK replay pelo menu principal e retorno ao título');
   assert.deepEqual(errors,[]);
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>server.kill());

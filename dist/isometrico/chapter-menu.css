@@ -83,18 +83,32 @@
 #gameSheet .slider input::-moz-range-thumb { width:14px; height:24px; background:var(--cream); border:2px solid #050810; border-radius:0; }
 #gameSheet .game-menu.compact { display:flex; gap:1.2em; justify-content:center; }
 
-/* ---------- Fim do capítulo ---------- */
-#summary { background:radial-gradient(ellipse at center,#0a1324d0,#02040af5); backdrop-filter:blur(4px); }
-#summary section { width:min(620px,90cqw); padding:0; background:none; box-shadow:none; color:var(--cream); text-align:center; }
-#summary small { letter-spacing:.32em; color:var(--gold); text-shadow:var(--ol); }
-#summary h1 { font-size:clamp(40px,5.4cqw,74px); color:var(--cream); text-shadow:0 4px #783f39,0 8px #090d19; margin:.15em 0 .2em; }
-#summary p { color:var(--mist); text-shadow:var(--ol); font-size:clamp(14px,1.3cqw,18px); }
-#summary .muted { color:#8fa2a4; }
-#summary .items { display:flex; flex-wrap:wrap; justify-content:center; gap:.4em 1.2em; color:var(--cream); text-shadow:var(--ol); }
-#summary #again { all:unset; display:inline-block; margin-top:1em; padding:.32em 1.4em; cursor:pointer; font:clamp(22px,2.3cqw,34px) Pixelify,monospace; color:#ffe3a4; text-shadow:var(--ol),0 0 22px #f2a24a88; }
-#summary #again::before { content:"▸ "; color:var(--gold); }
-#summary #again:is(:hover,:focus-visible) { color:var(--cream); }
-#summary a { color:#9fb0b2; text-shadow:var(--ol); font-size:16px; }
+/* ---------- Fim do capítulo: o mesmo caderno da pausa ---------- */
+#summary { background:#050b16b5; backdrop-filter:none; }
+#summary section { --ink:#4a2c1e; position:relative; isolation:isolate; box-sizing:border-box; display:flex; flex-direction:column; align-items:stretch; width:min(380px,90vw); max-width:none;
+  padding:30px 34px 26px; border:0; box-shadow:none; text-align:center; color:var(--ink); image-rendering:pixelated;
+  background:linear-gradient(#f4d9a7,#f4d9a7) center / calc(100% - 22px) calc(100% - 22px) no-repeat;
+  filter:drop-shadow(0 5px 0 #1113219c) drop-shadow(0 14px 18px #090d1b99); animation:notebook-in .4s steps(8,end) both; }
+#summary section::before { content:""; position:absolute; z-index:-1; inset:0; border:22px solid transparent; border-image:url("../kalandra/assets/mentor-frame.png?v=0.36.1") 20 fill stretch; }
+#summary section::after { content:""; position:absolute; left:26px; right:26px; top:-9px; height:18px;
+  background:repeating-linear-gradient(90deg,#0000 0 8px,#1d1218 8px 10px,#f0cf86 10px 12px,#b88442 12px 14px,#1d1218 14px 16px,#0000 16px 26px); }
+#summary section * { text-shadow:none; }
+#summary h1 { margin:.1em 0 .25em; font:clamp(34px,4.4vw,50px)/1 Pixelify,monospace; color:#5e374c; }
+#summary p { margin:0 0 8px; color:#6a4a30; font:15px/1.4 Pixelify,monospace; }
+#summary p[hidden], #summary .items[hidden] { display:none; }
+#summary .items { display:flex; flex-wrap:wrap; justify-content:center; gap:4px 14px; margin:0 0 8px; color:var(--ink); font:15px Pixelify,monospace; }
+#summary .items li { margin:0; }
+#summary .summary-stats { display:flex; justify-content:center; gap:22px; margin:0 0 12px; color:#7a5a3c; font-size:13px; letter-spacing:.08em; }
+#summary .game-menu { display:flex; flex-direction:column; align-items:stretch; width:100%; margin:0; padding-top:8px; border-top:2px solid #4a2c1e59; }
+#summary .game-menu :is(button,a) { all:unset; position:relative; display:flex; align-items:center; justify-content:center; box-sizing:border-box; width:100%; height:36px; padding:0 30px 2px; cursor:pointer;
+  background:linear-gradient(#7a5a3c2e,#7a5a3c2e) left bottom / 100% 2px no-repeat; font:clamp(17px,1.5vw,20px)/1 Pixelify,monospace; color:var(--ink); white-space:nowrap; }
+#summary .game-menu .primary { color:#8a2e2e; font-size:clamp(19px,1.7vw,23px); }
+#summary .game-menu a { font-size:clamp(15px,1.3vw,18px); color:#7a5a3c; margin:0; }
+#summary .game-menu :is(button,a)::before, #summary .game-menu :is(button,a)::after { content:""; position:absolute; top:50%; width:7px; height:7px; margin-top:-4px; background:#a8443a; box-shadow:0 0 0 2px var(--ink); rotate:45deg; opacity:0; }
+#summary .game-menu :is(button,a)::before { left:10px; } #summary .game-menu :is(button,a)::after { right:10px; }
+#summary .game-menu :is(button,a):is(:hover,:focus-visible) { color:#2c1810; background:#c9935a3d; box-shadow:inset 0 -2px #a8443a; }
+#summary .game-menu :is(button,a):is(:hover,:focus-visible)::before, #summary .game-menu :is(button,a):is(:hover,:focus-visible)::after { opacity:1; animation:title-cursor 1s steps(4,end) infinite; }
+@media (prefers-reduced-motion:reduce) { #summary section, #summary .game-menu :is(button,a)::before, #summary .game-menu :is(button,a)::after { animation:none; } }
 
 /* ---------- Objetivo da sala (sem caixa) ---------- */
 #roomStudyBar { top:12px !important; background:none !important; border:0 !important; box-shadow:none !important; padding:0 !important; gap:18px !important; text-align:center; }
@@ -131,3 +145,51 @@ html.using-gamepad :is(.game-menu,.sheet-tabs,#summary,.sheet) :is(button,a,inpu
 #portalArrival p { font:inherit; }
 #portalArrival a { color:#efdbac; margin:8px; }
 #gameSheet #controllerStatus { font-size:.85em; color:#deb880; }
+
+/* 0.45 — Controles e Som no mesmo caderno da pausa: só ação e tecla, sem textos de apoio. */
+#gameSheet { background:#050b16b5; backdrop-filter:none; }
+#gameSheet .sheet { --ink:#4a2c1e; position:relative; isolation:isolate; box-sizing:border-box; width:min(680px,92cqw); max-height:94cqh; padding:30px 40px 24px; overflow:visible;
+  color:var(--ink); image-rendering:pixelated; background:linear-gradient(#f4d9a7,#f4d9a7) center / calc(100% - 22px) calc(100% - 22px) no-repeat;
+  filter:drop-shadow(0 5px 0 #1113219c) drop-shadow(0 14px 18px #090d1b99); animation:notebook-in .4s steps(8,end) both; }
+#gameSheet .sheet[data-sheet="sound"] { width:min(440px,92cqw); }
+#gameSheet .sheet::before { content:""; position:absolute; z-index:-1; inset:0; border:22px solid transparent; border-image:url("../kalandra/assets/mentor-frame.png?v=0.36.1") 20 fill stretch; }
+#gameSheet .sheet::after { content:""; position:absolute; left:26px; right:26px; top:-9px; height:18px;
+  background:repeating-linear-gradient(90deg,#0000 0 8px,#1d1218 8px 10px,#f0cf86 10px 12px,#b88442 12px 14px,#1d1218 14px 16px,#0000 16px 26px); }
+#gameSheet .sheet * { text-shadow:none; }
+#gameSheet h2 { margin:0; font:clamp(30px,3.6cqw,46px)/1 Pixelify,monospace; color:#5e374c; }
+#gameSheet .flourish { width:100%; height:2px; margin:.5em 0 .7em; background:#4a2c1e59; }
+#gameSheet .flourish::after { display:none; }
+#gameSheet .sheet-tabs { gap:1.4em; margin-bottom:.9em; }
+#gameSheet .sheet-tabs button { color:#8a6e52; font-size:clamp(13px,1.15cqw,16px); }
+#gameSheet .sheet-tabs button.on { color:#2c1810; border-bottom-color:#a8443a; }
+#gameSheet .sheet-tabs button:is(:hover,:focus-visible) { color:#2c1810; }
+#gameSheet #controllerStatus { margin:0 0 .6em; color:#7a5a3c; font:13px Pixelify,monospace; }
+#gameSheet .control-list { grid-template-columns:repeat(2,auto minmax(0,1fr)); column-gap:12px; row-gap:7px; max-height:none; overflow:visible; padding:0; font-size:clamp(13px,1.1cqw,16px); }
+#gameSheet .control-list .act-name { color:#7a5a3c; }
+#gameSheet .control-list .keys { justify-content:flex-start; }
+#gameSheet .control-list .keys i { color:#a08262; margin:0 .25em; }
+#gameSheet .control-list li:nth-child(even) .act-name { padding-left:18px; }
+#gameSheet kbd.key { box-shadow:0 0 0 2px #4a2c1e, inset 0 -4px #c9ad78, inset 0 2px #fff8e2, 0 3px #4a2c1e; }
+#gameSheet kbd.pad, #gameSheet kbd.tap { box-shadow:0 0 0 2px #4a2c1e, inset 0 -3px #0003; }
+#gameSheet .slider { grid-template-columns:auto minmax(0,1fr); width:100%; box-sizing:border-box; padding:8px 4px 10px; color:#7a5a3c; font-size:15px;
+  background:linear-gradient(#7a5a3c2e,#7a5a3c2e) left bottom / 100% 2px no-repeat; }
+#gameSheet .slider span { text-align:left; }
+#gameSheet .slider input { width:100%; height:10px; background:linear-gradient(90deg,#a8443a var(--v,50%),#e2c48e var(--v,50%)); box-shadow:0 0 0 2px #4a2c1e; }
+#gameSheet .slider input::-webkit-slider-thumb { width:10px; height:20px; background:#f4d9a7; border:2px solid #4a2c1e; box-shadow:none; }
+#gameSheet .slider input::-moz-range-thumb { width:8px; height:18px; background:#f4d9a7; border:2px solid #4a2c1e; }
+#gameSheet .game-menu.compact { display:flex; flex-direction:column; align-items:stretch; gap:0; width:100%; margin-top:.9em; padding-top:6px; border-top:2px solid #4a2c1e59; }
+#gameSheet .game-menu.compact button { display:flex; align-items:center; justify-content:center; box-sizing:border-box; width:100%; height:34px; padding:0 30px 2px; translate:none; text-align:center;
+  background:linear-gradient(#7a5a3c2e,#7a5a3c2e) left bottom / 100% 2px no-repeat; font:clamp(16px,1.4cqw,19px)/1 Pixelify,monospace; color:var(--ink); }
+#gameSheet .game-menu.compact .primary { color:#8a2e2e; font-size:clamp(18px,1.6cqw,22px); }
+#gameSheet .game-menu.compact button::before, #gameSheet .game-menu.compact button::after { content:""; position:absolute; top:50%; width:7px; height:7px; margin-top:-4px; translate:none;
+  background:#a8443a; box-shadow:0 0 0 2px var(--ink); rotate:45deg; opacity:0; }
+#gameSheet .game-menu.compact button::before { left:10px; } #gameSheet .game-menu.compact button::after { right:10px; }
+#gameSheet .game-menu.compact button:is(:hover,:focus-visible) { color:#2c1810; translate:none; background:#c9935a3d; box-shadow:inset 0 -2px #a8443a; }
+#gameSheet .game-menu.compact button:is(:hover,:focus-visible)::before, #gameSheet .game-menu.compact button:is(:hover,:focus-visible)::after { opacity:1; translate:none; animation:title-cursor 1s steps(4,end) infinite; }
+@container (max-width:700px) { #gameSheet .control-list { grid-template-columns:auto minmax(0,1fr); } #gameSheet .control-list li:nth-child(even) .act-name { padding-left:0; } }
+@container (max-height:590px) { #gameSheet .sheet { padding:22px 30px 16px; } #gameSheet .control-list { row-gap:4px; } }
+@media (prefers-reduced-motion:reduce) { #gameSheet .sheet, #gameSheet .game-menu.compact button::before, #gameSheet .game-menu.compact button::after { animation:none; } }
+html.using-gamepad :is(#summary,#gameSheet) :is(button,a,input):focus { outline-color:#a8443a; }
+#gameSheet .control-list .keys { flex-wrap:nowrap; }
+#gameSheet { background:#050b16e6; }
+body.sheet-open #pausePanel .pause-col { visibility:hidden; }

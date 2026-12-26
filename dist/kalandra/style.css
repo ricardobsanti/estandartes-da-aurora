@@ -466,18 +466,7 @@ html.using-gamepad .sv-page :is(button,a,input):focus { outline:2px solid var(--
   .sv-page .sv-head h2 { font-size:1.35rem; } .sv-page .sv-head { margin-bottom:.6rem; }
 }
 
-/* ===== 0.38.5 — Expedições como cartões-postais colados no caderno =====
-   Cada capítulo é uma fotografia em pixel art (expedition-art.js) presa com fita, com lacre de cera,
-   carimbo de "Concluído", salas, guardião e recompensas. Inclinação leve alternada, como colagem. */
-.xp-list { list-style:none;margin:.4rem 0 0;padding:0;display:grid;gap:26px; }
-.xp-card { --tilt:-.7deg;position:relative;padding:10px 10px 12px;rotate:var(--tilt);
-  background:linear-gradient(#fdf1d2,#f6e2b4 70%,#ecd29c);
-  box-shadow:0 0 0 1px #7a5a3c,0 0 0 3px #fdf1d2,0 0 0 4px #4a2c1e,4px 5px 0 4px #4a2c1e33;
-  transition:rotate .25s steps(3,end),translate .25s steps(3,end); }
-.xp-card:nth-child(even) { --tilt:.6deg; }
-.xp-card:is(:hover,:focus-within) { rotate:0deg;translate:0 -2px; }
-.xp-photo { position:relative;border:5px solid #fffaf0;border-bottom-width:9px;
-  box-shadow:0 0 0 1px #7a5a3c,0 3px 0 1px #4a2c1e40;background:#05080f; }
+/* Peças de foto, fita, lacre, carimbo e recompensas reaproveitadas pelo livro das Expedições. */
 .xp-art { display:block;width:100%;height:auto;aspect-ratio:128/58;image-rendering:pixelated; }
 .xp-tape { position:absolute;top:-11px;width:58px;height:18px;opacity:.88;pointer-events:none;
   background:repeating-linear-gradient(90deg,#0000 0 6px,#ffffff2e 6px 9px),color-mix(in srgb,var(--ink-accent) 38%,#f3e2a8);
@@ -495,20 +484,93 @@ html.using-gamepad .sv-page :is(button,a,input):focus { outline:2px solid var(--
   background:repeating-linear-gradient(135deg,#0a0d1699 0 4px,#0a0d16bb 4px 8px);color:#f4d9a7;
   font:12px Pixelify,monospace;letter-spacing:.25em;text-transform:uppercase; }
 .xp-lock .px { width:28px;height:28px;filter:grayscale(1) brightness(1.4) drop-shadow(0 2px 0 #000); }
-.xp-card.is-locked .xp-art { filter:grayscale(.8) sepia(.35) brightness(.7); }
-.xp-card.is-locked { --tilt:.3deg; }
-.xp-text { padding:12px 4px 0; }
-.xp-kicker { display:block;color:var(--ink-accent);font:11px Pixelify,monospace;letter-spacing:.24em;text-transform:uppercase; }
-.xp-title { display:block;margin:.15rem 0 .35rem;font:1.4rem/1.1 Pixelify,monospace;color:var(--ink-strong);font-weight:400; }
-.xp-text p { margin:0 0 .55rem;font-size:.86rem;line-height:1.35;color:var(--ink-soft); }
-.xp-meta { display:flex;flex-wrap:wrap;gap:4px 16px;padding:6px 0 7px;font:.82rem Pixelify,monospace;color:var(--ink);
-  background:repeating-linear-gradient(90deg,#7a5a3c66 0 4px,#0000 4px 7px) top/100% 1px no-repeat,
-             repeating-linear-gradient(90deg,#7a5a3c66 0 4px,#0000 4px 7px) bottom/100% 1px no-repeat; }
-.xp-meta span { display:inline-flex;align-items:center;gap:6px; } .xp-meta .px { width:16px;height:16px; }
 .xp-loot { display:flex;flex-wrap:wrap;gap:8px;margin-top:8px; }
 .xp-loot span { display:inline-flex;align-items:center;gap:4px;padding:2px 8px 2px 4px;background:#ecd29a;box-shadow:0 0 0 1px #7a5a3c,inset 0 -2px 0 #d4b070; }
 .xp-loot .px { width:16px;height:16px; } .xp-loot b { font:400 .85rem Pixelify,monospace;color:var(--ink-strong); }
-.xp-card .banner-btn { width:100%;margin-top:12px;box-sizing:border-box; }
-.xp-card.is-done .xp-kicker { color:#a8443a; }
-@media (prefers-reduced-motion:reduce) { .xp-card { transition:none; } }
-@media (max-height:520px) and (min-aspect-ratio:4/5) { .xp-list { gap:20px; } .xp-title { font-size:1.15rem; } .xp-text p { display:none; } }
+
+/* ===== 0.45 — Expedições num livro: uma expedição por página dupla, abas I–III e virada de página =====
+   A arte é a mesma do diário. A estação "gate" deixa de ser painel lateral e abre o livro no centro. */
+.hub .station-veil.is-book { inset:0;width:auto;padding:0;display:grid;place-items:center;overflow:hidden;background:#050812a6; }
+.station-veil.is-book .sv-page { padding:0;background:none;filter:none;width:100%;height:100%;display:grid;place-items:center; }
+.station-veil.is-book .sv-page::before,.station-veil.is-book .sv-page::after,.station-veil.is-book .notebook-ribbon,
+.station-veil.is-book .sv-back,.station-veil.is-book .sv-head { display:none; }
+.station-veil.is-book .sv-body { display:block;width:100%; }
+.station-veil.is-book.is-in > * { animation:none; }
+.pb { display:grid;place-items:center;--ink:#4a2c1e;--ink-soft:#7a5a3c;--ink-strong:#2c1810;--paper:#f4d9a7; }
+.pb-book { position:relative;height:min(84vh,calc((100vw - 48px) / 1.5));aspect-ratio:3/2;container-type:size;
+  background:url("../santuario/assets/journal-book.png") center / 100% 100% no-repeat;image-rendering:pixelated;color:var(--ink);
+  filter:drop-shadow(0 12px 0 #0007) drop-shadow(0 20px 26px #000a);animation:pbOpen .24s steps(6,end) both; }
+.pb.is-leaving .pb-book { animation:pbLeave .5s .32s steps(6,end) forwards; }
+@keyframes pbOpen { from { opacity:0;translate:0 6%;scale:.94; } }
+@keyframes pbLeave { to { opacity:0;scale:1.06; } }
+.pb-page { position:absolute;box-sizing:border-box;display:flex;flex-direction:column;min-height:0;overflow:hidden;
+  font:2.9cqh/1.3 Pixelify,monospace; }
+.pb-page,.pb-page * { text-shadow:none!important; }
+.pb-left { left:7.3%;top:8%;width:41.5%;height:78.7%;padding:6.5% 7% 5% 12%; }
+.pb-right { left:50.7%;top:9.4%;width:39.1%;height:78.6%;padding:5% 7.5% 5% 6%; }
+/* Folha virando: papel recortado da própria arte, para dobrar junto com o conteúdo. */
+.pb-left:is(.pb-fold,.pb-unfold) { background:url("../santuario/assets/journal-book.png") 12.48% 37.6% / calc(100% / .415) calc(100% / .787) no-repeat;transform-origin:right center; }
+.pb-right:is(.pb-fold,.pb-unfold) { background:url("../santuario/assets/journal-book.png") 83.25% 43.9% / calc(100% / .391) calc(100% / .786) no-repeat;transform-origin:left center; }
+.pb-fold { animation:pbFold .2s steps(5,end) forwards;z-index:2; }
+.pb-unfold { animation:pbUnfold .2s steps(5,end) both;z-index:2; }
+.pb-right.pb-fold,.pb-left.pb-unfold { box-shadow:inset -3px 0 0 #b98b4e; }
+.pb-left.pb-fold,.pb-right.pb-unfold { box-shadow:inset 3px 0 0 #b98b4e; }
+@keyframes pbFold { from { transform:scaleX(1);filter:brightness(1); } to { transform:scaleX(0);filter:brightness(.7); } }
+@keyframes pbUnfold { from { transform:scaleX(0);filter:brightness(.7); } to { transform:scaleX(1);filter:brightness(1); } }
+/* Abas: os três marcadores verdes da arte viram I, II e III; a aba aberta fica laranja e salta para fora. */
+.pb-tabs { position:absolute;inset:0;pointer-events:none; }
+.pb-tab { pointer-events:auto;position:absolute;left:92.4%;top:calc(23% + var(--i) * 15.2%);width:7.2%;height:9%;padding:0 0 0 1.2%;border:0;
+  display:grid;place-items:center;background:#2b7a70;color:#d9fff6;font:4.2cqh Pixelify,monospace;cursor:pointer;
+  clip-path:polygon(0 0,100% 0,82% 50%,100% 100%,0 100%);box-shadow:inset 0 3px 0 #fff3,inset 0 -3px 0 #0004;transition:transform .12s steps(2),width .12s steps(2); }
+.pb-tab:hover { transform:translateX(6%); }
+.pb-tab.is-on { background:#c8642a;color:#fff4dc;width:8.6%;transform:translateX(8%); }
+.pb-tab:focus-visible { outline:none;filter:brightness(1.2); }
+.pb-turn { position:absolute;bottom:15.5%;display:flex;align-items:center;gap:.6cqh;padding:.6cqh 1.2cqh;border:0;background:none;color:var(--ink-soft);
+  font:3.4cqh Pixelify,monospace;cursor:pointer;z-index:3; }
+.pb-turn span { font-size:5cqh;line-height:1; }
+.pb-turn kbd { font:2cqh Pixelify,monospace;min-width:3.4cqh;padding:.2cqh .6cqh;background:var(--ink);color:var(--paper);box-shadow:none; }
+.pb-prev { left:11%; } .pb-next { right:12.5%; }
+.pb-turn:is(:hover,:focus-visible) { color:var(--ink-strong);outline:none;translate:0 -1px; }
+.pb-turn:disabled { opacity:0;pointer-events:none; }
+.pb-close { position:absolute;left:92.4%;top:6%;width:7.2%;height:9%;border:0;padding:0 0 0 1.2%;background:#a8443a;color:#fff4dc;font:5cqh Pixelify,monospace;
+  clip-path:polygon(0 0,100% 0,82% 50%,100% 100%,0 100%);box-shadow:inset 0 3px 0 #fff3,inset 0 -3px 0 #0004;cursor:pointer;z-index:3; }
+.pb-close:is(:hover,:focus-visible) { transform:translateX(6%);outline:none; }
+html.using-gamepad .pb-book :is(button):focus { outline:2px solid #1d6f76;outline-offset:2px; }
+
+/* Conteúdo de cada expedição */
+.xb-kicker { margin:0;color:#1d6f76;font-size:2.2cqh;letter-spacing:.3em;text-transform:uppercase; }
+.is-done .xb-kicker { color:#a8443a; }
+.xb-title { margin:.4cqh 0 2.2cqh;font:400 6cqh/1.02 Pixelify,monospace;color:#5e374c; }
+.xb-photo { position:relative;margin:0 1cqh;border:1cqh solid #fffaf0;border-bottom-width:2.2cqh;background:#fffaf0;rotate:-1deg;
+  box-shadow:0 .8cqh 0 #4a2c1e33; }
+.xb-photo .xp-art { width:100%; }
+.xb-photo .xp-tape { width:9cqh;height:3cqh;top:-1.8cqh; }
+.xb-photo .xp-seal { width:7.4cqh;height:7.4cqh;top:-3.4cqh;bottom:auto;right:-2.4cqh;font-size:3cqh; }
+.is-locked .xb-photo .xp-art { filter:grayscale(.8) sepia(.35) brightness(.7); }
+.xb-text { margin:4.4cqh 0 0;color:var(--ink);font-size:2.8cqh;line-height:1.35; }
+.xb-facts { display:grid;gap:1cqh;margin:2cqh 0 3cqh;padding:0; }
+.xb-facts div { display:flex;justify-content:space-between;gap:2cqh;padding-bottom:.8cqh;background:linear-gradient(#7a5a3c55,#7a5a3c55) bottom/100% 2px no-repeat; }
+.xb-facts dt { color:var(--ink-soft); } .xb-facts dd { margin:0;color:var(--ink-strong);text-align:right; }
+.xb-sub { margin:0 0 1cqh;color:var(--ink-soft);font:400 2.4cqh Pixelify,monospace;letter-spacing:.2em;text-transform:uppercase; }
+.pb .xp-loot { margin:0; } .pb .xp-loot .px { width:2.8cqh;height:2.8cqh; } .pb .xp-loot b { font-size:2.8cqh; }
+.pb .banner-btn { --mark:#1d6f76;--ink:#2a1a14;width:100%;box-sizing:border-box;margin-top:auto;font-size:2.7cqh;padding:1.6cqh 3.4cqh 1.6cqh 4.6cqh;gap:1.4cqh;
+  background:linear-gradient(#fff3d2 0 3px,#ecca8c 3px calc(100% - 5px),#c39058 calc(100% - 5px)); }
+.pb .banner-btn kbd { flex:none;background:var(--ink);color:var(--paper);box-shadow:none;min-width:0;height:3.4cqh;padding:0 .9cqh;font-size:1.8cqh;margin-left:auto; }
+.pb .banner-btn { justify-content:flex-start;padding:0 1.6cqh 0 4.6cqh;min-height:7.4cqh;font-size:2.5cqh; }
+.pb .banner-btn > span { min-width:0;overflow:hidden;text-overflow:ellipsis; }
+.pb .banner-btn::before { left:1.8cqh; } .pb .banner-btn::after { display:none; }
+.xb-lockline { margin:2cqh 0 0;color:#a8443a;font-size:2.6cqh; }
+/* Folha de partida: a foto inteira na página e o carimbo do portal na outra. */
+.xb-leave { margin:auto 0;text-align:center; }
+.xb-leave .xb-title { margin:1cqh 0; }
+.xb-portal { width:24cqh;height:13cqh;margin:2cqh auto;text-align:center;line-height:1.3;display:grid;place-items:center;rotate:-8deg;border:.6cqh solid #1d6f76;color:#1d6f76;
+  font:2.8cqh Pixelify,monospace;letter-spacing:.12em;text-transform:uppercase;animation:xbStamp .3s .25s steps(4,end) both; }
+@keyframes xbStamp { from { opacity:0;scale:1.8; } }
+@media (prefers-reduced-motion:reduce) { .pb-book,.pb.is-leaving .pb-book,.xb-portal { animation:none; } }
+/* Livro aberto: o cartão de chegada some e, em telas baixas, o livro desce para não encostar no HUD. */
+.hub:has(.station-veil.is-book:not([hidden])) .location-card { display:none; }
+@media (max-height:540px) {
+  .hub .station-veil.is-book { place-items:end center;padding-bottom:6px; }
+  .pb-book { height:min(calc(100vh - 70px),calc((100vw - 48px) / 1.5)); }
+  .hub:has(.station-veil.is-book:not([hidden])) .hud-quest { visibility:hidden; }
+}

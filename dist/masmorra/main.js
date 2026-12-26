@@ -139,7 +139,7 @@
   const pausePanel = document.createElement('div');
   pausePanel.id = 'pausePanel'; pausePanel.className = 'veil'; pausePanel.hidden = true;
   pausePanel.setAttribute('role', 'dialog'); pausePanel.setAttribute('aria-modal', 'true'); pausePanel.setAttribute('aria-labelledby', 'pauseTitle');
-  pausePanel.innerHTML = '<section class="pause-col"><small>ESTANDARTES DA AURORA</small><h1 id="pauseTitle">Pausa</h1><nav class="game-menu"><button id="resumeGame" class="primary">Continuar</button><button id="pauseMap">Mapa</button><button data-sheet="controls">Controles</button><button data-sheet="sound">Som</button><button id="pauseRestart">Recomeçar capítulo</button><a id="pauseQuit" href="../#patio">Voltar a Kalandra</a></nav><p class="muted" id="pauseHint">Esc para continuar</p></section>';
+  pausePanel.innerHTML = '<section class="pause-col"><h1 id="pauseTitle">Pausa</h1><nav class="game-menu"><button id="resumeGame" class="primary">Continuar</button><button id="pauseMap">Mapa</button><button data-sheet="controls">Controles</button><button data-sheet="sound">Som</button><button id="pauseRestart">Recomeçar capítulo</button><a id="pauseQuit" href="../#patio">Voltar a Kalandra</a></nav></section>';
   stage.append(pausePanel);
   function utilityIcon(name) {
     const paths = {
@@ -273,8 +273,6 @@
     const { held: buttons, tap, nav } = padFrame;
     document.documentElement.classList.toggle('using-gamepad', Gamepad.active);
     window.AuroraGameMenu?.controllerStatus();
-    const hint = Gamepad.active ? '☰ ou B para continuar' : 'Esc para continuar';
-    if ($('pauseHint').textContent !== hint) $('pauseHint').textContent = hint;
     if(guide?.pad(padFrame)){held.padBlock=false;held.padRoll=false;padFrame={...padFrame,stick:{x:0,y:0},move:{x:0,y:0},held:{},tap:{}};return;}
     if (document.hidden) { held.padBlock = false; held.padRoll = false; return; }
     if (window.AuroraGameMenu?.sheetOpen) {
@@ -876,25 +874,24 @@
     if (!running) return;
     running = false;
     const items = world.bag.slots.filter((s) => s && s.id !== 'tonic');
-    $('summaryTitle').textContent = won ? 'Andar concluído' : 'Você caiu na masmorra';
-    $('summaryText').textContent = won
-      ? 'O altar devolveu você à superfície com tudo o que carregava.'
-      : 'Os ecos tomaram o que estava na mochila. Volte mais preparado.';
-    if(Iso&&Iso.isTrial){$('summaryTitle').textContent=won?'Capítulo concluído':'Aurora caiu';$('summaryText').textContent=won?'O guardião caiu e o portal se abriu.':'Os itens desta expedição ficaram na masmorra. Recomece o capítulo para tentar de novo.';}
+    const trial = Iso && Iso.isTrial;
+    $('summaryTitle').textContent = won ? (trial ? 'Capítulo concluído' : 'Andar concluído') : 'Aurora caiu';
+    $('summaryText').textContent = won ? '' : 'A mochila ficou para trás.';
+    $('summaryText').hidden = won;
     window.AuroraSound?.setMood(null);
     const list = $('summaryItems');
     list.replaceChildren();
     const shown = won ? items : [];
-    if (!shown.length) list.append(Object.assign(document.createElement('li'), { textContent: won ? 'Nenhum material coletado' : 'Mochila perdida' }));
     for (const s of shown) {
       const li = document.createElement('li');
       li.innerHTML = `<span class="mini">${Icons.item(s.id)}</span>${Bag.items[s.id].name} ×${s.qty}`;
       list.append(li);
     }
-    $('summaryKills').textContent = Object.entries(world.kills).map(([k, n]) => `${TUNING.enemies[k]?.label || (k === 'eco' ? 'Ecos' : 'Sentinelas')} ×${n}`).join(' · ') || 'Nenhum inimigo derrotado';
+    $('summaryKills').textContent = `Inimigos ${Object.values(world.kills).reduce((a, n) => a + n, 0)}`;
     if (won && world.coinsRun) { const li = document.createElement('li'); li.innerHTML = `<span class="mini">🪙</span>${world.coinsRun} moedas`; list.prepend(li); }
+    list.hidden = !list.children.length;
     const visited = [...world.floor.rooms.values()].filter((r) => r.visited).length;
-    $('summaryRooms').textContent = `Salas exploradas: ${visited}/${world.floor.rooms.size}`;
+    $('summaryRooms').textContent = `Salas ${visited}/${world.floor.rooms.size}`;
     $('summary').hidden = false;
     $('again').focus();
   }

@@ -17,11 +17,11 @@
   const tap = k => `<kbd class="tap">${k}</kbd>`;
   const CONTROLS = {
     teclado: [
-      ['Mover', [['W', 'A', 'S', 'D'], ['↑', '←', '↓', '→']], 'Aurora anda na direção da tela.'],
+      ['Mover', [['W', 'A', 'S', 'D']], 'Aurora anda na direção da tela.'],
       ['Atacar', [['J'], ['Clique']], 'Três golpes seguidos: corte, estocada e golpe pesado.'],
       ['Pular', [['V']], 'Salte sobre perigos rasteiros e aterrisse nas placas dos prismas.'],
       ['Rolar', [['Espaço'], ['Shift']], 'Atravessa ataques e ondas. Segure após rolar para correr.'],
-      ['Defender', [['L'], ['Botão direito']], 'Segure para reduzir o dano. No instante exato, apara e devolve tiros.'],
+      ['Defender', [['L'], ['Clique dir.']], 'Segure para reduzir o dano. No instante exato, apara e devolve tiros.'],
       ['Alvorada', [['K']], 'Golpe especial quando a barra dourada estiver cheia.'],
       ['Técnica', [['Q']], 'Lança a técnica ativa. Gasta cartas de energia: Sopro 1, Giro 2.'],
       ['Trocar técnica', [['R']], 'Alterna entre as técnicas aprendidas.'],
@@ -31,7 +31,6 @@
       ['Pausa', [['Esc']], 'Pausa o jogo e abre este menu.'],
     ],
     controle: [
-      ['Menus', [['Direcional'], ['Analógico esquerdo']], 'A confirma, B volta. No diário, LB e RB mudam de aba.'],
       ['Mover', [['Analógico esquerdo']], 'Aurora anda na direção da tela.'],
       ['Atacar', [['X']], 'Três golpes seguidos: corte, estocada e golpe pesado.'],
       ['Rolar', [['A']], 'Atravessa ataques e ondas. Segure após rolar para correr.'],
@@ -62,7 +61,7 @@
   const glyph = { teclado: key, controle: pad, toque: tap };
 
   function controlsHtml(kind) {
-    return CONTROLS[kind].map(([name, combos, text]) => `<li><span class="act-name">${name}</span><span class="keys">${combos.map(c => c.map(glyph[kind]).join('')).join('<i>ou</i>')}</span><span class="act-text">${text}</span></li>`).join('');
+    return CONTROLS[kind].map(([name, combos]) => `<li><span class="act-name">${name}</span><span class="keys">${combos.map(c => c.map(glyph[kind]).join('')).join('<i>/</i>')}</span></li>`).join('');
   }
 
   function buildSheet() {
@@ -70,14 +69,14 @@
     el.id = 'gameSheet'; el.hidden = true; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
     el.innerHTML = `
       <section class="sheet" data-sheet="controls">
-        <small>MENU</small><h2>Controles</h2><div class="flourish"></div>
+        <h2>Controles</h2><div class="flourish"></div>
         <nav class="sheet-tabs">${Object.keys(CONTROLS).map(k => `<button data-tab="${k}">${{ teclado: 'Teclado e mouse', controle: 'Controle (Xbox / PS)', toque: 'Toque' }[k]}</button>`).join('')}</nav>
         <p id="controllerStatus" role="status" hidden></p>
         <ul class="control-list"></ul>
-        <nav class="game-menu compact"><button data-toggle-tutorial>Dicas de comandos</button><button data-replay-tutorial>Rever dicas de comandos</button><button data-close class="primary">Voltar</button></nav>
+        <nav class="game-menu compact"><button data-toggle-tutorial>Dicas de comandos</button><button data-close class="primary">Voltar</button></nav>
       </section>
       <section class="sheet" data-sheet="sound">
-        <small>MENU</small><h2>Som</h2><div class="flourish"></div>
+        <h2>Som</h2><div class="flourish"></div>
         <label class="slider"><span>Música</span><input type="range" min="0" max="100" data-volume="music"></label>
         <label class="slider"><span>Efeitos e ambiente</span><input type="range" min="0" max="100" data-volume="sfx"></label>
         <nav class="game-menu compact"><button data-toggle-sound></button><button data-close class="primary">Voltar</button></nav>
@@ -105,7 +104,6 @@
     label();
     toggle.addEventListener('click', () => { K()?.setEnabled(!K()?.enabled); label(); S()?.ui('click'); });
     el.querySelector('[data-toggle-tutorial]')?.addEventListener('click',()=>{const t=root.AuroraTutorial?.session;if(t?.read().enabled)t.disable();else t?.reset();S()?.ui('click');closeSheet();});
-    el.querySelector('[data-replay-tutorial]')?.addEventListener('click',()=>{root.AuroraTutorial?.session.reset();S()?.ui('click');closeSheet();});
     el.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closeSheet));
     el.addEventListener('click', e => { if (e.target === el) closeSheet(); });
     return el;
@@ -138,13 +136,9 @@
     const section = document.createElement('section');
     section.className = 'title-col';
     section.innerHTML = `
-      <small class="kicker">ESTANDARTES DA AURORA</small>
       <h1>${forest ? 'Floresta dos<br>Ecos' : gardens ? 'Jardins de<br>Vidro' : 'Arquivo das<br>Marés'}</h1>
-      <p class="chapter-tag"><b>${forest ? 'Capítulo III' : gardens ? 'Capítulo II' : 'Capítulo I'}</b><span>${forest ?
-        'A mata esqueceu a chuva. Siga as lanternas até as cachoeiras.' : gardens ?
-        'As raízes da estufa escondem um rastro da Terra.' : 'Sete salas sob a maré. No fundo, o Vigia do Selo.'}</span></p>
-      <nav class="game-menu"></nav>
-      <p class="credit">Pedras: MRPI · Música: cynicmusic · Sons: CC0 · <a href="../credits.html">Créditos</a></p>`;
+      <p class="chapter-tag"><b>${forest ? 'Capítulo III' : gardens ? 'Capítulo II' : 'Capítulo I'}</b></p>
+      <nav class="game-menu"></nav>`;
     const nav = section.querySelector('nav');
     play.className = 'primary';
     nav.append(play);

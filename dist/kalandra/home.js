@@ -14,10 +14,10 @@
   const ORDER = ['mentor', 'gate', 'forge', 'rune', 'nest'];
   const INFO = {
     mentor: { icon: 'star', verb: 'Conversar com Iara' },
-    gate:  { icon: 'portal', verb: 'Atravessar o portal', kicker: 'Expedições · Kalandra', title: 'Portal das Travessias' },
-    forge: { icon: 'anvil',  verb: 'Usar a Forja', kicker: 'Forja', title: 'Aprimorar equipamento' },
-    rune:  { icon: 'rune',   verb: 'Usar a Mesa de encantos', kicker: 'Mesa de encantamentos', title: 'Gravar runas' },
-    nest:  { icon: 'egg',    verb: 'Abrir a Incubadora', kicker: 'Incubadora', title: 'Berço dos companheiros' },
+    gate:  { icon: 'portal', verb: 'Atravessar o portal', title: 'Expedições' },
+    forge: { icon: 'anvil',  verb: 'Usar a Forja', title: 'Forja' },
+    rune:  { icon: 'rune',   verb: 'Usar a Mesa de encantos', title: 'Encantos' },
+    nest:  { icon: 'egg',    verb: 'Abrir a Incubadora', title: 'Incubadora' },
   };
   const SLOT = { weapon: { name: 'Arma', icon: 'sword' }, armor: { name: 'Traje', icon: 'armor' } };
   const RUNE_ICON = { ember: 'flame', frost: 'frost', vigil: 'shield', tide: 'drop' };
@@ -299,10 +299,12 @@
       }
     }
     const was = openId;
+    if (was !== id) book = null;
     openId = id;
     veil.dataset.station = id;
+    veil.classList.toggle('is-book', id === 'gate');
+    courtyard.freeze(id === 'gate' || !pause.hidden);
     $('sv-emblem').innerHTML = icon(INFO[id].icon);
-    $('sv-kicker').textContent = INFO[id].kicker;
     $('sv-title').textContent = INFO[id].title;
     veil.hidden = false;
     if (was !== id) { veil.classList.remove('is-in'); void veil.offsetWidth; veil.classList.add('is-in'); S.sfx('open', id); }
@@ -310,7 +312,7 @@
     S.duck(1);
     syncPrompt();
     requestAnimationFrame(() => {
-      courtyard.setInset(narrow() ? { bottom: veil.offsetHeight, top: hudTop() } : { right: veil.offsetWidth, top: hudTop() * .5 }, id);
+      courtyard.setInset(id === 'gate' ? { top: hudTop() * .5 } : narrow() ? { bottom: veil.offsetHeight, top: hudTop() } : { right: veil.offsetWidth, top: hudTop() * .5 }, id);
       if (was !== id) {
         const first = veil.querySelector('.banner-btn:not([aria-disabled="true"])') ||
           veil.querySelector('.sv-body button') || $('sv-back');
@@ -320,8 +322,10 @@
   }
   function closeStation(silent = false) {
     if (!openId) return;
-    openId = null;
+    openId = null; book = null;
     veil.hidden = true;
+    veil.classList.remove('is-book');
+    courtyard.freeze(!pause.hidden || !dialogue.hidden);
     courtyard.setInset({ top: hudTop() * (narrow() ? 1 : .5) });
     S.duck(0);
     if (!silent) S.sfx('close');
@@ -343,7 +347,7 @@
     return `<span class="pips" aria-label="Nível ${rank} de ${C.MAX_RANK}">${Array.from({ length: C.MAX_RANK }, (_, i) => `<i class="${i < rank ? 'on' : ''}"></i>`).join('')}</span>`;
   }
   function itemCard(info) {
-    if (!info.definition) return `<p class="sv-empty">Nenhum traje equipado. Equipe um traje pela mochila durante um capítulo.</p>`;
+    if (!info.definition) return `<p class="sv-empty">Nada equipado.</p>`;
     const rune = info.gear.rune ? info.runes[info.gear.rune] : null;
     return `<div class="sv-item rarity-${esc((info.definition.rarity || 'Comum').toLowerCase())}">
       <span class="sv-item-icon">${icon(SLOT[info.slot].icon)}</span>
@@ -361,7 +365,7 @@
   }
   function cost(list) {
     return `<div class="sv-cost" aria-label="Custo">${list.map(([ic, need, have, label]) =>
-      `<span class="${have < need ? 'lack' : ''}">${icon(ic)}<b>${need}</b><small>${label} · você tem ${have}</small></span>`).join('')}</div>`;
+      `<span class="${have < need ? 'lack' : ''}" aria-label="${label}: ${have} de ${need}">${icon(ic)}<b>${have}</b><small>/ ${need}</small></span>`).join('')}</div>`;
   }
   function banner(label, action, ok, reason, extra = '') {
     return `<button type="button" class="banner-btn" data-hub-action="${action}" ${extra} aria-disabled="${!ok}" ${ok ? '' : `data-reason="${esc(reason)}"`}><span>${label}</span><kbd>${usingPad ? padLabel('a') : 'Enter'}</kbd></button>`;
@@ -373,48 +377,83 @@
     if (state.bag.gold < info.forgeCost.gold) return `Faltam ${info.forgeCost.gold - state.bag.gold} moedas.`;
     { const n = info.forgeCost.material - state.supplies.ore; return n === 1 ? 'Falta 1 unidade de cobre bruto.' : `Faltam ${n} unidades de cobre bruto.`; }
   }
+  /* ---------- Expedições: livro com uma expedição por página dupla ---------- */
+  const XP = ['archive', 'glasshouse', 'forest'], ROMAN = ['I', 'II', 'III'];
+  const XP_INFO = {
+    archive: { rooms: 7, boss: 'Vigia do Selo', text: 'Salas alagadas sob a biblioteca da maré e um selo que alguém ainda guarda.' },
+    glasshouse: { rooms: 10, boss: 'Regente das Raízes', text: 'Uma estufa tomada por trepadeiras, com vidraças a saltar e uma semente acesa no coração.' },
+    forest: { rooms: 23, boss: 'Cerval das Cachoeiras', text: 'Clareiras, rios e ruínas de uma floresta antiga que esqueceu a chuva.' },
+  };
+  let book = null;
+  function xpState(i) {
+    const state = C.read(), id = XP[i];
+    return { state, id, ch: C.CHAPTERS[id], info: XP_INFO[id], done: !!state.completed?.includes(id), open: C.unlocked(state, id) };
+  }
+  function xpPage(i, side) {
+    const { id, ch, info, done, open } = xpState(i);
+    if (side === 'left') return `<p class="xb-kicker">Capítulo ${ROMAN[i]}</p><h3 class="xb-title">${esc(ch.title)}</h3>
+      <div class="xb-photo"><canvas class="xp-art" data-art="${id}" width="128" height="58" aria-hidden="true"></canvas>
+        <span class="xp-tape xp-tape-l"></span><span class="xp-tape xp-tape-r"></span><span class="xp-seal" aria-hidden="true">${ROMAN[i]}</span>
+        ${done ? '<span class="xp-stamp">Concluído</span>' : open ? '' : `<span class="xp-lock">${icon('rune')}<small>Selado</small></span>`}</div>
+      <p class="xb-text">${esc(info.text)}</p>`;
+    const need = ch.requires ? C.CHAPTERS[ch.requires]?.title : '';
+    const loot = [['coin', ch.gold, 'moedas'], ['ore', ch.ore, 'cobre bruto'], ['ember', ch.ember, 'fragmentos de eco']]
+      .map(([ic, n, label]) => `<span title="${label}">${icon(ic)}<b>+${n}</b></span>`).join('');
+    return `<dl class="xb-facts"><div><dt>Guardião</dt><dd>${esc(info.boss)}</dd></div><div><dt>Salas</dt><dd>${info.rooms}</dd></div>
+      <div><dt>Situação</dt><dd>${done ? 'Concluída' : open ? 'Nova' : 'Selada'}</dd></div></dl>
+      <p class="xb-sub">Recompensas</p><div class="xp-loot" aria-label="Recompensas">${loot}</div>
+      ${open ? '' : `<p class="xb-lockline">Conclua ${esc(need || 'o capítulo anterior')} para abrir.</p>`}
+      ${banner(done ? 'Revisitar' : 'Atravessar', 'travel', open, `Conclua ${need || 'o capítulo anterior'} primeiro.`, `data-chapter="${id}"`)}`;
+  }
+  function xpMount(el, i, side) {
+    const { done, open } = xpState(i);
+    el.classList.toggle('is-done', done); el.classList.toggle('is-locked', !open);
+    el.querySelectorAll('.xp-art').forEach(c => root.AuroraExpeditionArt?.mount(c, c.dataset.art));
+    el.querySelectorAll('[data-hub-action]').forEach(b => b.addEventListener('click', act));
+  }
+  function padKeys() {
+    if (!book) return;
+    const [prev, next] = veil.querySelectorAll('.pb-turn kbd');
+    if (prev) prev.textContent = usingPad ? padLabel('lb') : 'Q';
+    if (next) next.textContent = usingPad ? padLabel('rb') : 'E';
+  }
+  function openBook(area) {
+    const state = C.read();
+    const fresh = XP.findIndex(id => C.unlocked(state, id) && !state.completed?.includes(id));
+    const start = fresh >= 0 ? fresh : Math.max(0, XP.filter(id => C.unlocked(state, id)).length - 1);
+    book = root.AuroraPageBook.create(area, {
+      count: XP.length, start, label: 'Expedições', tabLabel: i => `Capítulo ${ROMAN[i]}: ${C.CHAPTERS[XP[i]].title}`,
+      render: xpPage, mount: xpMount,
+      sound: () => S.sfx('page'),
+      onChange: () => { book.page('right').querySelector('.banner-btn')?.focus({ preventScroll: true }); },
+    });
+    const close = document.createElement('button');
+    close.type = 'button'; close.className = 'pb-close'; close.setAttribute('aria-label', 'Fechar'); close.textContent = '×';
+    close.addEventListener('click', () => closeStation());
+    area.querySelector('.pb-book').append(close);
+    padKeys();
+  }
+  function xpTravel(id) {
+    if (!book || book.busy) return;
+    const { ch } = xpState(XP.indexOf(id));
+    book.leaf(`<div class="xb-leave"><p class="xb-kicker">Capítulo ${ROMAN[XP.indexOf(id)]}</p><h3 class="xb-title">${esc(ch.title)}</h3>
+        <div class="xb-photo"><canvas class="xp-art" data-art="${id}" width="128" height="58" aria-hidden="true"></canvas></div></div>`,
+      `<div class="xb-leave"><div class="xb-portal">Portal<br>aberto</div><p class="xb-text">Aurora atravessa...</p></div>`,
+      () => setTimeout(() => { closeStation(true); travel(id); }, 420));
+  }
+
   function renderStation() {
     if (!openId) return;
     const state = C.read(), area = $('hub-detail'), gold = state.bag?.gold || 0;
-    const noBag = !state.bag ? '<p class="sv-empty">Conclua o primeiro capítulo para trazer a mochila e os materiais ao Pátio.</p>' : '';
     if (openId === 'gate') {
-      const chapters = ['archive', 'glasshouse','forest'];
-      const LORE = {
-        archive: { rooms: 7, boss: 'Vigia do Selo', text: 'Salas alagadas sob a biblioteca da maré: braseiros a reacender, um bestiário a preencher e o selo que alguém ainda guarda.' },
-        forest:{rooms:23,boss:'Cerval das Cachoeiras',text:'Uma floresta antiga em três regiões: clareiras, rios e ruínas tomadas por raízes. Cachoeiras, pontes, totens, atalhos e o Velho Guardião protegem a última lembrança da chuva.'},
-        glasshouse: { rooms: 10, boss: 'Regente das Raízes', text: 'Uma estufa em cúpula tomada pelas trepadeiras: saltos entre vidraças, plataformas que deslizam e a semente acesa no coração.' },
-      };
-      const list = chapters.map((id, i) => {
-        const ch = C.CHAPTERS[id], lore = LORE[id], done = !!state.completed?.includes(id), open = C.unlocked(state, id);
-        const need = ch.requires ? C.CHAPTERS[ch.requires]?.title : '';
-        const loot = [['coin', ch.gold, 'moedas'], ['ore', ch.ore, 'cobre bruto'], ['ember', ch.ember, 'fragmentos de eco']]
-          .map(([ic, n, label]) => `<span title="${label}">${icon(ic)}<b>+${n}</b></span>`).join('');
-        return `<li class="xp-card xp-${id}${done ? ' is-done' : ''}${open ? '' : ' is-locked'}">
-          <div class="xp-photo">
-            <canvas class="xp-art" data-art="${id}" width="128" height="58" aria-hidden="true"></canvas>
-            <span class="xp-tape xp-tape-l"></span><span class="xp-tape xp-tape-r"></span>
-            <span class="xp-seal" aria-hidden="true">${['I', 'II','III'][i]}</span>
-            ${done ? '<span class="xp-stamp">Concluído</span>' : open ? '' : `<span class="xp-lock">${icon('rune')}<small>Selado</small></span>`}
-          </div>
-          <div class="xp-text">
-            <small class="xp-kicker">Capítulo ${['I', 'II','III'][i]} · ${done ? 'revisitar' : open ? 'nova expedição' : 'portal selado'}</small>
-            <b class="xp-title">${esc(ch.title)}</b>
-            <p>${esc(lore.text)}</p>
-            <div class="xp-meta">
-              <span>${icon('portal')}${lore.rooms} salas</span><span>${icon('shield')}${esc(lore.boss)}</span>
-            </div>
-            <div class="xp-loot" aria-label="Recompensas">${loot}</div>
-          </div>
-          ${banner(done ? 'Voltar a entrar' : 'Atravessar o portal', 'travel', open, `Conclua ${need || 'o capítulo anterior'} primeiro.`, `data-chapter="${id}"`)}
-        </li>`;
-      }).join('');
-      area.innerHTML = `<p class="sv-note">Escolha para qual expedição o portal deve se abrir.</p><ul class="xp-list">${list}</ul>`;
-      area.querySelectorAll('.xp-art').forEach(c => root.AuroraExpeditionArt?.mount(c, c.dataset.art));
-    } else if (openId === 'forge') {
+      if (!book) openBook(area);
+      return;
+    }
+    if (openId === 'forge') {
       const info = C.equipment(state, gearSlot), max = info.gear.rank >= C.MAX_RANK;
-      area.innerHTML = `${slotPicker()}${noBag}${itemCard(info)}${stats(info)}
+      area.innerHTML = `${slotPicker()}${itemCard(info)}${stats(info)}
         ${info.definition && !max ? cost([['coin', info.forgeCost.gold, gold, 'moedas'], ['ore', info.forgeCost.material, state.supplies.ore, 'cobre bruto']]) : ''}
-        ${max ? '<p class="sv-note">Este equipamento atingiu o nível máximo da forja.</p>' : ''}
+        ${max ? '<p class="sv-note">Nível máximo</p>' : ''}
         ${banner(`Aprimorar ${SLOT[gearSlot].name.toLowerCase()}`, 'forge', info.canForge, forgeReason(state, info))}`;
     } else if (openId === 'rune') {
       const info = C.equipment(state, gearSlot);
@@ -427,13 +466,12 @@
           ${on ? '<span class="sv-tag">Gravada</span>' : `<button type="button" class="rune-btn" data-hub-action="rune" data-rune="${id}" aria-disabled="${!ok}" ${ok ? '' : `data-reason="${esc(why)}"`}>${info.gear.rune ? 'Trocar' : 'Gravar'}</button>`}
         </li>`;
       }).join('');
-      area.innerHTML = `${slotPicker()}${noBag}${itemCard(info)}
-        ${info.definition ? `<ul class="sv-runes">${list}</ul>${cost([['coin', info.runeCost.gold, gold, 'moedas'], ['ember', info.runeCost.material, state.supplies.ember, 'fragmento de eco']])}
-        <p class="sv-note">Uma runa por equipamento. Trocar substitui a atual.</p>` : ''}`;
+      area.innerHTML = `${slotPicker()}${itemCard(info)}
+        ${info.definition ? `${cost([['coin', info.runeCost.gold, gold, 'moedas'], ['ember', info.runeCost.material, state.supplies.ember, 'fragmentos de eco']])}<ul class="sv-runes">${list}</ul>` : ''}`;
     } else {
       const egg = state.incubating, ready = egg && Date.now() >= egg.readyAt;
-      const status = egg ? `${C.PETS[egg.kind].egg} ${ready ? 'está rachando!' : 'aquecendo no berço.'}` :
-        state.eggs.length ? `${C.PETS[state.eggs[0]].egg} pronto para incubar.` : 'O berço está vazio. Ovos são encontrados nos capítulos.';
+      const status = egg ? `${C.PETS[egg.kind].egg} ${ready ? 'está rachando!' : 'aquecendo'}` :
+        state.eggs.length ? C.PETS[state.eggs[0]].egg : 'Berço vazio';
       const pets = state.pets.map(id => {
         const on = state.companion === id;
         return `<li class="sv-rune${on ? ' is-on' : ''}"><span class="sv-glyph">${icon('pet')}</span>
@@ -466,6 +504,7 @@
     }
 
     if (kind === 'travel') {
+      if (book && openId === 'gate') { S.sfx('click'); xpTravel(t.dataset.chapter || 'archive'); return; }
       closeStation(true);
       travel(t.dataset.chapter || 'archive');
       return;
@@ -535,7 +574,7 @@
     // O foco não escapa da pausa para o mapa, o HUD ou uma estação aberta.
     for (const el of [$('station-map'), document.querySelector('.hud-top'), prompt, veil]) if (el) el.inert = on || (el === $('station-map') && !dialogue.hidden);
     if(on){root.AuroraTutorial?.session.complete('pause');guide?.hide();}
-    courtyard.freeze(on);
+    courtyard.freeze(on || openId === 'gate');
     hub.classList.toggle('is-paused', on);
     S.duck(on ? 2 : openId ? 1 : 0);
     if (!silent) S.sfx(on ? 'pause' : 'resume');
@@ -543,7 +582,6 @@
       $('vol-music').value = Math.round(S.volume.music * 100); $('vol-sfx').value = Math.round(S.volume.sfx * 100);
       fill($('vol-music')); fill($('vol-sfx'));
       $('toggle-tutorial').textContent='Dicas de comandos: '+(root.AuroraTutorial?.session.read().enabled?'ligadas':'desligadas');
-      $('resume-archive').hidden=!C.unlocked(C.read(),'glasshouse');
       pause.querySelector('button').focus({ preventScroll: true });
     }
     syncPrompt();
@@ -553,7 +591,7 @@
     const b = e.target.closest('[data-pause]');
     if (!b) { if (e.target === pause) setPause(false); return; }
     S.sfx('click');
-    ({ scenes:()=>memories.open(), tutorialToggle:()=>{const session=root.AuroraTutorial?.session;if(session?.read().enabled)session.disable();else{session?.reset();guideSteps=0;}setPause(false);}, tutorial:()=>{root.AuroraTutorial?.session.reset();guideSteps=0;setPause(false);notice('Dicas de comandos reativadas.','star',1800);}, archive: () => travel('archive'), resume: () => setPause(false), prologue: () => { setPause(false, true); playStory(); }, title: showTitle })[b.dataset.pause]();
+    ({ tutorialToggle:()=>{const session=root.AuroraTutorial?.session;if(session?.read().enabled)session.disable();else{session?.reset();guideSteps=0;}setPause(false);}, resume: () => setPause(false), title: showTitle })[b.dataset.pause]();
   });
   const fill = el => el.style.setProperty('--v', el.value);
   $('vol-music').oninput = e => { S.setVolume('music', e.target.value / 100); fill(e.target); };
@@ -575,6 +613,13 @@
         S.sfx('tab');
       }
       return;
+    }
+    if (book && openId === 'gate' && pause.hidden && dialogue.hidden) {
+      const dir = ['ArrowLeft', 'KeyA', 'KeyQ'].includes(e.code) ? -1 : ['ArrowRight', 'KeyD', 'KeyE'].includes(e.code) ? 1 : 0;
+      if (dir) { e.preventDefault(); book.turn(dir); return; }
+      if ((e.code === 'Enter' || e.code === 'NumpadEnter') && !e.target.closest?.('button,a,input')) {
+        e.preventDefault(); book.page('right').querySelector('.banner-btn')?.click(); return;
+      }
     }
     if (e.code === 'Escape') {
       e.preventDefault();
@@ -604,6 +649,7 @@
       const back = $('sv-back').querySelector('kbd');
       back.textContent = usingPad ? padLabel('b') : 'Esc';
       for (const key of $('hub-detail').querySelectorAll('.banner-btn kbd')) key.textContent = usingPad ? padLabel('a') : 'Enter';
+      padKeys();
       $('hud-keys').hidden = usingPad;
       $('hud-xbox').hidden = !usingPad;
       const keys = $('hud-xbox').querySelectorAll('kbd');
@@ -631,6 +677,12 @@
     if (!pause.hidden) {
       if (tap.b || tap.menu) setPause(false);
       else Gamepad.navigate(pause, padFrame);
+    } else if (openId === 'gate' && book) {
+      if (tap.b) closeStation();
+      else if (tap.menu) setPause(true);
+      else if (tap.lb || padFrame.nav === 'left') book.turn(-1);
+      else if (tap.rb || padFrame.nav === 'right') book.turn(1);
+      else if (tap.a) book.page('right').querySelector('.banner-btn')?.click();
     } else if (openId) {
       if (tap.b) closeStation();
       else if (tap.menu) setPause(true);

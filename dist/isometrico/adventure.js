@@ -8,7 +8,7 @@
   document.title=I.title+' — Estandartes da Aurora';
   document.querySelector('#intro h1').textContent=I.title;
   document.querySelector('#intro section > p').textContent='Explore cinco ambientes conectados, encontre os tesouros da cisterna e dissipe os guardiões do altar final. As passagens de uma sala de combate abrem quando ela é limpa.';
-  document.querySelector('#summary small').textContent='FIM DA JORNADA';document.getElementById('again').textContent='Nova jornada';
+  document.getElementById('again').textContent='Nova jornada';
   // Coordenadas de projeto (sala 288×224) levadas ao tamanho atual da sala.
   const M=root.AuroraIsoScenery.map;
   const piece=(kind,x,y,extra={})=>{const [mx,my]=M(x,y);return D.piece(kind,mx,my,extra);};

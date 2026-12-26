@@ -8,15 +8,15 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="icon" href="data:,">
   <title>Estandartes da Aurora</title>
-  <link rel="stylesheet" href="../masmorra/style.css?v=0.44.0">
-  <link rel="stylesheet" href="room-study.css?v=0.44.0">
-  <link rel="stylesheet" href="dusk.css?v=0.44.0">
-  <link rel="stylesheet" href="room-progression.css?v=0.44.0">
-  <link rel="stylesheet" href="chapter-menu.css?v=0.44.0">
-  <link rel="stylesheet" href="../menu-life.css?v=0.44.0">
-  <link rel="stylesheet" href="../tutorial.css?v=0.44.0">
-  <link rel="stylesheet" href="../mentor-dialog.css?v=0.44.0">
-  <link rel="stylesheet" href="../kalandra/chapter-cine.css?v=0.44.0">
+  <link rel="stylesheet" href="../masmorra/style.css?v=0.45.0">
+  <link rel="stylesheet" href="room-study.css?v=0.45.0">
+  <link rel="stylesheet" href="dusk.css?v=0.45.0">
+  <link rel="stylesheet" href="room-progression.css?v=0.45.0">
+  <link rel="stylesheet" href="chapter-menu.css?v=0.45.0">
+  <link rel="stylesheet" href="../menu-life.css?v=0.45.0">
+  <link rel="stylesheet" href="../tutorial.css?v=0.45.0">
+  <link rel="stylesheet" href="../mentor-dialog.css?v=0.45.0">
+  <link rel="stylesheet" href="../kalandra/chapter-cine.css?v=0.45.0">
 </head>
 <body>
   <!-- O palco gira 90° quando o celular está em retrato: o jogo sempre roda em paisagem. -->
@@ -78,80 +78,78 @@
 
     <div id="summary" class="veil" hidden>
       <section>
-        <small>FIM DO COMBATE</small>
         <h1 id="summaryTitle"></h1>
         <p id="summaryText"></p>
         <ul id="summaryItems" class="items"></ul>
-        <p id="summaryKills" class="muted"></p>
-        <p id="summaryRooms" class="muted"></p>
-        <button id="again">Recomeçar capítulo</button>
+        <p class="summary-stats"><span id="summaryRooms"></span><span id="summaryKills"></span></p>
+        <nav class="game-menu"><button id="again" class="primary">Recomeçar capítulo</button></nav>
       </section>
     </div>
   </div>
 
-  <script src="../masmorra/tuning.js?v=0.44.0"></script>
+  <script src="../masmorra/tuning.js?v=0.45.0"></script>
   <script>AuroraTuning.room = { cols: 16, rows: 11 }; AuroraTuning.view.height = 400; AuroraTuning.view.maxWidth = 960;</script>
-  <script src="../santuario/bag.js?v=0.44.0"></script>
-  <script src="../kalandra/campaign.js?v=0.44.0"></script>
-  <script src="../masmorra/items.js?v=0.44.0"></script>
-  <script src="../masmorra/icons.js?v=0.44.0"></script>
-  <script src="../masmorra/wind.js?v=0.44.0"></script>
-  <script src="../masmorra/decor.js?v=0.44.0"></script>
-  <script src="../masmorra/dungeon.js?v=0.44.0"></script>
-  <script src="../masmorra/cripta.js?v=0.44.0"></script>
-  <script src="../masmorra/combat.js?v=0.44.0"></script>
-  <script src="../masmorra/bestiary.js?v=0.44.0"></script>
-  <script src="../masmorra/room-records.js?v=0.44.0"></script>
-  <script src="../masmorra/treasure.js?v=0.44.0"></script>
-  <script src="../masmorra/render.js?v=0.44.0"></script>
-  <script src="../masmorra/hud.js?v=0.44.0"></script>
-  <script src="room-progression.js?v=0.44.0"></script>
-  <script src="room-model.js?v=0.44.0"></script>
-  <script src="lumen.js?v=0.44.0"></script>
-  <script src="tides.js?v=0.44.0"></script>
-  <script src="room-art.js?v=0.44.0"></script>
-  <script src="room-motion.js?v=0.44.0"></script>
-  <script src="garden-trials.js?v=0.44.0"></script>
-  <script src="garden-traversal.js?v=0.44.0"></script>
-  <script src="chapter-gardens.js?v=0.44.0"></script>
-  <script src="expedition-encounters.js?v=0.44.0"></script>
-  <script src="expedition-population.js?v=0.44.0"></script>
-  <script src="expedition-layout.js?v=0.44.0"></script>
-  <script src="forest-navigation.js?v=0.44.0"></script>
-  <script src="forest-layout.js?v=0.44.0"></script>
-  <script src="forest-setpieces.js?v=0.44.0"></script>
-  <script src="forest-bridge.js?v=0.44.0"></script>
-  <script src="chapter-forest.js?v=0.44.0"></script>
-  <script src="chapter.js?v=0.44.0"></script>
-  <script src="creatures.js?v=0.44.0"></script>
-  <script src="vigia.js?v=0.44.0"></script>
-  <script src="garden-flora.js?v=0.44.0"></script>
-  <script src="gardens-art.js?v=0.44.0"></script>
-  <script src="garden-trials-art.js?v=0.44.0"></script>
-  <script src="garden-traversal-art.js?v=0.44.0"></script>
-  <script src="chapter-art.js?v=0.44.0"></script>
-  <script src="forest-creatures.js?v=0.44.0"></script>
-  <script src="forest-props.js?v=0.44.0"></script>
-  <script src="forest-walls.js?v=0.44.0"></script>
-  <script src="forest-water.js?v=0.44.0"></script>
-  <script src="forest-art.js?v=0.44.0"></script>
-  <script src="object-polish.js?v=0.44.0"></script>
-  <script src="chapter-hud.js?v=0.44.0"></script>
-  <script src="dawn-art.js?v=0.44.0"></script>
-  <script src="floating.js?v=0.44.0"></script>
-  <script src="room-scene.js?v=0.44.0"></script>
-  <script src="chapter-map.js?v=0.44.0"></script>
-  <script src="../masmorra/menu.js?v=0.44.0"></script>
-  <script src="../kalandra/audio.js?v=0.44.0"></script>
-  <script src="../masmorra/som.js?v=0.44.0"></script>
-  <script src="chapter-menu.js?v=0.44.0"></script>
-  <script src="../gamepad.js?v=0.44.0"></script>
-  <script src="../kalandra/arrival-art.js?v=0.44.0"></script>
-  <script src="../kalandra/chapter-tracks.js?v=0.44.0"></script>
-  <script src="../kalandra/chapter-motion.js?v=0.44.0"></script>
-  <script src="../kalandra/chapter-cine.js?v=0.44.0"></script>
-  <script src="../tutorial.js?v=0.44.0"></script>
-  <script src="../masmorra/main.js?v=0.44.0"></script>
-  <script src="../menu-life.js?v=0.44.0" defer></script>
+  <script src="../santuario/bag.js?v=0.45.0"></script>
+  <script src="../kalandra/campaign.js?v=0.45.0"></script>
+  <script src="../masmorra/items.js?v=0.45.0"></script>
+  <script src="../masmorra/icons.js?v=0.45.0"></script>
+  <script src="../masmorra/wind.js?v=0.45.0"></script>
+  <script src="../masmorra/decor.js?v=0.45.0"></script>
+  <script src="../masmorra/dungeon.js?v=0.45.0"></script>
+  <script src="../masmorra/cripta.js?v=0.45.0"></script>
+  <script src="../masmorra/combat.js?v=0.45.0"></script>
+  <script src="../masmorra/bestiary.js?v=0.45.0"></script>
+  <script src="../masmorra/room-records.js?v=0.45.0"></script>
+  <script src="../masmorra/treasure.js?v=0.45.0"></script>
+  <script src="../masmorra/render.js?v=0.45.0"></script>
+  <script src="../masmorra/hud.js?v=0.45.0"></script>
+  <script src="room-progression.js?v=0.45.0"></script>
+  <script src="room-model.js?v=0.45.0"></script>
+  <script src="lumen.js?v=0.45.0"></script>
+  <script src="tides.js?v=0.45.0"></script>
+  <script src="room-art.js?v=0.45.0"></script>
+  <script src="room-motion.js?v=0.45.0"></script>
+  <script src="garden-trials.js?v=0.45.0"></script>
+  <script src="garden-traversal.js?v=0.45.0"></script>
+  <script src="chapter-gardens.js?v=0.45.0"></script>
+  <script src="expedition-encounters.js?v=0.45.0"></script>
+  <script src="expedition-population.js?v=0.45.0"></script>
+  <script src="expedition-layout.js?v=0.45.0"></script>
+  <script src="forest-navigation.js?v=0.45.0"></script>
+  <script src="forest-layout.js?v=0.45.0"></script>
+  <script src="forest-setpieces.js?v=0.45.0"></script>
+  <script src="forest-bridge.js?v=0.45.0"></script>
+  <script src="chapter-forest.js?v=0.45.0"></script>
+  <script src="chapter.js?v=0.45.0"></script>
+  <script src="creatures.js?v=0.45.0"></script>
+  <script src="vigia.js?v=0.45.0"></script>
+  <script src="garden-flora.js?v=0.45.0"></script>
+  <script src="gardens-art.js?v=0.45.0"></script>
+  <script src="garden-trials-art.js?v=0.45.0"></script>
+  <script src="garden-traversal-art.js?v=0.45.0"></script>
+  <script src="chapter-art.js?v=0.45.0"></script>
+  <script src="forest-creatures.js?v=0.45.0"></script>
+  <script src="forest-props.js?v=0.45.0"></script>
+  <script src="forest-walls.js?v=0.45.0"></script>
+  <script src="forest-water.js?v=0.45.0"></script>
+  <script src="forest-art.js?v=0.45.0"></script>
+  <script src="object-polish.js?v=0.45.0"></script>
+  <script src="chapter-hud.js?v=0.45.0"></script>
+  <script src="dawn-art.js?v=0.45.0"></script>
+  <script src="floating.js?v=0.45.0"></script>
+  <script src="room-scene.js?v=0.45.0"></script>
+  <script src="chapter-map.js?v=0.45.0"></script>
+  <script src="../masmorra/menu.js?v=0.45.0"></script>
+  <script src="../kalandra/audio.js?v=0.45.0"></script>
+  <script src="../masmorra/som.js?v=0.45.0"></script>
+  <script src="chapter-menu.js?v=0.45.0"></script>
+  <script src="../gamepad.js?v=0.45.0"></script>
+  <script src="../kalandra/arrival-art.js?v=0.45.0"></script>
+  <script src="../kalandra/chapter-tracks.js?v=0.45.0"></script>
+  <script src="../kalandra/chapter-motion.js?v=0.45.0"></script>
+  <script src="../kalandra/chapter-cine.js?v=0.45.0"></script>
+  <script src="../tutorial.js?v=0.45.0"></script>
+  <script src="../masmorra/main.js?v=0.45.0"></script>
+  <script src="../menu-life.js?v=0.45.0" defer></script>
 </body>
 </html>

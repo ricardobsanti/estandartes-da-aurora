@@ -33,8 +33,19 @@
     louvaOrquidea: ['Dois cortes seguidos', 'Depois do primeiro corte vem outro logo em seguida. Espere o segundo passar para contra-atacar.'],
     vespaAmbar: ['Sobe e mergulha', 'A vespa sobe antes do mergulho; a faixa no chão mostra onde ela vai descer.'],
   };
+  // Cada criatura da Floresta com elemento e história próprios (antes todas dividiam o mesmo texto).
+  const FOREST_LORE = {
+    loboMusgo: ['Musgo / Matilha', 'O musgo cobriu o pelo da matilha, que caça em círculos pelas clareiras.'],
+    javaliCasca: ['Madeira / Casca', 'A casca das árvores cresceu sobre o couro. Investe sem freio até topar com alguma coisa.'],
+    sapoRibeiro: ['Água / Ribeiro', 'Vigia as margens dos ribeiros e dispara de longe quando algo se aproxima da água.'],
+    vespaAmbar: ['Âmbar / Ferrão', 'Guarda a seiva endurecida das árvores velhas e ataca do alto.'],
+    tocoVivo: ['Madeira / Semente', 'Um toco antigo que despertou zangado e arremessa sementes pesadas.'],
+    louvaOrquidea: ['Flor / Lâmina', 'Esconde-se entre as orquídeas e corta duas vezes antes de recuar.'],
+    guardiaoPonte: ['Madeira / Pedra', 'O velho protetor da ponte. Lento, mas cada golpe derruba árvores.'],
+    cervalAntigo: ['Chuva / Natureza', 'O espírito das cachoeiras, guardião da última lembrança da chuva.'],
+  };
   const BESTIARY = {
-    ...Object.fromEntries(Object.entries(root.AuroraForest?.enemyData||{}).map(([id,e])=>[id,{name:e.label,element:'Floresta / Natureza',pace:id==='cervalAntigo'?'Chefe (3 fases)':id==='guardiaoPonte'?'Minichefe':e.idle?'À distância':'Corpo a corpo',moves:FOREST_MOVES[id]?.[0]||(e.idle?'Preparação visível e disparo':'Perseguição, preparação e investida'),text:'Uma criatura da Floresta dos Ecos, alterada pelo esquecimento das estações.',tip:FOREST_MOVES[id]?.[1]||'Observe a preparação do ataque e aproveite a recuperação. Troncos e ruínas oferecem cobertura.'}])),
+    ...Object.fromEntries(Object.entries(root.AuroraForest?.enemyData||{}).map(([id,e])=>[id,{name:e.label,element:FOREST_LORE[id]?.[0]||'Floresta / Natureza',pace:id==='cervalAntigo'?'Chefe (3 fases)':id==='guardiaoPonte'?'Minichefe':e.idle?'À distância':'Corpo a corpo',moves:FOREST_MOVES[id]?.[0]||(e.idle?'Preparação visível e disparo':'Perseguição, preparação e investida'),text:FOREST_LORE[id]?.[1]||'Uma criatura da Floresta dos Ecos.',tip:FOREST_MOVES[id]?.[1]||'Observe a preparação do ataque e aproveite a recuperação. Troncos e ruínas oferecem cobertura.'}])),
     espinheiro: {
       name: 'Espinheiro', element: 'Natureza / Espinho', pace: 'Rápido', moves: 'Bote com raízes e investida diagonal',
       text: 'Trepadeira que aprendeu a correr sobre as próprias raízes.',
@@ -472,18 +483,51 @@
          <p class="beast-moves"><b>Golpes</b>${b.moves || '—'}</p>
          <p class="lore">${b.text}</p><p class="tip"><b>Dica de combate</b>${b.tip}</p>`
       : `<header><h2>???</h2></header><p class="lore">Ainda não encontrado nesta jornada.</p>`;
-    document.querySelectorAll('#menuPages canvas[data-p]').forEach((cv) => {
-      const g = cv.getContext('2d');
-      g.imageSmoothingEnabled = false;
-      const k = cv.dataset.p;
-      if (!seen.has(k)) { g.globalAlpha = 0.25; g.filter = 'brightness(0)'; }
-      if (root.AuroraGardensArt?.portrait(g, k, cv.width) || root.AuroraChapterArt?.portrait(g, k, cv.width)) {}
-      else if (k === 'eco') g.drawImage(R.assets.echo, 0, 0, 48, 48, 0, 0, cv.width, cv.height);
-      else g.drawImage(R.assets.tiles[7], 8, 4, 48, 56, cv.width * 0.12, 0, cv.width * 0.76, cv.height);
-    });
+    drawPortraits(seen);
     document.querySelectorAll('#menuPages .beast').forEach((el) => {
       el.addEventListener('click', () => { state.bestiary = el.dataset.b; state.focus = +el.dataset.i; render(); });
     });
+  }
+
+  // Retratos: cada criatura com o próprio desenho do jogo. As da Floresta só carregam lá; o diário
+  // as busca na hora e redesenha quando chegam (antes caíam todas no mesmo pilar de pedra).
+  let forestPortraits = null, portraitSeen = new Set();
+  function sentinelPortrait(g, size) {
+    const motion = root.AuroraRoomMotion;
+    if (!motion?.sentinel) return false;
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const cg = c.getContext('2d', { willReadFrequently: true }); cg.imageSmoothingEnabled = false;
+    motion.sentinel(cg, { type: 'sentinela', state: 'idle', t: 0, dying: -1, hitAt: -9, id: 0, aim: null, x: 0, y: 0 }, { x: 32, y: 58 }, { time: 0 }, true);
+    const d = cg.getImageData(0, 0, 64, 64).data;
+    let x0 = 64, y0 = 64, x1 = -1, y1 = -1;
+    for (let i = 0; i < 64 * 64; i++) if (d[i * 4 + 3] > 40) { const x = i % 64, y = (i / 64) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    if (x1 < 0) return false;
+    const w = x1 - x0 + 1, h = y1 - y0 + 1, s = Math.min((size - 5) / w, (size - 5) / h);
+    g.drawImage(c, x0, y0, w, h, Math.round((size - w * s) / 2), Math.round((size - h * s) / 2), Math.round(w * s), Math.round(h * s));
+    return true;
+  }
+  function drawPortraits(seen) {
+    portraitSeen = seen;
+    let missingForest = false;
+    document.querySelectorAll('#menuPages canvas[data-p]').forEach((cv) => {
+      const g = cv.getContext('2d');
+      g.clearRect(0, 0, cv.width, cv.height);
+      g.imageSmoothingEnabled = false;
+      const k = cv.dataset.p;
+      g.save();
+      if (!seen.has(k)) { g.globalAlpha = 0.25; g.filter = 'brightness(0)'; }
+      if (root.AuroraGardensArt?.portrait(g, k, cv.width) || root.AuroraChapterArt?.portrait(g, k, cv.width)) {}
+      else if (k === 'eco') g.drawImage(R.assets.echo, 0, 0, 48, 48, 0, 0, cv.width, cv.height);
+      else if (k === 'sentinela' && sentinelPortrait(g, cv.width)) {}
+      else if (root.AuroraForestCreatures?.types?.includes(k)) missingForest = true;
+      else g.drawImage(R.assets.tiles[7], 8, 4, 48, 56, cv.width * 0.12, 0, cv.width * 0.76, cv.height);
+      g.restore();
+    });
+    if (missingForest && !forestPortraits && root.AuroraForestCreatures?.load) {
+      forestPortraits = root.AuroraForestCreatures.load()
+        .then(() => { if (state.open && state.tab === 'bestiary') drawPortraits(portraitSeen); })
+        .catch(() => { forestPortraits = null; });
+    }
   }
 
   // ---------- Mapa ----------
@@ -495,8 +539,8 @@
     const title=r=>r.title||r.short||'Sala explorada';
     const icon=(kind,done=false)=>'<svg class="map-icon" viewBox="0 0 12 9" aria-hidden="true">'+model.glyphs[kind].flatMap((row,y)=>[...row].map((c,x)=>c==='0'?'':`<rect x="${x}" y="${y}" width="1" height="1" fill="${c==='1'?'#49362f':kind==='destination'?'#3d8190':done?'#587c55':'#d69245'}"/>`)).join('')+'</svg>';
     const badges=(r,details=false)=>model.markers(r).map(m=>`<span class="map-badge ${m.kind}${m.done?' done':''}" title="${m.label}" aria-label="${m.label}">${icon(m.glyph||m.kind,m.done)}${m.done&&m.kind!=='puzzle'?'<span aria-hidden="true">✓</span>':''}${details&&m.kind==='puzzle'?'<em class="map-status">'+m.label+'</em>':''}</span>`).join('');
-    left.innerHTML=`<header><h2>Mapa</h2></header><p class="map-chapter">${esc((w.floor.label||'Expedição').split(' · ')[0])}</p><canvas id="bigMap" width="480" height="350" role="img" aria-label="Trilha explorada; os números correspondem aos nomes na página ao lado"></canvas><div id="mapSelection" aria-live="polite"></div>`;
-    right.innerHTML=`<header><h2>Salas exploradas</h2><span class="count">${known.length}</span></header><div class="map-key"><span>${icon('chest')} Baú</span><span>${icon('puzzlePending')} Puzzle pendente</span><span>${icon('puzzleDone',true)} Resolvido</span><span>${icon('boss')} Chefe</span><span>${icon('passageLocked')} Com bloqueio</span><span>${icon('passageOpen',true)} Liberada</span><span>${icon('destination')} Destino / rota</span></div><div id="mapRouteSummary" class="map-route-summary" aria-live="polite"></div><p class="map-help">Selecione uma sala para consultar suas saídas. Cadeado fechado: há bloqueio em algum sentido.</p><div class="map-room-list">${known.map((r,i)=>`<button class="map-room" data-map-room="${i}" data-i="${i}" aria-pressed="false"><b>${String(i+1).padStart(2,'0')}</b><span>${esc(title(r))}${r===w.room?'<small>Você está aqui</small>':''}</span><span class="map-badges">${badges(r)}</span></button>`).join('')}</div><p class="map-help">Somente salas visitadas. Áreas desconhecidas continuam ocultas.</p>`;
+    left.innerHTML=`<header><h2>Mapa</h2></header><canvas id="bigMap" width="480" height="350" role="img" aria-label="Trilha explorada; os números correspondem aos nomes na página ao lado"></canvas><div id="mapSelection" aria-live="polite"></div>`;
+    right.innerHTML=`<header><h2>Salas</h2><span class="count">${known.length}</span></header><div id="mapRouteSummary" class="map-route-summary" aria-live="polite"></div><div class="map-room-list">${known.map((r,i)=>`<button class="map-room" data-map-room="${i}" data-i="${i}" aria-pressed="false"><b>${String(i+1).padStart(2,'0')}</b><span>${esc(title(r))}${r===w.room?'<small>Você está aqui</small>':''}</span><span class="map-badges">${badges(r)}</span></button>`).join('')}</div>`;
     const cv=$('bigMap'),g=cv.getContext('2d'),xs=known.map(r=>r.gx),ys=known.map(r=>r.gy);
     const minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
     const cw=Math.min(74,460/(maxX-minX+1)),ch=Math.min(64,326/(maxY-minY+1));
@@ -508,7 +552,7 @@
       const target=model.destination(w),path=target?model.route(w,target):null;
       const pathRooms=new Set(path||[]),onPath=(a,b)=>!!path?.some((r,i)=>i>0&&((path[i-1]===a&&r===b)||(path[i-1]===b&&r===a)));
       const summary=$('mapRouteSummary');summary.dataset.route=!target?'none':!path?'blocked':path.length===1?'arrived':'ready';
-      summary.innerHTML=target?'<strong>Destino: '+esc(title(target))+'</strong><span>'+(!path?'Sem rota liberada entre as salas exploradas.':path.length===1?'Você chegou ao destino.':(path.length===2?'1 passagem':(path.length-1)+' passagens')+' · siga a trilha azul.')+'</span>'+(path&&path.length>1?'<small>'+path.map(r=>String(known.indexOf(r)+1).padStart(2,'0')).join(' → ')+'</small>':''):'<span>Selecione uma sala e marque um destino.</span>';
+      summary.innerHTML=target?'<strong>Destino: '+esc(title(target))+'</strong><span>'+(!path?'Sem rota liberada entre as salas exploradas.':path.length===1?'Você chegou ao destino.':(path.length===2?'1 passagem':(path.length-1)+' passagens')+' · siga a trilha azul.')+'</span>'+(path&&path.length>1?'<small>'+path.map(r=>String(known.indexOf(r)+1).padStart(2,'0')).join(' → ')+'</small>':''):'';
 g.clearRect(0,0,480,350);g.lineWidth=3;g.strokeStyle='#90704b';
       for(const route of model.connections(w)){
         const highlighted=onPath(route.a,route.b),blocked=route.blocked&&!highlighted;
@@ -530,7 +574,7 @@ g.clearRect(0,0,480,350);g.lineWidth=3;g.strokeStyle='#90704b';
       });
       const directions={n:'Norte',e:'Leste',s:'Sul',w:'Oeste'};
       const exits=model.passages(w,selected).sort((a,b)=>'nesw'.indexOf(a.dir)-'nesw'.indexOf(b.dir));
-      const passageList='<div class="map-passages"><small>Saídas para salas exploradas</small>'+(exits.length?'<ul>'+exits.map(exit=>'<li data-passage="'+(exit.blocked?'blocked':'open')+'">'+icon(exit.blocked?'passageLocked':'passageOpen',!exit.blocked)+'<span><b>'+directions[exit.dir]+' → '+String(known.indexOf(exit.to)+1).padStart(2,'0')+'</b><em>'+(exit.blocked?'Bloqueada':'Liberada')+(exit.reason?' · '+esc(exit.reason):'')+'</em></span></li>').join('')+'</ul>':'<p>Nenhuma passagem entre salas exploradas.</p>')+'</div>';
+      const passageList=!exits.length?'':'<div class="map-passages"><small>Saídas</small>'+('<ul>'+exits.map(exit=>'<li data-passage="'+(exit.blocked?'blocked':'open')+'">'+icon(exit.blocked?'passageLocked':'passageOpen',!exit.blocked)+'<span><b>'+directions[exit.dir]+' → '+String(known.indexOf(exit.to)+1).padStart(2,'0')+'</b><em>'+(exit.blocked?'Bloqueada':'Liberada')+(exit.reason?' · '+esc(exit.reason):'')+'</em></span></li>').join('')+'</ul>')+'</div>';
       $('mapSelection').innerHTML=`<strong>${String(index+1).padStart(2,'0')} · ${esc(title(selected))}</strong><span>${selected===w.room?'Você está aqui · ':''}${selected.cleared?'Sala livre':'Sala em exploração'}</span><div>${badges(selected,true)}</div><div class="map-route-controls"><button id="mapDestinationSet" aria-pressed="${selected===target}">${icon('destination')}${selected===target?'Destino marcado':'Marcar destino'}</button><button id="mapDestinationClear" ${target?'':'disabled'}>Limpar</button></div>${passageList}`;
       $('mapDestinationSet').onclick=()=>{w.mapDestinationId=selected.id;select(index);};
       $('mapDestinationClear').onclick=()=>{delete w.mapDestinationId;select(index);};
@@ -548,16 +592,13 @@ g.clearRect(0,0,480,350);g.lineWidth=3;g.strokeStyle='#90704b';
       <div class="options">
         <button class="opt" data-o="reduced"><span>Reduzir tremor de tela</span><b>${state.options.reduced ? 'Ligado' : 'Desligado'}</b></button>
         <button class="opt" data-o="dark"><span>Escuridão da masmorra</span><b>${{ 0.35: 'Baixa', 0.5: 'Média', 0.62: 'Alta' }[root.AuroraLighting ? root.AuroraLighting.darkness : 0.5] || 'Média'}</b></button>
-        <button class="opt" data-o="restart"><span>Recomeçar expedição</span><b>›</b></button>
-        <a class="opt" href="../santuario/"><span>Ir ao Santuário (0.6)</span><b>›</b></a>
       </div>`;
+    const pad = root.AuroraGamepad?.active, P = b => root.AuroraGamepad.label(b);
+    const binds = pad
+      ? [['Mover', 'L'], ['Atacar', P('x')], ['Rolar', P('a')], ['Pular', P('b')], ['Defender', P('lb')], ['Alvorada', P('rb')], ['Técnica', P('rt')], ['Trocar técnica', P('y')], ['Tônico', P('lt')], ['Interagir', P('ls')], ['Diário', 'View'], ['Pausa', '☰']]
+      : [['Mover', 'WASD'], ['Atacar', 'J'], ['Pular', 'V'], ['Rolar', 'Espaço'], ['Defender', 'L'], ['Alvorada', 'K'], ['Técnica', 'Q'], ['Trocar técnica', 'R'], ['Tônico', 'E'], ['Interagir', 'F'], ['Diário', 'I'], ['Pausa', 'Esc']];
     right.innerHTML = `<header><h2>Controles</h2></header>
-      <ul class="keys">
-        <li><kbd>WASD</kbd> Mover</li><li><kbd>J</kbd> Atacar · toque de novo para encadear</li>
-        <li><kbd>Espaço</kbd> Rolar · segure para correr</li><li><kbd>L</kbd> / botão direito Defender · reduz o dano e quebra se aguentar demais; erga no tempo certo para aparar</li><li><kbd>E</kbd> Tônico</li><li><kbd>K</kbd> Alvorada · com a barra dourada cheia</li>
-        <li><kbd>I</kbd> Diário · <kbd>Q</kbd><kbd>E</kbd> abas</li><li><kbd>Esc</kbd> Fechar</li>
-      </ul>
-      <p class="lore">O mundo continua enquanto o diário está aberto. Procure um canto seguro.</p>`;
+      <ul class="keys">${binds.map(([name, key]) => `<li><span>${name}</span><kbd>${key}</kbd></li>`).join('')}</ul>`;
     document.querySelectorAll('#menuPages .opt').forEach((el, i) => {
       el.dataset.i = i;
       el.addEventListener('click', (e) => {
@@ -569,7 +610,6 @@ g.clearRect(0,0,480,350);g.lineWidth=3;g.strokeStyle='#90704b';
           try { localStorage.setItem('aurora-darkness', String(L.darkness)); } catch { /* sem armazenamento */ }
           render();
         }
-        else if (el.dataset.o === 'restart') { e.preventDefault(); close(); if (state.onRestart) state.onRestart(); }
       });
     });
   }
@@ -577,8 +617,8 @@ g.clearRect(0,0,480,350);g.lineWidth=3;g.strokeStyle='#90704b';
   function renderRecords(left,right){
     const defs=state.world.recordCatalog||Object.values(root.AuroraRoomRecords?.entries||{}),known=state.world.records||[];
     const entry=defs.find(e=>e.id===state.world.activeRecord&&known.includes(e.id))||defs.find(e=>known.includes(e.id));
-    left.innerHTML='<header><h2>Registros</h2><span class="count">'+known.length+'/'+defs.length+'</span></header><div class="record-list">'+defs.map(e=>'<button class="record-entry" data-record="'+e.id+'" '+(known.includes(e.id)?'':'disabled')+'>'+ (known.includes(e.id)?e.title:'Registro não encontrado')+'</button>').join('')+'</div><p class="record-help">Aproxime-se dos livros nas salas e use F ou toque em Ler registro.</p>';
-    right.innerHTML=entry?'<header><h2>'+entry.title+'</h2></header><article class="record-text"><small>'+entry.place+'</small><p>'+entry.text+'</p><h3>Nota do vigia</h3><p>'+entry.tip+'</p></article>':'<header><h2>Vozes de Véspera</h2></header><article class="record-text"><p>Os livros encontrados nas criptas guardam memórias e pistas para a jornada.</p><p>Depois de ler, você poderá consultar o registro aqui novamente.</p></article>';
+    left.innerHTML='<header><h2>Registros</h2><span class="count">'+known.length+'/'+defs.length+'</span></header><div class="record-list">'+defs.map(e=>'<button class="record-entry" data-record="'+e.id+'" '+(known.includes(e.id)?'':'disabled')+'>'+ (known.includes(e.id)?e.title:'???')+'</button>').join('')+'</div>';
+    right.innerHTML=entry?'<header><h2>'+entry.title+'</h2></header><article class="record-text"><small>'+entry.place+'</small><p>'+entry.text+'</p><h3>Nota do vigia</h3><p>'+entry.tip+'</p></article>':'<p class="record-empty">Nenhum registro lido.</p>';
     left.querySelectorAll('.record-entry:not(:disabled)').forEach((b,i)=>b.addEventListener('click',()=>{state.world.activeRecord=b.dataset.record;state.focus=i;render();}));
   }
 
@@ -609,16 +649,14 @@ g.clearRect(0,0,480,350);g.lineWidth=3;g.strokeStyle='#90704b';
           </button>
           <div class="element-leaves">${e.skills.map(id=>`<button class="technique-node element-leaf" data-technique="${id}" data-known="${C.knowsSkill(w.hero,id)}" aria-pressed="${selected===id}">
             <img src="${art}${id}.png" alt=""><span>${root.AuroraTuning.skills[id].name}<small>${C.knowsSkill(w.hero,id)?'Aprendida':'1 ponto'}</small></span>
-          </button>`).join('')}${e.future.map(name=>`<div class="element-future"><span class="future-lock" aria-hidden="true">◇</span><span>${name}<small>Em breve</small></span></div>`).join('')}</div>
+          </button>`).join('')}${e.future.map(()=>`<div class="element-future" aria-label="Bloqueada"><span class="future-lock" aria-hidden="true">◇</span><span>???</span></div>`).join('')}</div>
         </section>`).join('')}</div>
-      </div><p class="technique-help">Escolha um elemento e estude seus ramos. Cada fragmento concede um ponto.</p>`;
+      </div>`;
     if(!skill) {
       right.innerHTML=`<header class="technique-heading"><h2>${element.name}</h2></header>
         <article class="technique-detail element-overview" data-element="${element.id}">
           <div class="element-seal">${elementIcon(element.id)}</div><h3>${element.theme}</h3>
           <p>${element.description}</p>
-          <p class="technique-status">${element.skills.length?'Selecione uma técnica ligada ao núcleo para aprender.':'Novos ramos em breve.'}</p>
-          <p class="element-choice-note">Você pode desenvolver mais de um elemento. Seus pontos definem quais técnicas aprender primeiro.</p>
         </article>`;
     } else {
       const learn=!learned&&progress.points>0;

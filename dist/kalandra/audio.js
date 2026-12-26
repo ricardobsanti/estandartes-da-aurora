@@ -539,6 +539,11 @@
       pluck(buses.sfx, 69, t + .03, .13, 0);
     },
     tab() { if (!play('ui-aba', { v: .4, rate: .95 + Math.random() * .1 })) pluck(buses.sfx, 76, ctx.currentTime, .14, 0); },
+    page() { // folha virando: o bookFlip mais grave e um sopro de papel
+      const t = ctx.currentTime;
+      if (!play('ui-aba', { v: .55, rate: .82 + Math.random() * .08 })) pluck(buses.sfx, 72, t, .12, 0);
+      burst(buses.sfx, { at: t, type: 'bandpass', f: 1800, to: 700, q: .9, a: .02, d: .22, v: .05 });
+    },
     deny() {
       if (play('ui-negado', { v: .32 })) return;
       const t = ctx.currentTime;
