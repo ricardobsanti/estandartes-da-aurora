@@ -173,13 +173,13 @@
     update(w, e, cfg, dt) {
       const h = hero(w);
       e.flap = (e.flap || 0) + dt * 14;
-      const lit = w.room.dark ? nearestFlame(w, e, 120) : null;
+      const lit = (w.room.dark ? nearestFlame(w, e, 120) : null) || root.AuroraLightPuzzle?.lure(w, e) || null;
       switch (e.state) {
         case 'idle':
           if (e.t > 0.5) { e.state = 'circle'; e.t = 0; }
           break;
         case 'circle': {
-          // Atraída pela chama: rodeia o braseiro e se queima.
+          // Atraída pela chama ou pelo feixe dos espelhos: rodeia a luz e se queima.
           const center = lit && (e.lure || Math.random() < dt * 0.5) ? lit : h;
           if (center === lit) { e.lure = true; if (dist(e, lit) < 30 && !(e.burn > 0)) { e.burn = 2; e.burnTick = 0.3; w.events.push({ type: 'mothBurn' }); } }
           e.orbit += e.spinDir * dt * (center === h ? 1.5 : 2.6);

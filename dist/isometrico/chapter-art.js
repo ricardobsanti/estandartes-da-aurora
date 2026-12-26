@@ -28,6 +28,10 @@
     traps: { tint: 'rgba(90,70,50,.14)', moss: .2, wall: ['#6c716b', '#4a5354', '#363f44'], accent: '#e7b16a', banner: 0 },
     vault: { tint: 'rgba(120,96,48,.16)', moss: .48, wall: ['#6b736c', '#455153', '#313f45'], accent: '#e7c67e', banner: 1 },
     sanctum: { tint: 'rgba(90,60,150,.18)', moss: .1, wall: ['#666a80', '#444860', '#32344a'], accent: '#c99bff', banner: 1 },
+    mirror: { tint: 'rgba(36,28,56,.30)', moss: .12, wall: ['#5e6274', '#3d4256', '#2c3042'], accent: '#ffd88a', banner: 0 },
+    crypt: { tint: 'rgba(70,56,110,.18)', moss: .22, wall: ['#666a7c', '#46495e', '#32354a'], accent: '#b9a2ff', banner: 1 },
+    cistern: { tint: 'rgba(30,110,126,.2)', moss: .55, wall: ['#5c7472', '#385256', '#2a424a'], accent: '#6fd8d0', banner: 1 },
+    spectrum: { garden: true, tint: 'rgba(70,58,140,.40)', moss: .3, wall: ['#77749a', '#4f4a72', '#37365a'], accent: '#d6c2ff' },
   };
 
   /* ---------- Sala assada ---------- */
@@ -195,6 +199,33 @@
       const q = P(o, B.x0 + 20 + hash(i, 9) * (B.x1 - B.x0 - 40), B.y0 + 20 + hash(i, 10) * (B.y1 - B.y0 - 40));
       g.globalAlpha = .58; dot(g, q.x - 4, q.y, i % 3 === 0 ? '#5a2b56' : i % 2 ? '#a3487f' : '#3f8f8a', 8 + (i % 4), 3); dot(g, q.x - 2, q.y - 1, i % 2 ? '#f094ca' : '#80e6d6', 4, 1); g.globalAlpha = 1;
     }
+    if (room.theme === 'mirror') {
+      // Canaletas antigas por onde a luz do farol corria; o selo da porta sul fica marcado no chão.
+      for (const x of [76, 136, 256, 376]) ln(g, o, [[x, B.y0 + 14, .1], [x, B.y1 - 14, .1]], 'rgba(206,162,102,.11)');
+      for (const y of [136, 248]) ln(g, o, [[B.x0 + 14, y, .1], [B.x1 - 14, y, .1]], 'rgba(206,162,102,.11)');
+      const door = P(o, 256, 292); seal(g, door.x, door.y, 30, .5, '#6d5e7a', '#8c7456', 8);
+      const sun = P(o, 136, 100); for (let i = 0; i < 12; i++) { const a = i / 12 * tau; dot(g, sun.x + Math.round(Math.cos(a) * 11), sun.y + Math.round(Math.sin(a) * 5.5), i % 2 ? '#8c7456' : '#c9a86a', 2, 1); }
+      for (let i = 0; i < 40; i++) { const q = P(o, B.x0 + hash(i, 4, 7) * (B.x1 - B.x0), B.y0 + hash(i, 5, 7) * (B.y1 - B.y0)); dot(g, q.x, q.y, i % 3 ? '#77736a' : '#c9b38b', 1, 1); }
+    }
+    if (room.theme === 'crypt') {
+      // Lajes funerárias gravadas entre os sarcófagos.
+      for (const [x, y] of [[100, 196], [412, 196], [256, 104], [256, 286]]) {
+        poly(g, o, [[x - 18, y - 11], [x + 18, y - 11], [x + 18, y + 11], [x - 18, y + 11]], '#2c2f3c', '#171a24');
+        poly(g, o, [[x - 15, y - 8], [x + 15, y - 8], [x + 15, y + 8], [x - 15, y + 8]], '#3b3f4e');
+        ln(g, o, [[x - 10, y - 2, .1], [x + 10, y - 2, .1]], '#6f6a84'); ln(g, o, [[x - 7, y + 3, .1], [x + 7, y + 3, .1]], '#5a566e');
+        ln(g, o, [[x, y - 6, .1], [x, y + 6, .1]], '#8c80b4');
+      }
+      const c = P(o, 256, 192); seal(g, c.x, c.y, 34, .5, '#6b5a9a', '#8c7c6a', 8);
+      for (let i = 0; i < 30; i++) { const q = P(o, B.x0 + hash(i, 8, 3) * (B.x1 - B.x0), B.y0 + hash(i, 9, 3) * (B.y1 - B.y0)); dot(g, q.x, q.y, i % 4 ? '#5f5c70' : '#b8a98a', i % 5 ? 1 : 2, 1); }
+    }
+    if (room.theme === 'cistern') {
+      // Ralos de ferro e marcas da maré alta nas lajes.
+      for (const [x, y] of [[120, 196], [256, 120], [256, 280], [400, 196]]) {
+        const q = P(o, x, y);
+        for (let k = -2; k <= 2; k++) { dot(g, q.x - 6 + k * 3, q.y - 1 + Math.round(k * .5), '#0d161c', 2, 3); dot(g, q.x - 6 + k * 3, q.y - 2 + Math.round(k * .5), '#5f7a7a', 2, 1); }
+      }
+      for (let i = 0; i < 26; i++) { const q = P(o, B.x0 + 18 + hash(i, 11, 5) * (B.x1 - B.x0 - 36), B.y0 + 18 + hash(i, 12, 5) * (B.y1 - B.y0 - 36)); g.globalAlpha = .4; dot(g, q.x - 3, q.y, i % 2 ? '#1f3f46' : '#2f5850', 6 + (i % 3), 2); g.globalAlpha = 1; }
+    }
     if (room.theme === 'lantern') {
       // Sulcos rituais ligando o sarcófago central aos quatro braseiros apagados.
       for (const [x, y] of [[110, 112], [402, 112], [112, 282], [402, 284]]) {
@@ -293,10 +324,12 @@
       if(lookout&&y===72)return;
       const q = P(o, x, y, 17);
       if (th.garden) glassPanel(g,q.x,q.y+8,s,th,i);
-      else if (room.theme === 'sanctum' || room.theme === 'tide' || room.theme === 'vault') { if (i % 2 === 0) window_(g, q.x, q.y, s, th.accent); else if (th.banner) banner(g, ...xy(P(o, x, y, 59)), s * .5, 39, i % 2); }
+      else if (room.theme === 'sanctum' || room.theme === 'tide' || room.theme === 'vault' || room.theme === 'cistern') { if (i % 2 === 0) window_(g, q.x, q.y, s, th.accent); else if (th.banner) banner(g, ...xy(P(o, x, y, 59)), s * .5, 39, i % 2); }
       else if (room.theme === 'coral') coralWall(g, q.x, q.y + 17, s, i);
       else if (room.theme === 'lantern') { sconce(g, q.x, q.y - 14); web(g, q.x, q.y - 40, s); }
       else if (room.theme === 'traps') { if (i % 2) banner(g, ...xy(P(o, x, y, 59)), s * .5, 30, 1); else chains(g, q.x, q.y - 40); }
+      else if (room.theme === 'crypt') { if (i % 2) niche(g, q.x, q.y, s, th.accent); else banner(g, ...xy(P(o, x, y, 59)), s * .5, 34, 0); }
+      else if (room.theme === 'mirror') { if (i % 2 === 0) wallMirror(g, q.x, q.y - 8, s); else sconce(g, q.x, q.y - 14); }
     });
     for (let n = 0; n < 9&&!lookout; n++) {
       const x = B.x0 + 20 + n * 48, y = B.y0 - 1;
@@ -340,7 +373,7 @@
         }
       }
     }
-    for (const [x, y, s] of [[60, 90, 1.3], [450, 92, 1], [58, 290, 1], [300, 84, .9]]) if (room.theme !== 'lantern') garden(g, ...xy(P(o, x, y)), x + y + room.gx, s);
+    for (const [x, y, s] of [[60, 90, 1.3], [450, 92, 1], [58, 290, 1], [300, 84, .9]]) if (room.theme !== 'lantern' && room.theme !== 'mirror') garden(g, ...xy(P(o, x, y)), x + y + room.gx, s);
   }
 
   // Vão de porta nas paredes do fundo: abertura escura com degraus, umbrais e arco.
@@ -381,6 +414,23 @@
     }
     glow(g, x, y - 12, 18, cols[2], .25);
   }
+  // Nicho funerário com uma urna e a luz fraca de uma vela.
+  function niche(g, x, y, s, accent) {
+    for (let i = -6; i <= 6; i++) {
+      const v = y + Math.round(i * s * .5), top = 24 - Math.round(Math.abs(i) ** 1.6 * .35);
+      dot(g, x + i, v - top - 1, ink, 1, top + 2); dot(g, x + i, v - top, '#151726', 1, top);
+    }
+    dot(g, x - 3, y - 8, '#6f6a84', 6, 5); dot(g, x - 2, y - 10, '#8c86a2', 4, 2); dot(g, x - 1, y - 12, '#4a4660', 2, 2);
+    dot(g, x + 3, y - 15, '#ffd88a', 1, 2); glow(g, x + 3, y - 15, 9, accent, .3);
+  }
+  // Espelho de parede: moldura de bronze oval com o vidro velho e um reflexo.
+  function wallMirror(g, x, y, s) {
+    for (let k = -5; k <= 5; k++) {
+      const half = Math.round(Math.sqrt(1 - (k / 5.6) ** 2) * 9), v = Math.round(k * s * .5);
+      for (let j = -half - 1; j <= half + 1; j++) dot(g, x + k, y - 18 + j + v, Math.abs(j) > half ? (j < 0 ? '#c9a157' : '#6e5126') : j < -2 - k ? '#9fbac4' : '#5f7c8c');
+    }
+    dot(g, x - 2, y - 23, '#e6f4f5', 1, 4); dot(g, x - 1, y - 24, '#ffffff'); dot(g, x - 1, y - 30 + Math.round(-s * .5), '#e2c47e', 3, 2);
+  }
   function sconce(g, x, y) { dot(g, x - 3, y, '#3a3036', 7, 3); dot(g, x - 1, y - 4, '#2b2428', 3, 4); dot(g, x, y - 6, '#555', 1, 2); }
   function web(g, x, y, s) {
     g.globalAlpha = .4;
@@ -392,6 +442,7 @@
 
   /* ---------- Objetos novos ---------- */
   function prop(g, o, p, time) {
+    if (root.AuroraLightPuzzleArt?.prop(g, o, p, time)) return true;
     if (p.kind === 'glassstalk') { root.AuroraGardenFlora.tall(g, o, p, time); return true; }
     if (p.kind === 'coral') { coralProp(g, o, p, time); return true; }
     if (p.kind === 'obelisk') { obelisk(g, o, p, time); return true; }

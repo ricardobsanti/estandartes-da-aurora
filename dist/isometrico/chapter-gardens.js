@@ -1,4 +1,8 @@
-/* Capítulo II — Jardins de Vidro: composição, criaturas e recompensas. */
+/*
+ * Capítulo II — Jardins de Vidro: quinze salas (duas secretas), criaturas e recompensas.
+ * No meio do caminho, o Salão do Espectro: o prisma divide a luz branca em três cores e cada
+ * flor de vidro só desperta com a sua. Depois dele, o caminho desce em direção ao Regente.
+ */
 (function (root) {
   'use strict';
   const C = root.AuroraCombat || require('../masmorra/combat.js');
@@ -24,6 +28,12 @@
     prismSecret: { id:'prism-secret', title:'Ventos de Kalandra', place:'Varanda das Estrelas',
       text:'As folhas se abrem quando os cristais da escarpa acendem. Da varanda, as luzes da estufa parecem constelações plantadas à mão.',
       tip:'A plataforma baixa permite começar o segundo salto já acima do piso.' },
+    spectrum: { id: 'glass-spectrum', title: 'As cores do vidro', place: 'Salão do Espectro',
+      text: 'O cristal-fonte guarda a luz branca da estufa. O prisma a divide em três cores, e cada flor de vidro só desperta com a sua. Os jardineiros acendiam as três ao mesmo tempo para abrir o caminho até o Regente.',
+      tip: 'Golpeie ou toque (F) o prisma e os espelhos para girá-los. O prisma manda uma cor para a esquerda, uma para a frente e uma para a direita. As três flores precisam brilhar juntas.' },
+    fount: { id: 'glass-fount', title: 'Antes do coração', place: 'Fonte das Raízes',
+      text: 'Daqui em diante, as raízes obedecem ao Regente. Bebi da fonte e deixei a lança encostada no vidro. Se alguém ler isto, descanse antes de seguir.',
+      tip: 'A fonte restaura toda a vida uma única vez. As salas seguintes misturam ondas de seiva e flores de pólen.' },
     heart: { id: 'glass-heart', title: 'O coração da estufa', place: 'Coração da Estufa',
       text: 'O Regente devia proteger as sementes. Agora, até as raízes se curvam quando ele chama. Ainda ouço as placas de vidro batendo no escuro.',
       tip: 'Salte por cima da seiva luminosa. Na última forma, o Regente marca outra faixa sob seus pés enquanto dispara.' },
@@ -118,8 +128,55 @@
       lights:[{x:284,y:151,z:28,radius:187,color:[196,162,247]},{x:407,y:237,z:20,radius:104,color:[125,223,227]}],
       spawns:[],
     },
+    spectrum: {
+      gx: 4, gy: 0, title: 'Salão do Espectro', subtitle: 'Acenda as três flores, cada uma com a sua cor',
+      doors: ['n', 'e'], theme: 'spectrum', ambient: '#8c90bf', sealed: true,
+      light: { mode: 'flowers', style: 'glass', emitters: [[52, 136, 'e', 'branca']],
+        pieces: [['prism', 160, 136, 0], ['mirror', 160, 96, 3], ['mirror', 352, 136, 0], ['mirror', 352, 264, 2], ['mirror', 160, 264, 1]],
+        targets: [['flower', 432, 96, 'azul'], ['flower', 64, 264, 'verde'], ['flower', 440, 264, 'rosa']] },
+      props: [['pedestal', 110, 196, { record: records.spectrum }], ['obelisk', 256, 200], ['obelisk', 412, 186],
+        ['brazier', 300, 300], ['brazier', 214, 300], ['urn', 456, 150], ['urnSmall', 96, 300]],
+      lights: [{ x: 256, y: 200, z: 18, radius: 120, color: [176, 150, 236] }],
+      spawns: [['mariposa', 300, 196], ['mariposa', 214, 220], ['espinheiro', 420, 220], ['espinheiro', 256, 250]],
+    },
+    vines: {
+      gx: 5, gy: 0, title: 'Galeria das Vinhas', subtitle: 'As ondas de seiva cruzam a sala nos dois sentidos',
+      doors: ['w', 's'], theme: 'trellis', ambient: '#a4b8bf',
+      garden: { period: 3.3, speed: 128 },
+      props: [['glassstalk', 120, 120, { big: true }], ['glassstalk', 392, 270, { big: true }], ['glassstalk', 420, 110],
+        ['glassstalk', 96, 280], ['brazier', 452, 196], ['brazier', 256, 96], ['urnSmall', 160, 290]],
+      lights: [{ x: 120, y: 118, z: 19, radius: 112, color: [103, 219, 167] }, { x: 392, y: 268, z: 19, radius: 112, color: [236, 131, 178] }],
+      spawns: [['espinheiro', 200, 170], ['espinheiro', 330, 230], ['espinheiro', 300, 140], ['esporeira', 420, 180], ['esporeira', 150, 240]],
+    },
+    spores: {
+      gx: 5, gy: 1, title: 'Estufa das Esporas', subtitle: 'Quatro flores de pólen e as esporeiras na espreita',
+      doors: ['n', 'w'], theme: 'nursery', ambient: '#c0a6b3',
+      garden: { plants: [[150, 142, 0], [362, 142, 1.1], [150, 252, 2.2], [362, 252, 3.3]] },
+      props: [['glassstalk', 80, 110, { big: true }], ['glassstalk', 440, 290, { big: true }], ['glassstalk', 256, 300],
+        ['urn', 452, 110], ['brazier', 90, 296], ['brazier', 452, 200]],
+      lights: [{ x: 256, y: 196, z: 16, radius: 150, color: [216, 137, 175] }, { x: 362, y: 142, z: 11, radius: 110, color: [223, 195, 109] }],
+      spawns: [['esporeira', 256, 120], ['esporeira', 410, 196], ['espinheiro', 256, 200], ['espinheiro', 200, 280], ['espinheiro', 330, 196]],
+    },
+    fount: {
+      gx: 4, gy: 1, title: 'Fonte das Raízes', subtitle: 'Refúgio · a fonte cura uma vez',
+      doors: ['e', 'w'], calm: true, theme: 'dew', ambient: '#b4c6be',
+      props: [['fountain', 256, 104, { healing: true }], ['pedestal', 150, 132, { record: records.fount }],
+        ['glassstalk', 96, 120, { big: true }], ['glassstalk', 420, 120], ['glassstalk', 410, 280, { big: true }],
+        ['glassstalk', 100, 280], ['brazier', 300, 296], ['brazier', 200, 296]],
+      lights: [{ x: 256, y: 104, z: 18, radius: 132, color: [145, 225, 217] }],
+      spawns: [],
+    },
+    antechamber: {
+      gx: 3, gy: 1, title: 'Antessala do Regente', subtitle: 'Ondas, pólen e a guarda das raízes',
+      doors: ['e', 's'], theme: 'briar', ambient: '#a0b4b6',
+      garden: { period: 3.6, speed: 136, axis: 'x', plants: [[176, 150, 0], [340, 244, 2.1]] },
+      props: [['glassstalk', 90, 110, { big: true }], ['glassstalk', 430, 110], ['glassstalk', 92, 290],
+        ['brazier', 452, 290], ['brazier', 70, 196], ['rubble', 400, 270]],
+      lights: [{ x: 256, y: 192, z: 6, radius: 130, color: [205, 119, 193] }],
+      spawns: [['espinheiro', 220, 220], ['espinheiro', 320, 150], ['espinheiro', 410, 200], ['esporeira', 256, 110], ['esporeira', 150, 270], ['mariposa', 300, 240]],
+    },
     heart: {
-      gx: 4, gy: 0, title: 'Coração da Estufa', subtitle: 'O Regente desperta',
+      gx: 3, gy: 2, title: 'Coração da Estufa', subtitle: 'O Regente desperta',
       doors: ['n'], theme: 'heart', ambient: '#b1a6c5', boss: true, garden:{},
       props: [['glassstalk', 135, 121, { big: true }], ['glassstalk', 401, 119, { big: true }],
         ['glassstalk', 134, 265], ['glassstalk', 402, 264], ['pedestal', 81, 281, { record: records.heart }],

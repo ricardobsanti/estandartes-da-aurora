@@ -37,7 +37,7 @@ const server=fork(path.join(root,'tools/serve.cjs'),[],{env:{...process.env,PORT
   await page.keyboard.press('j');
   await page.waitForFunction(()=>auroraDungeon.world.hero.combo===2);
   await page.waitForTimeout(210);
-  assert.ok(await page.evaluate(()=>auroraDungeon.world.enemies[0].hp<1000));
+  assert.ok(await page.evaluate(()=>{const e=auroraDungeon.world.enemies[0];return e.hp<e.maxHp;}));
   assert.equal(await page.evaluate(()=>AuroraCombat.timeScale(auroraDungeon.world)),1);
   await page.screenshot({path:path.join(output,'impacto-combo.png')});
   await page.waitForFunction(()=>auroraDungeon.world.hero.state==='move');

@@ -54,9 +54,9 @@
     if(!room?.visited)return [];
     const props=room.props||[],chests=props.filter(p=>p.chest||p.kind==='chest'),out=[];
     if(chests.length)out.push({kind:'chest',label:chests.every(p=>p.opened)?'Baús abertos':'Baú encontrado',done:chests.every(p=>p.opened)});
-    const puzzle=room.forest?.puzzle||room.garden?.plates?.length||room.id==='lantern';
+    const puzzle=room.forest?.puzzle||room.garden?.plates?.length||room.light||room.id==='lantern';
     if(puzzle){
-      const done=room.forest?.puzzle ? room.forest.solved===true : room.garden?.plates?.length ? room.garden.plates.every(p=>p.lit===true) : room.sealed===false;
+      const done=room.forest?.puzzle ? room.forest.solved===true : room.garden?.plates?.length ? room.garden.plates.every(p=>p.lit===true) : room.light ? room.light.solved===true : room.sealed===false;
       out.push({kind:'puzzle',glyph:done?'puzzleDone':'puzzlePending',label:done?'Puzzle resolvido':'Puzzle pendente',done});
     }
     if(room.boss||room.forest?.miniboss)out.push({kind:'boss',label:(room.forest?.miniboss?'Minichefe':'Chefe')+(room.cleared?' derrotado':' encontrado'),done:!!room.cleared});

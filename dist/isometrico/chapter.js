@@ -1,16 +1,17 @@
 /*
- * Capítulo I — Arquivo das Marés: sete salas ligadas por portas, cada uma com uma mecânica.
+ * Capítulo I — Arquivo das Marés: dez salas ligadas por portas, cada uma com uma mecânica.
  *
- *   (1,-1) Salão das Lanternas ── (2,-1) Viveiro de Coral
- *          │                             │
- *   (0,0) Arquivo ── (1,0) Galeria Alagada   (2,0) Corredor das Lanças ── (3,0) Santuário do Selo
- *                         │
- *                    (1,1) Cofre da Maré
+ *   (1,-1) Lanternas ── (2,-1) Coral ── (3,-1) Espelhos
+ *          │                                  │
+ *   (0,0) Arquivo ── (1,0) Galeria          (3,0) Lanças ── (4,0) Cripta
+ *          │                                                    │
+ *   (1,1) Cofre da Maré                     (3,1) Santuário ── (4,1) Cisterna
  *
  * Mecânicas: maré que sobe e desce (água atrasa Aurora e acelera os Cascudos), braseiros que
- * precisam ser acesos para abrir o selo da sala escura (e queimam as mariposas), lanças que
- * sobem em onda (ferem todos), fonte que cura uma vez e o Vigia do Selo em três fases, com
- * ondas no chão que só se atravessam rolando.
+ * precisam ser acesos para abrir o selo da sala escura (e queimam as mariposas), espelhos que
+ * levam a luz do farol até o selo da porta (enigma do meio do capítulo), lanças que sobem em
+ * onda (ferem todos), fonte que cura uma vez e o Vigia do Selo em três fases, com ondas no chão
+ * que só se atravessam rolando. A dificuldade sobe a cada capítulo (DIFFICULTY).
  */
 (function (root) {
   'use strict';
@@ -23,12 +24,14 @@
 
   const Trials = root.AuroraGardenTrials || require('./garden-trials.js');
   const Traversal = root.AuroraGardenTraversal || require('./garden-traversal.js');
+  const Light = root.AuroraLightPuzzle || require('./light-puzzle.js');
   Object.assign(T.sentinelBoss,{ hp:288, idle:.86, projectileSpeed:142, damage:15 });
 
   const FIRE = [243, 169, 88];
   const records = {
     vault: { id: 'vault', title: 'Inventário da maré', place: 'Cofre da Maré', text: 'Guardamos aqui o que a água devolveu: moedas, um baú de ferro e a fonte que ainda cura. Bebam dela uma vez só. A maré cobra o resto.', tip: 'A fonte restaura toda a vida uma única vez. O baú abre com um golpe.' },
     lantern: { id: 'lantern', title: 'Sobre as mariposas de cinza', place: 'Salão das Lanternas', text: 'Elas comem luz. Quando apagamos os braseiros para economizar óleo, o salão virou ninho. Quem acender as quatro chamas verá o selo da porta ceder.', tip: 'Golpeie ou toque (F) os braseiros para acendê-los. Mariposas que rondam a chama se queimam.' },
+    mirror: { id: 'mirror', title: 'Os espelhos do farol', place: 'Galeria dos Espelhos', text: 'O farol do Arquivo guiava os barcos de volta para casa. Quando a maré tomou o porto, trouxemos sua luz para cá. Os espelhos levam o feixe até o selo da porta sul, mas as mariposas não deixam a luz em paz.', tip: 'Golpeie ou toque (F) um espelho para girá-lo. Os sulcos no chão mostram por onde a luz entra e por onde sai. Mantenha a luz sobre o selo por um instante.' },
     sanctum: { id: 'sanctum', title: 'O Vigia do Selo', place: 'Santuário do Selo', text: 'O Vigia não dorme: ele espera. Quando fere o chão, a pedra devolve ondas de luz. Quem tentar correr delas cai; quem rolar através delas passa ileso.', tip: 'Role através das ondas do selo. Com metade da vida o Vigia chama ajuda; com um terço, dispara em leque.' },
   };
 
@@ -52,19 +55,49 @@
       spawns: [['mariposa', 180, 150], ['mariposa', 330, 150], ['mariposa', 186, 262], ['mariposa', 330, 262], ['eco', 380, 214]],
     },
     coral: {
-      gx: 2, gy: -1, title: 'Viveiro de Coral', subtitle: 'Destrua os ninhos antes que as larvas tomem a sala', doors: ['w', 's'],
+      gx: 2, gy: -1, title: 'Viveiro de Coral', subtitle: 'Destrua os ninhos antes que as larvas tomem a sala', doors: ['w', 'e'],
       ambient: '#9fb1d2', theme: 'coral',
       props: [['coral', 100, 286], ['coral', 300, 178, { big: true }], ['coral', 446, 296], ['coral', 160, 214], ['urn', 448, 196], ['rubble', 116, 100], ['brazier', 214, 92], ['brazier', 452, 92]],
       lights: [{ x: 300, y: 178, z: 10, radius: 120, color: [214, 110, 170] }, { x: 100, y: 286, z: 6, radius: 70, color: [90, 200, 190] }],
       spawns: [['ninho', 176, 136], ['ninho', 392, 240], ['eco', 334, 116], ['sentinela', 428, 132]],
     },
+    mirror: {
+      gx: 3, gy: -1, title: 'Galeria dos Espelhos', subtitle: 'Gire os espelhos e leve a luz até o selo da porta', doors: ['w', 's'],
+      ambient: '#3a3f58', theme: 'mirror', dark: true, sealed: true,
+      light: { mode: 'seal', emitters: [[136, 84, 's', 'luz']],
+        pieces: [['mirror', 136, 248, 2], ['mirror', 376, 248, 1], ['mirror', 376, 136, 0], ['mirror', 256, 136, 3], ['mirror', 76, 248, 0]],
+        targets: [['seal', 256, 300]] },
+      props: [['column', 196, 192, { height: 68 }], ['column', 316, 192, { height: 68 }], ['pedestal', 430, 106, { record: records.mirror }],
+        ['urn', 452, 290], ['urnSmall', 438, 300], ['box', 452, 180], ['rubble', 196, 96], ['urn', 60, 104]],
+      lights: [],
+      spawns: [['mariposa', 196, 150], ['mariposa', 316, 236], ['mariposa', 430, 200], ['eco', 316, 100]],
+    },
     traps: {
-      gx: 2, gy: 0, title: 'Corredor das Lanças', subtitle: 'As lanças sobem em onda: espere a vez e avance', doors: ['n', 'e'],
+      gx: 3, gy: 0, title: 'Corredor das Lanças', subtitle: 'As lanças sobem em onda: espere a vez e avance', doors: ['n', 'e'],
       ambient: '#9bb0d0', theme: 'traps',
       traps: [0, 1, 2, 3, 4].map(i => ({ x: 136 + i * 64, y: 200, w: 46, d: 196, offset: i * 0.42 })),
       props: [['column', 76, 120, { height: 68 }], ['column', 76, 270, { height: 68 }], ['brazier', 62, 196], ['brazier', 452, 290], ['urnSmall', 450, 110], ['box', 440, 128]],
       lights: [],
-      spawns: [['sentinela', 444, 252], ['cascudo', 200, 270], ['eco', 330, 130]],
+      spawns: [['sentinela', 444, 252], ['cascudo', 200, 270], ['eco', 330, 130], ['eco', 392, 176]],
+    },
+    crypt: {
+      gx: 4, gy: 0, title: 'Cripta dos Vigias', subtitle: 'Use os sarcófagos para cortar a linha de tiro', doors: ['w', 's'],
+      ambient: '#8f9cc0', theme: 'crypt',
+      props: [['sarc', 160, 132, { height: 22 }], ['sarc', 352, 132, { height: 22 }], ['sarc', 160, 252, { height: 22 }], ['sarc', 352, 252, { height: 22 }],
+        ['column', 256, 144, { height: 68 }], ['column', 256, 240, { height: 68 }], ['brazier', 70, 100], ['brazier', 446, 100], ['brazier', 446, 290],
+        ['urn', 70, 290], ['urnSmall', 86, 300], ['box', 450, 150], ['rubble', 120, 196]],
+      lights: [{ x: 256, y: 192, z: 6, radius: 120, color: [150, 130, 200] }],
+      spawns: [['cascudo', 206, 196], ['sentinela', 420, 196], ['sentinela', 256, 96], ['eco', 320, 196], ['eco', 206, 290]],
+    },
+    cistern: {
+      gx: 4, gy: 1, title: 'Cisterna Funda', subtitle: 'A maré sobe entre as lanças: escolha bem onde pisar', doors: ['n', 'w'],
+      ambient: '#8eb2cf', theme: 'cistern',
+      pools: [[72, 98, 168, 138], [232, 178, 282, 208], [352, 250, 446, 290]],
+      traps: [{ x: 176, y: 200, w: 40, d: 120, offset: 0 }, { x: 336, y: 200, w: 40, d: 120, offset: 1.3 }],
+      props: [['column', 104, 266, { height: 68 }], ['column', 410, 116, { height: 68 }], ['coral', 452, 200], ['urn', 70, 200], ['urnSmall', 84, 222],
+        ['brazier', 452, 290], ['brazier', 60, 290], ['box', 300, 104]],
+      lights: [{ x: 120, y: 118, z: 4, radius: 92, color: [86, 176, 186] }, { x: 398, y: 270, z: 4, radius: 92, color: [86, 176, 186] }],
+      spawns: [['cascudo', 256, 140], ['cascudo', 256, 262], ['eco', 120, 196], ['sentinela', 420, 230], ['mariposa', 390, 150]],
     },
     vault: {
       gx: 1, gy: 1, title: 'Cofre da Maré', subtitle: 'Um refúgio: a fonte cura uma vez', doors: ['n'],
@@ -76,7 +109,7 @@
       spawns: [],
     },
     sanctum: {
-      gx: 3, gy: 0, title: 'Santuário do Selo', subtitle: 'O Vigia desperta', doors: ['w'],
+      gx: 3, gy: 1, title: 'Santuário do Selo', subtitle: 'O Vigia desperta', doors: ['e'],
       ambient: '#8ea2c8', theme: 'sanctum', boss: true,
       props: [['obelisk', 160, 120], ['obelisk', 372, 120], ['obelisk', 160, 270], ['obelisk', 372, 270], ['brazier', 82, 96], ['brazier', 446, 96], ['brazier', 446, 296],
         ['pedestal', 92, 290, { record: records.sanctum }]],
@@ -84,7 +117,18 @@
       spawns: [['sentinela', 280, 192, { boss: true }]],
     },
   };
-  const ORDER = ['archive', 'tide', 'lantern', 'coral', 'traps', 'sanctum', 'vault'];
+  const ORDER = ['archive', 'tide', 'lantern', 'coral', 'mirror', 'traps', 'crypt', 'cistern', 'sanctum', 'vault'];
+  /* Vida e dano das criaturas sobem a cada capítulo; chefes e minichefes ganham 25% de vida. */
+  const DIFFICULTY = { archive: { hp: 1.1, damage: 1.1, boss: 1.25 }, glasshouse: { hp: 1.2, damage: 1.2, boss: 1.25 }, forest: { hp: 1.3, damage: 1.3, boss: 1.25 } };
+  function toughen(w) {
+    const tier = w.floor?.difficulty;
+    if (!tier) return;
+    for (const e of w.enemies) {
+      if (e.tier || e.dying >= 0) continue;
+      const k = e.boss || e.miniboss ? tier.boss : tier.hp;
+      e.tier = k; e.maxHp = Math.round(e.maxHp * k); e.hp = Math.round(e.hp * k); e.chip = Math.round(e.chip * k);
+    }
+  }
 
   function configure(p) {
     const extra = { coral: [p.big ? 30 : 20, p.big ? 22 : 15], obelisk: [22, 22], glassstalk: p.big ? [28, 26] : [18, 18] };
@@ -109,6 +153,7 @@
     if (def.secret) room.secret=true;
     Trials.setup(room, def.garden);
     Traversal.setup(room, def.traversal);
+    Light.setup(room, def.light);
     if(def.forest)(root.AuroraForest||require('./chapter-forest.js')).setup(room,def.forest);
     (root.AuroraExpeditionLayout||require('./expedition-layout.js')).clearEntrances(room);
     return room;
@@ -128,10 +173,10 @@
       id: second?.id || 'archive', seed, randomized:true, rooms,
       start: rooms.get(D.key(0, 0)), exit: [...rooms.values()].find(r=>r.boss),
       label: second ? second.title + (second.id==='forest'?' · Capítulo III':' · Capítulo II') : 'Arquivo das Marés · Capítulo I',
-      chapter: true, encounter: second?.encounter,
+      chapter: true, encounter: second?.encounter, difficulty: DIFFICULTY[second?.id || 'archive'],
     };
     w.recordCatalog = second ? Object.values(second.records) :
-      [archive.props.find(p => p.record)?.record, records.lantern, records.vault, records.sanctum].filter(Boolean);
+      [archive.props.find(p => p.record)?.record, records.lantern, records.vault, records.mirror, records.sanctum].filter(Boolean);
     (root.AuroraExpeditionEncounters||require('./expedition-encounters.js')).prepare(w);
     if(second?.id==='forest')root.AuroraForest.prepare(w);
     (root.AuroraExpeditionPopulation||require('./expedition-population.js')).prepare(w);
@@ -160,6 +205,7 @@
     Trials.enter(room);
     if (w.tide) Object.assign(w.tide, { level: 0, phase: 'low', t: 0 });
     w.roomBanner = { room, t: 0 };
+    toughen(w);
     w.events.push({ type: 'roomEnter', room, first });
     if (room.boss && !room.cleared) {
       w.bossState = { phase: 1, cast: null, next: 3.2, summoned: 0 };
@@ -347,6 +393,7 @@
   function target(w) {
     if (!w?.hazards || !['move', 'guard'].includes(w.hero.state)) return null;
     const forest=root.AuroraForest?.target(w);if(forest)return forest;
+    const light = Light.target(w); if (light) return light;
     const h = w.hero;
     for (const p of w.room.props) {
       const d = Math.hypot(p.x - h.x, p.y - h.y);
@@ -379,11 +426,13 @@
     if (w.pending?.length) { w.events.push(...w.pending); w.pending.length = 0; }
     if (w.roomBanner) w.roomBanner.t += dt;
     const sdt = dt * (w.timeScale ?? 1);
+    toughen(w);
     if (w.hitstop > 0 || w.hero.state === 'dead') { w.hero.slow = 1; return; }
     updateTide(w, sdt);
     w.hero.slow = wet(w, w.hero.x, w.hero.y) ? 0.58 : 1;
     updateTraps(w);
     updateBraziers(w);
+    Light.update(w, sdt);
     updateBoss(w, sdt);
     Trials.update(w, sdt);
     if(w.room.forest)root.AuroraForest.update(w,sdt);
@@ -402,10 +451,11 @@
     const lantern = C.heroLantern ? C.heroLantern(w.hero) : 1;
     if (room.dark && lantern > 0) list.push({ x: w.hero.x, y: w.hero.y, z: 22, radius: 108 * lantern, color: [255, 214, 150], hero: true });
     if (w.chapterPortal && room.boss) list.push({ x: w.chapterPortal.x, y: w.chapterPortal.y, z: 14, radius: 120, color: [150, 210, 255] });
+    list.push(...Light.lights(w));
     return list;
   }
 
-  const api = { ROOMS, ORDER, records, build, onEnter, update, lights, target, interact, wet, poolRect, trapState, TRAP, TIDE, lightBrazier, configure };
+  const api = { ROOMS, ORDER, DIFFICULTY, toughen, records, build, onEnter, update, lights, target, interact, wet, poolRect, trapState, TRAP, TIDE, lightBrazier, configure };
   root.AuroraChapter = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window === 'undefined' ? globalThis : window);

@@ -299,6 +299,9 @@
   // Retorna false (sem efeito), true (acertou), 'blocked' (defendido), 'broken' (guarda quebrada) ou 'parried' (aparado).
   function hurtHero(world, damage, fromX, fromY, source) {
     const h = world.hero;
+    // Capítulos mais adiante: golpes e disparos das criaturas (não os perigos do cenário) ferem mais.
+    const tier = source && world.floor?.difficulty?.damage;
+    if (tier) damage = Math.round(damage * tier);
     if (h.state === 'dead' || h.state === 'special' || h.invul > 0) return false;
     if (h.state === 'roll' && h.t < TUNING.roll.invulnerableUntil) {
       if (h.t <= TUNING.roll.perfectWindow && !(h.dodgeCd > 0)) {

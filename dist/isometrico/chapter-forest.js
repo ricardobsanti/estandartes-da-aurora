@@ -4,9 +4,9 @@
  const C=root.AuroraCombat||require('../masmorra/combat.js'),D=root.AuroraDungeon||require('../masmorra/dungeon.js'),T=root.AuroraTuning||require('../masmorra/tuning.js'),Items=root.AuroraItems||require('../masmorra/items.js');
  const records={
   trail:{id:'forest-trail',title:'A floresta que esqueceu a chuva',place:'Limiar dos Ecos',text:'A água ainda corre, mas a mata perdeu a lembrança das estações. Alguém retirou o nome de cada nascente. Os animais guardam caminhos que antes dividiam conosco.',tip:'Siga as lanternas. Árvores e troncos cortam a linha de tiro; as clareiras dão espaço para desviar.'},
-  altar:{id:'forest-altar',title:'A canção da nascente',place:'Círculo das Sementes',text:'Primeiro a água acorda. Depois nasce a folha. Por último, a raiz se lembra. A mata escuta os três sinais, nessa ordem.',tip:'Água → Folha → Raiz. Os totens destravam a comporta da Nascente. Quando a água baixar, uma escada nas raízes da Toca dos Espinheiros ficará acessível.'},
+  altar:{id:'forest-altar',title:'A canção da nascente',place:'Círculo das Sementes',text:'Primeiro a água acorda. Depois nasce a folha, e a água volta para regá-la. Por último, a raiz se lembra. A mata escuta os quatro sinais, nessa ordem.',tip:'Água → Folha → Água → Raiz. Os totens destravam a comporta da Nascente. Quando a água baixar, uma escada nas raízes da Toca dos Espinheiros ficará acessível.'},
   bridge:{id:'forest-bridge',title:'O velho guardião',place:'Ponte das Raízes',text:'A ponte não cai pelo peso. Cai quando a corrente perde o compasso. Adiante, o velho guardião ainda cobra a travessia.',tip:'Use as pontes. A corrente fora delas reduz seus passos. O Guardião se expõe após a pancada do tronco.'},
-  shrine:{id:'forest-shrine',title:'A ordem do ano',place:'Santuário das Estações',text:'Da raiz à folha, da folha à água. O caminho inverso devolve à floresta uma estação que lhe foi roubada.',tip:'Raiz → Folha → Água. A comporta das Estações baixa o lago e o Véu das Cachoeiras, revelando a gruta e o Poço do Luar.'},
+  shrine:{id:'forest-shrine',title:'A ordem do ano',place:'Santuário das Estações',text:'Da raiz à água, da água à folha, e da folha de volta à água. O caminho inverso devolve à floresta uma estação que lhe foi roubada.',tip:'Raiz → Água → Folha → Água. A comporta das Estações baixa o lago e o Véu das Cachoeiras, revelando a gruta e o Poço do Luar.'},
   elder:{id:'forest-elder',title:'A memória das quedas',place:'Coroa das Cachoeiras',text:'O Cerval não protege um tesouro: protege a última lembrança da chuva. Orven chamou isso de descanso. Iara chamaria de esquecimento.',tip:'Observe a preparação dos chifres. Saia das áreas marcadas e ataque durante a recuperação. Reserve espaço para os reforços.'}
  };
  const Layout=root.AuroraForestLayout||require('./forest-layout.js');
@@ -16,7 +16,7 @@
   ['fernTrail',1,0,'Trilha das Samambaias','moss',['loboMusgo','loboMusgo','tocoVivo']],
   ['spring',1,-1,'Nascente Serena','spring',[],{calm:true,heal:true,chest:true}],
   ['grove',2,0,'Clareira dos Carvalhos','moss',['javaliCasca','loboMusgo','vespaAmbar','loboMusgo']],
-  ['seedCircle',2,-1,'Círculo das Sementes','ruins',[],{puzzle:[1,2,0],record:'altar'}],
+  ['seedCircle',2,-1,'Círculo das Sementes','ruins',[],{puzzle:[1,2,1,0],record:'altar'}],
   ['oldRuins',3,-1,'Ruínas da Primeira Chuva','ruins',['louvaOrquidea','tocoVivo','sapoRibeiro','loboMusgo']],
   ['riverBend',3,0,'Curva do Rio Cantante','river',['sapoRibeiro','sapoRibeiro','vespaAmbar']],
   ['rootBridge',4,0,'Ponte das Raízes','bridge',['javaliCasca','vespaAmbar','sapoRibeiro'],{record:'bridge'}],
@@ -27,17 +27,17 @@
   ['falls',6,0,'Véu das Cachoeiras','falls',['sapoRibeiro','sapoRibeiro','javaliCasca','vespaAmbar']],
   ['hollow',2,1,'Bosque dos Troncos Ocos','autumn',['tocoVivo','tocoVivo','loboMusgo','loboMusgo']],
   ['den',3,1,'Toca dos Espinheiros','autumn',['javaliCasca','javaliCasca','loboMusgo','louvaOrquidea'],{chest:true}],
-  ['cistern',6,1,'Lago das Pedras Antigas','river',['sapoRibeiro','vespaAmbar','tocoVivo','louvaOrquidea']],
-  ['seasons',5,1,'Santuário das Estações','ruins',[],{puzzle:[0,2,1],record:'shrine'}],
-  ['maze',4,1,'Labirinto das Raízes','canopy',['louvaOrquidea','tocoVivo','javaliCasca','vespaAmbar']],
-  ['lastGate',4,2,'Portão da Chuva Perdida','ruins',['loboMusgo','sapoRibeiro','louvaOrquidea','vespaAmbar','tocoVivo']],
+  ['cistern',6,1,'Lago das Pedras Antigas','river',['sapoRibeiro','vespaAmbar','tocoVivo','louvaOrquidea','loboMusgo']],
+  ['seasons',5,1,'Santuário das Estações','ruins',[],{puzzle:[0,1,2,1],record:'shrine'}],
+  ['maze',4,1,'Labirinto das Raízes','canopy',['louvaOrquidea','tocoVivo','javaliCasca','vespaAmbar','loboMusgo']],
+  ['lastGate',4,2,'Portão da Chuva Perdida','ruins',['loboMusgo','sapoRibeiro','louvaOrquidea','vespaAmbar','tocoVivo','javaliCasca']],
   ['elder',5,2,'Coroa das Cachoeiras','falls',['cervalAntigo'],{boss:true,record:'elder'}],
   ['behindFalls',7,0,'Gruta Atrás do Véu','cave',[],{calm:true,secret:true,chest:true}],
   ['moonPool',7,1,'Poço do Luar','spring',['vespaAmbar','louvaOrquidea'],{secret:true,chest:true}],
   ['rootVault',3,2,'Relicário das Raízes','autumn',[],{calm:true,secret:true,chest:true}]
  ];
  const circuitFor=id=>['seedCircle','oldRuins','riverBend','rootBridge','ferry','den','rootVault','lastGate'].includes(id)?'nascente':['seasons','cistern','falls','behindFalls','moonPool','elder'].includes(id)?'cascata':null;
- const spots=[[206,133],[353,246],[369,145],[184,250],[286,178]];
+ const spots=[[206,133],[353,246],[369,145],[184,250],[286,178],[150,190]];
  for(let i=0;i<defs.length;i++){
   const [key,gx,gy,title,biome,types,extra={}]=defs[i];
   const props=[['forestTree',90,123,{variant:i%4,height:80,r:13}],['forestTree',421,135,{variant:(i+1)%4,height:80,r:13}],['forestFern',110,274,{blockers:[],variant:4}],['forestFern',405,276,{blockers:[],variant:5}],['forestLog',99,158,{variant:i%2?7:8,height:18}],['forestLantern',444,251,{variant:14,height:34}]];
@@ -230,7 +230,7 @@
   if(f.puzzle&&!f.solved){const p=w.room.props.find(p=>p.kind==='forestTotem'&&Math.hypot(p.x-w.hero.x,p.y-w.hero.y)<35);
    if(p)return{text:'Ressoar '+['Raiz','Água','Folha'][p.symbol],act(){
     if(f.puzzle[f.step]===p.symbol){p.totemPulse={at:w.time,success:true};p.lit=true;f.step++;w.events.push({type:'gardenPlate'});
-     if(f.step===3){f.solved=true;w.room.sealed=false;activate(w,f.circuit);}}
+     if(f.step===f.puzzle.length){f.solved=true;w.room.sealed=false;activate(w,f.circuit);}}
     else{f.step=0;for(const q of w.room.props)if(q.kind==='forestTotem'){q.lit=false;q.totemPulse={at:w.time,success:false};}w.fx.push({kind:'label',x:p.x,y:p.y-40,text:'A mata pede outra ordem...',color:'#ffcf8c',t:0});}return true;
    }};
   }

@@ -150,6 +150,9 @@
     sanctum: '146,118,196',
     traps: '136,144,142',
     lantern: '82,92,132',
+    mirror: '92,88,132',
+    crypt: '132,124,170',
+    cistern: '98,168,184',
   };
   const ROOM_MOTES = {
     tide: ['#8de4e8', '#c8f8f5', '#68b4c4'],
@@ -158,12 +161,15 @@
     sanctum: ['#d3aaff', '#ffe6a8', '#9c78e0'],
     lantern: ['#ffd27a', '#ffaa55', '#e4d4ff'],
     traps: ['#d4cab2', '#a89f8c', '#829496'],
+    mirror: ['#ffe2a0', '#fff3cf', '#c8b0ff'],
+    crypt: ['#d8c8ff', '#b8a98a', '#9c78e0'],
+    cistern: ['#8de4e8', '#c8f8f5', '#68b4c4'],
   };
   function atmosphere(g,w,o,time){
     const t=I.reduced?0:time;
     const theme=w.room.theme||'archive';
     const mistRgb=ROOM_MIST[theme]||ROOM_MIST.archive;
-    const damp=w.floor.id!=='glasshouse'&&!w.room.dark&&['archive','tide','coral','vault','traps'].includes(theme);
+    const damp=w.floor.id!=='glasshouse'&&!w.room.dark&&['archive','tide','coral','vault','traps','crypt','cistern'].includes(theme);
     g.save();
     try {
       A.floorPath(g,o);g.clip();
@@ -583,7 +589,7 @@
   function draw(g,w,view,time){
     g.imageSmoothingEnabled=false;g.filter='none';
     const o=origin(view,w);I.lastOrigin=o;
-    M.setRoom(w.room);w.studyLights=Ch.lights(w);
+    M.setRoom(w.room);w.studyLights=Ch.lights(w);root.AuroraLightPuzzleArt?.frame(w,I.reduced);
     const archive=w.room.id==='archive',t=I.reduced?0:time;
     const forest=!!w.room.forest;
     if(forest)root.AuroraForestArt.backdrop(g,view,o,t,w.room);else{root.AuroraTides.backdrop(g,view,o,t);root.AuroraFloating.backdrop(g,view,t,w.room);root.AuroraFloating.keel(g,o,w.room,t,I.reduced);}
@@ -596,7 +602,7 @@
     if(forest)root.AuroraForestArt.groundShadows(g,w,o,t);
     V.effects(g,w,o,I.reduced,'floor');
     if(archive)A.vegetation(g,o,time,I.reduced,(x,y)=>V.foliage(w,x,y,I.reduced));
-    if(archive||['tide','vault','sanctum'].includes(w.room.theme))root.AuroraTides.beams(g,o,t);
+    if(archive||['tide','vault','sanctum','cistern'].includes(w.room.theme))root.AuroraTides.beams(g,o,t);
     if(!forest)CA.doorSeals(g,w,o,t,'back');
     threats(g,w,o);
     g.save();
@@ -623,6 +629,7 @@
         g.restore();
       }});
     }
+    root.AuroraLightPuzzleArt?.beams(g,o,w,t,list);
     for(const it of w.loot){const q=point(o,it.x,it.y,M.elevation(it.x,it.y));list.push({depth:it.x+it.y,draw:()=>R.drawLoot(g,{...it,x:q.x,y:q.y},time)});}
     for (const e of w.enemies) {
       const q=point(o,e.x,e.y,M.elevation(e.x,e.y));
@@ -650,7 +657,7 @@
       g.restore();
     }});
     list.sort((a,b)=>a.depth-b.depth);for(const it of list)it.draw();
-    if(!forest){A.rim(g,w,o);CA.doorSeals(g,w,o,t,'front');lighting(g,w,o,view,time);atmosphere(g,w,o,time);}else root.AuroraForestArt.lighting(g,w,o,view,t);
+    if(!forest){A.rim(g,w,o);CA.doorSeals(g,w,o,t,'front');lighting(g,w,o,view,time);root.AuroraLightPuzzleArt?.bloom(g,o,w,t);atmosphere(g,w,o,time);}else root.AuroraForestArt.lighting(g,w,o,view,t);
     // A gentle breathing warm rim keeps Aurora readable in the blue ambient pass.
     const heroPulse = I.reduced ? 0 : Math.sin(t * 2.6) * .025;
     const fallen=w.hero.state==='dead'?R.fallState(w.hero).p:0;
@@ -692,7 +699,8 @@
     else if(phase==='reward')text='Recolha o pergaminho';
     else if(phase==='mastered'&&room.boss)text='Capítulo concluído · entre no portal';
     else if(room.forest?.puzzle&&room.forest.solved&&room.forest.level>.13)text='Comporta em movimento · a água está baixando';
-    else if(room.forest?.puzzle&&!room.forest.solved)text='Totens da floresta · '+room.forest.step+'/3 · leia o registro';
+    else if(room.forest?.puzzle&&!room.forest.solved)text='Totens da floresta · '+room.forest.step+'/'+room.forest.puzzle.length+' · leia o registro';
+    else if(room.light&&!room.light.solved)text=count?(count===1?'1 inimigo':count+' inimigos')+' · '+(room.light.mode==='flowers'?'acenda as três flores':'leve a luz até o selo'):root.AuroraLightPuzzle.status(room);
     else if(room.sealed&&!count)text=room.garden?.plates.length?
       'Salte sobre as placas · '+room.garden.plates.filter(p=>p.lit).length+'/'+room.garden.plates.length:
       'Acenda os braseiros para abrir o selo';

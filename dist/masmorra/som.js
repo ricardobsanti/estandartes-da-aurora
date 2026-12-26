@@ -153,6 +153,8 @@
       for(const [i,n]of [72,79,84].entries())E.bell(sfx(),n,now()+i*.13,.045,0,1.1);
     },
     gardenPlate() { E.bell(sfx(),79,now(),.09,0,1); E.bell(sfx(),86,now()+.1,.065,0,.8); },
+    lightTurn(ev) { s('impacto-pedra', .16, { rate: ev.prism ? 1.55 : 1.25 }); E.bell(sfx(), ev.prism ? 84 : 74, now() + .05, .03, 0, .5); },
+    lightTarget() { E.bell(sfx(), 81, now(), .06, 0, 1.2); E.bell(sfx(), 88, now() + .08, .045, 0, 1); },
     trapArm() { s('corrente', .12, { rate: 1.6 }); },
     trapStrike() { s('lancas', .32, { rate: rnd(.95, 1.1) }); },
     tideRise() { s('bolhas', .3, { rate: .6 }); air(200, 900, .05, 1.6); },
@@ -216,10 +218,10 @@
       water.connect(bp).connect(wg).connect(bus); water.start();
       amb.layers.water = wg; amb.water = water; amb.lfo = lfo;
     }
-    const wet = theme === 'tide' ? .1 : theme === 'dew' ? .065 : theme === 'coral' ? .035 : 0;
+    const wet = theme === 'tide' || theme === 'cistern' ? .1 : theme === 'dew' ? .065 : theme === 'coral' ? .035 : 0;
     amb.layers.water.gain.setTargetAtTime(wet, now(), 1.2);
-    amb.dark = theme === 'lantern';
-    setMood(room.boss && !room.cleared ? 'boss' : theme === 'lantern' && !room.cleared ? 'dark' : 'explore');
+    amb.dark = theme === 'lantern' || theme === 'mirror';
+    setMood(room.boss && !room.cleared ? 'boss' : (theme === 'lantern' || theme === 'mirror') && !room.cleared ? 'dark' : 'explore');
   }
   function drip() {
     if (!amb || !E.live) return;

@@ -2,7 +2,7 @@
 
 RPG indie de fantasia em pixel art para navegador, com suporte a **PC (teclado/mouse e controles Xbox e PlayStation)** e **celular em paisagem**.
 
-- **Versão atual:** `0.46.0`
+- **Versão atual:** `0.47.0`
 - **Execução local:** `npm run dev` → http://127.0.0.1:4173/
 - **Publicação:** GitHub Actions testa e publica `dist/` no GitHub Pages (`.github/workflows/pages.yml`).
 
@@ -10,6 +10,7 @@ RPG indie de fantasia em pixel art para navegador, com suporte a **PC (teclado/m
 
 ## Atualizações recentes
 
+- **0.47.0** — Os capítulos cresceram: o Capítulo I agora tem dez salas, e o Capítulo II, quinze (contando as duas secretas). No meio do Arquivo das Marés fica a Galeria dos Espelhos: golpeie os espelhos para girá-los e leve a luz da lanterna do farol até o selo da porta, enquanto as mariposas tentam cobrir o feixe e acabam se queimando nele. Os sulcos no chão mostram por onde a luz entra e por onde sai. Nos Jardins de Vidro, o Salão do Espectro tem um prisma que divide a luz em rosa, verde e azul, e cada uma das três flores só se abre com a sua própria cor. Salas novas: Cripta dos Vigias, Cisterna Funda, Galeria das Vinhas, Estufa das Esporas, Fonte das Raízes (um refúgio com cura) e Antessala do Regente. Os totens do Capítulo III pedem agora quatro sinais em vez de três. A dificuldade subiu: os monstros têm 10% mais vida e dano no Capítulo I, 20% no II e 30% no III; os chefes ganham 25% a mais de vida, e as últimas salas de cada capítulo trazem um ou dois inimigos a mais.
 - **0.46.0** — Um menu só de Opções, no estilo caderno, com abas Som, Controles e Jogo. Ele abre do menu principal, das duas pausas e do diário. Lá ficam música e efeitos em níveis, som ligado/desligado, tela cheia, tremor de tela reduzido e dicas do tutorial, e Q/E ou LB/RB trocam de aba. A tela inicial do estúdio virou um aviso piscando, sem caixa. O combo da Aurora ganhou quadros próprios para cada golpe, nas três vistas. O corte recolhe a espada e deixa um rastro que se desfaz pontilhado. A estocada recua, avança e solta uma agulha de luz. O golpe pesado brilha no alto, passa por cima da cabeça e crava a lâmina no chão, com clarão, faíscas e poeira. Os rastros mudam de cor com runa de brasa ou de gelo. A corrida também ganhou quadros: tronco inclinado, fase de voo e passada mais longa. Os golpes não achatam nem esticam mais o desenho: o agachamento já vem nos quadros.
 - **0.45.0** — Menus de jogo, sem texto sobrando. As Expedições viraram um livro: cada capítulo ocupa uma página dupla (foto, guardião, salas, situação e recompensas), as fitas I, II e III marcam onde você está e a página vira com Q/E, setas, LB/RB ou arrastando; ao partir, o livro carimba "Portal aberto". O bestiário ganhou retrato próprio para cada criatura da Floresta e para a sentinela, além de elemento e descrição individuais. Pausas, estações, diário, Controles, Som e o resumo final foram enxugados: títulos curtos, custos como "tem/precisa", nada de legendas, dicas fixas ou opções duplicadas (rever cenas e prólogo ficam só no menu principal). Controles e Som do capítulo e o resumo de fim agora usam o mesmo caderno da pausa.
 - **0.44.0** — Nova queda da Aurora. No golpe final a cena congela, ela cambaleia, apoia a mão no chão e fica de joelhos com a cabeça baixa; depois uma faixa de luz desce do capuz aos pés e ela se desfaz em fagulhas douradas que esfriam para o verde-água da aurora, deixando só uma brasa no chão. A lanterna se apaga junto, a tela escurece em volta dela e o resumo abre quando a animação termina (cerca de 2,5 s). Nada gira nem estica: só troca de quadro, pixel inteiro e máscara pontilhada. O Espinheiro (Cap. II) não tem mais o atordoamento reiniciado por golpes seguidos, e o tutorial e o diário explicam que a guarda reduz o dano e quebra se aguentar golpes demais.
@@ -167,6 +168,7 @@ npm run test:gameplay
 - `dist/masmorra/`: motor compartilhado de combate, itens, bestiário, HUD, menu/diário, tuning e renderização.
 - `dist/gamepad.js`: camada padronizada de suporte a controles Xbox e PlayStation com standard mapping.
 - `dist/options.js` e `dist/options.css`: menu único de Opções (Som, Controles, Jogo), usado no menu principal, nas pausas e no diário.
+- `dist/isometrico/light-puzzle.js` e `light-puzzle-art.js`: enigmas de luz (espelhos, prisma, selo e flores), com a regra do feixe separada do desenho em pixel art.
 - `dist/santuario/bag.js`: modelo de inventário/equipamento ainda reutilizado pela jornada principal.
 - `tools/serve.cjs`: servidor estático local de desenvolvimento (com suporte completo a MIME types de áudio, fontes e vídeo).
 - `tools/hero-frames/`: gerador (Python + Pillow) dos quadros do combo e da corrida da Aurora (`combo.png`, `combo-fx.png`, `run.png`), feitos a partir da própria arte dela, sem escala.

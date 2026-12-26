@@ -14,16 +14,15 @@
         rect(g,o,x,y,x+27,y+27,(x+y)%4?'#354252':'#41405e','#62627d');
         line(g,o,[[x+2,y+3],[x+2,y+12],[x+12,y+12]],'#9b789d');
       }
-    } else if (room.id==='canopy'||room.id==='briar') {
+    } else if (room.id==='canopy'||room.id==='briar'||room.garden?.period) {
       rect(g,o,51,130,462,254,'#213c42','#638b82');
       for(let x=58;x<448;x+=22) {
         rect(g,o,x,137,x+19,247,x%4===0?'#375457':'#415d62','#547f84');
         line(g,o,[[x+4,154],[x+4,195],[x+10,201]],'#86ada9');
       }
       for(const y of [130,254]) line(g,o,[[49,y],[463,y]],'#c4b583');
-    } else if (room.id==='nursery') {
-      for(const p of room.garden.plants) root.AuroraGardenFlora.bed(g,o,p);
     }
+    for(const p of room.garden?.plants||[]) root.AuroraGardenFlora.bed(g,o,p);
   }
   function plate(g,o,p,t) {
     const {x,y,lit}=p, q=P(o,x,y);

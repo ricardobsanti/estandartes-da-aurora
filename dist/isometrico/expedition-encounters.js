@@ -16,8 +16,8 @@
    if(!n||room.boss||room.forest?.miniboss){room.encounterPlan={protected:true,original:[...original],chosen:[...original]};continue;}
    const originalCount=counts(original),budget=score(original),baseHp=hp(original),baseRoles=counts(original.map(type=>profiles[type][1]));
    const random=D.rng((w.floor.seed>>>0)^Array.from(room.id).reduce((v,c)=>(Math.imul(v,31)+c.charCodeAt(0))>>>0,991));
-   // Nests belong to the Coral encounter; the lantern puzzle keeps at least two moths.
-   const pool=rosters[w.floor.id].filter(type=>type!=='ninho'||originalCount.ninho),minimum=room.id==='lantern'?{mariposa:2}:{};
+   // Nests belong to the Coral encounter; the lantern and light puzzles keep at least two moths.
+   const pool=rosters[w.floor.id].filter(type=>type!=='ninho'||originalCount.ninho),minimum=room.id==='lantern'||room.light?{mariposa:2}:{};
    if(originalCount.ninho)minimum.ninho=originalCount.ninho;
    const maxRange=Math.max(baseRoles.ranged||0,Math.min(2,Math.ceil(n/2))),maxFly=Math.max(baseRoles.fly||0,Math.floor(n/3)),valid=[];
    function visit(types,start){

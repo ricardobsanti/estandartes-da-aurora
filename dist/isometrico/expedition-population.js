@@ -13,7 +13,7 @@
   for(const deck of room.traversal?.platforms||[])if(segment(p,deck.from,deck.to||deck.from)<Math.max(deck.w,deck.d)/2+radius+16)return true;
   for(const plate of room.garden?.plates||[])if(Math.hypot(p.x-plate.x,p.y-plate.y)<radius+28)return true;
   for(const plant of room.garden?.plants||[])if(Math.hypot(p.x-plant.x,p.y-plant.y)<radius+24)return true;
-  for(const prop of room.props)if((prop.healing||prop.record||['forestTotem','forestSluice'].includes(prop.kind))&&Math.hypot(p.x-prop.x,p.y-prop.y)<radius+34)return true;
+  for(const prop of room.props)if((prop.healing||prop.record||['forestTotem','forestSluice'].includes(prop.kind)||prop.kind.startsWith('light'))&&Math.hypot(p.x-prop.x,p.y-prop.y)<radius+34)return true;
   return false;
  }
  function safe(room,p,radius=6,{hazards=true,occupied=[]}={}){

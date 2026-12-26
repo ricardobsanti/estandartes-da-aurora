@@ -39,9 +39,9 @@ function finish(w) {
   tick(w, 48);
 }
 
-test('as dez salas do capítulo II têm passagens recíprocas, entradas livres e um refúgio opcional', () => {
+test('as quinze salas do capítulo II têm passagens recíprocas, entradas livres e refúgios', () => {
   const w = world(), floor = w.floor;
-  assert.deepEqual([...floor.rooms.values()].map(r => r.id), ['threshold', 'trellis', 'dew', 'briar', 'nursery', 'prism', 'canopy', 'reliquary', 'observatory', 'heart']);
+  assert.deepEqual([...floor.rooms.values()].map(r => r.id), ['threshold', 'trellis', 'dew', 'briar', 'nursery', 'prism', 'canopy', 'reliquary', 'observatory', 'spectrum', 'vines', 'spores', 'fount', 'antechamber', 'heart']);
   const opposite = { n: 's', s: 'n', e: 'w', w: 'e' };
   for (const room of floor.rooms.values()) {
     for (const side of Object.keys(room.doors)) {
