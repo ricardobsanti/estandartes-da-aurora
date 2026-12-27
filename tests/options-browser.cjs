@@ -61,6 +61,14 @@ const server=fork(path.resolve(__dirname,'../tools/serve.cjs'),[],{env:{...proce
   await press(1);await sheet.waitFor({state:'hidden'});assert.equal(await page.locator('#pausePanel').isVisible(),true); // B
   console.log('OK capítulo: Opções pela pausa, LB/RB trocam a seção, D-pad ajusta e B fecha');
 
+  // Depois de um clique, o item escolhido pelo controle ou pelas setas continua destacado no papel.
+  const lit=()=>page.evaluate(()=>{const a=document.activeElement;return {item:a.textContent.trim(),visible:a.matches(':focus-visible'),paper:getComputedStyle(a).backgroundColor!=='rgba(0, 0, 0, 0)'};});
+  const start=await lit();await press(13);const byPad=await lit();                                           // D-pad baixo
+  assert.notEqual(byPad.item,start.item);assert.equal(byPad.visible,true);assert.equal(byPad.paper,true);
+  await page.keyboard.press('ArrowDown');const byKey=await lit();
+  assert.notEqual(byKey.item,byPad.item);assert.equal(byKey.visible,true);assert.equal(byKey.paper,true);
+  console.log('OK pausa: item escolhido aparece com controle e setas, mesmo depois de clicar');
+
   // Diário: a página Opções usa os mesmos ajustes.
   await page.locator('#resumeGame').click();await page.evaluate(()=>auroraDungeon.openMenu('options'));await page.waitForTimeout(300);
   const rows=await page.locator('#menuPages .opt').evaluateAll(r=>r.map(e=>e.dataset.opt));

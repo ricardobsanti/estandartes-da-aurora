@@ -103,6 +103,17 @@
     const controller=create(()=>root.navigator.getGamepads?.());
     for(const event of ['keydown','pointerdown'])root.addEventListener(event,controller.usePointerOrKeyboard);
     for(const event of ['gamepadconnected','gamepaddisconnected'])root.addEventListener(event,e=>controller.forget(e.gamepad.index));
+    // O navegador só acende :focus-visible quando a última entrada foi uma tecla. Para ele o controle
+    // não conta, então, depois de qualquer clique no jogo, o item escolhido com o controle ficava sem
+    // destaque nos menus. Enquanto o controle ou o teclado comandam, o foco dado por código aparece.
+    let keyed=false;
+    root.addEventListener('keydown',()=>{keyed=true;},true);
+    root.addEventListener('pointerdown',()=>{keyed=false;},true);
+    const focus=root.HTMLElement?.prototype.focus;
+    if(focus)root.HTMLElement.prototype.focus=function(options){
+      if((controller.active||keyed)&&options?.focusVisible===undefined&&this.localName!=='canvas')options={...options,focusVisible:true};
+      return focus.call(this,options);
+    };
     root.AuroraGamepad=Object.assign(controller,api);
   }
 })(typeof window==='undefined'?globalThis:window);
