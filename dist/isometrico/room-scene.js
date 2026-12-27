@@ -612,7 +612,6 @@
     } finally {
       g.restore();
     }
-    if(w.room.traps)for(const tr of w.room.traps)CA.spikes(g,w,o,tr,t);
     if(w.hero.state==='skill'&&!w.hero.skillReleased)skillCharge(g,w,o);
     const hero={...w.hero,screen:point(o,w.hero.x,w.hero.y,M.elevation(w.hero.x,w.hero.y)+root.AuroraGardenTraversal.height(w.hero.platform))},list=[];
     const actors=[hero,...w.enemies.filter(e=>e.dying<0).map(e=>({...e,screen:point(o,e.x,e.y,M.elevation(e.x,e.y))}))];
@@ -630,6 +629,7 @@
       }});
     }
     root.AuroraLightPuzzleArt?.beams(g,o,w,t,list);
+    root.AuroraTrapArt?.spears(list,g,w,o,t,I.reduced);
     for(const it of w.loot){const q=point(o,it.x,it.y,M.elevation(it.x,it.y));list.push({depth:it.x+it.y,draw:()=>R.drawLoot(g,{...it,x:q.x,y:q.y},time)});}
     for (const e of w.enemies) {
       const q=point(o,e.x,e.y,M.elevation(e.x,e.y));

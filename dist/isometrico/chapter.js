@@ -94,7 +94,9 @@
       ambient: '#8eb2cf', theme: 'cistern',
       pools: [[72, 98, 168, 138], [232, 178, 282, 208], [352, 250, 446, 290]],
       traps: [{ x: 176, y: 200, w: 40, d: 120, offset: 0 }, { x: 336, y: 200, w: 40, d: 120, offset: 1.3 }],
-      props: [['column', 104, 266, { height: 68 }], ['column', 410, 116, { height: 68 }], ['coral', 452, 200], ['urn', 70, 200], ['urnSmall', 84, 222],
+      // Calhas da poça central até os canais (só decoração: [de onde vem, y, para onde cai]).
+      gutters: [[238, 193, 196], [276, 193, 316]],
+      props: [['trapSpout', 176, 130, { height: 15 }], ['trapSpout', 336, 130, { height: 15 }], ['column', 104, 266, { height: 68 }], ['column', 410, 116, { height: 68 }], ['coral', 452, 200], ['urn', 70, 200], ['urnSmall', 84, 222],
         ['brazier', 452, 290], ['brazier', 60, 290], ['box', 300, 104]],
       lights: [{ x: 120, y: 118, z: 4, radius: 92, color: [86, 176, 186] }, { x: 398, y: 270, z: 4, radius: 92, color: [86, 176, 186] }],
       spawns: [['cascudo', 256, 140], ['cascudo', 256, 262], ['eco', 120, 196], ['sentinela', 420, 230], ['mariposa', 390, 150]],
@@ -148,7 +150,7 @@
       doors: Object.fromEntries(def.doors.map(d => [d, true])), type: def.calm ? 'start' : 'combat', cleared: !!def.calm, visited: false,
       collisionScaleY: 1, loot: [], props: def.props.map(piece), lights: def.lights.map(l => ({ ...l })), ambient: def.ambient,
       spawns: def.spawns.map(([type, x, y, extra]) => ({ type, x, y, ...extra })), dark: !!def.dark, sealed: !!def.sealed,
-      pools: def.pools || null, traps: def.traps ? def.traps.map(t => ({ ...t, hit: -1, hitEnemies: new Set() })) : null, boss: !!def.boss,
+      pools: def.pools || null, gutters: def.gutters || null, traps: def.traps ? def.traps.map(t => ({ ...t, hit: -1, hitEnemies: new Set() })) : null, boss: !!def.boss,
     };
     if (def.secret) room.secret=true;
     Trials.setup(room, def.garden);

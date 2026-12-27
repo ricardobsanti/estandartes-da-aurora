@@ -127,13 +127,8 @@
         K.native(g, i % 3 ? 'moss2' : 'moss', P(o, mx, my), 5);
       }
     });
-    if (room.traps) for (const t of room.traps) {
-      const x0 = t.x - t.w / 2, x1 = t.x + t.w / 2, y0 = t.y - t.d / 2, y1 = t.y + t.d / 2;
-      poly(g, o, [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], '#2a2f36', '#15191f');
-      poly(g, o, [[x0 + 2, y0 + 2], [x1 - 2, y0 + 2], [x1 - 2, y1 - 2], [x0 + 2, y1 - 2]], '#3f454c');
-      for (let y = y0 + 8; y < y1 - 4; y += 12) for (let x = x0 + 7; x < x1 - 4; x += 11) { const q = P(o, x, y); dot(g, q.x - 1, q.y, '#0e1116', 3, 2); dot(g, q.x, q.y + 1, '#6d6a62'); }
-      ln(g, o, [[x0, y1, .2], [x1, y1, .2], [x1, y0, .2]], '#8b7c62');
-    }
+    // Canais das lanças: borda de blocos, paredes internas, fundo e calhas (trap-art.js).
+    root.AuroraTrapArt?.floor(g, o, room);
     if (room.theme === 'sanctum') {
       const q = P(o, 266, 196);
       seal(g, q.x, q.y, 128, .5, '#8a6bc9', '#b8a379', 16);
@@ -443,6 +438,7 @@
   /* ---------- Objetos novos ---------- */
   function prop(g, o, p, time) {
     if (root.AuroraLightPuzzleArt?.prop(g, o, p, time)) return true;
+    if (root.AuroraTrapArt?.prop(g, o, p, time)) return true;
     if (p.kind === 'glassstalk') { root.AuroraGardenFlora.tall(g, o, p, time); return true; }
     if (p.kind === 'coral') { coralProp(g, o, p, time); return true; }
     if (p.kind === 'obelisk') { obelisk(g, o, p, time); return true; }
@@ -477,7 +473,7 @@
       A.floorPath(g, o); g.clip();
       if (room.pools) water(g, w, o, t);
       root.AuroraGardenTrialsArt.effects(g,o,room,t);
-      if (room.traps) traps(g, w, o, t);
+      if (room.traps) root.AuroraTrapArt?.live(g, w, o, t, reduced);
       for (const z of w.hazards || []) if (z.kind === 'ring' && z.r > 0) ring(g, o, z, t);
       if (w.bossState?.cast) {
         const e = w.enemies.find(e => e.boss && e.dying < 0);
@@ -566,34 +562,6 @@
     });
     // Ondulações onde Aurora pisa na água.
     if (Ch.wet(w, w.hero.x, w.hero.y)) { const k = (t * 1.6) % 1; g.globalAlpha = 1 - k; ellipse(g, o, w.hero.x, w.hero.y, 4 + k * 12, '#c6f3ef'); g.globalAlpha = 1; }
-  }
-  function traps(g, w, o, t) {
-
-    for (const tr of w.room.traps) {
-      const s = tr.view || Ch.trapState(w, tr);
-    root.AuroraObjectPolish?.trap(g,o,tr,s,t);
-      if (s.state === 'down') continue;
-      const x0 = tr.x - tr.w / 2, x1 = tr.x + tr.w / 2, y0 = tr.y - tr.d / 2, y1 = tr.y + tr.d / 2;
-      if (s.state === 'warn') {
-        g.globalAlpha = .18 + .35 * s.k * (0.6 + .4 * Math.sin(t * 30));
-        poly(g, o, [[x0, y0, .4], [x1, y0, .4], [x1, y1, .4], [x0, y1, .4]], '#ff8a4a');
-        g.globalAlpha = 1;
-      }
-    }
-  }
-  // Lanças erguidas entram na ordenação de profundidade (desenhadas com os atores).
-  function spikes(g, w, o, tr, t) {
-    const s = tr.view || Ch.trapState(w, tr);
-    root.AuroraObjectPolish?.trap(g,o,tr,s,t);
-    if (s.state !== 'up' && !(s.state === 'warn' && s.k > .7)) return;
-    const rise = s.state === 'up' ? (s.k < .2 ? s.k / .2 : s.k > .8 ? (1 - s.k) / .2 : 1) : (s.k - .7) * .6;
-    const x0 = tr.x - tr.w / 2, y0 = tr.y - tr.d / 2;
-    for (let y = y0 + 8; y < tr.y + tr.d / 2 - 4; y += 12) for (let x = x0 + 7; x < tr.x + tr.w / 2 - 4; x += 11) {
-      const q = P(o, x, y), h = Math.round(13 * rise);
-      if (h < 1) continue;
-
-      dot(g, q.x, q.y - h, '#d8d2c4', 1, h); dot(g, q.x + 1, q.y - h + 2, '#7a7468', 1, h - 2); dot(g, q.x, q.y - h - 1, '#fff6dc');
-    }
   }
   function ring(g, o, z, t) {
     const a = clamp(1 - z.r / z.max) * .9 + .1;
@@ -838,5 +806,5 @@
     return true;
   }
 
-  root.AuroraChapterArt = { THEMES, bake, stubs, prop, floorFx, spikes, doorSeals, enemy, mothEyes, threats, portal, portrait };
+  root.AuroraChapterArt = { THEMES, bake, stubs, prop, floorFx, doorSeals, enemy, mothEyes, threats, portal, portrait };
 })(window);
