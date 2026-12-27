@@ -50,7 +50,8 @@
     for(const z of [23,42])shape([[-8,z],[-4,z+3],[0,z],[-4,z-3]],'#9dbbaf');
     if(side==='n')box(g,o,t,B.y0+3,54,12,5,10);else box(g,o,B.x0+3,t,12,54,5,10);
   }
-  function bake(o){
+  // Com a sala em mãos, piso e paredes vêm da arquitetura própria (hall-art); sem ela, vale a pedra antiga.
+  function bake(room){const own=room&&root.AuroraHall?.plan(room);
     const c=document.createElement('canvas');c.width=700;c.height=430;const g=c.getContext('2d');g.imageSmoothingEnabled=false;
     const cacheOrigin={x:325,y:106};
     // A thick foundation and chipped front courses give the platform physical depth.
@@ -60,12 +61,12 @@
     for(let y=B.y0+12;y<B.y1;y+=23)line(g,cacheOrigin,[[B.x1,y,-1],[B.x1,y,-8],[B.x1,y+9,-8],[B.x1,y+9,-18]],'#142b38');
     g.save();floorPath(g,cacheOrigin);g.clip();polygon(g,cacheOrigin,[[B.x0,B.y0],[B.x1,B.y0],[B.x1,B.y1],[B.x0,B.y1]],'#3b4b4b');
     for(let n=0;n<650;n++){const x=B.x0+hash(n,1,12)*(B.x1-B.x0),y=B.y0+hash(n,2,31)*(B.y1-B.y0),p=P(cacheOrigin,x,y);g.fillStyle=n%3?'#3e5350':'#53634f';g.fillRect(p.x,p.y,1+n%2,1);}
-    for(let y=B.y0+CELL/2;y<B.y1;y+=CELL)for(let x=B.x0+CELL/2;x<B.x1;x+=CELL){
+    if(own)root.AuroraHall.floor(g,cacheOrigin,room);else for(let y=B.y0+CELL/2;y<B.y1;y+=CELL)for(let x=B.x0+CELL/2;x<B.x1;x+=CELL){
       const edge=Math.min(x-B.x0,B.x1-x,y-B.y0,B.y1-y),n=hash(x,y,122),q=P(cacheOrigin,x,y);
       if(edge<30&&n<.23){g.drawImage(images.chip,q.x-15,q.y-6);g.drawImage(images.chip2,q.x-4,q.y-3);continue;}
       g.drawImage(images[n<.23?'split':n<.64?'crack':'tile'],q.x-16,q.y-8);
     }
-    T.stone(g,cacheOrigin);
+    if(!own)T.stone(g,cacheOrigin);
     // Low steps beneath the archive nook: actors and furniture use the same elevation function.
     for(let k=0;k<4;k++)box(g,cacheOrigin,118,139,96-k*6,78-k*6,1,k,['#62746e','#3e545b','#304950']);
     g.save();g.beginPath();[[79,109],[157,109],[157,169],[79,169]].forEach(([x,y],i)=>{const p=P(cacheOrigin,x,y,4);g[i?'lineTo':'moveTo'](p.x,p.y);});g.closePath();g.clip();
@@ -76,6 +77,7 @@
       native(g,i%3?'moss':'chip',q,5);
     }
     g.restore();
+    if(own){root.AuroraHall.walls(g,cacheOrigin,room);return{canvas:c,origin:cacheOrigin};}
     // Irregular crowns, recessed windows and buttresses are authored in the same projection.
     for(let x=B.x0+12;x<B.x1;x+=24){const h=63+Math.floor(hash(x,7)*3)*4;wall(g,cacheOrigin,x,B.y0-4,24,8,h,'n');}
     for(let y=B.y0+12;y<B.y1;y+=24){const h=y>B.y1-50?35:61+Math.floor(hash(8,y)*3)*4;wall(g,cacheOrigin,B.x0-4,y,8,24,h,'w');}
@@ -302,14 +304,14 @@
     for(let i=0;i<positions.length;i++){const [x,y]=positions[i],q=P(o,x,y,M.elevation(x,y)),im=images.plant,sway=reduced?0:Math.round(Math.sin(time*1.8+i))+bend(x,y);g.drawImage(im,0,6,13,4,q.x-6,q.y-3,13,4);g.drawImage(im,0,0,13,6,q.x-6+sway,q.y-9,13,6);}
   }
   function rim(g,w,o){
-    const doors=w.room.doors||{},gap=(c,d)=>doors[d]&&Math.abs(c-(d==='s'?256:192))<34;
-    for(let i=0;i<15;i++){
-      const x=64+i*28;if(x>B.x1-10||gap(x+12,'s')||gap(x,'s'))continue;
+    const doors=w.room.doors||{},ds=M.doorAt(w.room,'s'),de=M.doorAt(w.room,'e'),gap=(c,d)=>doors[d]&&Math.abs(c-(d==='s'?ds:de))<34;
+    for(let i=0;;i++){
+      const x=B.x0+24+i*28;if(x>B.x1-10)break;if(gap(x+12,'s')||gap(x,'s'))continue;
       g.save();g.globalAlpha=w.hero.y>B.y1-25?.25:.85;
       if(i%4!==1){const h=[7,3,10,6][i%4];bakedAt(g,o,'mureta-s|'+h,x,B.y1,0,40,(q,oo)=>box(q,oo,x,B.y1,24,7,h));}
       if(i%3===0)native(g,'gravel',P(o,x+9,B.y1-4),5);g.restore();
     }
-    for(let i=0;i<7;i++){if(gap(92+i*30,'e'))continue;g.save();g.globalAlpha=w.hero.x>B.x1-25?.25:.85;const h=i%3===0?11:5,yy=92+i*30;bakedAt(g,o,'mureta-e|'+h,B.x1,yy,0,40,(q,oo)=>box(q,oo,B.x1,yy,7,24,h));g.restore();}
+    for(let i=0;B.y0+20+i*30<=B.y1-40;i++){if(gap(B.y0+20+i*30,'e'))continue;g.save();g.globalAlpha=w.hero.x>B.x1-25?.25:.85;const h=i%3===0?11:5,yy=B.y0+20+i*30;bakedAt(g,o,'mureta-e|'+h,B.x1,yy,0,40,(q,oo)=>box(q,oo,B.x1,yy,7,24,h));g.restore();}
   }
   root.AuroraRoomArt={kit:{images,box,wall,native,hash,alcove,brazier,chest},bakedAt,load,bake,prop,rim,vegetation,polygon,line,floorPath,point:P,box,get count(){return Object.keys(images).length;}};
 })(window);

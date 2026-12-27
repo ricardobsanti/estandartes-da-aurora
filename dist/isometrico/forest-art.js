@@ -132,26 +132,7 @@
    for(let n=0;n<12;n++){const x=center-54+n*9;A.line(g,o,[at(x,y,root.AuroraForestBridge.deck(room,x)+12-Math.sin(n/12*Math.PI)*3),at(x+9,y,root.AuroraForestBridge.deck(room,x+9)+12-Math.sin((n+1)/12*Math.PI)*3)],'#d2bc83');}
   }
  }
- function composition(g,o,room){
-  const d=room.forest.design;if(!d)return;const mode=d.ground;
-  const ceremonial=['circle','seasons','crown','vault','moon'].includes(mode),ruins=['ruins','gate','arena','cistern','terrace'].includes(mode);
-  if(ceremonial){
-   for(let n=0;n<36;n++){if((n+room.gx)%7===0)continue;const a=n/36*Math.PI*2,b=(n+.8)/36*Math.PI*2,r=mode==='crown'?96:80;
-    poly(g,o,[[256+Math.cos(a)*r,192+Math.sin(a)*r*.7],[256+Math.cos(b)*r,192+Math.sin(b)*r*.7],[256+Math.cos(b)*(r-10),192+Math.sin(b)*(r-10)*.7],[256+Math.cos(a)*(r-10),192+Math.sin(a)*(r-10)*.7]],n%3?'#667c79':'#99a492','#40575c');
-   }
-  }
-  if(ruins){for(let y=98;y<296;y+=24)for(let x=129;x<408;x+=27){if(hash(x,y+room.gx)<.45)continue;const q=P(o,x+(y%48?9:0),y);g.save();g.globalAlpha=.48;A.kit.native(g,(x+y)%2?'crack':'moss2',q);g.restore();}}
-  const autumn=['hollow','thorns','seasons','vault'].includes(mode),flowers=['arrival','grove','spring','moon'].includes(mode);
-  for(let n=0;n<80;n++){
-   const side=n%2?1:-1,angle=n*2.4+room.gx*.7,x=256+Math.cos(angle)*(130+hash(n,3)*100),y=192+Math.sin(angle)*(85+hash(n,7)*39);
-   if(room.forest.water&&root.AuroraForest.wet(room,x,y))continue;
-   const q=P(o,x,y);g.fillStyle=autumn?['#9a8165','#ae966e','#665e56'][n%3]:flowers?['#a3b8a1','#748f86','#ad9ba9'][n%3]:['#567a70','#718f73','#3f635f'][n%3];g.fillRect(q.x,q.y,n%3?2:3,1);if(n%5===0)g.fillRect(q.x+side,q.y-1,1,1);
-  }
-  if(['maze','roots','thorns','hollow'].includes(mode))for(let i=0;i<5;i++){
-   const x=92+i*80,y=i%2?287:99;A.line(g,o,[[x,y],[x+15,y-4],[x+34,y+5],[x+52,y+2]],'#2b4549');A.line(g,o,[[x,y-1],[x+15,y-5],[x+34,y+4],[x+52,y+1]],'#7f8c70');
-  }
- }
- function forestWalls(g,o,room){root.AuroraForestWalls.bake(g,o,room);}
+ function forestWalls(g,o,room){root.AuroraForestScenery.bake(g,o,room);}
  function bake(room){
   const c=document.createElement('canvas');c.width=900;c.height=620;const g=c.getContext('2d');g.imageSmoothingEnabled=false;const o={x:425,y:150},f=room.forest,autumn=f.biome==='autumn';
   const contour=room.boundary||root.AuroraForestLayout.outline(room),cx=256,cy=192;
@@ -167,34 +148,12 @@
   }
   g.save();poly(g,o,contour,autumn?'#484354':f.biome==='cave'?'#344451':'#344f4d');g.clip();
   // Native isometric textures replace the large flat polygon patches.
-  for(let y=M.B.y0-48;y<M.B.y1+48;y+=48)for(let x=M.B.x0-48;x<M.B.x1+48;x+=48){
-   const px=x+24,py=y+24,nearX=Math.abs(px-256)<38,nearY=Math.abs(py-192)<34,trail=(nearX&&(py<192?room.doors.n:room.doors.s))||(nearY&&(px<256?room.doors.w:room.doors.e));
-   const ruins=['ruins','camp'].includes(f.biome)&&Math.abs(px-256)<130&&Math.abs(py-192)<86;
-   const n=Math.floor(hash(x,room.gx+y)*4),ground=f.design?.ground,weathered=['hollow','thorns','vault','landing','camp'].includes(ground)&&hash(x,y+room.gy)>.52,index=ruins?8+n:trail||weathered?4+n:hash(x,y)>.85?12+n:n,im=root.AuroraForestProps.tile(index),q=P(o,px,py);
-   if(im){g.save();g.globalAlpha=.88;g.drawImage(im,q.x-32,q.y-16);g.restore();}
-  }
+  root.AuroraForestScenery.floor(g,o,room);
   for(let i=0;i<26;i++){
    const angle=i/26*Math.PI*2,r=.71+hash(i,room.gx+20)*.16,x=256+Math.cos(angle)*246*r,y=192+Math.sin(angle)*135*r;
    if(f.water&&root.AuroraForest.wet(room,x,y))continue;
    if(Object.keys(room.doors).some(d=>{const p=root.AuroraDungeon.DOOR[d];return Math.hypot(x-p.x,y-p.y)<50;}))continue;
    const q=P(o,x,y);stamp(g,root.AuroraForestProps.detail(i%4===0?3:0),q,1);
-  }
-  for(let i=0;i<9;i++){
-   const a=i/9*Math.PI*2,x=256+Math.cos(a)*220,y=192+Math.sin(a)*124,dx=-Math.cos(a)*42,dy=-Math.sin(a)*25;
-   A.line(g,o,[[x,y],[x+dx*.3,y+dy*.2],[x+dx*.5-5,y+dy*.65],[x+dx,y+dy]],'#243d42');
-   A.line(g,o,[[x+1,y],[x+dx*.3+1,y+dy*.2],[x+dx*.5-4,y+dy*.65],[x+dx,y+dy]],'#647168');
-   A.line(g,o,[[x+dx*.45,y+dy*.5],[x+dx*.6+9,y+dy*.8-4],[x+dx+10,y+dy-9]],'#3b4e48');
-  }
-  composition(g,o,room);
-  // Authored paths bend between exits rather than making an orthogonal cross.
-  for(const dir of Object.keys(room.doors)){
-   const end=dir==='w'?[M.B.x0,192]:dir==='e'?[M.B.x1,192]:dir==='n'?[256,M.B.y0]:[256,M.B.y1];
-   for(let n=0;n<30;n++){
-    const u=n/29,bend=Math.sin(u*Math.PI)*11;
-    const x=256+(end[0]-256)*u+(dir==='n'||dir==='s'?bend:0),y=192+(end[1]-192)*u+(dir==='w'||dir==='e'?bend:0);
-    if(n%5===2){g.save();g.globalAlpha=.6;A.kit.native(g,n%2?'moss':'split',P(o,x,y));g.restore();}
-    if(n%2===0){const px=x+(hash(n,18)-.5)*20,py=y+(hash(n,21)-.5)*18;poly(g,o,[[px-4,py-3],[px+3,py-4],[px+7,py],[px+3,py+4],[px-5,py+2]],n%4?'#9da99b':'#7c938d');A.line(g,o,[[px-3,py-3],[px+3,py-4]],'#bcc6ae');}
-   }
   }
   if(f.water){channel(g,o,room,1,true);for(let i=0;i<55;i++){const axis=f.riverAxis==='x',u=(axis?M.B.y0:M.B.x0)+hash(i,9)*(axis?M.B.y1-M.B.y0:M.B.x1-M.B.x0),r=root.AuroraForest.river(room,u,1),side=i%2?1:-1,x=axis?r.center+side*(r.bed+4):u,y=axis?u:r.center+side*(r.bed+4);if(axis&&y>161&&y<223||!axis&&x>226&&x<287)continue;const q=P(o,x,y);g.fillStyle='#314e40';g.fillRect(q.x-3|0,q.y|0,7,3);poly(g,o,[[x-5,y],[x-2,y-5],[x+4,y-3],[x+6,y+2],[x+1,y+5]],i%3?'#849285':'#697d70');A.line(g,o,[[x-2,y-4],[x+3,y-3]],'#b0b79a');}}
   if(f.water)for(let i=0;i<18;i++){
@@ -314,10 +273,10 @@
  let shade;
  function lighting(g,w,o,view,t){
   if(!shade||shade.width!==view.w||shade.height!==view.h){shade=document.createElement('canvas');shade.width=view.w;shade.height=view.h;}
-  const s=shade.getContext('2d');s.clearRect(0,0,view.w,view.h);s.globalCompositeOperation='source-over';s.fillStyle='rgba(5,12,29,.23)';s.fillRect(0,0,view.w,view.h);s.globalCompositeOperation='destination-out';
+  const s=shade.getContext('2d');s.clearRect(0,0,view.w,view.h);s.globalCompositeOperation='source-over';s.fillStyle='rgba(5,10,29,.36)';s.fillRect(0,0,view.w,view.h);s.globalCompositeOperation='destination-out';
   const lantern=root.AuroraCombat?.heroLantern?.(w.hero)??1;
   const lights=[{x:w.hero.x,y:w.hero.y,z:18,r:Math.max(1,52*lantern),color:'#e9d8ac'},...w.room.props.filter(p=>p.kind==='forestLantern'||p.kind==='forestSluice'||p.kind==='forestSpring'||p.kind==='forestSource'||p.kind==='forestTotem'||p.kind==='forestLandmark'&&[1,11,15].includes(p.variant)).map(p=>({x:p.x,y:p.y,z:p.kind==='forestLantern'?31:18,r:p.kind==='forestLantern'?58:35,color:p.kind==='forestLantern'?'#f3bd78':'#86d6d3'}))];
-  lights.push(...root.AuroraForestWalls.plan(w.room).lights);
+  lights.push(...root.AuroraForestScenery.plan(w.room).lights);
   for(const p of lights){const q=P(o,p.x,p.y,p.z);root.AuroraLumen.drawDisc(s,q.x,q.y,root.AuroraLumen.disc([0,0,0],p.r,p.r,[[0,.95],[3/p.r,.95],[1,0]]));}
   s.globalCompositeOperation='source-over';g.drawImage(shade,0,0);
   for(const p of lights.slice(1)){const q=P(o,p.x,p.y,p.z);root.AuroraLumen.glow(g,q.x,q.y,p.r*.7,p.color,.09+.01*Math.sin(t*2+p.x));}

@@ -281,7 +281,7 @@
   // Obstáculo sólido num ponto (para golpes e projéteis): ignora buracos no chão, peças quebráveis e quebradas.
   function solidAt(room, x, y, pad) {
     for (const p of room.props) {
-      if (p.broken || p.floor || p.breakable || p.chest) continue;
+      if (p.broken || p.floor || p.breakable || p.chest || p.low) continue;
       if(p.footprint){if(footprintHit(p,x,y,pad))return true;continue;}
       const list = p.blockers || (p.r > 0 ? [[0, 0, p.r]] : []);
       for (const [bx, by, br] of list) if (Math.hypot(x - (p.x + bx), (y - (p.y + by)) * (room.collisionScaleY??1.25)) < br + pad) return true;

@@ -45,7 +45,7 @@ As árvores continuam usando `trees-void-v2.png`, mas a animação deixou de alt
 
 
 ## Revisão 0.39.7 — paredes em ruínas
-A alvenaria, as raízes, o musgo, as folhas e as lanternas são desenhados pelo rasterizador do jogo em `../../forest-walls.js`, sem novos assets de IA. `forest-postcard-v7.png` é uma renderização real do cenário revisado, sem HUD, gerada por `tools/render-forest-postcard.cjs`. A versão anterior da miniatura permanece preservada.
+A alvenaria, as raízes, o musgo, as folhas e as lanternas são desenhados pelo rasterizador do jogo em `forest-walls.js` (módulo retirado na 0.50.0), sem novos assets de IA. `forest-postcard-v7.png` é uma renderização real do cenário revisado, sem HUD, gerada por `tools/render-forest-postcard.cjs`. A versão anterior da miniatura permanece preservada.
 
 
 ## Revisão 0.39.8 — água e travessias
@@ -54,3 +54,6 @@ A alvenaria, as raízes, o musgo, as folhas e as lanternas são desenhados pelo 
 
 ## Revisão 0.39.9 — contato com o cenário
 Ondulações e respingos são desenhados em pixels nativos pelo módulo de água. Os passos usam as amostras existentes e síntese no motor Web Audio, sem novos arquivos externos. `forest-postcard-v9.png` atualiza a renderização real do cenário com as novas posições e curvas de rio. Não há novos assets de IA nesta revisão.
+
+## Revisão 0.50.0 — paredes de mata
+Os muros de ruína foram substituídos por cenários próprios de cada sala, desenhados ponto a ponto em `../../forest-scenery.js`, sem novos assets de IA. O chão também passou a ser calculado pelo jogo; `ground-v3.png` deixou de ser usado no piso.

@@ -5,16 +5,38 @@
   'use strict';
   const M = root.AuroraRoomModel, L = root.AuroraLumen;
   const O = { x: 264, y: 87 }, size = { x: 360, y: 252 }, FOCUS = { x: 300, y: 200 }, PAD = 90, K = 2 / 3;
-  const Art = root.KalandraArrivalArt;
+  const Art = root.KalandraArrivalArt, Scene = root.KalandraCourtyardArt;
   const stations = {
     mentor: { x: 153, y: 181, label: 'Iara', height: 46, radius: 13 },
     forge: { x: 64, y: 125, label: 'Forja', height: 56, radius: 23 },
     rune:  { x: 146, y: 50, label: 'Encantos', height: 54, radius: 19 },
-    gate:  { x: 275, y: 57, label: 'Expedições', height: 79, radius: 26 },
+    gate:  { x: 275, y: 57, label: 'Expedições', height: 79, radius: 26, reach: 56 },
     nest:  { x: 292, y: 191, label: 'Incubadora', height: 48, radius: 22 },
   };
-  const LAMPS = [[18, 17], [158, 15], [343, 17], [21, 229], [339, 234]];
-  const palette = ['#697880', '#425660', '#31434f'];
+  const LAMPS = [[344, 20], [16, 232]];
+  // Corpo de cada coisa em pé: retângulos no chão. O portal fecha também o vão atrás dele.
+  const BODY = { forge: [64, 125, 58, 42], rune: [146, 50, 44, 34], nest: [292, 191, 50, 32], gate: [275, 42, 78, 86] };
+  const THINGS = Scene.things(LAMPS), SOLIDS = [...Object.values(BODY), ...THINGS.map(p => [p.x, p.y, p.w, p.d])], RADIUS = 7;
+  const free = (x, y) => x >= 14 && x <= size.x - 14 && y >= 14 && y <= size.y - 15 &&
+    Math.hypot(x - stations.mentor.x, y - stations.mentor.y) > stations.mentor.radius &&
+    SOLIDS.every(([a, b, w, d]) => Math.hypot(Math.max(0, Math.abs(x - a) - w / 2), Math.max(0, Math.abs(y - b) - d / 2)) >= RADIUS);
+  const clearLine = (a, b) => { const n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 3); for (let i = 1; i <= n; i++) if (!free(a.x + (b.x - a.x) * i / n, a.y + (b.y - a.y) * i / n)) return false; return true; };
+  // Caminho até um ponto contornando os objetos: malha de 6 em 6 e atalhos em linha reta.
+  function route(from, to) {
+    if (free(to.x, to.y) && clearLine(from, to)) return [to];
+    const S = 6, C = Math.ceil(size.x / S), N = C * Math.ceil(size.y / S), pos = i => ({ x: (i % C + .5) * S, y: (Math.floor(i / C) + .5) * S });
+    const open = Array.from({ length: N }, (_, i) => { const p = pos(i); return free(p.x, p.y); }), dist = (i, p) => { const q = pos(i); return Math.hypot(q.x - p.x, q.y - p.y); };
+    let start = -1; for (let i = 0; i < N; i++) if (open[i] && (start < 0 || dist(i, from) < dist(start, from))) start = i;
+    const prev = new Int32Array(N).fill(-1), queue = [start]; prev[start] = start; let goal = start;
+    for (let k = 0; k < queue.length; k++) {
+      const i = queue[k]; if (dist(i, to) < dist(goal, to)) goal = i;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = i % C + dx, j = i + dx + dy * C; if (x < 0 || x >= C || j < 0 || j >= N || !open[j] || prev[j] >= 0) continue; prev[j] = i; queue.push(j); }
+    }
+    const path = []; for (let i = goal; i !== start; i = prev[i]) path.unshift(pos(i));
+    if (free(to.x, to.y) && dist(goal, to) < S * 1.5) path.push(to);
+    const out = []; let at = from; while (path.length) { let n = path.length - 1; while (n > 0 && !clearLine(at, path[n])) n--; at = path[n]; out.push(at); path.splice(0, n + 1); }
+    return out;
+  }
   const point = (x, y, z = 0) => {
     const p = M.project(x, y, z);
     return [Math.round(p.x + O.x), Math.round(p.y + O.y)];
@@ -23,28 +45,6 @@
   const noise = (a, b) => ((Math.imul(a + 41, 73939) ^ Math.imul(b + 87, 648391)) >>> 6) % 100 / 100;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   function canvasOf(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
-  function polygon(g, points, fill, stroke) {
-    g.beginPath();
-    points.forEach(([x, y, z], i) => g[i ? 'lineTo' : 'moveTo'](...point(x, y, z)));
-    g.closePath();
-    g.fillStyle = fill; g.fill();
-    if (stroke) { g.strokeStyle = stroke; g.stroke(); }
-  }
-  function box(g, x, y, w, d, h, z, colors = palette) {
-    const a = x - w / 2, b = x + w / 2, c = y - d / 2, e = y + d / 2, t = z + h;
-    polygon(g, [[a, e, z], [b, e, z], [b, e, t], [a, e, t]], colors[1], '#24333f');
-    polygon(g, [[b, c, z], [b, e, z], [b, e, t], [b, c, t]], colors[2], '#24333f');
-    polygon(g, [[a, c, t], [b, c, t], [b, e, t], [a, e, t]], colors[0], '#2e414a');
-  }
-  function rail(g, length, axis) {
-    const at = (n, o) => axis === 'n' ? [n, o] : [o, n];
-    for (let n = 12; n < length; n += 24) {
-      const [x, y] = at(n, 5), way = axis === 'n';
-      box(g, x, y, way ? 24 : 7, way ? 7 : 24, 9, 0);
-      box(g, x, y, way ? 24 : 9, way ? 9 : 24, 4, 9, ['#7a8985', '#4d5e67', '#334653']);
-      if (n % 72 === 12) box(g, x, y, 12, 12, 26, 0);
-    }
-  }
   function puff(g, x, y, r, body, rim) {
     for (let i = -r; i <= r; i += 2) {
       const h = Math.round(Math.sqrt(r * r - i * i) * .55);
@@ -87,26 +87,7 @@
       L.dot(g, x, horizon - h, '#15243c', 2, h + 6);
     }
     // Ilhas flutuantes distantes, repetidas para cobrir telas largas.
-    for (let k = -3; k <= 3; k++) {
-      for (const [i, x, y, w] of [[1, 39, 125, 78], [2, 121, 139, 86], [3, 203, 126, 56], [4, 297, 111, 65], [5, 436, 128, 94], [6, 533, 115, 78], [7, 590, 138, 48]]) {
-        const sx = ox + x + k * 640 + (k ? Math.round((noise(i, k + 9) - .5) * 60) : 0), sy = oy + y + (k ? Math.round((noise(k, i) - .5) * 16) : 0);
-        if (sx + w < 0 || sx - w > BW) continue;
-        for (let n = 0; n < w; n += 4) {
-          const f = n / w, q = noise(i + k * 7, n), profile = Math.sin(f * Math.PI);
-          const top = Math.round(sy - profile * 19 - Math.round(q * 3) * 2);
-          const s = sx + n - w / 2, h = Math.round(14 + profile * 52 + q * 15);
-          L.dot(g, s, top, i % 2 ? '#23394e' : '#1c3248', 4, h);
-          L.dot(g, s, top, profile > .25 ? '#304c5e' : '#263e52', 4, 3);
-          if (q > .51) L.dot(g, s + 2, top + 7, '#172a40', 2, h - 10);
-          if (q > .88 && profile > .7) L.dot(g, s + 2, top - 3, '#a18a64', 1, 2);
-        }
-        if (i % 2) for (let n = 0; n < 4; n++) {
-          const a = sx - 15 + n * 12, b = sy - 19 - (n % 2) * 5;
-          L.dot(g, a, b, '#263f57', 8, 9);
-          L.dot(g, a + 2, b + 2, '#557278', 1, 2);
-        }
-      }
-    }
+    Scene.horizon(g, ox, oy, BW);
     const fog = g.createLinearGradient(0, oy + 140, 0, oy + 225);
     fog.addColorStop(0, '#182b4200'); fog.addColorStop(.7, '#253a5266'); fog.addColorStop(1, '#16273b00');
     g.fillStyle = fog; g.fillRect(0, oy + 140, BW, 85);
@@ -130,108 +111,20 @@
   }
 
   /* ---------- Palco: a ilha do Pátio (piso, muretas, lampiões, rochas pendentes) ---------- */
-  function underside(g) {
-    // Rocha em cone sob o piso: face esquerda iluminada, direita na sombra, estratos e pontas irregulares.
-    const A = fpoint(0, 252, -25), B = fpoint(360, 252, -25), C = fpoint(360, 0, -25);
-    const edge = x => x <= B[0] ? A[1] + (B[1] - A[1]) * (x - A[0]) / (B[0] - A[0]) : B[1] + (C[1] - B[1]) * (x - B[0]) / (C[0] - B[0]);
-    const tip = B[0] - 8, light = ['#30475a', '#283c4f', '#203244', '#192839', '#121e2e'], shade = ['#22354a', '#1c2c3f', '#162536', '#111d2d', '#0c1624'];
-    for (let x = Math.ceil(A[0]); x < C[0]; x += 3) {
-      const u = x < tip ? (tip - x) / (tip - A[0]) : (x - tip) / (C[0] - tip), q = noise(x >> 1, 77), top = Math.round(edge(x)) - 1;
-      let depth = Math.round(150 * (1 - Math.pow(u, 1.25)) * (.9 + q * .18) + (noise(x >> 3, 5) - .5) * 16);
-      if (q > .9) depth += 12 + Math.round(noise(x, 9) * 16); // estalactites
-      depth = Math.max(4, depth);
-      const pal = x < tip ? light : shade;
-      for (let y = 0; y < depth; y += 3) {
-        const k = clamp(y / 150 + (noise(x >> 4, y >> 4) - .5) * .25, 0, .99);
-        let col = pal[Math.floor(k * pal.length)];
-        if ((y + (x >> 2) * 2 + Math.round(noise(x >> 5, 1) * 9)) % 21 < 3) col = x < tip ? '#3a5368' : '#2a3e52'; // estratos
-        L.dot(g, x, top + y, col, 3, 3);
-      }
-      L.dot(g, x, top + depth - 3, x < tip ? '#141f2e' : '#0b1320', 3, 3);
-      if (q > .955 && depth > 40) { // cristais do selo incrustados na rocha
-        const cy = top + Math.round(depth * (.3 + noise(x, 5) * .4));
-        L.glow(g, x + 1, cy, 10, '#53c6c7', .55);
-        L.dot(g, x, cy - 2, '#9ff3e6', 2, 4); L.dot(g, x + 1, cy - 4, '#e6fffb', 1, 2);
-      }
-      if (q > .6 && q < .66) { // raízes e trepadeiras pendendo
-        const len = 12 + Math.round(noise(x, 8) * 30), from = Math.round(depth * noise(x, 4) * .6);
-        for (let i = 0; i < len; i++) L.dot(g, x + Math.round(Math.sin(i * .35 + x) * 1.2), top + from + i, i % 5 ? '#24402f' : '#3f6b45');
-      }
-    }
-  }
   function bakeStage() {
     const c = canvasOf(600, 540), g = c.getContext('2d');
-    underside(g);
-    box(g, size.x / 2, size.y / 2, size.x, size.y, 25, -25, ['#4a6066', '#26394c', '#1a2c42']);
-    for (const depth of [-7, -15, -22]) {
-      L.line(g, ...point(0, 252, depth), ...point(360, 252, depth), '#192d42');
-      L.line(g, ...point(360, 0, depth), ...point(360, 252, depth), '#14253a');
-      for (let x = (depth === -15 ? 8 : 0); x < 360; x += 19) L.line(g, ...point(x, 252, depth), ...point(x, 252, depth + 6), '#30465a');
-      for (let y = (depth === -15 ? 10 : 3); y < 252; y += 20) L.line(g, ...point(360, y, depth), ...point(360, y, depth + 5), '#263d52');
-    }
-    const stone = ['#455e67', '#3e5663', '#3b5260', '#486470', '#506873'];
-    for (let y = 0; y < size.y; y += 18) for (let x = 0; x < size.x; x += 18) {
-      const k = noise(x, y), a = x + 18, b = y + 18;
-      polygon(g, [[x, y, 0], [a, y, 0], [a, b, 0], [x, b, 0]], stone[Math.floor(k * stone.length)], '#354b59');
-      L.line(g, ...point(x + 1, y + 1), ...point(a - 1, y + 1), '#65797b');
-      if (k > .64) L.line(g, ...point(x + 6, y + 4), ...point(x + 10, y + 8), '#283f50');
-      if (k < .24) { const q = point(x + 10, y + 9); L.dot(g, q[0], q[1], '#718584', 2, 1); }
-    }
-    for (const [x, y] of [[19, 26], [36, 197], [38, 224], [109, 234], [207, 228], [254, 230], [330, 217], [337, 109], [194, 22], [332, 22], [131, 20], [59, 30]])
-      L.garden(g, ...point(x, y), x + y, .82);
-    L.seal(g, ...point(196, 151), 48, .5, '#8caca7', '#d4ad73');
-    rail(g, 360, 'n'); rail(g, 252, 'w');
-    for (const [x, y] of LAMPS) {
-      box(g, x, y, 11, 11, 17, 0);
-      box(g, x, y, 8, 8, 7, 17, ['#a17b55', '#665146', '#4d4547']);
-      const q = point(x, y, 22);
-      L.glow(g, ...q, 23, '#ff9b36', .35);
-      L.dot(g, q[0] - 1, q[1] - 1, '#ffde8a', 3, 3);
-    }
+    g.imageSmoothingEnabled = false;
+    Scene.stage(g, LAMPS);
+    L.seal(g, ...point(196, 151), 40, .5, '#6f8f98', '#8a6c48');
     return c;
   }
 
   /* ---------- Estações ---------- */
-  function forge(g, s, t) {
-    const { x, y } = s;
-    box(g, x, y, 49, 34, 3, 0);
-    box(g, x - 8, y - 7, 27, 16, 24, 3, ['#927d6b', '#6a5551', '#463e47']);
-    box(g, x - 8, y - 8, 22, 13, 19, 27, ['#6e6e70', '#5c4e51', '#423b47']);
-    box(g, x - 8, y - 8, 25, 16, 3, 46, ['#97785b', '#614d4b', '#453b44']);
-    const q = point(x - 8, y + 1, 14);
-    L.dot(g, q[0] - 7, q[1] - 4, '#24202d', 14, 9);
-    L.ember(g, q[0], q[1] + 2, t);
-    box(g, x + 13, y + 9, 14, 12, 10, 3, ['#91715a', '#53464a', '#3f3745']);
-    box(g, x + 13, y + 9, 8, 7, 4, 13, ['#8f9b9b', '#52646f', '#3b4859']);
-    box(g, x + 13, y + 9, 20, 9, 3, 17, ['#a6b1a8', '#617681', '#374b5b']);
-  }
-  function rune(g, s, t) {
-    const { x, y } = s;
-    box(g, x, y, 33, 23, 6, 0);
-    box(g, x, y, 23, 15, 17, 6);
-    box(g, x, y, 34, 21, 4, 23, ['#6c8e89', '#52686d', '#344d5a']);
-    for (const [a, b, h] of [[-8, 1, 9], [0, 1, 16], [9, -2, 10]]) {
-      polygon(g, [[x + a - 3, y + b, 27], [x + a + 3, y + b, 27], [x + a + 2, y + b, 27 + h / 2], [x + a, y + b, 27 + h]], '#63b8be', '#427b95');
-      polygon(g, [[x + a, y + b, 27 + h], [x + a + 2, y + b, 27 + h / 2], [x + a + 3, y + b, 27], [x + a + 4, y + b - 3, 28]], '#43879f');
-    }
-    const q = point(x, y, 34);
-    L.glow(g, ...q, 29, '#53c6c7', .45 + Math.sin(t * 2) * .08);
-    for (let i = 0; i < 5; i++) L.glint(g, q[0] + Math.sin(i * 2.54 + t) * 16, q[1] - 8 + i * 2, '#98cec7');
-  }
   function nest(g, s, t) {
     const { x, y } = s;
-    box(g, x, y, 41, 25, 4, 0);
-    box(g, x, y, 31, 18, 16, 4, ['#967d62', '#615652', '#42474d']);
-    box(g, x, y, 36, 20, 4, 20, ['#b6976c', '#786351', '#544e4d']);
-    box(g, x, y, 27, 15, 1, 24, ['#62485a', '#4b3d54', '#463b4e']);
-    for (const dx of [-11, 11]) {
-      box(g, x + dx, y - 4, 4, 4, 10, 25, ['#b59064', '#74665c', '#565059']);
-      const q = point(x + dx, y - 4, 37); L.dot(g, q[0] - 1, q[1] - 1, '#eab87b', 3, 3);
-    }
-    const [a, b] = point(x, y, 30);
-    g.fillStyle = '#5b9f9f53'; g.beginPath(); g.ellipse(a, b, 10, 6, 0, Math.PI, 2 * Math.PI); g.lineTo(a + 10, b + 3); g.ellipse(a, b + 3, 10, 4, 0, 0, Math.PI); g.closePath(); g.fill();
-    L.loop(g, a, b + 3, 10, .4, '#7baaa0');
-    L.glow(g, a, b, 17, '#87bda8', .36);
+    Scene.nest(g, s, t);
+    const [a, b] = point(x, y, 21);
+    L.glow(g, a, b, 22, '#ffd0a0', .22 + Math.sin(t * 2) * .04);
     if (s.egg) { // ovo aquecendo no berço
       const wob = Math.sin(t * (s.egg === 'ready' ? 9 : 2)) * (s.egg === 'ready' ? 1.2 : .4);
       g.save(); g.translate(a, b - 2); g.rotate(wob * .12);
@@ -243,40 +136,12 @@
     }
     L.dot(g, a + Math.sin(t * 2) * 6, b - 3, '#b8ddba');
   }
-  function gate(g, s, t) {
-    const { x, y } = s;
-    box(g, x, y + 5, 54, 37, 4, 0);
-    box(g, x, y + 2, 47, 26, 4, 4);
-    const band = (r, z, a) => [x + Math.cos(a) * r, y, z + 24 + Math.sin(a) * r];
-    for (const dx of [-25, 25]) {
-      box(g, x + dx, y, 11, 12, 22, 8, ['#8b8f82', '#5c6970', '#385360']);
-      box(g, x + dx, y, 15, 12, 4, 27);
-    }
-    for (let i = 0; i < 16; i++) {
-      const a = Math.PI * i / 16, b = Math.PI * (i + 1) / 16;
-      polygon(g, [band(19, 8, a), band(28, 8, a), band(28, 8, b), band(19, 8, b)], i % 2 ? '#728989' : '#536c79', '#304854');
-      L.line(g, ...point(...band(20, 8, a)), ...point(...band(20, 8, b)), '#cbb288');
-    }
-    polygon(g, [[x - 18, y + .3, 8], [x + 18, y + .3, 8], ...Array.from({ length: 17 }, (_, i) => band(18, 8, Math.PI * i / 16))], '#163846', '#23495d');
-    const [a, b] = point(x, y, 24);
-    // Redemoinho do portal: arcos girando dentro do arco de pedra.
-    g.save(); g.beginPath(); g.ellipse(a, b + 4, 13, 17, 0, 0, Math.PI * 2); g.clip();
-    for (let i = 0; i < 26; i++) {
-      const ang = i * 2.4 + t * (1.2 + (i % 3) * .4), r = (i * 3.7 + t * 9) % 17;
-      L.dot(g, a + Math.cos(ang) * r * .8, b + 4 + Math.sin(ang) * r, i % 4 ? '#3aa3a3' : '#c8fff4', i % 6 ? 1 : 2);
-    }
-    g.restore();
-    L.glow(g, a, b, 37, '#36afa9', .55 + Math.sin(t * 1.7) * .08, .85);
-    for (let i = 0; i < 21; i++) {
-      const p = point(x + Math.sin(t * 1.4 + i * 2.6) * (6 + i % 13), y + .5, 11 + ((i * 2.74 + t * 5) % 36));
-      L.dot(g, ...p, i % 5 ? '#4a9c9c' : '#ace9d5', i % 5 ? 1 : 2);
-    }
-  }
-  const renderStation={forge,rune,nest,gate};
+  const renderStation={forge:Scene.forge,rune:Scene.rune,nest,gate:Scene.gate};
 
   /* Ponto diante da estação onde Aurora para ao "ir até" ela. */
   function approach(id) {
-    const s = stations[id], dx = 196 - s.x, dy = 150 - s.y, d = Math.hypot(dx, dy) || 1, r = id==='mentor'?38:s.radius+10;
+    const s = stations[id], dx = 196 - s.x, dy = 150 - s.y, d = Math.hypot(dx, dy) || 1, from = id==='mentor'?38:s.radius+10;
+    let r = from; while (r < 80 && !free(s.x + dx / d * r, s.y + dy / d * r)) r++;
     return { x: clamp(s.x + dx / d * r, 16, size.x - 16), y: clamp(s.y + dy / d * r, 16, size.y - 17) };
   }
 
@@ -289,6 +154,9 @@
     const keys = new Set(), vectors = { KeyW: [0, -1], KeyS: [0, 1], KeyA: [-1, 0], KeyD: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
     let wearingMantle = false, conversation = null;
     let tutorialSuspended=false;
+    let path = []; // pontos que faltam no caminho até o alvo
+    const away = id => Math.hypot(h.x - stations[id].x, h.y - stations[id].y);
+    const go = p => { path = route(h, p); target = path.shift() || null; };
     let active = false, frozen = false, fall = 1, time = 0, last = 0, target = null, arrive = null, near = null, frame = 0, look = 99;
     let W = 600, H = 365, zoom = 1, back = null, vignette = null, cssW = 0, cssH = 0, listenAt = 0, stepCount = 0, beacon = null, portalFlash = 0;
     const cam = { x: 0, y: 0, tx: 0, ty: 0 };
@@ -316,8 +184,7 @@
     function toCss(x, y) { const [ox, oy] = offset(); return [(x + ox) * cssW / W, (y + oy) * cssH / H]; }
 
     function walk(x, y, dt) {
-      const speed = 112, inside = (a, b) => a >= 14 && a <= size.x - 14 && b >= 14 && b <= size.y - 15 &&
-        Object.values(stations).every(s => Math.hypot(a - s.x, b - s.y) > s.radius);
+      const speed = 112, stuck = !free(h.x, h.y), inside = (a, b) => stuck ? a >= 14 && a <= size.x - 14 && b >= 14 && b <= size.y - 15 : free(a, b);
       const px = h.x, py = h.y, nextX = px + x * speed * dt;
       if (inside(nextX, py)) h.x = nextX;
       const nextY = py + y * speed * dt;
@@ -531,15 +398,16 @@
       const pad = !frozen && opts.gamepad?.();
       if (pad?.x || pad?.y) { ({x,y} = pad); strength = Math.min(1, Math.hypot(x,y)); }
       if ((x || y) && look < .5) x = y = 0;
-      if (x || y) { target = null; arrive = null; look = 99; ({ x, y } = M.screenToWorld({ x, y })); moving = walk(x * strength, y * strength, dt); }
+      if (x || y) { target = null; arrive = null; path = []; look = 99; ({ x, y } = M.screenToWorld({ x, y })); moving = walk(x * strength, y * strength, dt); }
       else if (target) {
         x = target.x - h.x; y = target.y - h.y; const d = Math.hypot(x, y);
         if (d < 3 || !(moving = walk(x / d, y / d, dt))) {
-          target = null;
-          if (arrive) { const cb = arrive; arrive = null; faceToward(cb.id); cb.fn(); }
+          target = d < 3 ? path.shift() || null : null;
+          if (!target) path = [];
+          if (!target && arrive) { const cb = arrive; arrive = null; faceToward(cb.id); cb.fn(); }
         }
       }
-      const next = Object.keys(stations).find(k => Math.hypot(h.x - stations[k].x, h.y - stations[k].y) < 44) || null;
+      const next = Object.keys(stations).filter(k => away(k) < (stations[k].reach || 44)).sort((a, b) => away(a) - away(b))[0] || null;
       if (next !== near) { near = next; opts.onNear?.(near); }
       if (look < 99) { look += dt; const beat = LOOK.find(b => look < b[0]); if (beat && !target) h.face = beat[1]; else if (!beat) look = 99; }
       cam.x += (cam.tx - cam.x) * Math.min(1, dt * 5); cam.y += (cam.ty - cam.y) * Math.min(1, dt * 5);
@@ -552,10 +420,6 @@
       g.setTransform(1, 0, 0, 1, Math.round(cam.x * .6), Math.round(cam.y * .6)); wisps(W / 2 - FOCUS.x, H / 2 - FOCUS.y, false);
       g.setTransform(1, 0, 0, 1, ox, oy);
       g.drawImage(stage, 0, 0);
-      for (const [lx, ly] of LAMPS) { // lampiões tremulando
-        const q = point(lx, ly, 22), fl = .32 + Math.sin(time * 9 + lx) * .05 + Math.sin(time * 23 + ly) * .03;
-        L.glow(g, q[0], q[1], 30, '#ff9b36', fl);
-      }
       if (time < 3.2 && !motion.matches) { const q = point(196, 151); L.glow(g, q[0], q[1], 70, '#9ff3ff', .55 * (1 - time / 3.2)); }
       if (beacon && !motion.matches) beam(beacon);
       if (near && !conversation) isoRing(stations[near].x, stations[near].y, stations[near].radius + 7, '#ffd98a', .75 + Math.sin(time * 4) * .2, time * .8, true);
@@ -565,7 +429,12 @@
       const pose=conversation?.mode||'idle';
       const flip=M.project(h.x-mentor.x,h.y-mentor.y).x<-5;
       const ordered=Object.entries(renderStation).map(([id,draw])=>{
-        const s=stations[id];return {depth:s.x+s.y,draw:()=>draw(g,s,motion.matches?0:time)};
+        const s=stations[id];return {depth:s.x+s.y,draw:()=>{
+          // O que encobre a Aurora fica translúcido enquanto ela passa por trás.
+          const [a,b]=point(s.x,s.y),[u,v]=point(h.x,h.y);
+          g.save();if(id!=='gate'&&h.x+h.y<s.x+s.y&&Math.abs(u-a)<34&&v>b-90&&v<b+10)g.globalAlpha=.42;
+          draw(g,s,motion.matches?0:time);g.restore();
+        }};
       });
       ordered.push({depth:mentor.x+mentor.y,draw:()=>Art.mentor(g,...point(mentor.x,mentor.y),elapsed,pose,flip,motion.matches)});
       if(conversation && opts.portrait && !motion.matches){
@@ -575,8 +444,14 @@
           conversation.frame=frame;
         }
       }
+      for (const p of THINGS) ordered.push({ depth: p.x + p.y, draw: () => {
+        p.draw(g);
+        if (p.kind === 'tree') Scene.live(g, motion.matches ? 0 : time);
+        if (p.kind === 'lamp') { const q = point(p.x, p.y, Scene.LAMP_Z); L.glow(g, q[0], q[1], 30, '#ff9b36', .32 + Math.sin(time * 9 + p.x) * .05 + Math.sin(time * 23 + p.y) * .03); }
+      } });
       ordered.push({ depth: h.x + h.y, draw: () => hero(moving) });
       ordered.sort((a, b) => a.depth - b.depth).forEach(o => o.draw());
+      if (!motion.matches) Scene.petals(g, time);
       drawParts();
       if (portalFlash > 0) { portalFlash -= dt; const s = stations.gate, q = point(s.x, s.y, 24); L.glow(g, q[0], q[1], 40 + (1.6 - portalFlash) * 160, '#bffcf4', Math.min(1, portalFlash)); }
       g.setTransform(1, 0, 0, 1, Math.round(cam.x * 1.2), Math.round(cam.y * 1.2)); wisps(W / 2 - FOCUS.x, H / 2 - FOCUS.y, true);
@@ -616,7 +491,7 @@
         if (Math.abs(x - sx) < 24 && Math.abs(y - sy) < s.height * .55 + 8) return void api.walkTo(id, () => opts.onInteract?.(id));
       }
       const p = M.unproject(x - O.x, y - O.y);
-      if (p.x > 12 && p.x < size.x - 12 && p.y > 12 && p.y < size.y - 12) { target = p; arrive = null; opts.onMove?.(); }
+      if (p.x > 12 && p.x < size.x - 12 && p.y > 12 && p.y < size.y - 12) { go(p); arrive = null; opts.onMove?.(); }
     });
     addEventListener('resize', () => { cssW = 0; });
     const api = {
@@ -629,20 +504,21 @@
       },
       stop() { active = false; keys.clear(); cancelAnimationFrame(frame); },
       suspendTutorial(on){tutorialSuspended=!!on;keys.clear();},
-      freeze(on) { frozen = !!on; if (on) { keys.clear(); target = null; arrive = null; } },
+      freeze(on) { frozen = !!on; if (on) { keys.clear(); path = []; target = null; arrive = null; } },
       walkTo(id, fn) {
         if (!stations[id]) return;
         look = 99;
         const distance=Math.hypot(h.x-stations[id].x,h.y-stations[id].y);
         const side=M.project(h.x-stations[id].x,h.y-stations[id].y).x;
-        if(distance<44 && (id!=='mentor'||Math.abs(side)>26)){
+        if(distance<(stations[id].reach||44) && (id!=='mentor'||Math.abs(side)>26)){
           faceToward(id);fn?.();return;
         }
-        target=approach(id);
+        let end=approach(id);
         if(id==='mentor' && side<0){
           const s=stations.mentor;
-          target={x:2*s.x-target.x,y:2*s.y-target.y};
+          end={x:2*s.x-end.x,y:2*s.y-end.y};
         }
+        go(end);
         arrive={id,fn:fn||(()=>{})};
       },
       /* Área coberta por painéis (px de CSS): a câmera recentra a ilha no espaço livre, puxando para a estação aberta. */
@@ -671,8 +547,9 @@
       // Posição de uma estação em pixels CSS (para efeitos de tela, como o vórtice do portal).
       screenOf(id, z = 24) { const s = stations[id]; return s ? toCss(...point(s.x, s.y, z)) : null; },
       get near() { return near; },
+      get hero() { return { x: h.x, y: h.y }; },
     };
     return api;
   }
-  root.KalandraCourtyard = { create, stations, point };
+  root.KalandraCourtyard = { create, stations, point, free, route, approach };
 })(window);

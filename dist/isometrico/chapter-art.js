@@ -31,14 +31,15 @@
     mirror: { tint: 'rgba(36,28,56,.30)', moss: .12, wall: ['#5e6274', '#3d4256', '#2c3042'], accent: '#ffd88a', banner: 0 },
     crypt: { tint: 'rgba(70,56,110,.18)', moss: .22, wall: ['#666a7c', '#46495e', '#32354a'], accent: '#b9a2ff', banner: 1 },
     cistern: { tint: 'rgba(30,110,126,.2)', moss: .55, wall: ['#5c7472', '#385256', '#2a424a'], accent: '#6fd8d0', banner: 1 },
+    hall: { tint: 'rgba(34,92,118,.2)', moss: .38, wall: ['#62787a', '#3f5960', '#2d4450'], accent: '#8fe6e0', banner: 1 },
     spectrum: { garden: true, tint: 'rgba(70,58,140,.40)', moss: .3, wall: ['#77749a', '#4f4a72', '#37365a'], accent: '#d6c2ff' },
   };
 
   /* ---------- Sala assada ---------- */
   function bake(room) {
-    const c = document.createElement('canvas'); c.width = 700; c.height = 430;
+    const f = M.frame(), c = document.createElement('canvas'); c.width = f.w; c.height = f.h;
     const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
-    const o = { x: 325, y: 106 }, th = THEMES[room.theme] || THEMES.tide, K = kit(), im = K.images;
+    const o = f.o, th = THEMES[room.theme] || THEMES.tide, K = kit(), im = K.images;
     const doors = room.doors || {};
     // Alicerce grosso, como no Arquivo.
     K.box(g, o, (B.x0 + B.x1) / 2, (B.y0 + B.y1) / 2, B.x1 - B.x0, B.y1 - B.y0, 19, -19, ['#35494b', '#273c46', '#1e303e']);
@@ -50,37 +51,40 @@
       const n = hash(x, y, room.gx * 7 + room.gy * 13 + 3), q = P(o, x, y);
       g.drawImage(im[n < .2 ? 'split' : n < .6 ? 'crack' : 'tile'], q.x - 16, q.y - 8);
     }
-    g.fillStyle = th.tint; g.fillRect(0, 0, 700, 430);
+    g.fillStyle = th.tint; g.fillRect(0, 0, c.width, c.height);
+    root.AuroraDressing?.floor(g, o, room);
     floorDetails(g, o, room, th);
-    for (let i = 0; i < 46; i++) {
+    const tufts = root.AuroraHall?.plan(room) ? 0 : Math.round(46 * (B.x1 - B.x0 + B.y1 - B.y0) / 672);
+    for (let i = 0; i < tufts; i++) {
       const side = i % 4, x = side === 0 ? B.x0 + 9 : side === 1 ? B.x1 - 9 : B.x0 + hash(i, 31, room.gx) * (B.x1 - B.x0);
       const y = side === 2 ? B.y0 + 9 : side === 3 ? B.y1 - 9 : B.y0 + hash(i, 21, room.gy) * (B.y1 - B.y0);
       if (hash(i, 5, room.gx + room.gy) < th.moss + .35) K.native(g, i % 3 ? 'moss' : 'chip', P(o, x, y), 5);
     }
     g.restore();
     walls(g, o, room, th);
+    root.AuroraDressing?.dress(g, o, room);
     stubs(g, o, room, false);
     return { canvas: c, origin: o };
   }
 
   // Escadas e patamares que saem pelas bordas abertas (portas sul e leste).
   function stubs(g, o, room, below) {
-    const K = kit(), d = room.doors || {};
+    const K = kit(), d = room.doors || {}, ds = M.doorAt(room, 's'), de = M.doorAt(room, 'e');
     const stone = ['#6c7b76', '#465a60', '#33474f'];
     if (d.s) {
-      if (below) K.box(g, o, 256, B.y1 + 16, 52, 32, 19, -19, ['#35494b', '#273c46', '#1e303e']);
+      if (below) K.box(g, o, ds, B.y1 + 16, 52, 32, 19, -19, ['#35494b', '#273c46', '#1e303e']);
       else {
-        K.box(g, o, 256, B.y1 + 10, 52, 20, 1, -1, stone);
-        for (let k = 0; k < 3; k++) K.box(g, o, 256, B.y1 + 26 + k * 9, 46 - k * 4, 9, 5, -6 - k * 6, stone);
-        for (const x of [228, 284]) { K.box(g, o, x, B.y1 + 6, 7, 7, 26, 0, stone); glow(g, ...xy(P(o, x, B.y1 + 6, 28)), 9, '#ffc27a', .35); dot(g, ...xy(P(o, x, B.y1 + 6, 27)), '#ffd79a', 2, 2); }
+        K.box(g, o, ds, B.y1 + 10, 52, 20, 1, -1, stone);
+        for (let k = 0; k < 3; k++) K.box(g, o, ds, B.y1 + 26 + k * 9, 46 - k * 4, 9, 5, -6 - k * 6, stone);
+        for (const x of [ds - 28, ds + 28]) { K.box(g, o, x, B.y1 + 6, 7, 7, 26, 0, stone); glow(g, ...xy(P(o, x, B.y1 + 6, 28)), 9, '#ffc27a', .35); dot(g, ...xy(P(o, x, B.y1 + 6, 27)), '#ffd79a', 2, 2); }
       }
     }
     if (d.e) {
-      if (below) K.box(g, o, B.x1 + 16, 192, 32, 52, 19, -19, ['#35494b', '#273c46', '#1e303e']);
+      if (below) K.box(g, o, B.x1 + 16, de, 32, 52, 19, -19, ['#35494b', '#273c46', '#1e303e']);
       else {
-        K.box(g, o, B.x1 + 10, 192, 20, 52, 1, -1, stone);
-        for (let k = 0; k < 3; k++) K.box(g, o, B.x1 + 26 + k * 9, 192, 9, 46 - k * 4, 5, -6 - k * 6, stone);
-        for (const y of [164, 220]) { K.box(g, o, B.x1 + 6, y, 7, 7, 26, 0, stone); glow(g, ...xy(P(o, B.x1 + 6, y, 28)), 9, '#ffc27a', .35); dot(g, ...xy(P(o, B.x1 + 6, y, 27)), '#ffd79a', 2, 2); }
+        K.box(g, o, B.x1 + 10, de, 20, 52, 1, -1, stone);
+        for (let k = 0; k < 3; k++) K.box(g, o, B.x1 + 26 + k * 9, de, 9, 46 - k * 4, 5, -6 - k * 6, stone);
+        for (const y of [de - 28, de + 28]) { K.box(g, o, B.x1 + 6, y, 7, 7, 26, 0, stone); glow(g, ...xy(P(o, B.x1 + 6, y, 28)), 9, '#ffc27a', .35); dot(g, ...xy(P(o, B.x1 + 6, y, 27)), '#ffd79a', 2, 2); }
       }
     }
   }
@@ -295,16 +299,18 @@
   }
 
   function walls(g, o, room, th) {
+    if (root.AuroraHall?.plan(room)) return root.AuroraHall.walls(g, o, room); // arquitetura própria
     const K = kit(), d = room.doors || {}, lookout=room.id==='observatory';
-    const nGap = x => d.n && Math.abs(x - 256) < 26, wGap = y => d.w && Math.abs(y - 192) < 26;
+    const dn = M.doorAt(room, 'n'), dw = M.doorAt(room, 'w');
+    const nGap = x => d.n && Math.abs(x - dn) < 26, wGap = y => d.w && Math.abs(y - dw) < 26;
     for (let x = B.x0 + 12; x < B.x1; x += 24) if (!nGap(x)) K.wall(g, o, x, B.y0 - 4, 24, 8, lookout?19:63+Math.floor(hash(x,7,room.gx)*3)*4,'n');
     for (let y = B.y0 + 12; y < B.y1; y += 24) if (!wGap(y)) K.wall(g, o, B.x0 - 4, y, 8, 24, y > B.y1 - 50 ? 35 : 61 + Math.floor(hash(8, y, room.gy) * 3) * 4, 'w');
-    if (d.n) arch(g, o, 'n', th);
-    if (d.w) arch(g, o, 'w', th);
-    // Contrafortes nos cantos e entre os vãos.
-    const posts = [[42, 74], [468, 74], [42, 300]];
-    for (const x of [148, 364]) if (!nGap(x)) posts.push([x, 74]);
-    for (const y of [130, 250]) if (!wGap(y)) posts.push([42, y]);
+    if (d.n) arch(g, o, 'n', th, dn);
+    if (d.w) arch(g, o, 'w', th, dw);
+    // Contrafortes nos cantos e entre os vãos (a cada 216 unidades no norte e 120 no oeste).
+    const posts = [[B.x0 + 2, B.y0 + 2], [B.x1 - 4, B.y0 + 2], [B.x0 + 2, B.y1 - 12]];
+    for (let x = B.x0 + 108; x < B.x1 - 50; x += 216) if (!nGap(x)) posts.push([x, B.y0 + 2]);
+    for (let y = B.y0 + 58; y < B.y1 - 40; y += 120) if (!wGap(y)) posts.push([B.x0 + 2, y]);
     for (const [x, y] of posts) {
       const h=lookout&&y===74?27:74;
       K.box(g,o,x,y,13,13,h,0,th.wall);
@@ -313,27 +319,29 @@
     }
     // Decoração temática das paredes.
     const rand = root.AuroraDungeon.rng(room.gx * 31 + room.gy * 17 + 7);
-    const spots = [[100, 72, 1], [206, 72, 1], [310, 72, 1], [418, 72, 1], [40, 104, -1], [40, 158, -1], [40, 226, -1], [40, 270, -1]]
-      .filter(([x, y]) => !(y === 72 && nGap(x)) && !(x === 40 && wGap(y)) && !(y === 72 && Math.abs(x - 256) < 40 && d.n) && !(x === 40 && Math.abs(y - 192) < 40 && d.w));
-    spots.forEach(([x, y, s], i) => {
-      if(lookout&&y===72)return;
+    // Enfeites a cada trecho de parede (o mesmo desenho da sala de uma tela, repetido na sala grande).
+    const spots = [];
+    for (let k = 0; B.x0 + 60 + k * 432 < B.x1 - 40; k++) for (const u of [60, 166, 270, 378]) if (B.x0 + u + k * 432 < B.x1 - 40) spots.push([B.x0 + u + k * 432, B.y0, 1]);
+    for (let k = 0; B.y0 + 32 + k * 240 < B.y1 - 30; k++) for (const u of [32, 86, 154, 198]) if (B.y0 + u + k * 240 < B.y1 - 30) spots.push([B.x0, B.y0 + u + k * 240, -1]);
+    spots.filter(([x, y, s]) => s > 0 ? !(nGap(x) || (d.n && Math.abs(x - dn) < 40)) : !(wGap(y) || (d.w && Math.abs(y - dw) < 40))).forEach(([x, y, s], i) => {
+      if(lookout&&s>0)return;
       const q = P(o, x, y, 17);
       if (th.garden) glassPanel(g,q.x,q.y+8,s,th,i);
-      else if (room.theme === 'sanctum' || room.theme === 'tide' || room.theme === 'vault' || room.theme === 'cistern') { if (i % 2 === 0) window_(g, q.x, q.y, s, th.accent); else if (th.banner) banner(g, ...xy(P(o, x, y, 59)), s * .5, 39, i % 2); }
+      else if (room.theme === 'sanctum' || room.theme === 'tide' || room.theme === 'vault' || room.theme === 'cistern' || room.theme === 'hall') { if (i % 2 === 0) window_(g, q.x, q.y, s, th.accent); else if (th.banner) banner(g, ...xy(P(o, x, y, 59)), s * .5, 39, i % 2); }
       else if (room.theme === 'coral') coralWall(g, q.x, q.y + 17, s, i);
       else if (room.theme === 'lantern') { sconce(g, q.x, q.y - 14); web(g, q.x, q.y - 40, s); }
       else if (room.theme === 'traps') { if (i % 2) banner(g, ...xy(P(o, x, y, 59)), s * .5, 30, 1); else chains(g, q.x, q.y - 40); }
       else if (room.theme === 'crypt') { if (i % 2) niche(g, q.x, q.y, s, th.accent); else banner(g, ...xy(P(o, x, y, 59)), s * .5, 34, 0); }
       else if (room.theme === 'mirror') { if (i % 2 === 0) wallMirror(g, q.x, q.y - 8, s); else sconce(g, q.x, q.y - 14); }
     });
-    for (let n = 0; n < 9&&!lookout; n++) {
+    for (let n = 0; n < Math.ceil((B.x1 - B.x0) / 48)&&!lookout; n++) {
       const x = B.x0 + 20 + n * 48, y = B.y0 - 1;
       if (nGap(x)) continue;
       const q = P(o, x, y, 66);
       for (let k = 0; k < 6; k++) { const i = Math.floor(rand() * 18) - 9; ivy(g, q.x + i, q.y + Math.round(i * .5), 6 + Math.floor(rand() ** 2 * 34), k, true); }
     }
     // Heras, rachaduras e manchas de umidade antigas também na parede oeste e nos cantos.
-    for (let n = 0; n < 5 && !lookout; n++) {
+    for (let n = 0; n < Math.floor((B.y1 - B.y0) / 46) && !lookout; n++) {
       const y = B.y0 + 26 + n * 46, x = B.x0 - 1;
       if (wGap(y)) continue;
       const q = P(o, x, y, 62);
@@ -344,7 +352,7 @@
       web(g, P(o, B.x0 + 4, B.y0 + 4, 58).x, P(o, B.x0 + 4, B.y0 + 4, 58).y, 1);
       web(g, P(o, B.x1 - 12, B.y0 + 4, 58).x, P(o, B.x1 - 12, B.y0 + 4, 58).y, -1);
       // Manchas verticais de infiltração escorrendo pela alvenaria velha.
-      for (let i = 0; i < 6; i++) {
+      for (let i = 0; i < Math.round(6 * (B.x1 - B.x0) / 432); i++) {
         const sx = B.x0 + 40 + hash(i, 12, room.gx + room.gy) * (B.x1 - B.x0 - 80);
         if (nGap(sx)) continue;
         const p = P(o, sx, B.y0 + 1, 52 - hash(i, 5) * 16);
@@ -354,7 +362,7 @@
         g.globalAlpha = 1;
       }
       // Tijolos escuros/faltando e fissuras espalhadas nas duas paredes.
-      for (let i = 0; i < 10; i++) {
+      for (let i = 0; i < Math.round(10 * (B.x1 - B.x0 + B.y1 - B.y0) / 672); i++) {
         const nx = B.x0 + 24 + hash(i, 31, room.gx) * (B.x1 - B.x0 - 48);
         if (!nGap(nx)) {
           const p = P(o, nx, B.y0 + 1, 12 + hash(i, 33) * 44);
@@ -368,28 +376,30 @@
         }
       }
     }
-    for (const [x, y, s] of [[60, 90, 1.3], [450, 92, 1], [58, 290, 1], [300, 84, .9]]) if (room.theme !== 'lantern' && room.theme !== 'mirror') garden(g, ...xy(P(o, x, y)), x + y + room.gx, s);
+    const greens = [[B.x0 + 20, B.y0 + 18, 1.3], [B.x1 - 22, B.y0 + 20, 1], [B.x0 + 18, B.y1 - 22, 1], [B.x0 + 260, B.y0 + 12, .9]];
+    for (let x = B.x0 + 692; x < B.x1 - 40; x += 432) greens.push([x, B.y0 + 12, .9]);
+    for (const [x, y, s] of greens) if (room.theme !== 'lantern' && room.theme !== 'mirror') garden(g, ...xy(P(o, x, y)), x + y + room.gx, s);
   }
 
   // Vão de porta nas paredes do fundo: abertura escura com degraus, umbrais e arco.
-  function arch(g, o, side, th) {
+  function arch(g, o, side, th, door) {
     const K = kit(), n = side === 'n';
-    const at = (u, z, inset = 0) => n ? [256 + u, B.y0 - 8 + inset, z] : [B.x0 - 8 + inset, 192 + u, z];
+    const at = (u, z, inset = 0) => n ? [door + u, B.y0 - 8 + inset, z] : [B.x0 - 8 + inset, door + u, z];
     poly(g, o, [at(-24, 0), at(24, 0), at(24, 50), at(0, 60), at(-24, 50)], '#070b14');
     poly(g, o, [at(-20, 0), at(20, 0), at(20, 44), at(0, 52), at(-20, 44)], '#0b1422');
     for (let k = 0; k < 4; k++) poly(g, o, [at(-18, k * 4, -k * 3), at(18, k * 4, -k * 3), at(18, k * 4 + 3, -k * 3), at(-18, k * 4 + 3, -k * 3)], ['#2c3a46', '#24313d', '#1c2833', '#151f29'][k]);
     const q = P(o, ...at(0, 26)); glow(g, q.x, q.y, 26, th.accent, .18);
     for (const u of [-28, 28]) {
-      const [x, y] = n ? [256 + u, B.y0 - 4] : [B.x0 - 4, 192 + u];
+      const [x, y] = n ? [door + u, B.y0 - 4] : [B.x0 - 4, door + u];
       K.box(g, o, x, y, n ? 9 : 12, n ? 12 : 9, 72, 0, th.wall);
       K.box(g, o, x, y, n ? 12 : 15, n ? 15 : 12, 5, 0, th.wall);
     }
     for (let i = 0; i <= 12; i++) {
       const a = i / 12 * Math.PI, u = -Math.cos(a) * 27, z = 52 + Math.sin(a) * 12;
-      const [x, y] = n ? [256 + u, B.y0 - 4] : [B.x0 - 4, 192 + u];
+      const [x, y] = n ? [door + u, B.y0 - 4] : [B.x0 - 4, door + u];
       K.box(g, o, x, y, n ? 6 : 9, n ? 9 : 6, 5, z, th.wall);
     }
-    const key = P(o, ...(n ? [256, B.y0, 66] : [B.x0, 192, 66]));
+    const key = P(o, ...(n ? [door, B.y0, 66] : [B.x0, door, 66]));
     dot(g, key.x - 2, key.y - 3, ink, 5, 6); dot(g, key.x - 1, key.y - 2, th.accent, 3, 4); glow(g, key.x, key.y, 12, th.accent, .4);
   }
   function window_(g, x, y, s, accent) {
@@ -594,7 +604,7 @@
     for (const d of Object.keys(w.room.doors)) {
       const back = d === 'n' || d === 'w';
       if ((pass === 'back') !== back) continue;
-      const pts = (u, z) => d === 'n' ? [256 + u, B.y0 + 1, z] : d === 'w' ? [B.x0 + 1, 192 + u, z] : d === 's' ? [256 + u, B.y1 - 1, z] : [B.x1 - 1, 192 + u, z];
+      const at = M.doorAt(w.room, d), pts = (u, z) => d === 'n' ? [at + u, B.y0 + 1, z] : d === 'w' ? [B.x0 + 1, at + u, z] : d === 's' ? [at + u, B.y1 - 1, z] : [B.x1 - 1, at + u, z];
       g.save();
       // Cortina de maré: fios de luz que sobem do chão, sem moldura — uma barreira mágica, não um vidro.
       g.globalAlpha = a * .16; poly(g, o, [pts(-23, 0), pts(23, 0), pts(23, 30), pts(-23, 30)], '#7fe6ff');

@@ -151,15 +151,20 @@ test('paredes e entradas usam o perímetro retangular, sem portais decorativos s
 });
 
 
-test('ruínas quebradas preservam os vãos, a projeção e os apoios dos arcos',()=>{
- const w=world(),Walls=require('../dist/isometrico/forest-walls.js'),L=require('../dist/isometrico/forest-layout.js');
+test('cada sala da floresta tem cenário próprio, com saídas livres e luzes nas paredes',()=>{
+ const w=world(),S=require('../dist/isometrico/forest-scenery.js'),L=require('../dist/isometrico/forest-layout.js'),seen=new Set();
  for(const room of w.floor.rooms.values()){
-  const a=Walls.plan(room),heights=a.segments.map(s=>s.height);assert.ok(Math.max(...heights)-Math.min(...heights)>=24,room.id);assert.ok(a.vines.length>5);assert.equal(a.lights.length,2);
-  for(const s of a.segments){assert.ok(s.u1>s.u0);const p=Walls.point(s.side,s.mid);assert.equal(s.side==='n'?p.y:p.x,s.side==='n'?L.bounds.y0:L.bounds.x0);if(s.jamb)assert.equal(s.height,57);
-   if(room.doors[s.side]){const center=s.side==='n'?256:192;assert.ok(s.u1<=center-29||s.u0>=center+29,room.id);}
+  assert.ok(S.ROOMS[room.id],'sem cenário: '+room.id);const a=S.plan(room),sign=JSON.stringify([room.forest.biome,S.ROOMS[room.id]]);assert.ok(!seen.has(sign),room.id);seen.add(sign);
+  for(const side of ['n','w']){
+   const list=a.bays.filter(b=>b.side===side),length=(side==='n'?L.bounds.x1-L.bounds.x0:L.bounds.y1-L.bounds.y0)*2/3;
+   assert.equal(list[0].a,0);assert.ok(Math.abs(list.at(-1).b-length)<=1);list.slice(1).forEach((b,i)=>assert.equal(b.a,list[i].b));
+   const doors=list.filter(b=>b.kind==='door');assert.equal(doors.length,room.doors[side]?1:0,room.id+side);
+   // O vão pintado fica exatamente sobre a passagem.
+   for(const d of doors)assert.ok(Math.abs((side==='n'?L.bounds.x0:L.bounds.y0)+d.m*1.5-(side==='n'?256:192))<=2,room.id);
+   for(const b of list)assert.ok(b.kind==='door'||S.kinds.includes(b.kind),b.kind);
   }
-  for(const lamp of a.lights){const segment=a.segments.find(s=>s.side===lamp.side&&lamp.u>=s.u0&&lamp.u<=s.u1);assert.ok(segment);assert.ok(lamp.z>=20&&lamp.z<segment.height);}
-  assert.strictEqual(Walls.plan(room),a);
+  for(const light of a.lights){assert.ok(light.r>0&&light.z>0);assert.ok(light.x>=L.bounds.x0&&light.x<=L.bounds.x1&&light.y>=L.bounds.y0&&light.y<=L.bounds.y1);}
+  assert.strictEqual(S.plan(room),a);
  }
 });
 

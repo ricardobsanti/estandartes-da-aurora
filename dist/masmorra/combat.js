@@ -92,6 +92,8 @@
       id: i, type: s.type, boss: !!s.boss, x: s.x, y: s.y, hp: cfg.hp, maxHp: cfg.hp, radius: cfg.radius, state: 'idle', t: Math.random() * 0.4,
       hitAt: -9, chip: cfg.hp, chipDelay: 0, showBar: false, vx: 0, vy: 0, dir: { x: 0, y: 1 }, dying: -1, dealt: false, glow: 0,
     };
+    // Inimigo que espera: só age quando a Aurora chega a `wake` unidades ou o fere; o grupo acorda junto.
+    if (s.wake) { e.wake = s.wake; e.group = s.group || null; e.awake = false; }
     AI[s.type]?.spawn?.(e, s);
     return e;
   }
@@ -111,11 +113,12 @@
     world.projectiles = [];
     world.loot = room.loot || (room.loot = []);
     world.fx = [];
-    world.doorsOpen = room.cleared;
-    world.doorAnim = room.cleared ? 1 : 0;
+    // Sala de exploração (roam): as portas ficam abertas mesmo com inimigos pela sala.
+    world.doorsOpen = room.cleared || !!room.roam;
+    world.doorAnim = world.doorsOpen ? 1 : 0;
     world.grace = TUNING.roomGrace;
     world.portal = room.type === 'exit' && room.cleared ? { x: D.W / 2, y: (D.INNER.y0 + D.INNER.y1) / 2, t: 1 } : null;
-    if (!room.cleared) world.events.push({ type: 'doorsLock' });
+    if (!world.doorsOpen) world.events.push({ type: 'doorsLock' });
   }
 
   // ---------- Herói ----------
@@ -985,6 +988,10 @@
       e.chilled = Math.max(0,(e.chilled || 0)-dt);
       e.navCd = Math.max(0, (e.navCd || 0) - edt);
       if (world.grace > 0 || h.state === 'dead') continue;
+      if (e.wake && !e.awake) {
+        if (Math.hypot(h.x - e.x, h.y - e.y) > e.wake && e.hp >= e.maxHp) continue;
+        for (const o of world.enemies) if (o === e || (e.group && o.group === e.group)) o.awake = true;
+      }
       e.t += edt;
       if (AI[e.type]) AI[e.type].update(world, e, cfg, edt);
       else if (e.type === 'eco') updateEco(world, e, cfg, edt);
@@ -1258,7 +1265,7 @@
     return world.doorsOpen && h.state!=='jump' && h.state!=='sinking' && h.state!=='dead' && !world.finishBeat ? D.exitDirection(world.room,h.x,h.y) : null;
   }
 
-  const api = { registerEnemy, AI, updateEco, spawnEnemy, updateSentinela, splatter, spawnLoot, openChest, spawnRewardChest, heroLantern, timeScale, dashEnvelope, skillEnvelope, spinProgress, gainEnergy, knowsSkill, knownSkills, selectedSkill, swapSkill, canAfford, enemyTuning, sentinelVolley, createWorld, createHero, createBag, heroStats, enterRoom, step, hurtHero, damageEnemy, faceOf, FACE_VEC, rollSpeed };
+  const api = { registerEnemy, AI, updateFx, updateEco, spawnEnemy, updateSentinela, splatter, spawnLoot, openChest, spawnRewardChest, heroLantern, timeScale, dashEnvelope, skillEnvelope, spinProgress, gainEnergy, knowsSkill, knownSkills, selectedSkill, swapSkill, canAfford, enemyTuning, sentinelVolley, createWorld, createHero, createBag, heroStats, enterRoom, step, hurtHero, damageEnemy, faceOf, FACE_VEC, rollSpeed };
   root.AuroraCombat = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window === 'undefined' ? globalThis : window);

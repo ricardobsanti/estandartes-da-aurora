@@ -1,0 +1,639 @@
+/* Batalha por turnos dos mini-chefes (0.49).
+ * Nas salas grandes o mini-chefe luta no próprio mapa: a câmera se aproxima da arena, a Aurora vai
+ * para o seu lado (frente, à esquerda) e os inimigos para o outro (fundo, à direita). Regras:
+ *  - A Aurora escolhe um comando por vez: Atacar, Técnicas, Itens ou Alvorada. Cada ação dela
+ *    desconta um turno da espera de todos os inimigos; quem chega a zero age logo depois e volta
+ *    à própria espera. forecast() devolve as próximas ações em ordem, para a fila do painel.
+ *  - Golpe no tempo: apertar a ação no instante do impacto acerta em cheio (dano extra).
+ *    Defesa no tempo: apertar no instante do golpe inimigo corta o dano pela metade.
+ *    Apertar cedo demais perde a chance daquele golpe.
+ *  - Golpes fortes dos inimigos levam turnos para sair e mostram travas por tipo de dano
+ *    (corte, brasa, gelo, luz). Cada golpe do tipo certo quebra uma trava; quebrar todas
+ *    interrompe o golpe, e cada trava quebrada enfraquece o que sobrar.
+ *  - Lumes: os golpes do Atacar soltam lumes. Antes de agir, a Aurora gasta até 3 para reforçar
+ *    a ação, que ganha dano e quebra travas de luz.
+ * Só lógica sobre o mundo, sem DOM nem desenho: testada no node (tests/turn-battle.test.cjs). */
+(function(root){
+  'use strict';
+  const T=root.AuroraTuning||require('../masmorra/tuning.js');
+  const Cb=()=>root.AuroraCombat||require('../masmorra/combat.js');
+  const Bag=()=>root.SanctuaryBag||require('../santuario/bag.js');
+  const K=2/3;
+  const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+  const lerp=(a,b,k)=>a+(b-a)*k;
+  const smooth=k=>{k=clamp(k);return k*k*(3-2*k);};
+  const unit=(x,y)=>{const m=Math.hypot(x,y)||1;return{x:x/m,y:y/m};};
+  const toScreen=d=>({x:(d.x-d.y)*K,y:(d.x+d.y)*K/2});
+  // Deslocamento de tela (pixels) para deslocamento no chão do mundo.
+  const fromScreen=(sx,sy)=>({x:(sx+2*sy)*.75,y:(2*sy-sx)*.75});
+  const faceOf=(x,y)=>Math.abs(x)>Math.abs(y)?(x<0?'left':'right'):y<0?'up':'down';
+  const faceToward=(a,b)=>{const s=toScreen({x:b.x-a.x,y:b.y-a.y});return faceOf(s.x,s.y);};
+
+  // Janelas (s) em volta do impacto. "early": quem aperta até esse tanto antes da janela perde a vez.
+  const WINDOW={hit:{before:.13,after:.07},block:{before:.16,after:.05},early:.2};
+  const RUN=215,WALK=120,SCUTTLE=135;
+  const LUMES={max:5,boost:3};
+  const TYPES={corte:'Corte',brasa:'Brasa',gelo:'Gelo',luz:'Luz'};
+  const SKILL_TYPE={whirlwind:'brasa',frost:'gelo'};
+
+  const FOES={
+    ermitao:{name:'Ermitão do Arquivo',short:'Ermitão',hp:420,speed:2,first:2,approach:52,radius:16,height:62,boss:true,material:'stone',
+      pattern:['pinca','pancada','tomos'],fury:['pinca','tomos','pancada'],furyAt:.5},
+    cascudo:{name:'Cascudo',short:'Cascudo',hp:52,speed:3,first:2,approach:26,radius:11,height:26,material:'stone',pattern:['mordida']},
+  };
+  // Golpes: instantes de impacto relativos ao começo do golpe (depois da aproximação) e dano de cada um.
+  const MOVES={
+    pinca:{name:'Pinça Dupla',hits:[.5,.78],damage:[9,9]},
+    pancada:{name:'Pancada de Concha',hits:[.72],damage:[18],heavy:true},
+    tomos:{name:'Chuva de Tomos',cast:2,locks:['corte','brasa','corte'],furyLocks:['corte','brasa','luz','corte'],
+      hits:[.7,.95,1.2,1.52],damage:[8,8,8,11]},
+    mordida:{name:'Mordida',hits:[.44],damage:[8]},
+  };
+  // O Ermitão existe no mapa (dorme na arena) antes da batalha: sem IA, imune aos golpes de exploração.
+  if(T.enemies&&!T.enemies.ermitao)T.enemies.ermitao={label:'Ermitão do Arquivo',hp:FOES.ermitao.hp,radius:FOES.ermitao.radius,knockResist:1,impactZ:30,material:'stone'};
+
+  const alive=b=>b.foes.filter(f=>!f.dead);
+  const heroAttack=w=>Cb().heroStats(w).attack||T.attack.base;
+
+  /* ---------- Início ---------- */
+  function slotOf(focus,[sx,sy]){const d=fromScreen(sx,sy);return{x:Math.round(focus.x+d.x),y:Math.round(focus.y+d.y)};}
+  function knownTypes(w){
+    const out=new Set(['corte','luz']);
+    for(const id of Cb().knownSkills(w.hero))if(SKILL_TYPE[id])out.add(SKILL_TYPE[id]);
+    return out;
+  }
+  // Travas que a Aurora consegue quebrar: um tipo que ela ainda não tem vira luz (os lumes sempre servem).
+  function locksFor(w,list){const ok=knownTypes(w);return list.map(type=>({type:ok.has(type)?type:'luz',broken:false}));}
+
+  function makeFoe(w,e,type,home){
+    const F=FOES[type],tier=w.floor?.difficulty||{},hp=Math.round(F.hp*(F.boss?tier.boss||1:tier.hp||1));
+    Object.assign(e,{hp,maxHp:hp,chip:hp,chipDelay:0,tier:1,battle:true,state:F.boss?'sleep':'walk',t:0,vx:0,vy:0,awake:true,showBar:false,dying:-1});
+    return{e,type,def:F,home,from:{x:e.x,y:e.y},wait:F.first,cast:null,step:0,fury:false,dead:false,stagger:0};
+  }
+  function start(w,boss,opts={}){
+    const def=w.room.miniboss,h=w.hero,focus={x:def.focus[0],y:def.focus[1]};
+    // Quem estava pela sala volta ao seu lugar e dorme: a luta é só do mini-chefe e dos seus.
+    for(const e of w.enemies){
+      if(e===boss||e.dying>=0)continue;
+      const s=w.room.spawns[e.id];
+      if(s){e.x=s.x;e.y=s.y;}
+      Object.assign(e,{awake:false,state:'idle',t:0,vx:0,vy:0});
+    }
+    const foes=[makeFoe(w,boss,'ermitao',slotOf(focus,def.boss))];
+    let id=900;
+    for(const add of def.adds||[]){
+      const e={id:id++,type:add.type||'cascudo',boss:false,x:add.from[0],y:add.from[1],radius:FOES.cascudo.radius,hitAt:-9,
+        dir:{x:0,y:1},dealt:false,glow:0,face:{x:-1,y:0}};
+      w.enemies.push(e);
+      const f=makeFoe(w,e,'cascudo',slotOf(focus,add.slot));
+      f.wait=add.first??f.wait;foes.push(f);
+    }
+    // Inimigos iguais ganham uma letra, para o jogador saber de quem é cada vez na fila e no menu.
+    for(const f of foes){const same=foes.filter(o=>o.type===f.type);f.tag=f.def.short+(same.length>1?' '+'ABCDEF'[same.indexOf(f)]:'');}
+    if(opts.surprise)for(const f of foes)f.wait+=1;
+    const home=slotOf(focus,def.hero);
+    // Ponto que a câmera centraliza: o meio da cena, um pouco acima do chão da arena.
+    const camera=slotOf(focus,def.camera||[0,-12]);
+    w.battle={phase:'intro',t:0,time:0,focus,home,camera,start:{x:h.x,y:h.y},foes,boss:foes[0],
+      menu:{level:'root',index:0,sub:0,target:0},boost:0,lumes:0,act:null,queue:[],fx:[],zoom:0,turn:0,
+      banner:{kicker:'Mini-chefe',text:FOES.ermitao.name,t:0},brace:0,react:null,freeze:0,surprise:!!opts.surprise,
+      stats:{timedHits:0,timedBlocks:0,locks:0,interrupts:0},title:FOES.ermitao.name,pending:null};
+    Object.assign(h,{state:'move',t:0,running:true,moving:true,invul:0,attackBuffer:0,rollBuffer:0,skill:null,skillReleased:false,skillBuffer:null,potionBuffer:0,platform:null,air:null});
+    w.projectiles=[];w.hitstop=0;w.skillBeat=null;w.dashBeat=null;w.finishBeat=null;
+    w.events.push({type:'battleStart'},{type:'bossIntro'});
+    return w.battle;
+  }
+  // Começa quando a Aurora chega perto do mini-chefe adormecido (ou o acerta: ataque surpresa).
+  function check(w){
+    const def=w.room?.miniboss;
+    if(w.battle||!def||w.room.minibossDone||w.finished)return false;
+    const boss=w.enemies.find(e=>e.type==='ermitao'&&e.dying<0);
+    if(!boss)return false;
+    const h=w.hero;
+    if(['dead','sinking','jump'].includes(h.state))return false;
+    if(!boss.provoked&&(h.state!=='move'||Math.hypot(h.x-boss.x,h.y-boss.y)>def.trigger))return false;
+    start(w,boss,{surprise:!!boss.provoked});
+    return true;
+  }
+
+  /* ---------- Comandos ---------- */
+  const ROOT=['attack','skills','items','dawn'];
+  function commands(w){
+    const h=w.hero,known=Cb().knownSkills(h),tonics=Bag().count(w.bag,'tonic');
+    const skills=known.map(id=>{const s=T.skills[id];return{id,label:s.name,cost:s.cost,type:SKILL_TYPE[id],
+      target:id==='frost'?'one':'all',ok:h.energy>=s.cost-1e-6,reason:'Energia insuficiente'};});
+    return{
+      root:[
+        {id:'attack',label:'Atacar',ok:true,hint:'Dois golpes de corte'},
+        {id:'skills',label:'Técnicas',ok:skills.length>0,reason:'Nenhuma técnica aprendida',hint:'Gastam energia'},
+        {id:'items',label:'Itens',ok:tonics>0,reason:'Sem tônicos',hint:'Tônico: +'+T.hero.potion.heal+' de vida'},
+        {id:'dawn',label:'Alvorada',ok:h.energy>=T.special.max-1e-6,reason:'Energia incompleta',hint:'Luz em todos os inimigos'},
+      ],
+      skills,
+      items:[{id:'tonic',label:'Tônico',qty:tonics,ok:tonics>0&&h.hp<h.maxHp,reason:tonics?'Vida cheia':'Sem tônicos'}],
+    };
+  }
+  // Alvos na ordem em que aparecem na tela, da esquerda para a direita.
+  function targets(b){return alive(b).sort((p,q)=>toScreen(p.e).x-toScreen(q.e).x);}
+  function deny(w,b,reason){w.events.push({type:'denied',reason,battle:true});b.denied={text:reason,t:0};}
+
+  function menuInput(w,b,input){
+    const m=b.menu,c=commands(w);
+    if(input.boost){
+      const most=Math.min(LUMES.boost,b.lumes);
+      b.boost=most?(b.boost+1)%(most+1):0;
+      w.events.push({type:most?'battleBoost':'denied',level:b.boost,reason:'Sem lumes',battle:true});
+    }
+    const list=m.level==='root'?c.root:m.level==='skills'?c.skills:m.level==='items'?c.items:targets(b);
+    const n=list.length;
+    if(input.nav&&n){
+      const back=['up','left'].includes(input.nav);
+      if(m.level==='target'){m.target=(m.target+(back?-1:1)+n)%n;}
+      else if(m.level==='root'){m.index=(m.index+(back?-1:1)+n)%n;}
+      else m.sub=(m.sub+(back?-1:1)+n)%n;
+      w.events.push({type:'battleCursor'});
+    }
+    if(input.back){
+      if(m.level==='target')m.level=b.pending?.kind==='skill'?'skills':'root';
+      else if(m.level!=='root')m.level='root';
+      b.pending=m.level==='root'?null:b.pending;
+      w.events.push({type:'battleBack'});
+      return;
+    }
+    if(!input.confirm)return;
+    if(m.level==='root'){
+      const it=c.root[m.index];
+      if(!it.ok)return deny(w,b,it.reason);
+      w.events.push({type:'battleConfirm'});
+      if(it.id==='attack'){b.pending={kind:'attack'};return toTargets(b);}
+      if(it.id==='skills'){m.level='skills';m.sub=Math.min(m.sub,c.skills.length-1);return;}
+      if(it.id==='items'){m.level='items';m.sub=0;return;}
+      if(it.id==='dawn')return begin(w,b,{kind:'dawn'});
+    }
+    if(m.level==='skills'){
+      const s=c.skills[m.sub];
+      if(!s.ok)return deny(w,b,s.reason);
+      w.events.push({type:'battleConfirm'});
+      if(s.target==='one'){b.pending={kind:'skill',id:s.id};return toTargets(b);}
+      return begin(w,b,{kind:'skill',id:s.id});
+    }
+    if(m.level==='items'){
+      const it=c.items[m.sub];
+      if(!it.ok)return deny(w,b,it.reason);
+      w.events.push({type:'battleConfirm'});
+      return begin(w,b,{kind:'item',id:it.id});
+    }
+    if(m.level==='target'){
+      const f=targets(b)[m.target];
+      if(!f)return;
+      w.events.push({type:'battleConfirm'});
+      b.lastTarget=f;
+      return begin(w,b,{...b.pending,target:f});
+    }
+  }
+  function toTargets(b){
+    const list=targets(b),keep=list.indexOf(b.lastTarget);
+    b.menu.level='target';b.menu.target=keep>=0?keep:Math.max(0,list.indexOf(b.boss));
+  }
+  // Clique ou toque no painel: escolhe o item e confirma no próximo quadro.
+  function choose(w,level,index){const b=w.battle;if(!b||b.phase!=='command'||b.menu.level!==level)return false;
+    if(level==='root')b.menu.index=index;else if(level==='target')b.menu.target=index;else b.menu.sub=index;
+    b.pendingConfirm=true;return true;}
+  function hover(w,level,index){const b=w.battle;if(!b||b.phase!=='command'||b.menu.level!==level)return;
+    const key=level==='root'?'index':level==='target'?'target':'sub';if(b.menu[key]!==index){b.menu[key]=index;w.events.push({type:'battleCursor'});}}
+
+  /* ---------- Ações da Aurora ---------- */
+  function begin(w,b,cmd){
+    const boost=cmd.kind==='item'||cmd.kind==='dawn'?0:b.boost;
+    b.lumes-=boost;b.boost=0;b.pending=null;b.menu.level='root';
+    b.phase='act';
+    b.act=cmd.kind==='attack'?attackAct(w,b,cmd.target,boost):cmd.kind==='skill'?(cmd.id==='frost'?frostAct(w,b,cmd.target,boost):spinAct(w,b,boost)):
+      cmd.kind==='dawn'?dawnAct(w,b):potionAct(w,b);
+    b.act.hero=true;b.act.t=0;
+  }
+  function heroAt(w,x,y,face,running=false){
+    const h=w.hero,d=Math.hypot(x-h.x,y-h.y);
+    h.walk+=d;h.x=x;h.y=y;h.moving=d>.01;h.running=running&&h.moving;if(face)h.face=face;
+  }
+  function heroIdle(w,b){const h=w.hero;heroAt(w,b.home.x,b.home.y,faceToward(b.home,b.boss.dead?targets(b)[0]?.e||b.focus:b.boss.e));h.running=false;}
+  const cue=(at,fn)=>({at,fn,done:false});
+  function strike(kind,at,data){return{kind,at,timed:false,early:false,landed:false,done:false,...data};}
+
+  function attackAct(w,b,foe,boost){
+    const h=w.hero,home=b.home,e=foe.e;
+    const dir=unit(home.x-e.x,home.y-e.y),stop={x:e.x+dir.x*foe.def.approach,y:e.y+dir.y*foe.def.approach};
+    const run=clamp(Math.hypot(stop.x-home.x,stop.y-home.y)/RUN,.24,.62);
+    const steps=[T.combo[0],T.combo[1]];if(boost)steps.push(T.combo[2]);
+    const segs=[],cues=[];let t=run+.04;
+    steps.forEach((step,i)=>{
+      segs.push({i,step,start:t});
+      cues.push(cue(t,()=>w.events.push(step.heavy?{type:'heavy'}:{type:'swing',combo:i})));
+      t+=i<steps.length-1?step.chainAt+.08:step.duration;
+    });
+    const back=t+.04,end=back+run+.14,face=faceToward(home,e),away=faceToward(e,home);
+    const strikes=segs.map(s=>strike('hit',s.start+s.step.windup+s.step.active*.5,{foes:[foe],
+      type:s.i<2?'corte':'luz',breaks:s.i<2?1:boost,power:s.i<2?[.72,.84][s.i]:.9+.3*boost,heavy:!!s.step.heavy,lume:s.i===1,energy:10}));
+    return{kind:'attack',end,strikes,cues,pose(w,t){
+      if(t<run){const k=t/run;h.state='move';h.t=0;heroAt(w,lerp(home.x,stop.x,k),lerp(home.y,stop.y,k),face,true);return;}
+      if(t<back){
+        const seg=segs.filter(s=>t>=s.start).pop();
+        heroAt(w,stop.x,stop.y,face);
+        if(!seg){h.state='move';return;}
+        h.state='attack';h.attackStep=seg.step;h.combo=seg.i;h.t=t-seg.start;h.attackDir=unit(e.x-stop.x,e.y-stop.y);return;
+      }
+      h.state='move';h.t=0;h.attackStep=null;
+      if(t<back+run){const k=(t-back)/run;heroAt(w,lerp(stop.x,home.x,k),lerp(stop.y,home.y,k),away,true);return;}
+      heroIdle(w,b);
+    }};
+  }
+  // Giro da Brasa: corre para o meio dos inimigos e gira; acerta todos (brasa).
+  function spinAct(w,b,boost){
+    const h=w.hero,home=b.home,s=T.skills.whirlwind,list=alive(b);
+    const c=list.reduce((a,f)=>({x:a.x+f.e.x/list.length,y:a.y+f.e.y/list.length}),{x:0,y:0});
+    const dir=unit(home.x-c.x,home.y-c.y),stop={x:c.x+dir.x*30,y:c.y+dir.y*30};
+    const run=clamp(Math.hypot(stop.x-home.x,stop.y-home.y)/RUN,.26,.62),spin=run+.06,back=spin+s.windup+s.recover+.06,end=back+run+.14;
+    const face=faceToward(home,c),away=faceToward(c,home);
+    h.energy=Math.max(0,h.energy-s.cost);
+    const cues=[cue(spin,()=>{h.skillSerial=(h.skillSerial||0)+1;w.events.push({type:'skillStart',skill:'whirlwind'});}),
+      cue(spin+s.windup,()=>{h.skillReleased=true;w.fx.push({kind:'skillBurst',skill:'whirlwind',x:h.x,y:h.y-8,dir:{...h.attackDir},cast:h.skillSerial,t:0});w.events.push({type:'skillRelease',skill:'whirlwind'});})];
+    const strikes=[strike('hit',spin+s.windup+.1,{foes:list,type:'brasa',breaks:1,extra:boost,power:1.05+.3*boost,element:'ember',energy:0})];
+    return{kind:'spin',end,strikes,cues,pose(w,t){
+      if(t<run){const k=t/run;h.state='move';heroAt(w,lerp(home.x,stop.x,k),lerp(home.y,stop.y,k),face,true);return;}
+      if(t<spin){heroAt(w,stop.x,stop.y,face);h.state='move';return;}
+      if(t<back){heroAt(w,stop.x,stop.y,face);h.state='skill';h.skill='whirlwind';h.t=t-spin;h.skillReleased=h.t>=s.windup;h.attackDir=unit(c.x-stop.x,c.y-stop.y);return;}
+      h.state='move';h.skill=null;h.skillReleased=false;h.t=0;
+      if(t<back+run){const k=(t-back)/run;heroAt(w,lerp(stop.x,home.x,k),lerp(stop.y,home.y,k),away,true);return;}
+      heroIdle(w,b);
+    }};
+  }
+  // Sopro Boreal: de onde está, sopra gelo num inimigo; acerta (gelo) e atrasa a vez dele.
+  function frostAct(w,b,foe,boost){
+    const h=w.hero,s=T.skills.frost,lead=.18,end=lead+s.windup+s.recover+.3,e=foe.e;
+    h.energy=Math.max(0,h.energy-s.cost);
+    const cues=[cue(lead,()=>{h.skillSerial=(h.skillSerial||0)+1;w.events.push({type:'skillStart',skill:'frost'});}),
+      cue(lead+s.windup,()=>{h.skillReleased=true;w.fx.push({kind:'skillBurst',skill:'frost',x:h.x,y:h.y-8,dir:{...h.attackDir},cast:h.skillSerial,t:0});b.fx.push({kind:'ice',foe,boss:foe.def.boss,x:h.x,y:h.y,seed:h.skillSerial,t:0,life:1.15});w.events.push({type:'skillRelease',skill:'frost'});})];
+    const strikes=[strike('hit',lead+s.windup+.12,{foes:[foe],type:'gelo',breaks:1,extra:boost,power:.95+.3*boost,element:'frost',chill:true,energy:0})];
+    return{kind:'frost',end,strikes,cues,pose(w,t){
+      heroAt(w,b.home.x,b.home.y,faceToward(b.home,e));h.attackDir=unit(e.x-h.x,e.y-h.y);
+      if(t<lead||t>=lead+s.windup+s.recover){h.state='move';h.skill=null;h.skillReleased=false;h.t=0;return;}
+      h.state='skill';h.skill='frost';h.t=t-lead;h.skillReleased=h.t>=s.windup;
+    }};
+  }
+  // Alvorada: a carga inteira vira luz em todos os inimigos (três estouros).
+  function dawnAct(w,b){
+    const h=w.hero,S=T.special,end=S.charge+S.recover+.5,list=alive(b);
+    h.energy=0;
+    const cues=[cue(0,()=>{h.state='special';h.t=0;h.released=false;w.events.push({type:'specialStart'});}),
+      cue(S.charge,()=>{h.released=true;w.fx.push({kind:'dawn',x:h.x,y:h.y,z:0,t:0});w.events.push({type:'specialRelease'});})];
+    const strikes=[0,.16,.32].map((d,i)=>strike('hit',S.charge+.06+d,{foes:list,type:'luz',breaks:1,power:i<2?.8:1.15,element:'light',energy:0,heavy:i===2}));
+    return{kind:'dawn',end,strikes,cues,pose(w,t){
+      heroAt(w,b.home.x,b.home.y,faceToward(b.home,b.focus));
+      if(t<S.charge+S.recover){h.state='special';h.t=t;h.released=t>=S.charge;}else{h.state='move';h.released=false;h.t=0;}
+    }};
+  }
+  function potionAct(w,b){
+    const h=w.hero,P=T.hero.potion;
+    Bag().remove(w.bag,'tonic',1);
+    const cues=[cue(0,()=>w.events.push({type:'potion'})),cue(P.healAt,()=>{
+      const before=h.hp;h.hp=Math.min(h.maxHp,h.hp+P.heal);
+      w.fx.push({kind:'heal',x:h.x,y:h.y-26,value:h.hp-before,t:0});w.events.push({type:'healed'});})];
+    return{kind:'potion',end:P.duration+.2,strikes:[],cues,pose(w,t){
+      heroAt(w,b.home.x,b.home.y,null);
+      if(t<P.duration){h.state='potion';h.t=t;}else{h.state='move';h.t=0;heroIdle(w,b);}
+    }};
+  }
+
+  /* ---------- Ações dos inimigos ---------- */
+  function foeAt(f,x,y,face){const e=f.e;e.x=x;e.y=y;if(face)e.face=face;}
+  function idleFoe(w,b,f){
+    const e=f.e;if(f.dead)return;
+    foeAt(f,f.home.x,f.home.y,unit(b.home.x-f.home.x,b.home.y-f.home.y));
+    e.state=f.stagger>0?(f.def.boss?'stagger':'dizzy'):f.cast?'casting':'idle';
+  }
+  // Vai até a Aurora, golpeia e volta. moves: poses depois de chegar ([estado, duração]).
+  function melee(w,b,f,move,poses,speed){
+    const e=f.e,home=f.home,hero=b.home,dir=unit(home.x-hero.x,home.y-hero.y);
+    const stop={x:hero.x+dir.x*f.def.approach,y:hero.y+dir.y*f.def.approach};
+    const go=clamp(Math.hypot(stop.x-home.x,stop.y-home.y)/speed,.28,.8),toward=unit(hero.x-home.x,hero.y-home.y);
+    const stay=poses.reduce((a,p)=>a+p[1],0),end=go*2+stay+.12;
+    const strikes=MOVES[move].hits.map((at,i)=>strike('block',go+at,{foe:f,damage:MOVES[move].damage[i],heavy:!!MOVES[move].heavy&&i===MOVES[move].hits.length-1}));
+    return{end,strikes,cues:[],pose(w,t){
+      if(t<go){const k=smooth(t/go);foeAt(f,lerp(home.x,stop.x,k),lerp(home.y,stop.y,k),toward);e.state='walk';e.t=t;return;}
+      let at=go;
+      for(const [state,d] of poses){if(t<at+d){foeAt(f,stop.x,stop.y,toward);e.state=state;e.t=t-at;return;}at+=d;}
+      if(t<at+go){const k=smooth((t-at)/go);foeAt(f,lerp(stop.x,home.x,k),lerp(stop.y,home.y,k),toward);e.state='walk';e.t=t-at;return;}
+      idleFoe(w,b,f);
+    }};
+  }
+  function castStart(w,b,f,move){
+    const e=f.e,m=MOVES[move];
+    f.cast={move,turns:m.cast,total:m.cast,locks:locksFor(w,f.fury&&m.furyLocks?m.furyLocks:m.locks)};
+    return{end:1.15,strikes:[],cues:[cue(.25,()=>w.events.push({type:'battleCast',move}))],pose(w,t){
+      foeAt(f,f.home.x,f.home.y,unit(b.home.x-f.home.x,b.home.y-f.home.y));e.state=t<1?'cast':'casting';e.t=t;}};
+  }
+  function castRelease(w,b,f){
+    const e=f.e,m=MOVES[f.cast.move],broken=f.cast.locks.filter(l=>l.broken).length,scale=Math.max(.4,1-.2*broken);
+    const h=w.hero,strikes=m.hits.map((at,i)=>strike('block',at,{foe:f,damage:m.damage[i],scale,heavy:i===m.hits.length-1,tome:i}));
+    // Os tomos caem do alto: aparecem antes do impacto e o desenho mostra a sombra crescendo.
+    const cues=strikes.map((s,i)=>cue(Math.max(0,s.at-.55),()=>b.fx.push({kind:'tome',x:h.x+[-10,9,-4,3][i%4],y:h.y+[4,-6,7,-2][i%4],t:0,life:.98,hit:.55,big:s.heavy})));
+    const move=f.cast.move;cues.unshift(cue(0,()=>w.events.push({type:'battleRelease',move})));
+    f.cast=null;
+    return{end:m.hits[m.hits.length-1]+.55,strikes,cues,pose(w,t){
+      foeAt(f,f.home.x,f.home.y,unit(b.home.x-f.home.x,b.home.y-f.home.y));e.state=t<m.hits[m.hits.length-1]+.2?'release':'idle';e.t=t;}};
+  }
+  function foeAct(w,b,f){
+    if(f.cast){b.banner={kicker:f.def.name,text:MOVES[f.cast.move].name,t:0};f.wait=f.def.speed;return castRelease(w,b,f);}
+    const list=f.fury&&f.def.fury?f.def.fury:f.def.pattern,move=list[f.step%list.length];
+    f.step++;
+    const m=MOVES[move];
+    b.banner={kicker:f.def.boss?f.def.name:f.tag,text:m.cast?m.name+' · em preparo':m.name,t:0};
+    if(m.cast)return castStart(w,b,f,move);
+    f.wait=f.def.speed;
+    if(move==='mordida')return melee(w,b,f,move,[['windup',.44],['snap',.24]],WALK);
+    if(move==='pinca')return melee(w,b,f,move,[['raise',.5],['snap',.14],['raise',.14],['snap',.3]],SCUTTLE);
+    if(move==='pancada')return melee(w,b,f,move,[['heave',.72],['slam',.42]],SCUTTLE);
+    return melee(w,b,f,move,[['snap',.4]],WALK);
+  }
+
+  // Próximas ações na ordem em que vão acontecer ({who:null} é a Aurora). Ela age uma vez por turno; cada
+  // ação dela desconta um de todas as esperas, e quem chega a zero age em seguida. Não muda a batalha.
+  function forecast(b,n=6){
+    const out=[],sim=alive(b).map(f=>({f,wait:f.wait,cast:f.cast?.move||null,turns:f.cast?.turns??0,step:f.step}));
+    const acts=s=>{
+      if(s.cast){out.push({who:s.f,release:s.cast});s.cast=null;s.wait=s.f.def.speed;return;}
+      const list=s.f.fury&&s.f.def.fury?s.f.def.fury:s.f.def.pattern,move=list[s.step++%list.length];
+      out.push({who:s.f});s.wait=s.f.def.speed;
+      if(MOVES[move].cast){s.cast=move;s.turns=MOVES[move].cast;}
+    };
+    if(b.phase==='enemy'&&b.act?.foe&&!b.act.foe.dead){
+      out.push({who:b.act.foe,release:b.act.release||null});
+      for(const f of b.queue){const s=sim.find(s=>s.f===f);if(s)acts(s);}
+    }
+    while(out.length<n&&sim.length){out.push({who:null});for(const s of sim)if((s.cast?--s.turns:--s.wait)<=0)acts(s);}
+    return out.slice(0,n);
+  }
+
+  /* ---------- Golpes e defesas no tempo ---------- */
+  // Aperto do botão de ação durante uma ação: marca o próximo golpe ainda aberto.
+  function press(act,t){
+    for(const s of act.strikes){
+      if(s.done||s.timed||s.early)continue;
+      const win=WINDOW[s.kind];
+      if(t>s.at+win.after)continue;
+      if(t>=s.at-win.before){s.timed=true;s.pressAt=t;return{result:'timed',strike:s};}
+      if(t>=s.at-win.before-WINDOW.early){s.early=true;return{result:'early',strike:s};}
+      return null;
+    }
+    return null;
+  }
+  // Ponto do efeito px pixels acima dos pés de e. O desenho dos efeitos já sobe `lift` (número 34,
+  // rótulo 48); o resto sobe na diagonal (x e y juntos), que na tela é a vertical.
+  const above=(e,lift,px)=>{const d=1.5*(px-lift);return{x:e.x-d,y:e.y-lift-d};};
+  function label(w,at,text,color){w.fx.push({kind:'label',...at,text,color,t:0});}
+  function damageFoe(w,b,f,amount,s,bonus){
+    const e=f.e,h=w.hero;
+    if(f.dead)return;
+    const dir=unit(e.x-h.x,e.y-h.y);
+    e.hp=Math.max(0,e.hp-amount);e.hitAt=w.time;e.showBar=true;e.chipDelay=T.enemyBar.chipDelay;f.recoil=.18;f.recoilDir=dir;
+    b.fx.push({kind:'hit',foe:f,type:s.type,crit:!!bonus,heavy:!!s.heavy,z:f.def.boss?26:15,dx:f.def.boss?-29:-6,seed:b.fxSeed=(b.fxSeed||0)+1,t:0,life:.42});
+    const n=above(e,34,(f.def.boss?40:34)+(bonus?10:0));w.fx.push({kind:'number',x:n.x+(bonus?8:0),y:n.y-(bonus?8:0),value:amount,color:'enemy',crit:!!bonus,t:0});
+    Cb().splatter?.(w,e.x,e.y,dir,f.def.material,bonus||s.heavy?2:1);
+    w.events.push({type:'enemyHit',enemy:e.type,amount,dir,heavy:!!(s.heavy||bonus),crit:!!bonus});
+    b.freeze=Math.max(b.freeze,bonus?.07:.05);
+    if(e.hp<=0){
+      f.dead=true;f.cast=null;e.dying=0;e.state='dying';
+      if(!f.def.boss)w.kills[e.type]=(w.kills[e.type]||0)+1;
+      w.events.push({type:'enemyDied',enemy:e.type});
+      b.freeze=Math.max(b.freeze,.09);
+    }else if(f.def.boss&&!f.fury&&e.hp<=e.maxHp*f.def.furyAt){
+      f.fury=true;f.step=0;b.banner={kicker:f.def.name,text:'O Ermitão se enfurece!',t:0};
+      w.events.push({type:'bossPhase',phase:2});
+    }
+  }
+  function breakLocks(w,b,f,type,count){
+    if(!f.cast||f.dead||!count)return;
+    for(const l of f.cast.locks){
+      if(!count)break;
+      if(l.broken||l.type!==type)continue;
+      l.broken=true;count--;b.stats.locks++;
+      b.fx.push({kind:'lockBreak',foe:f,lock:f.cast.locks.indexOf(l),type,t:0,life:.6});
+      w.events.push({type:'shellBreak',battle:true});
+    }
+    if(f.cast.locks.every(l=>l.broken)){
+      f.cast=null;f.wait=f.def.speed+1;f.stagger=.9;b.stats.interrupts++;
+      label(w,above(f.e,48,f.def.height+18),'Interrompido!','#f1e6cc');
+      b.banner={kicker:f.def.name,text:'Golpe interrompido!',t:0};
+      w.events.push({type:'interrupt'});
+    }
+  }
+  function land(w,b,s){
+    const atk=heroAttack(w),h=w.hero;
+    for(const f of s.foes){
+      if(f.dead)continue;
+      damageFoe(w,b,f,Math.max(1,Math.round(atk*s.power)),s,false);
+      const burst={ember:['blaze',.85],frost:['ice',1.15],light:['pillar',.55]}[s.element];
+      if(burst&&!(burst[0]==='ice'))b.fx.push({kind:burst[0],foe:f,boss:f.def.boss,seed:b.fxSeed,t:0,life:burst[1]});
+      breakLocks(w,b,f,s.type,s.breaks);
+      if(s.extra)breakLocks(w,b,f,'luz',s.extra);
+      if(s.chill&&!f.dead&&!f.cast){f.wait=Math.min(f.wait+1,f.def.speed+1);f.e.chilled=2.4;label(w,above(f.e,48,f.def.height+8),'+1 turno','#b8f5ff');}
+    }
+    if(s.energy)Cb().gainEnergy?Cb().gainEnergy(w,s.energy):(h.energy=Math.min(T.special.max,h.energy+s.energy));
+    if(s.lume&&b.lumes<LUMES.max){
+      const f=s.foes[0];b.lumes++;
+      b.fx.push({kind:'lume',x:f.e.x,y:f.e.y,tx:b.home.x,ty:b.home.y,t:0,life:.7});
+    }
+  }
+  function bonus(w,b,s){
+    const atk=heroAttack(w);
+    b.stats.timedHits++;
+    for(const f of s.foes){if(!f.dead)damageFoe(w,b,f,Math.max(1,Math.round(atk*s.power*.5)),s,true);}
+    const f=s.foes.find(x=>x.e)||s.foes[0];
+    label(w,above(f.e,48,f.def.height+24),'Em cheio!','#ffe08a');
+    b.fx.push({kind:'glint',x:f.e.x,y:f.e.y,z:f.def.height*.55,t:0,life:.35});
+    w.events.push({type:'parry',battle:true});
+    if(s.energy)Cb().gainEnergy?.(w,5);
+  }
+  function hurtHero(w,b,s){
+    const h=w.hero,tier=w.floor?.difficulty?.damage||1,def=Cb().heroStats(w).defense||0,from=s.foe.e;
+    let dmg=Math.max(1,Math.round(s.damage*tier*(s.scale||1))-def);
+    if(s.timed)dmg=Math.max(1,Math.round(dmg*.5));
+    h.hp=Math.max(0,h.hp-dmg);h.chipDelay=.35;
+    w.fx.push({kind:'number',x:h.x,y:h.y-30,value:dmg,color:'hero',t:0});
+    if(s.timed){
+      b.stats.timedBlocks++;
+      b.fx.push({kind:'ward',x:h.x,y:h.y,seed:b.stats.timedBlocks,t:0,life:.45});w.fx.push({kind:'shock',x:h.x,y:h.y,t:0,parry:true});
+      label(w,above(h,48,50),'Defendido!','#ffe08a');
+      w.events.push({type:'block'});
+      b.react={state:'guard',t:.3};
+    }else{
+      Cb().splatter?.(w,h.x,h.y,unit(h.x-from.x,h.y-from.y),'blood',.5);
+      w.events.push({type:'heroHurt',damage:dmg});
+      b.react={state:'hurt',t:.32};
+    }
+    if(s.heavy)b.fx.push({kind:'slam',x:h.x,y:h.y,seed:b.turn+1,t:0,life:.8});
+    else if(s.tome===undefined)b.fx.push({kind:'dust',x:h.x,y:h.y,seed:b.turn+3,t:0,life:.6});
+    b.freeze=Math.max(b.freeze,s.timed?.06:.05);
+    if(h.hp<=0)defeat(w,b,from);
+  }
+  function resolve(w,b,a){
+    for(const s of a.strikes){
+      if(s.done)continue;
+      const win=WINDOW[s.kind];
+      if(s.kind==='hit'){
+        if(!s.landed&&a.t>=s.at){s.landed=true;land(w,b,s);}
+        if(s.landed&&s.timed){s.done=true;bonus(w,b,s);}
+        else if(s.landed&&(s.early||a.t>s.at+win.after))s.done=true;
+      }else{
+        const due=s.timed||s.early?a.t>=s.at:a.t>s.at+win.after;
+        if(due){s.done=true;hurtHero(w,b,s);if(b.phase==='defeat')return;}
+      }
+    }
+  }
+
+  /* ---------- Turnos ---------- */
+  function endHeroTurn(w,b){
+    b.turn++;
+    for(const f of alive(b)){if(f.cast)f.cast.turns--;else f.wait--;}
+    b.queue=alive(b).filter(f=>f.cast?f.cast.turns<=0:f.wait<=0);
+    nextFoe(w,b);
+  }
+  function nextFoe(w,b){
+    if(!alive(b).length)return victory(w,b);
+    const f=b.queue.shift();
+    if(!f){b.phase='command';b.menu.level='root';b.pending=null;return;}
+    if(f.dead)return nextFoe(w,b);
+    const release=f.cast?.move||null;
+    b.phase='enemy';b.act=foeAct(w,b,f);b.act.t=0;b.act.foe=f;b.act.release=release;
+  }
+  function victory(w,b){
+    b.phase='victory';b.t=0;b.act=null;
+    b.banner={kicker:'Vitória',text:b.title+' derrotado',t:0};
+    w.events.push({type:'bossDown',battle:true});
+  }
+  function defeat(w,b,from){
+    const h=w.hero;
+    b.phase='defeat';b.t=0;b.act=null;b.react=null;
+    Object.assign(h,{state:'dead',t:0,knock:unit(h.x-from.x,h.y-from.y),moving:false,running:false,skill:null});
+    w.events.push({type:'heroDied'});
+  }
+  function finish(w,b){
+    const room=w.room,boss=b.boss.e;
+    room.minibossDone=true;
+    room.spawns=room.spawns.filter(s=>s.type!=='ermitao');
+    w.enemies=w.enemies.filter(e=>!e.battle);
+    Cb().spawnLoot?.(w,boss.x,boss.y,[{id:'coin',qty:36}],1.3);
+    const h=w.hero;Object.assign(h,{state:'move',t:0,running:false,moving:false,attackStep:null,skill:null,released:false,invul:.6});
+    w.battle=null;
+    w.events.push({type:'battleEnd',result:'victory'});
+  }
+
+  /* ---------- Quadro a quadro ---------- */
+  function life(w,b,dt){
+    for(const f of b.foes){
+      const e=f.e;
+      if(e.chipDelay>0)e.chipDelay-=dt;else e.chip=Math.max(e.hp,(e.chip??e.hp)-e.maxHp*T.enemyBar.chipSpeed*dt);
+      if(f.recoil>0)f.recoil=Math.max(0,f.recoil-dt);
+      if(f.stagger>0)f.stagger=Math.max(0,f.stagger-dt);
+      if(e.chilled>0)e.chilled=Math.max(0,e.chilled-dt);
+      if(e.dying>=0){
+        e.dying+=dt;
+        const pale=f.def.boss?1.2:T.death.pale;
+        if(e.dying>=pale&&!e.burst){e.burst=true;w.fx.push({kind:'puff',x:e.x,y:e.y-10,t:0});}
+      }
+    }
+    w.enemies=w.enemies.filter(e=>!(e.battle&&e.dying>=(e.type==='ermitao'?1.6:T.death.pale+.05)));
+    const h=w.hero;
+    if(h.chipDelay>0)h.chipDelay-=dt;else h.chipHp=Math.max(h.hp,(h.chipHp??h.hp)-h.maxHp*1.6*dt);
+    for(const f of b.fx)f.t+=dt;
+    b.fx=b.fx.filter(f=>f.t<(f.life||1));
+    if(b.banner)b.banner.t+=dt;
+    if(b.denied&&(b.denied.t+=dt)>1.4)b.denied=null;
+  }
+  function intro(w,b,dt){
+    const h=w.hero,d=Math.hypot(b.home.x-b.start.x,b.home.y-b.start.y),run=clamp(d/RUN,.3,1);
+    const k=smooth(b.t/run);
+    if(b.t<run){heroAt(w,lerp(b.start.x,b.home.x,k),lerp(b.start.y,b.home.y,k),faceToward(h,b.home),true);h.state='move';}
+    else heroIdle(w,b);
+    for(const f of b.foes){
+      const e=f.e;
+      if(f.def.boss){foeAt(f,f.home.x,f.home.y,unit(b.home.x-f.home.x,b.home.y-f.home.y));e.state=b.t<1.15?'wake':'idle';e.t=b.t;continue;}
+      const go=clamp(Math.hypot(f.home.x-f.from.x,f.home.y-f.from.y)/WALK,.3,1.1),q=smooth((b.t-.25)/go);
+      foeAt(f,lerp(f.from.x,f.home.x,q),lerp(f.from.y,f.home.y,q),unit(b.home.x-e.x,b.home.y-e.y));
+      e.state=q>0&&q<1?'walk':'idle';
+    }
+    if(b.t>=1.7){b.phase='command';b.t=0;for(const f of b.foes)idleFoe(w,b,f);heroIdle(w,b);}
+  }
+  function step(w,input,dt){
+    const b=w.battle;
+    if(!b)return;
+    w.events=[];
+    dt=Math.min(dt,1/20);
+    b.time+=dt;
+    w.time+=dt;
+    Cb().updateFx?.(w,dt);
+    life(w,b,dt);
+    const out=b.phase==='victory'&&b.t>1.6||b.phase==='outro';
+    b.zoom=clamp(b.zoom+(out?-dt/.7:dt/.9));
+    if(b.react&&(b.react.t-=dt)<=0)b.react=null;
+    if(b.brace>0)b.brace=Math.max(0,b.brace-dt);
+    if(b.phase==='defeat'){
+      const h=w.hero,F=T.hero.fall,before=h.t;h.t+=dt;
+      if(before<F.stagger&&h.t>=F.stagger)w.events.push({type:'heroKneel'});
+      if(before<F.dissolve&&h.t>=F.dissolve)w.events.push({type:'heroFade'});
+      return;
+    }
+    if(b.freeze>0){
+      b.freeze=Math.max(0,b.freeze-dt);
+      if(input?.press&&b.act)pressAct(w,b);
+      return;
+    }
+    b.t+=dt;
+    if(b.phase==='intro')return intro(w,b,dt);
+    if(b.phase==='command'){
+      heroIdle(w,b);w.hero.state='move';
+      for(const f of b.foes)idleFoe(w,b,f);
+      const confirm=input?.confirm||b.pendingConfirm;b.pendingConfirm=false;
+      menuInput(w,b,{...input,confirm});
+      return;
+    }
+    if(b.phase==='act'||b.phase==='enemy'){
+      const a=b.act;
+      if(input?.press)pressAct(w,b);
+      a.t+=dt;
+      for(const c of a.cues)if(!c.done&&a.t>=c.at){c.done=true;c.fn(w,b);}
+      a.pose(w,a.t);
+      for(const f of b.foes)if(f!==a.foe)idleFoe(w,b,f);
+      if(b.phase==='enemy'&&!a.hero){
+        const h=w.hero;heroIdle(w,b);
+        const react=b.react||(b.brace>0?{state:'guard'}:null);
+        h.state=react?react.state:'move';h.t=react?.3-(react.t||0):0;
+      }
+      resolve(w,b,a);
+      if(b.phase==='defeat')return;
+      if(a.t>=a.end&&a.strikes.every(s=>s.done)){
+        b.act=null;
+        if(a.hero)endHeroTurn(w,b);else nextFoe(w,b);
+      }
+      return;
+    }
+    if(b.phase==='victory'){
+      heroIdle(w,b);
+      if(b.t>=1.6){b.phase='outro';b.t=0;}
+      return;
+    }
+    if(b.phase==='outro'&&b.zoom<=0)finish(w,b);
+  }
+  function pressAct(w,b){
+    const a=b.act;if(!a)return;
+    if(!a.hero)b.brace=.2;
+    const r=press(a,a.t);
+    if(r?.result==='early'){const h=w.hero;label(w,above(h,48,54),'Cedo!','#9fb6c0');w.events.push({type:'battleEarly'});}
+  }
+
+  const active=w=>!!w?.battle;
+  const api={forecast,FOES,MOVES,WINDOW,TYPES,LUMES,SKILL_TYPE,ROOT,start,check,step,active,commands,targets,choose,hover,press,locksFor,fromScreen,slotOf,toScreen};
+  // Sem IA no mapa: o Ermitão só dorme. Um golpe de exploração não fere, mas acorda (ataque surpresa).
+  Cb().registerEnemy?.('ermitao',{spawn(e){e.state='sleep';},update(world,e){e.state='sleep';},hit(world,e){e.provoked=true;return null;}});
+  root.AuroraTurnBattle=api;
+  if(typeof module!=='undefined')module.exports=api;
+})(typeof window==='undefined'?globalThis:window);

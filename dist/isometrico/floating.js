@@ -17,16 +17,18 @@
   const palOf=room=>{const id=root.auroraDungeon?.world?.floor?.id;return PAL[id==='glasshouse'?'glasshouse':'archive'];};
 
   /* Perfil da quilha: mais funda perto da quina da frente (o ponto mais baixo da ilha). */
-  function depthAt(u,seed){
+  // Profundidade da quilha; na sala grande (scale>1) ela desce mais, na proporção da largura.
+  function depthBase(u,seed,scale=1){
     const bell=Math.exp(-Math.pow((u-.5)/.23,2)),jag=Math.floor(hash(Math.floor(u*60),seed,3)*6);
-    return 28+Math.round(58*bell)+jag;
+    return Math.round(28*scale)+Math.round(58*bell*scale)+jag;
   }
   const keels=new Map();
   function bakeKeel(room,pal){
-    const c=document.createElement('canvas');c.width=700;c.height=600;const g=c.getContext('2d');g.imageSmoothingEnabled=false;
-    const o={x:325,y:106},seed=(room.gx||0)*31+(room.gy||0)*17+(room.id||'').length;
+    const wide=(B.x1-B.x0+B.y1-B.y0)/672,scale=Math.sqrt(wide),f=M.frame(700,600);
+    const c=document.createElement('canvas');c.width=f.w;c.height=f.h+Math.ceil(90*(scale-1));const g=c.getContext('2d');g.imageSmoothingEnabled=false;
+    const o=f.o,seed=(room.gx||0)*31+(room.gy||0)*17+(room.id||'').length;
     const A=P(o,B.x0,B.y1,TOP),C=P(o,B.x1,B.y1,TOP),E=P(o,B.x1,B.y0,TOP);
-    const span=(C.x-A.x)+(E.x-C.x),tips=[];
+    const span=(C.x-A.x)+(E.x-C.x),tips=[],depthAt=(u,s)=>depthBase(u,s,scale);
     const dot=(x,y,col,w=1,h=1)=>{g.fillStyle=col;g.fillRect(x,y,w,h);};
     // 1) Faces de rocha coluna a coluna, com estratos e sombreamento pontilhado para baixo.
     for(let x=A.x;x<=E.x;x++){
@@ -53,15 +55,17 @@
     }
     // 3) Raízes e heras penduradas, algumas passando da borda de baixo.
     const L=root.AuroraLumen;
-    for(let i=0;i<14;i++){
-      const u=(i+.5)/14+(hash(i,seed,21)-.5)*.04,x=Math.round(A.x+u*span),south=x<=C.x;
+    const roots=Math.round(14*wide);
+    for(let i=0;i<roots;i++){
+      const u=(i+.5)/roots+(hash(i,seed,21)-.5)*.04,x=Math.round(A.x+u*span),south=x<=C.x;
       const top=south?A.y+(C.y-A.y)*(x-A.x)/((C.x-A.x)||1):C.y+(E.y-C.y)*(x-C.x)/((E.x-C.x)||1);
       const len=Math.round(depthAt(u,seed)*(.45+hash(i,seed,23)*.7));
       if(i%3===1){let rx=x;for(let k=0;k<len;k++){if(k%5===0)rx+=Math.sign(Math.sin(k+i));dot(rx,Math.round(top)+2+k,pal.root);if(k%7===3)dot(rx+1,Math.round(top)+2+k,pal.root);}}
       else L.ivy(g,x,Math.round(top)+1,len,i+seed,pal.ivyCool);
     }
     // 4) Fios de água escorrendo das fendas (frios no Arquivo, verdes na Estufa).
-    for(let i=0;i<5;i++){const u=.15+i*.17,x=Math.round(A.x+u*span),south=x<=C.x,top=south?A.y+(C.y-A.y)*(x-A.x)/((C.x-A.x)||1):C.y+(E.y-C.y)*(x-C.x)/((E.x-C.x)||1);
+    const drips=Math.round(5*wide),gapU=drips===5?.17:.68/Math.max(1,drips-1);
+    for(let i=0;i<drips;i++){const u=.15+i*gapU,x=Math.round(A.x+u*span),south=x<=C.x,top=south?A.y+(C.y-A.y)*(x-A.x)/((C.x-A.x)||1):C.y+(E.y-C.y)*(x-C.x)/((E.x-C.x)||1);
       const d=depthAt(u,seed);for(let k=8;k<d;k+=2)dot(x,Math.round(top)+k,k%4?pal.drip:pal.glint);}
     return{canvas:c,origin:o,tips,pal};
   }

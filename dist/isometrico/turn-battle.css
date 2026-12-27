@@ -1,0 +1,146 @@
+/* Batalha por turnos (0.49): folhas do caderno da Aurora sobre a cena. Moldura de pergaminho em pixel
+   (a mesma dos outros cadernos), espiral no alto, tinta parda e losangos vermelhos na escolha. */
+#turnBattle { position:absolute; inset:0; z-index:7; pointer-events:none; font-family:Pixelify,monospace; image-rendering:pixelated; }
+#turnBattle[hidden] { display:none; }
+/* Aquecimento: pintado uma vez, quase transparente (com opacidade zero o navegador nem pinta). */
+#turnBattle.warming { opacity:.004!important; }
+#turnBattle.warming :is(.tb-order,.tb-party,.tb-commands,.tb-boss) { opacity:1; }
+#turnBattle.warming .tb-commands { left:30%; top:50%; }
+#turnBattle * { text-shadow:none; }
+#turnBattle :is(.tb-boss,.tb-party,.tb-commands,.tb-order) { opacity:0; transition:opacity .25s steps(5,end), translate .25s steps(5,end); }
+#turnBattle.shown :is(.tb-boss,.tb-party) { opacity:1; }
+
+/* Página do caderno: papel, moldura e espiral. */
+#turnBattle :is(.tb-party,.tb-commands,.tb-order) { --ink:#4a2c1e; position:absolute; isolation:isolate; box-sizing:border-box; color:var(--ink);
+  background:linear-gradient(#f4d9a7,#f4d9a7) center / calc(100% - 18px) calc(100% - 18px) no-repeat;
+  filter:drop-shadow(0 4px 0 #1113219c) drop-shadow(0 10px 14px #090d1b88); }
+#turnBattle :is(.tb-party,.tb-commands,.tb-order)::before { content:""; position:absolute; z-index:-1; inset:0; border:18px solid transparent;
+  border-image:url("../kalandra/assets/mentor-frame.png?v=0.36.1") 20 fill stretch; }
+#turnBattle :is(.tb-party,.tb-commands,.tb-order)::after { content:""; position:absolute; left:20px; right:20px; top:-8px; height:15px;
+  background:repeating-linear-gradient(90deg,#0000 0 8px,#1d1218 8px 10px,#f0cf86 10px 12px,#b88442 12px 14px,#1d1218 14px 16px,#0000 16px 26px); }
+
+/* Comandos: ao lado da Aurora (a posição vem do painel a cada quadro). */
+#turnBattle .tb-commands { width:clamp(198px,18vw,240px); padding:20px 20px 14px; translate:-100% -50%; }
+#turnBattle .tb-commands.open { opacity:1; pointer-events:auto; animation:tb-page .22s steps(5,end) both; }
+#turnBattle .tb-commands h2 { margin:0 0 6px; font:13px/1 Pixelify,monospace; letter-spacing:.14em; text-transform:uppercase; color:#8a5a3a; }
+#turnBattle .tb-commands ol { list-style:none; margin:0; padding:0;
+  background:repeating-linear-gradient(180deg,#0000 0 29px,#7a5a3c2e 29px 31px); }
+#turnBattle .tb-commands button { all:unset; position:relative; display:flex; align-items:center; gap:8px; box-sizing:border-box; width:100%; height:31px;
+  padding:0 8px 2px 20px; cursor:pointer; font:clamp(16px,1.35vw,19px)/1 Pixelify,monospace; color:var(--ink); white-space:nowrap; }
+#turnBattle .tb-commands button svg { width:16px; height:16px; flex:none; color:#8a5a3a; }
+#turnBattle .tb-commands button span { flex:1; overflow:hidden; text-overflow:ellipsis; }
+#turnBattle .tb-commands button small { font-size:12px; color:#8a6a4a; }
+#turnBattle .tb-commands button.off { color:#a3866a; }
+#turnBattle .tb-commands button.off svg { color:#b9a080; }
+#turnBattle .tb-commands button::before { content:""; position:absolute; left:5px; top:50%; width:7px; height:7px; margin-top:-4px; background:#a8443a;
+  box-shadow:0 0 0 2px #4a2c1e; rotate:45deg; opacity:0; }
+#turnBattle .tb-commands button.on { color:#8a2e2e; background:#e9c58b; }
+#turnBattle .tb-commands button.on svg { color:#a8443a; }
+#turnBattle .tb-commands button.on::before { opacity:1; }
+#turnBattle .tb-commands button.on.off { color:#9a6a5a; }
+#turnBattle .tb-info { min-height:2.5em; margin:7px 0 4px; font:13px/1.25 Pixelify,monospace; color:#6a4a30; }
+#turnBattle .tb-keys { display:flex; flex-wrap:wrap; gap:4px 10px; margin:0; font:12px/1 Pixelify,monospace; color:#7a5a3c; }
+#turnBattle .tb-keys kbd { min-width:18px; height:18px; padding:0 4px; margin-right:3px; font-size:11px; background:#4a2c1e; color:#f4d9a7; box-shadow:none; }
+
+/* Ficha da Aurora: canto de baixo, à direita. */
+#turnBattle .tb-party { right:18px; bottom:16px; width:clamp(212px,20vw,262px); padding:18px 20px 14px; display:grid; gap:5px; }
+#turnBattle .tb-party > strong { font:clamp(17px,1.4vw,20px)/1 Pixelify,monospace; color:#5e374c; }
+#turnBattle .tb-row { display:grid; grid-template-columns:56px 1fr auto; align-items:center; gap:8px; font:13px/1 Pixelify,monospace; color:#6a4a30; }
+#turnBattle .tb-row b { min-width:46px; text-align:right; font-weight:normal; color:var(--ink); }
+#turnBattle .tb-meter { position:relative; height:8px; background:#4a2c1e; box-shadow:0 0 0 2px #4a2c1e; }
+#turnBattle .tb-meter i { position:absolute; left:0; top:0; bottom:0; width:0; }
+#turnBattle .tb-meter .chip { background:#f1e3c4; }
+#turnBattle .tb-meter .fill { background:linear-gradient(#e57a5a 0 50%,#b84a3e 50%); }
+#turnBattle .tb-meter.energy .fill { background:linear-gradient(#ffd27a 0 50%,#d69a3e 50%); }
+#turnBattle .tb-party.dawn .energy .fill { background:linear-gradient(#fff1b4 0 50%,#ffc85c 50%); animation:tb-dawn 1s steps(4,end) infinite; }
+#turnBattle .tb-party.low .life .fill { animation:tb-low .8s steps(2,end) infinite; }
+#turnBattle .tb-pips { display:flex; gap:5px; }
+#turnBattle .tb-pips i { width:8px; height:8px; rotate:45deg; background:#f4d9a7; box-shadow:0 0 0 2px #a3866a; }
+#turnBattle .tb-pips i.on { background:#f3b84e; box-shadow:0 0 0 2px #4a2c1e; }
+#turnBattle .tb-pips i.boost { background:#fff1b4; box-shadow:0 0 0 2px #8a2e2e; }
+#turnBattle .tb-boost { color:#8a2e2e!important; }
+
+/* Fila de turnos: canto direito, em cima. Uma linha do caderno por vez, com o retrato colado. */
+#turnBattle .tb-order { --row:56px; --face:48px; right:18px; top:20px; width:clamp(190px,16vw,216px); padding:20px 18px 14px; }
+#turnBattle .tb-order.open { opacity:1; }
+#turnBattle .tb-order h2 { margin:0 0 8px 2px; font:13px/1 Pixelify,monospace; letter-spacing:.14em; text-transform:uppercase; color:#8a5a3a; }
+#turnBattle .tb-order > div { overflow:hidden; }
+#turnBattle .tb-order ol { list-style:none; margin:0; padding:0; }
+#turnBattle .tb-order ol.step { animation:tb-step .28s steps(7,end) both; }
+#turnBattle .tb-order li { position:relative; display:flex; align-items:center; gap:10px; box-sizing:border-box; height:var(--row); padding:0 4px;
+  box-shadow:inset 0 -2px #7a5a3c2e; }
+#turnBattle .tb-order li:last-child { box-shadow:none; }
+#turnBattle .tb-order canvas { flex:none; width:var(--face); height:var(--face); outline:2px solid #4a2c1e; outline-offset:-2px; image-rendering:pixelated; }
+#turnBattle .tb-order span { min-width:0; font:clamp(16px,1.35vw,19px)/1.1 Pixelify,monospace; color:#5e4331; white-space:nowrap; }
+#turnBattle .tb-order small { display:block; margin-top:3px; font-size:12px; color:#8a5a3a; }
+#turnBattle .tb-order li.now { background:#e9c58b; }
+#turnBattle .tb-order li.now span { color:#8a2e2e; }
+#turnBattle .tb-order li.heavy small { color:#a8443a; }
+#turnBattle .tb-order li.aim::after { content:""; position:absolute; right:6px; top:50%; width:7px; height:7px; margin-top:-4px; background:#a8443a; box-shadow:0 0 0 2px #4a2c1e; rotate:45deg; }
+
+/* Mini-chefe: nome e vida no alto, em tinta sobre a cena (sem caixa). */
+#turnBattle .tb-boss { position:absolute; left:50%; top:16px; translate:-50% 0; width:min(420px,56vw); text-align:center; }
+#turnBattle .tb-boss-name { display:block; margin-bottom:6px; font:clamp(17px,1.5vw,22px)/1 Pixelify,monospace; color:#f4d9a7;
+  text-shadow:1px 0 #1a1220,-1px 0 #1a1220,0 1px #1a1220,0 -1px #1a1220,0 2px 0 #1a1220!important; }
+#turnBattle .tb-boss .tb-meter { height:9px; box-shadow:0 0 0 2px #1a1220,0 0 0 4px #b29561,0 0 0 6px #1a1220; background:#1a1220; }
+#turnBattle .tb-boss .fill { background:linear-gradient(#d8a64a 0 50%,#a8743a 50%); }
+#turnBattle .tb-boss.fury .fill { background:linear-gradient(#e57a5a 0 50%,#a8443a 50%); }
+
+/* Faixa com o nome de cada golpe. */
+#turnBattle .tb-banner { position:absolute; left:50%; top:66px; translate:-50% 0; display:grid; justify-items:center; gap:3px; padding:7px 26px 8px;
+  background:linear-gradient(90deg,#0000,#1a1220d9 18%,#1a1220d9 82%,#0000); animation:tb-banner .3s steps(6,end) both; white-space:nowrap; }
+#turnBattle .tb-banner[hidden] { display:none; }
+#turnBattle .tb-banner small { font:12px/1 Pixelify,monospace; letter-spacing:.2em; text-transform:uppercase; color:#a6ded8; }
+#turnBattle .tb-banner strong { font:clamp(18px,1.7vw,24px)/1 Pixelify,monospace; color:#ffe0a2; }
+#turnBattle .tb-banner.win strong { color:#fff1b4; font-size:clamp(22px,2.2vw,30px); }
+
+/* Dica de tempo e avisos. */
+#turnBattle .tb-tip { position:absolute; left:50%; bottom:22px; translate:-50% 0; margin:0; padding:6px 14px 7px; font:14px/1 Pixelify,monospace; color:#4a2c1e;
+  background:#f4d9a7; box-shadow:0 0 0 2px #4a2c1e,0 4px 0 #1113219c; white-space:nowrap; }
+#turnBattle .tb-tip[hidden] { display:none; }
+#turnBattle .tb-tip.deny { color:#8a2e2e; }
+
+/* Durante a luta somem os botões de exploração (toque) e o aviso de interação. */
+body.in-battle :is(#touchActions,#joystick,#btnRead,#btnJump,#roomStudyBar) { visibility:hidden!important; }
+
+@keyframes tb-page { from { opacity:0; translate:calc(-100% - 10px) -50%; } to { opacity:1; translate:-100% -50%; } }
+@keyframes tb-step { from { transform:translateY(var(--row)); } to { transform:none; } }
+@keyframes tb-banner { from { opacity:0; translate:-50% -6px; } to { opacity:1; translate:-50% 0; } }
+@keyframes tb-dawn { 50% { filter:brightness(1.25); } }
+@keyframes tb-low { 50% { filter:brightness(1.35); } }
+body.touch #turnBattle .tb-keys { display:none; }
+@media (max-width:730px) {
+  #turnBattle .tb-party { right:8px; bottom:8px; width:200px; padding:14px 16px 10px; }
+  #turnBattle .tb-order { --row:40px; --face:36px; right:8px; top:62px; width:150px; padding:16px 13px 10px; }
+  #turnBattle .tb-commands { width:170px; padding:16px 14px 10px; }
+  #turnBattle .tb-keys { display:none; }
+}
+/* Tela em pé: comandos e fila dividem o céu, acima da arena. */
+@media (max-width:730px) and (orientation:portrait) {
+  #turnBattle .tb-order { top:112px; width:162px; }
+  #turnBattle .tb-order li { gap:7px; }
+  #turnBattle .tb-order span { font-size:15px; }
+  #turnBattle .tb-order small { font-size:11px; }
+  #turnBattle .tb-commands { left:8px!important; top:112px!important; translate:0 0; }
+  #turnBattle .tb-commands.open { animation:none; }
+}
+/* Janela baixa: folhas menores, para não cobrirem os inimigos. */
+@media (max-height:520px) {
+  #turnBattle .tb-party { right:8px; bottom:8px; width:186px; padding:13px 15px 9px; gap:3px; }
+  #turnBattle .tb-party > strong { font-size:15px; }
+  #turnBattle .tb-row { grid-template-columns:48px 1fr auto; gap:6px; font-size:12px; }
+  #turnBattle .tb-row b { min-width:40px; }
+  #turnBattle .tb-order { --row:32px; --face:28px; right:8px; top:14px; width:148px; padding:15px 13px 9px; }
+  #turnBattle .tb-order h2 { margin-bottom:4px; font-size:12px; }
+  #turnBattle .tb-order li { gap:7px; }
+  #turnBattle .tb-order span { font-size:14px; }
+  #turnBattle .tb-order small { margin-top:0; font-size:11px; }
+  #turnBattle .tb-commands { width:204px; padding:15px 13px 9px; }
+  #turnBattle .tb-commands button { height:27px; padding:0 6px 1px 17px; gap:6px; font-size:15px; }
+  #turnBattle .tb-commands ol { background:repeating-linear-gradient(180deg,#0000 0 25px,#7a5a3c2e 25px 27px); }
+  #turnBattle .tb-info { min-height:0; margin:5px 0 4px; font-size:12px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  #turnBattle .tb-commands.open, #turnBattle .tb-banner, #turnBattle .tb-order ol.step { animation:none; }
+  #turnBattle :is(.tb-boss,.tb-party,.tb-commands) { transition:none; }
+}

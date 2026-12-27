@@ -7,7 +7,10 @@
   const cache=new Map(),lightCanvas=document.createElement('canvas');
   const I={isSaga:true,proj:M.project,unproj:M.unproject,screenToWorld:M.screenToWorld,worldToScreen:M.worldToScreen,cache,isAdventure:true,isTrial:true,crispEffects:true,title:'Arquivo das Marés',playLabel:'Entrar no arquivo',fog:true,load:A.load};
   root.AuroraIso=I;root.AuroraIsoScenery={labels:[]};
-  I.afterStep=(w,dt)=>{V.advance(w,dt,I.reduced);Ch.update(w,dt);P.afterStep(w);if(w.leaving&&!w.left){w.left=true;leave(w);}};
+  I.afterStep=(w,dt)=>{V.advance(w,dt,I.reduced);Ch.update(w,dt);P.afterStep(w);if(w.leaving&&!w.left){w.left=true;leave(w);}root.AuroraTurnBattle?.check(w);};
+  // Batalha por turnos (turn-battle.js): o mundo para e só a luta anda; as poses seguem animadas.
+  I.battle=w=>!!root.AuroraTurnBattle?.active(w);
+  I.battleStep=(w,input,dt)=>{root.AuroraTurnBattle.step(w,input,dt);V.advance(w,dt,I.reduced);};
   I.collect=P.collect;
   I.interact=Ch.interact;
   I.interactionTarget=Ch.target;
@@ -44,12 +47,21 @@
     });
   }
   I.prepareWorld=w=>{
+    if(params.get('prototipo')==='salao')w.prototype='salao'; // andar de teste das salas grandes (long-hall.js)
     M.prepare(w,chapter);
-    if(fromKalandra&&!w.preview)Campaign.enterChapter(w);
+    if(fromKalandra&&!w.preview&&!w.prototype)Campaign.enterChapter(w);
     cache.clear();
   };
   const point=(o,x,y,z=0)=>A.point(o,x,y,z);
-  function origin(view,w){
+  const camera=root.AuroraRoomCamera?.create();
+  function origin(view,w,time){
+    // Sala grande: a câmera acompanha a Aurora (room-camera.js). O salto não mexe a câmera, só o chão.
+    if(w?.room?.bounds&&camera){
+      // Na batalha a câmera vai para o centro da cena (a aproximação é o zoom de main.js).
+      const b=w.battle,c=b?.camera;
+      if(c)return root.AuroraRoomCamera.follow(camera,w.room,view,{x:c.x,y:c.y,z:0},time,true);
+      const h=w.hero;return root.AuroraRoomCamera.follow(camera,w.room,view,{x:h.x,y:h.y,z:M.elevation(h.x,h.y)},time,I.reduced);
+    }
     // Leave room for the right thumb on narrower landscape screens.
     const shift=document.body.classList.contains('touch')?Math.min(62,Math.max(0,(890-view.w)*.35)):0;
     if(w?.room.forest){const narrow=view.w<650,dx=narrow?Math.max(-48,Math.min(48,((w.hero.x-w.hero.y)-64)*M.K*.2)):0,dy=narrow?Math.max(-20,Math.min(20,(w.hero.x+w.hero.y-448)*M.K/3*.18)):0;return{x:Math.round(view.w/2-42.7-shift*.35-dx),y:Math.round(view.h/2-123-dy)};}
@@ -85,10 +97,10 @@
     FALLOFF=[[0,1],[.38,1],[.53,.81],[.68,.55],[.85,.23],[1,0]],POOL=[[0,.32],[.45,.10],[1,0]],HALO=[[0,.42],[1,0]];
   function shadows(g,w,o){
     g.save();A.floorPath(g,o);g.clip();
-    for(const p of w.room.props){if(p.broken)continue;const q=point(o,p.x,p.y,M.elevation(p.x,p.y));
+    for(const p of w.room.props){if(p.broken||p.kind==='decor'&&!p.canvas)continue;const q=point(o,p.x,p.y,M.elevation(p.x,p.y));
       const r=Math.max(3,p.r);
       LU.drawDisc(g,q.x,q.y,LU.disc(SHADE,r*1.25,r*1.25*.56,CONTACT));
-      if(p.kind==='brazier'||p.kind==='fountain')continue;
+      if(p.kind==='brazier'||p.kind==='fountain'||p.kind==='decor')continue;
       const l=w.studyLights.filter(l=>l.fire||l.hero).sort((a,b)=>Math.hypot(p.x-a.x,p.y-a.y)-Math.hypot(p.x-b.x,p.y-b.y))[0];
       if(l)castShadow(g,o,p,l);
     }
@@ -125,19 +137,23 @@
       CA.mothEyes(g,e,point(o,e.x,e.y,M.elevation(e.x,e.y)),w.time,I.reduced);
     }
   }
+  // Na batalha o salão escurece por trás (turn-battle-art) e as figuras ganham luz própria.
+  const mix=(a,b,k)=>{const c=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16)),p=c(a||'#9bb5da'),q=c(b);return'rgb('+p.map((v,i)=>Math.round(v+(q[i]-v)*k)).join(',')+')';};
   function lighting(g,w,o,view,time){
     if(w.room.dark)return darkness(g,w,o,view,time);
-    g.save();g.globalCompositeOperation='multiply';g.fillStyle=w.room.ambient||'#9bb5da';g.fillRect(0,0,view.w,view.h);g.restore();
+    g.save();g.globalCompositeOperation='multiply';g.fillStyle=w.room.recede?mix(w.room.ambient,'#dcdce6',Math.max(.5,w.battle?.zoom||0)):w.room.ambient||'#9bb5da';g.fillRect(0,0,view.w,view.h);g.restore();
     if(lightCanvas.width!==view.w||lightCanvas.height!==view.h){lightCanvas.width=view.w;lightCanvas.height=view.h;}
     const lg=lightCanvas.getContext('2d');lg.imageSmoothingEnabled=false;
     for(const l of w.studyLights){
-      lg.globalCompositeOperation='source-over';lg.clearRect(0,0,view.w,view.h);
       const q=point(o,l.x,l.y),top=point(o,l.x,l.y,M.elevation(l.x,l.y)+l.z),f=I.reduced?1:1+Math.sin(time*7+l.x)*.035;
-      const r=l.radius*M.K*1.414*f;LU.drawDisc(lg,q.x,q.y,LU.disc(l.color,r,r*.5,POOL,6));
+      const r=l.radius*M.K*1.414*f;
+      // Luz inteira fora da tela (sala grande) não acrescenta nada: pula a composição.
+      if(Math.max(q.x+r,top.x+33)<0||Math.min(q.x-r,top.x-33)>view.w||Math.max(q.y+r*.5,top.y+33)<0||Math.min(q.y-r*.5,top.y-33)>view.h)continue;
+      lg.globalCompositeOperation='source-over';lg.clearRect(0,0,view.w,view.h);LU.drawDisc(lg,q.x,q.y,LU.disc(l.color,r,r*.5,POOL,6));
       // Each light loses its own cast shadows, so other lights can still fill them.
       lg.globalCompositeOperation='destination-out';
-      if(l.fire||l.hero)for(const p of w.room.props){if(p.broken||p.kind==='brazier'||p.kind==='fountain')continue;if(Math.hypot(p.x-l.x,p.y-l.y)<4)continue;castShadow(lg,o,p,l,true);}
-      lg.globalCompositeOperation='source-over';LU.drawDisc(lg,top.x,top.y,LU.disc(l.color,29,29,HALO));
+      if(l.fire||l.hero)for(const p of w.room.props){if(p.broken||p.kind==='brazier'||p.kind==='fountain'||p.kind==='decor')continue;if(Math.hypot(p.x-l.x,p.y-l.y)<4)continue;castShadow(lg,o,p,l,true);}
+      lg.globalCompositeOperation='source-over';if(!l.soft)LU.drawDisc(lg,top.x,top.y,LU.disc(l.color,29,29,HALO));
       g.save();g.globalCompositeOperation='screen';g.drawImage(lightCanvas,0,0);g.restore();
       if(l.fire)root.AuroraLumen.glow(g,top.x,top.y+3,17,'#ff8621',.24);
     }
@@ -145,6 +161,7 @@
   const ROOM_MIST = {
     archive: '135,177,188',
     tide: '104,174,186',
+    hall: '108,170,188',
     coral: '164,116,162',
     vault: '198,176,128',
     sanctum: '146,118,196',
@@ -169,13 +186,14 @@
     const t=I.reduced?0:time;
     const theme=w.room.theme||'archive';
     const mistRgb=ROOM_MIST[theme]||ROOM_MIST.archive;
-    const damp=w.floor.id!=='glasshouse'&&!w.room.dark&&['archive','tide','coral','vault','traps','crypt','cistern'].includes(theme);
+    const damp=w.floor.id!=='glasshouse'&&!w.room.dark&&['archive','tide','coral','vault','traps','crypt','cistern','hall'].includes(theme);
     g.save();
     try {
       A.floorPath(g,o);g.clip();
       // Névoa rasteira muito sutil (reduzida em 75% do nível anterior).
+      const area=(B.x1-B.x0)*(B.y1-B.y0)/103680; // 1 na sala de uma tela
       if(I.fog&&!w.room.dark){
-        const layers=theme==='tide'?10:8;
+        const layers=Math.round((theme==='tide'?10:8)*area);
         for(let i=0;i<layers;i++){
           const speed=1.4+(i%3)*.85;
           const x=B.x0+20+((i*69+t*speed)%(B.x1-B.x0-40));
@@ -195,7 +213,7 @@
       }
       // Ondulações dos pingos que caem do teto nas salas úmidas do Capítulo I.
       if(damp&&!I.reduced){
-        const drips=theme==='tide'?6:4;
+        const drips=Math.round((theme==='tide'?6:4)*area);
         for(let i=0;i<drips;i++){
           const period=2.6+(i%3)*.75;
           const phase=(t+i*1.17)%period;
@@ -588,21 +606,22 @@
   }
   function draw(g,w,view,time){
     g.imageSmoothingEnabled=false;g.filter='none';
-    const o=origin(view,w);I.lastOrigin=o;
-    M.setRoom(w.room);w.studyLights=Ch.lights(w);root.AuroraLightPuzzleArt?.frame(w,I.reduced);
+    M.setRoom(w.room);
+    const o=origin(view,w,time);I.lastOrigin=o;w.studyLights=Ch.lights(w);if(root.AuroraHall?.plan(w.room)?.calm&&!w.room.dark&&!w.battle&&w.hero.state!=='dead')w.studyLights=[...w.studyLights,{x:w.hero.x,y:w.hero.y,z:18,radius:78,color:[118,94,62],soft:true}];if(w.room.miniboss&&!w.room.minibossDone)w.studyLights=[...w.studyLights,...(root.AuroraTurnBattleArt?.lights(w)||[])];root.AuroraLightPuzzleArt?.frame(w,I.reduced);
     const archive=w.room.id==='archive',t=I.reduced?0:time;
     const forest=!!w.room.forest;
     if(forest)root.AuroraForestArt.backdrop(g,view,o,t,w.room);else{root.AuroraTides.backdrop(g,view,o,t);root.AuroraFloating.backdrop(g,view,t,w.room);root.AuroraFloating.keel(g,o,w.room,t,I.reduced);}
     if(!cache.has(w.room))cache.set(w.room,forest?root.AuroraForestArt.bake(w.room):archive?bakeArchive(w.room):CA.bake(w.room));const b=cache.get(w.room);g.drawImage(b.canvas,o.x-b.origin.x,o.y-b.origin.y);
-    if(forest)root.AuroraForestWalls.motion(g,o,w.room,t);
+    if(forest)root.AuroraForestScenery.live(g,o,w.room,t);
     if(!forest)shadows(g,w,o);
+    if(w.room.theme==='hall')root.AuroraHall?.floorLive(g,w,o,t);
     root.AuroraGardenTraversalArt.floor(g,o,w,time,I.reduced);
     if(forest)root.AuroraForestArt.floorFx(g,w,o,time,I.reduced);else CA.floorFx(g,w,o,time,I.reduced);
 
     if(forest)root.AuroraForestArt.groundShadows(g,w,o,t);
     V.effects(g,w,o,I.reduced,'floor');
     if(archive)A.vegetation(g,o,time,I.reduced,(x,y)=>V.foliage(w,x,y,I.reduced));
-    if(archive||['tide','vault','sanctum','cistern'].includes(w.room.theme))root.AuroraTides.beams(g,o,t);
+    if(!root.AuroraHall?.plan(w.room)?.calm&&(archive||['tide','vault','sanctum','cistern'].includes(w.room.theme)))root.AuroraTides.beams(g,o,t);
     if(!forest)CA.doorSeals(g,w,o,t,'back');
     threats(g,w,o);
     g.save();
@@ -612,6 +631,10 @@
     } finally {
       g.restore();
     }
+    // Capítulo I: o cenário recua para a sombra e os seres e objetos ficam mais claros que ele.
+    const calm=!!(forest||root.AuroraHall?.plan(w.room)?.calm)&&!w.room.dark;w.room.recede=calm;
+    if(calm&&!w.battle){g.fillStyle=forest?'rgba(6,9,26,.16)':'rgba(6,9,26,.3)';g.fillRect(-20,-20,view.w+40,view.h+40);}
+    root.AuroraTurnBattleArt?.under(g,w,o,view,I.reduced);
     if(w.hero.state==='skill'&&!w.hero.skillReleased)skillCharge(g,w,o);
     const hero={...w.hero,screen:point(o,w.hero.x,w.hero.y,M.elevation(w.hero.x,w.hero.y)+root.AuroraGardenTraversal.height(w.hero.platform))},list=[];
     const actors=[hero,...w.enemies.filter(e=>e.dying<0).map(e=>({...e,screen:point(o,e.x,e.y,M.elevation(e.x,e.y))}))];
@@ -619,12 +642,14 @@
     for(const p of w.room.garden?.plants||[]) {
       list.push({depth:p.x+p.y,draw:()=>root.AuroraGardenFlora.hazard(g,o,p,t)});
     }
+    root.AuroraDressing?.furnish(w.room);
     for(const p of w.room.props){
       const q=point(o,p.x,p.y,M.elevation(p.x,p.y));
+      if(p.kind==='decor'){if(p.canvas)list.push({depth:p.x+p.y,draw:()=>{const over=actors.some(a=>root.AuroraDressing.covers(p,q,a));if(over)g.globalAlpha=.42;root.AuroraDressing.prop(g,q,p,time,I.reduced);g.globalAlpha=1;}});continue;}
       list.push({depth:p.x+p.y,draw:()=>{
         g.save();
-        if(forest&&p.kind.startsWith('forest'))g.globalAlpha=forestOpacity(p,q,hero,time,I.reduced);else if((p.kind==='column'||p.kind==='glassstalk')&&actors.some(actor=>covered(p,q,actor)))g.globalAlpha=.28;
-        A.prop(g,o,p,I.reduced&&!p.chest?0:time);
+        if(forest&&p.kind.startsWith('forest'))g.globalAlpha=forestOpacity(p,q,hero,time,I.reduced);else if((p.kind.startsWith('hall')&&actors.some(actor=>root.AuroraHall.covers(p,q,actor)))||(p.kind==='column'||p.kind==='glassstalk')&&actors.some(actor=>covered(p,q,actor)))g.globalAlpha=.28;
+        if(p.kind.startsWith('hall'))root.AuroraHall.prop(g,o,p,t);else A.prop(g,o,p,I.reduced&&!p.chest?0:time);
         g.restore();
       }});
     }
@@ -634,6 +659,7 @@
     for (const e of w.enemies) {
       const q=point(o,e.x,e.y,M.elevation(e.x,e.y));
       list.push({depth:e.x+e.y,draw:()=>{
+        if(root.AuroraTurnBattleArt?.draw(g,e,q,w,I.reduced))return;
         if(!root.AuroraForestArt.enemy(g,e,q,w,I.reduced)&&!Gardens.enemy(g,e,q,w,I.reduced)){
           if(e.boss) Vigia.draw(g,e,q,w,I.reduced);
           else if(!CA.enemy(g,e,q,w,I.reduced)) V[e.type==='eco'?'echo':'sentinel'](g,e,q,w,I.reduced);
@@ -667,13 +693,18 @@
     root.AuroraDawnArt.charge(g,o,w.hero,I.reduced);
     V.effects(g,w,o,I.reduced,'air');
     root.AuroraGardenTraversalArt.life(g,o,w,time,I.reduced);
+    root.AuroraDressing?.live(g,w,o,view,time,I.reduced);
     for(const p of w.projectiles)if(!forest||!root.AuroraForestArt.projectile(g,o,p))V.projectile(g,o,p,I.reduced);
     for(const e of w.enemies){
-      if(e.boss)continue;
+      if(e.boss||e.battle||e.type==='ermitao')continue;
       const q=point(o,e.x,e.y,M.elevation(e.x,e.y));
       R.drawEnemyBar(g,{...e,x:q.x,y:q.y,barLift:root.AuroraForestCreatures.barLift(e.type)||{guardiaoPonte:96,louvaOrquidea:65,loboMusgo:44,javaliCasca:51,sapoRibeiro:57,vespaAmbar:62,tocoVivo:57,sentinela:51,cascudo:39,mariposa:54,ninho:43,larva:22}[e.type]||46});
     }
-    for(const f of w.fx)effect(g,w,o,f);
+    // Na câmera próxima os textos ficam para depois da lente (battleText), nítidos.
+    const TEXT=['number','label','heal'],close=!!w.battle&&I.closeUp;
+    for(const f of w.fx)if(!close||!TEXT.includes(f.kind))effect(g,w,o,f);
+    root.AuroraTurnBattleArt?.overlay(g,w,o,time,I.reduced,close?'fx':undefined);
+    I.battleText=close?(tg)=>{for(const f of w.fx)if(TEXT.includes(f.kind))effect(tg,w,o,f);root.AuroraTurnBattleArt.overlay(tg,w,o,time,I.reduced,'tags');}:null;
     const labels=root.AuroraIsoScenery.labels;labels.length=0;
     if(w.chapterPortal&&w.room.boss){const q=point(o,w.chapterPortal.x,w.chapterPortal.y);labels.push({text:'Portal para Kalandra',x:q.x,y:q.y+14});}
     if(scroll&&!P.target(w)){
@@ -747,7 +778,7 @@
     else w.events.push({type:'floorComplete'});
   }
   // O Arquivo assado pelo módulo antigo ganha a escada da porta leste.
-  function bakeArchive(room){const b=A.bake();const g=b.canvas.getContext('2d');CA.stubs(g,b.origin,room,true);CA.stubs(g,b.origin,room,false);return b;}
+  function bakeArchive(room){const b=A.bake(room);const g=b.canvas.getContext('2d');CA.stubs(g,b.origin,room,true);CA.stubs(g,b.origin,room,false);return b;}
   if(fromKalandra){
     const back=document.createElement('a');
     back.href='../#patio';back.textContent='Voltar a Kalandra';

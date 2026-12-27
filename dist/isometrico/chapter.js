@@ -38,7 +38,7 @@
   const ROOMS = {
     tide: {
       gx: 1, gy: 0, title: 'Galeria Alagada', subtitle: 'A maré sobe e desce: a água atrasa seus passos', doors: ['w', 'n', 's'],
-      ambient: '#93b7d4', theme: 'tide',
+      ambient: '#7489a6', theme: 'tide',
       pools: [[100, 104, 196, 150], [312, 96, 440, 138], [296, 226, 432, 284]],
       props: [['column', 152, 236, { height: 68 }], ['column', 372, 186, { height: 68 }], ['urn', 70, 108], ['urnSmall', 86, 124], ['urn', 452, 252],
         ['box', 204, 292, { variant: 1 }], ['coral', 126, 288], ['rubble', 210, 104], ['brazier', 90, 292], ['brazier', 456, 92]],
@@ -56,9 +56,9 @@
     },
     coral: {
       gx: 2, gy: -1, title: 'Viveiro de Coral', subtitle: 'Destrua os ninhos antes que as larvas tomem a sala', doors: ['w', 'e'],
-      ambient: '#9fb1d2', theme: 'coral',
+      ambient: '#7d85a4', theme: 'coral',
       props: [['coral', 100, 286], ['coral', 300, 178, { big: true }], ['coral', 446, 296], ['coral', 160, 214], ['urn', 448, 196], ['rubble', 116, 100], ['brazier', 214, 92], ['brazier', 452, 92]],
-      lights: [{ x: 300, y: 178, z: 10, radius: 120, color: [214, 110, 170] }, { x: 100, y: 286, z: 6, radius: 70, color: [90, 200, 190] }],
+      lights: [{ x: 300, y: 178, z: 10, radius: 100, color: [96, 58, 92] }, { x: 100, y: 286, z: 6, radius: 70, color: [90, 200, 190] }],
       spawns: [['ninho', 176, 136], ['ninho', 392, 240], ['eco', 334, 116], ['sentinela', 428, 132]],
     },
     mirror: {
@@ -74,7 +74,7 @@
     },
     traps: {
       gx: 3, gy: 0, title: 'Corredor das Lanças', subtitle: 'As lanças sobem em onda: espere a vez e avance', doors: ['n', 'e'],
-      ambient: '#9bb0d0', theme: 'traps',
+      ambient: '#7c88a4', theme: 'traps',
       traps: [0, 1, 2, 3, 4].map(i => ({ x: 136 + i * 64, y: 200, w: 46, d: 196, offset: i * 0.42 })),
       props: [['column', 76, 120, { height: 68 }], ['column', 76, 270, { height: 68 }], ['brazier', 62, 196], ['brazier', 452, 290], ['urnSmall', 450, 110], ['box', 440, 128]],
       lights: [],
@@ -82,7 +82,7 @@
     },
     crypt: {
       gx: 4, gy: 0, title: 'Cripta dos Vigias', subtitle: 'Use os sarcófagos para cortar a linha de tiro', doors: ['w', 's'],
-      ambient: '#8f9cc0', theme: 'crypt',
+      ambient: '#747c9e', theme: 'crypt',
       props: [['sarc', 160, 132, { height: 22 }], ['sarc', 352, 132, { height: 22 }], ['sarc', 160, 252, { height: 22 }], ['sarc', 352, 252, { height: 22 }],
         ['column', 256, 144, { height: 68 }], ['column', 256, 240, { height: 68 }], ['brazier', 70, 100], ['brazier', 446, 100], ['brazier', 446, 290],
         ['urn', 70, 290], ['urnSmall', 86, 300], ['box', 450, 150], ['rubble', 120, 196]],
@@ -91,7 +91,7 @@
     },
     cistern: {
       gx: 4, gy: 1, title: 'Cisterna Funda', subtitle: 'A maré sobe entre as lanças: escolha bem onde pisar', doors: ['n', 'w'],
-      ambient: '#8eb2cf', theme: 'cistern',
+      ambient: '#7087a4', theme: 'cistern',
       pools: [[72, 98, 168, 138], [232, 178, 282, 208], [352, 250, 446, 290]],
       traps: [{ x: 176, y: 200, w: 40, d: 120, offset: 0 }, { x: 336, y: 200, w: 40, d: 120, offset: 1.3 }],
       // Calhas da poça central até os canais (só decoração: [de onde vem, y, para onde cai]).
@@ -103,7 +103,7 @@
     },
     vault: {
       gx: 1, gy: 1, title: 'Cofre da Maré', subtitle: 'Um refúgio: a fonte cura uma vez', doors: ['n'],
-      ambient: '#a3bad8', theme: 'vault', calm: true,
+      ambient: '#828ca6', theme: 'vault', calm: true,
       props: [['chest', 392, 110], ['fountain', 76, 192, { healing: true, r: 14 }], ['pedestal', 152, 116, { record: records.vault }],
         ['brazier', 72, 102], ['brazier', 446, 102], ['brazier', 72, 286], ['brazier', 446, 286],
         ['urn', 448, 152], ['urnSmall', 454, 172], ['box', 352, 104], ['box', 416, 294, { variant: 1 }]],
@@ -112,7 +112,7 @@
     },
     sanctum: {
       gx: 3, gy: 1, title: 'Santuário do Selo', subtitle: 'O Vigia desperta', doors: ['e'],
-      ambient: '#8ea2c8', theme: 'sanctum', boss: true,
+      ambient: '#747e9e', theme: 'sanctum', boss: true,
       props: [['obelisk', 160, 120], ['obelisk', 372, 120], ['obelisk', 160, 270], ['obelisk', 372, 270], ['brazier', 82, 96], ['brazier', 446, 96], ['brazier', 446, 296],
         ['pedestal', 92, 290, { record: records.sanctum }]],
       lights: [{ x: 266, y: 196, z: 2, radius: 150, color: [150, 120, 210] }],
@@ -153,11 +153,16 @@
       pools: def.pools || null, gutters: def.gutters || null, traps: def.traps ? def.traps.map(t => ({ ...t, hit: -1, hitEnemies: new Set() })) : null, boss: !!def.boss,
     };
     if (def.secret) room.secret=true;
+    // Sala grande: limites e portas próprios; em sala de exploração (roam) as portas não trancam.
+    if (def.bounds) Object.assign(room, { bounds: { ...def.bounds }, wallTop: def.wallTop, doorAt: { ...def.doorAt }, roam: !!def.roam });
+    // Mini-chefe por turnos (turn-battle.js): arena, posições da batalha e quem chega para ajudar.
+    if (def.miniboss) room.miniboss = JSON.parse(JSON.stringify(def.miniboss));
     Trials.setup(room, def.garden);
     Traversal.setup(room, def.traversal);
     Light.setup(room, def.light);
     if(def.forest)(root.AuroraForest||require('./chapter-forest.js')).setup(room,def.forest);
-    (root.AuroraExpeditionLayout||require('./expedition-layout.js')).clearEntrances(room);
+    const clear = () => (root.AuroraExpeditionLayout||require('./expedition-layout.js')).clearEntrances(room);
+    if (room.bounds && M()?.withRoom) M().withRoom(room, clear); else clear();
     return room;
   }
 
@@ -192,6 +197,7 @@
     const enter = C.enterRoom;
     C.enterRoom = function (w, room, dir) {
       const before = w.events.length;
+      M()?.setRoom?.(room); // limites e portas da sala nova antes de posicionar a Aurora
       enter(w, room, dir);
       onEnter(w, room);
       (w.pending || (w.pending = [])).push(...w.events.splice(before));
@@ -457,7 +463,7 @@
     return list;
   }
 
-  const api = { ROOMS, ORDER, DIFFICULTY, toughen, records, build, onEnter, update, lights, target, interact, wet, poolRect, trapState, TRAP, TIDE, lightBrazier, configure };
+  const api = { ROOMS, ORDER, DIFFICULTY, toughen, records, build, makeRoom, onEnter, update, lights, target, interact, wet, poolRect, trapState, TRAP, TIDE, lightBrazier, configure };
   root.AuroraChapter = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window === 'undefined' ? globalThis : window);

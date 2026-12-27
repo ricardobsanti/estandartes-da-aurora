@@ -111,6 +111,7 @@
   const KEYMAP = {
     KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right',
     KeyJ: 'attack', KeyK: 'special', KeyQ: 'technique', KeyR: 'swapSkill', KeyF: 'interact', KeyV: 'jump', Space: 'roll', ShiftLeft: 'roll', KeyE: 'potion', KeyL: 'block',
+    Enter: 'confirm', NumpadEnter: 'confirm', Backspace: 'back', KeyX: 'back',
   };
   addEventListener('keydown', (e) => {
     if(guide?.blocking)return;
@@ -124,6 +125,7 @@
       return;
     }
     if (running && ['KeyI', 'KeyB', 'Tab'].includes(e.code)) {
+      if (Iso?.battle?.(world)) { e.preventDefault(); return; } // na batalha o diário fica fechado
       e.preventDefault();
       openMenu();
       return;
@@ -306,6 +308,15 @@
       return;
     }
     if (tap.menu) return setPaused(true);
+    // Batalha por turnos: A ou X escolhe (e acerta o tempo), B volta, RB ou LB reforça com lumes.
+    if (Iso?.battle?.(world)) {
+      held.padBlock = false; held.padRoll = false;
+      if (tap.a || tap.x) pressed.add('confirm');
+      if (tap.b) pressed.add('back');
+      if (tap.rb || tap.lb) pressed.add('boost');
+      if (nav) pressed.add(nav);
+      return;
+    }
     if (tap.view) return openMenu();
     held.padBlock = buttons.lb || (!world.floor.chapter && buttons.lt);
     held.padRoll = buttons.a;
@@ -355,6 +366,15 @@
     return input;
   }
 
+  // Entrada da batalha por turnos: navegar, escolher (o mesmo botão acerta o tempo), voltar e reforçar.
+  function battleInput() {
+    const nav = ['up', 'down', 'left', 'right'].find(k => pressed.has(k)) || null;
+    const confirm = ['confirm', 'attack', 'interact', 'roll'].some(k => pressed.has(k));
+    const input = { nav, confirm, press: confirm, back: pressed.has('back'), boost: ['boost', 'block', 'swapSkill'].some(k => pressed.has(k)) };
+    pressed.clear(); menuPotion = false;
+    return input;
+  }
+
   // ---------- Diário ----------
 
   function openMenu(tab) {
@@ -394,7 +414,11 @@
       else if (ev.type === 'coin') coinToast(ev.qty);
       else if (ev.type === 'chestAppeared') toast('Um baú surgiu!  Golpeie para abrir');
       else if (ev.type === 'chestOpened') kickShake(0.12, 1.8);
-      else if (ev.type === 'denied') toast(ev.reason);
+      else if (ev.type === 'denied') { if (ev.battle) window.AuroraSound?.ui('deny'); else toast(ev.reason); }
+      else if (ev.type === 'battleCursor') window.AuroraSound?.ui('hover');
+      else if (ev.type === 'battleConfirm' || ev.type === 'battleBoost') window.AuroraSound?.ui('click');
+      else if (ev.type === 'battleBack') window.AuroraSound?.ui('close');
+      else if (ev.type === 'battleStart') { resetInput(); guide?.hide(); kickShake(0.18, 2.4); }
       else if (ev.type === 'skillSwap') toast('Técnica ativa: ' + TUNING.skills[ev.skill].name);
       else if (ev.type === 'roomCleared') {
         if (!['challenge','reward'].includes(world.progression?.phase)) {
@@ -420,7 +444,7 @@
       else if (ev.type === 'parry') { post.flash = Math.max(post.flash, 0.48); kickShake(0.15, 2.6); }
       else if (ev.type === 'perfectDodge') { post.flash = Math.max(post.flash, 0.32); post.chroma = Math.max(post.chroma, 0.45); kickShake(0.11, 1.9); }
       else if (ev.type === 'block') kickShake(0.07, 1.2);
-      else if (ev.type === 'specialReady') toast('Alvorada pronta!  ' + (touch ? 'Toque na estrela' : Gamepad.active ? 'Aperte RB' : 'Aperte K'));
+      else if (ev.type === 'specialReady' && !world.battle) toast('Alvorada pronta!  ' + (touch ? 'Toque na estrela' : Gamepad.active ? 'Aperte RB' : 'Aperte K'));
       else if (ev.type === 'specialRelease') { post.flash = Iso?.isSaga ? (reduced?.28:.68) : 0.9; post.blur = 0.9; post.chroma = 1; post.title = 1; kickShake(0.36, 4.8); }
       else if (ev.type === 'potBroken') kickShake(0.06, 1.0);
       else if (ev.type === 'heroDied') {
@@ -509,6 +533,14 @@
       return;
     }
     if (world.finished) return;
+    if (Iso?.battle?.(world)) {
+      Iso.battleStep(world, battleInput(), dt);
+      handleEvents(world.events);
+      window.AuroraSound?.events(world.events);
+      window.AuroraSound?.frame(world, dt);
+      if (running && world.hero.state === 'dead' && world.hero.t >= TUNING.hero.fall.summary) finish(false);
+      return;
+    }
     let input=readInput();
     guideInput=input;
     if(Menu.state.open)return;
@@ -540,7 +572,7 @@
   const setHidden=(el,v)=>{if(el.hidden!==v)el.hidden=v;};
   const setStyle=(el,k,v)=>{if(el.style[k]!==v)el.style[k]=v;};
   function updateButtons() {
-    const prompt=interaction(world);
+    const prompt=world?.battle?null:interaction(world);
     setHidden(readButton,!prompt);
     if(prompt){
       const [key,label]=readButton.children;
@@ -618,13 +650,17 @@
       sy = Math.round(shakeOffset.y * amp);
     }
     if (Iso) {
-      const camera=isoCamera();
+      const camera=isoCamera();Iso.lastCamera=camera;
+      const lens=window.AuroraLens,close=!!world.battle&&camera.zoom!==1&&lens?.ready&&!lens.off;let lensCamera=null;
+      Iso.closeUp=close;
       g.save();
       try {
         const px = reduced ? 0 : Math.round(post.punch.x * 0.55);
         const py = reduced ? 0 : Math.round(post.punch.y * 0.45);
-        if (sx || sy || px || py) g.translate(sx + px, sy + py);
-        if(camera.zoom!==1){
+        // Na batalha a câmera se aproxima pela lente (contornos redesenhados); sem ela, amplia a própria tela.
+        if(close){lensCamera={x:camera.x+sx+px,y:camera.y+sy+py,zoom:camera.zoom,angle:camera.angle||0};}
+        else if (sx || sy || px || py) g.translate(sx + px, sy + py);
+        if(camera.zoom!==1&&!close){
           g.translate(camera.x,camera.y);
           if(camera.angle)g.rotate(camera.angle);
           g.scale(camera.zoom,camera.zoom);
@@ -634,11 +670,20 @@
       } finally {
         g.restore();
       }
+      if(lens){
+        const lit=lens.apply(canvas,{look:lens.lookOf(world),time:reduced?0:time,camera:lensCamera,near:close,origin:Iso.lastOrigin,veil:world.battle?world.battle.zoom:0});
+        if(lit)g.drawImage(lit,0,0);
+        if(close&&Iso.battleText){
+          const c=lensCamera;g.save();g.translate(c.x,c.y);if(c.angle)g.rotate(c.angle);g.scale(c.zoom,c.zoom);g.translate(-camera.x,-camera.y);
+          Iso.battleText(g);g.restore();
+        }
+      }
       if(camera.tint>0){
         drawVignette('tint',camera.x,camera.y,camera.tint);
       }
       if(world.hero.state==='dead'&&Iso.screenPoint){const q=Iso.screenPoint(world.hero.x,world.hero.y,14);fallOverlay(q.x,q.y);}
       if(Iso.isSaga)window.AuroraDawnArt.screen(g,view,camera,reduced);
+      window.AuroraTurnBattleArt?.screen(g,view,world,reduced);
       if (transition) {
         g.fillStyle = `rgba(7,6,12,${transition.t < 0.5 ? transition.t * 2 : (1 - transition.t) * 2})`;
         g.fillRect(0, 0, view.w, view.h);
@@ -664,14 +709,22 @@
     postFx();
     hg.setTransform(1, 0, 0, 1, 0, 0); hg.clearRect(0, 0, hudCanvas.width, hudCanvas.height);
     hg.setTransform(hudView.dpr, 0, 0, hudView.dpr, 0, 0);
-    R.drawHud(hg, world, hudView, { touch });
-    if(Iso&&window.AuroraIsoScenery)window.AuroraHud?.places?.(hg,window.AuroraIsoScenery.labels,hudView);
-    Iso?.drawHud?.(hg, world, hudView);
+    // Na batalha a ficha da Aurora e o nome do mini-chefe vêm do painel da luta (turn-battle-ui.js).
+    if (!world.battle) {
+      R.drawHud(hg, world, hudView, { touch });
+      if(Iso&&window.AuroraIsoScenery)window.AuroraHud?.places?.(hg,window.AuroraIsoScenery.labels,hudView);
+      Iso?.drawHud?.(hg, world, hudView);
+    }
+    window.AuroraTurnBattleUI?.update(world, { camera: Iso?.lastCamera, view, pad: Gamepad.active });
     window.AuroraHud?.notifications?.(hg,toasts,hudView,{touch});
   }
 
   function isoCamera() {
     const h=world.hero, beat=world.finishBeat, half={x:view.w/2,y:view.h/2};
+    // Batalha por turnos: a câmera se aproxima da arena (com movimento reduzido, sem a transição).
+    const battle=world.battle&&!transition&&window.AuroraTurnBattleArt?world.battle:null;
+    const near=battle?1+(window.AuroraTurnBattleArt.zoomFor(view)-1)*(reduced?(battle.zoom>0?1:0):battle.zoom*battle.zoom*(3-2*battle.zoom)):1;
+    if(battle&&(reduced||h.state!=='special'))return {...half,zoom:near,tint:0};
     if(reduced||transition||(!beat && !world.dashBeat && !world.skillBeat && h.state!=='special')||!Iso.screenPoint)return {...half,zoom:1,tint:0};
     const prev=Iso.lastOrigin;
     if (Iso.isSaga && h.state==='special') {
@@ -683,7 +736,7 @@
       const align=.64*strength;
       return {x:q.x*align+half.x*(1-align),y:q.y*align+half.y*(1-align),
         angle:h.released?-.024*echo*Math.sin(release*Math.PI*2):.018*build,
-        zoom:h.released?1+echo**2*.13+echo*Math.cos(release*13)*-.065:1+.24*build,
+        zoom:Math.max(near,h.released?1+echo**2*.13+echo*Math.cos(release*13)*-.065:1+.24*build),
         tint:.48*strength,alvorada:{bars:strength,release,charge}};
     }
     if (world.dashBeat && !beat && h.state !== 'special') {

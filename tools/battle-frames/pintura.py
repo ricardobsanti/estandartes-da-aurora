@@ -1,0 +1,133 @@
+# Kit de pintura 2D dos quadros da batalha: manchas com rampas de poucos tons, contorno de tinta,
+# faces isométricas pintadas ponto a ponto e limpeza de pixels soltos. Só numpy, scipy e Pillow.
+import math
+import numpy as np
+from PIL import Image, ImageDraw
+from scipy import ndimage as nd
+
+INK = (19, 24, 40)
+
+
+def ramp(s):
+    return [tuple(int(c[i:i + 2], 16) for i in (0, 2, 4)) for c in s.replace('#', '').split()]
+
+
+def spline(pts, n=7, closed=True):
+    p = np.array(pts, float)
+    k = len(p)
+    out = []
+    for i in range(k if closed else k - 1):
+        a, b, c, d = (p[(i + j) % k] if closed else p[min(max(i + j, 0), k - 1)] for j in (-1, 0, 1, 2))
+        for t in np.linspace(0, 1, n, endpoint=False):
+            out.append(.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
+    if not closed:
+        out.append(p[-1])
+    return np.array(out)
+
+
+def place(pts, x, y, deg=0., s=1., flip=False):
+    p = np.array(pts, float) * s
+    if flip:
+        p[:, 1] *= -1
+    a = math.radians(deg)
+    c, d = math.cos(a), math.sin(a)
+    return np.stack([x + p[:, 0] * c - p[:, 1] * d, y + p[:, 0] * d + p[:, 1] * c], 1)
+
+
+def rnd(*k):
+    v = math.sin(sum(a * b for a, b in zip(k, (127.1, 311.7, 74.7, 19.3)))) * 43758.5453
+    return v - math.floor(v)
+
+
+class Tela:
+    def __init__(self, w, h, ox=0, oy=0):
+        self.w, self.h, self.ox, self.oy = w, h, ox, oy
+        self.rgb = np.zeros((h, w, 3), np.uint8)
+        self.a = np.zeros((h, w), bool)
+
+    def mask(self, poly, over=4):
+        im = Image.new('L', (self.w * over, self.h * over))
+        ImageDraw.Draw(im).polygon([((float(x) + self.ox) * over, (float(y) + self.oy) * over) for x, y in poly], fill=255)
+        m = np.asarray(im).reshape(self.h, over, self.w, over).mean((1, 3))
+        return m >= 127
+
+    def put(self, m, c):
+        self.rgb[m] = c
+        self.a |= m
+
+    def set(self, x, y, c):
+        x, y = int(round(x)) + self.ox, int(round(y)) + self.oy
+        if 0 <= x < self.w and 0 <= y < self.h:
+            self.rgb[y, x] = c
+            self.a[y, x] = True
+
+    def ink(self, m, c=INK):
+        """Contorno de um pixel por fora da mancha (separa a peça do que está atrás)."""
+        self.put(nd.binary_dilation(m) & ~m, c)
+
+    def blob(self, poly, tones, r=7., light=(-.55, -.8), bias=0., ink=INK, tex=None):
+        """Mancha arredondada: a luz escolhe um tom inteiro da rampa, em áreas limpas."""
+        m = self.mask(poly)
+        if not m.any():
+            return m
+        d = nd.distance_transform_edt(np.pad(m, 2))[2:-2, 2:-2]
+        k = np.clip(d / r, 0, 1)
+        z = nd.gaussian_filter(np.sqrt(np.maximum(0, 1 - (1 - k) ** 2)) * r, 1.1)
+        gy, gx = np.gradient(z)
+        n = np.sqrt(gx ** 2 + gy ** 2 + 1)
+        v = (-gx * -light[0] * -1 - gy * light[1] + .62) / n
+        v = (v + .12) / 1.35 + bias
+        if tex is not None:
+            v = v + tex
+        t = np.clip((v * len(tones)).astype(int), 0, len(tones) - 1)
+        for _ in range(2):  # pixel sozinho vira o tom dos vizinhos
+            nb = np.stack([np.roll(t, s, ax) for s, ax in ((1, 0), (-1, 0), (1, 1), (-1, 1))])
+            t = np.where((nb != t).all(0), np.sort(nb, 0)[1], t)
+        if ink is not None:
+            self.ink(m, ink)
+        self.a |= m
+        self.rgb[m] = np.array(tones, np.uint8)[t[m]]
+        return m
+
+    def flat(self, poly, c, ink=None):
+        m = self.mask(poly)
+        if ink is not None:
+            self.ink(m, ink)
+        self.put(m, c)
+        return m
+
+    def line(self, pts, c, clip=None):
+        im = Image.new('L', (self.w, self.h))
+        ImageDraw.Draw(im).line([(round(float(x)) + self.ox, round(float(y)) + self.oy) for x, y in pts], fill=255)
+        m = np.asarray(im) > 0
+        if clip is not None:
+            m &= clip
+        self.put(m, c)
+        return m
+
+    def dots(self, pts, c):
+        for x, y in pts:
+            self.set(x, y, c)
+
+    def tube(self, pts, r0, r1, tones, ink=INK, bias=0., smooth=True):
+        """Membro: tira que afina de r0 a r1 seguindo os pontos."""
+        p = spline(pts, 8, False) if smooth and len(pts) > 2 else np.array(pts, float)
+        d = np.gradient(p, axis=0)
+        n = np.stack([-d[:, 1], d[:, 0]], 1) / (np.hypot(d[:, 0], d[:, 1])[:, None] + 1e-6)
+        r = np.linspace(r0, r1, len(p))[:, None]
+        return self.blob(np.concatenate([p + n * r, (p - n * r)[::-1]]), tones, max(r0, 1.6), ink=ink, bias=bias)
+
+    def face(self, x0, y0, w, h, slope, fn):
+        """Face isométrica: u anda na largura, v desce; fn(u, v) devolve a cor ou None."""
+        for u in range(w):
+            for v in range(h):
+                c = fn(u, v)
+                if c is not None:
+                    self.set(x0 + u, y0 + math.floor(u * slope) + v, c)
+
+    def image(self):
+        return Image.fromarray(np.dstack([self.rgb, self.a.astype(np.uint8) * 255]))
+
+
+def outline(t, c=INK):
+    t.ink(t.a.copy(), c)

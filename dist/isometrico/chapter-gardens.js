@@ -42,7 +42,7 @@
   const rooms = {
     threshold: {
       gx: 0, gy: 0, title: 'Limiar da Estufa', subtitle: 'Siga as luzes do jardim a leste',
-      doors: ['e'], calm: true, theme: 'glass', ambient: '#afc8bb',
+      doors: ['e'], calm: true, theme: 'glass', ambient: '#829899',
       props: [['pedestal', 124, 126, { record: records.border }], ['glassstalk', 208, 112, { big: true }],
         ['glassstalk', 378, 134], ['glassstalk', 106, 263], ['urn', 359, 257], ['brazier', 438, 265], ['brazier', 84, 94]],
       lights: [{ x: 208, y: 112, z: 17, radius: 141, color: [130, 237, 186] }],
@@ -50,7 +50,7 @@
     },
     trellis: {
       gx: 1, gy: 0, title: 'Pátio das Trepadeiras', subtitle: 'Procure o Horto e siga os caminhos da estufa',
-      doors: ['w', 'n', 'e'], theme: 'trellis', ambient: '#a8bbc2',
+      doors: ['w', 'n', 'e'], theme: 'trellis', ambient: '#7d8f9e',
       props: [['glassstalk', 161, 186, { big: true }], ['glassstalk', 336, 221, { big: true }],
         ['glassstalk', 86, 265], ['glassstalk', 401, 120], ['brazier', 85, 96], ['brazier', 445, 277], ['urnSmall', 438, 112]],
       lights: [{ x: 156, y: 183, z: 19, radius: 116, color: [103, 219, 167] }, { x: 405, y: 120, z: 14, radius: 103, color: [236, 131, 178] }],
@@ -58,7 +58,7 @@
     },
     dew: {
       gx: 1, gy: -1, title: 'Horto do Orvalho', subtitle: 'Refúgio · a fonte cura uma vez',
-            doors: ['s'], calm: true, theme: 'dew', ambient: '#b6c5be',
+            doors: ['s'], calm: true, theme: 'dew', ambient: '#87969b',
       traversal: { returnFrom:{dir:'e',x:106,y:191}, platforms:[
         {from:[69,192],w:34,d:36,z:16,secret:'w'},
       ] },
@@ -70,7 +70,7 @@
     },
     briar: {
       gx: 2, gy: 0, title: 'Canal da Seiva', subtitle: 'Salte por cima da onda luminosa',
-      doors: ['w', 'n'], theme: 'briar', ambient: '#a3bdba',
+      doors: ['w', 'n'], theme: 'briar', ambient: '#799098',
       garden: { period:3.8, axis:'x', speed:116 },
       props: [['glassstalk', 80, 112], ['glassstalk', 420, 106, { big: true }], ['glassstalk', 444, 281],
         ['brazier', 452, 252], ['brazier', 90, 281], ['urn', 111, 264], ['rubble', 408, 264]],
@@ -79,7 +79,7 @@
     },
     nursery: {
       gx: 2, gy: -1, title: 'Estufa do Pólen', subtitle: 'Afaste-se das flores quando elas acenderem',
-      doors: ['s','e'], theme: 'nursery', ambient: '#c3a8b4',
+      doors: ['s','e'], theme: 'nursery', ambient: '#908194',
       garden: { plants:[[153,146,0],[338,143,1.3],[261,241,2.7]] },
       props: [['glassstalk',82,122,{big:true}],['glassstalk',426,121,{big:true}],['glassstalk',433,279],
         ['urn',87,260],['brazier',103,291],['brazier',454,248]],
@@ -88,7 +88,7 @@
     },
     prism: {
       gx: 3, gy: -1, title: 'Câmara dos Prismas', subtitle: 'Aterrisse sobre as três placas para abrir a passagem',
-      doors: ['w','e'], theme:'prism', ambient:'#a9aed2', sealed:true,
+      doors: ['w','e'], theme:'prism', ambient: '#7e85a9', sealed:true,
       garden:{ plates:[[147,191],[250,154],[354,232]] },
       traversal: { returnFrom:{dir:'s',x:271,y:144}, platforms:[
         {from:[211,131],to:[252,114],travel:2.0,w:45,d:32,z:15},
@@ -101,7 +101,7 @@
     },
     canopy: {
       gx: 4, gy: -1, title: 'Passarela dos Vitreais', subtitle: 'Salte para o deque móvel e depois para a outra margem',
-      doors:['w','s'], theme:'canopy', ambient:'#96bad0',
+      doors:['w','s'], theme:'canopy', ambient: '#708ea8',
       garden:{period:4.15,speed:136,axis:'x'},
       traversal: { gap:{near:201,far:283,dockX:256}, platforms:[
         {from:[256,218],to:[256,266],travel:1.85,w:68,d:26,z:10},
@@ -113,7 +113,7 @@
     },
     reliquary: {
       gx:0, gy:-1, title:'Relicário do Orvalho', subtitle:'Uma câmara guardada entre o vidro e o musgo',
-      doors:['e'], calm:true, secret:true, theme:'dew', ambient:'#b1cebf',
+      doors:['e'], calm:true, secret:true, theme:'dew', ambient: '#839c9c',
       props:[['chest',258,168,{lootTable:'reliquaryChest'}],['pedestal',120,150,{record:records.dewSecret}],
         ['fountain',434,196,{healing:true}],['glassstalk',210,116,{big:true}],['glassstalk',394,263],
         ['brazier',113,260],['brazier',422,116]],
@@ -122,7 +122,7 @@
     },
     observatory: {
       gx:3, gy:-2, title:'Varanda das Estrelas', subtitle:'As luzes da estufa vistas de cima',
-      doors:['s'], calm:true, secret:true, theme:'prism', ambient:'#b7afd6',
+      doors:['s'], calm:true, secret:true, theme:'prism', ambient: '#8886ac',
       props:[['chest',286,159,{lootTable:'observatoryChest'}],['pedestal',149,175,{record:records.prismSecret}],
         ['obelisk',118,115],['obelisk',394,119],['glassstalk',421,247,{big:true}],['brazier',88,273]],
       lights:[{x:284,y:151,z:28,radius:187,color:[196,162,247]},{x:407,y:237,z:20,radius:104,color:[125,223,227]}],
@@ -130,7 +130,7 @@
     },
     spectrum: {
       gx: 4, gy: 0, title: 'Salão do Espectro', subtitle: 'Acenda as três flores, cada uma com a sua cor',
-      doors: ['n', 'e'], theme: 'spectrum', ambient: '#8c90bf', sealed: true,
+      doors: ['n', 'e'], theme: 'spectrum', ambient: '#69709c', sealed: true,
       light: { mode: 'flowers', style: 'glass', emitters: [[52, 136, 'e', 'branca']],
         pieces: [['prism', 160, 136, 0], ['mirror', 160, 96, 3], ['mirror', 352, 136, 0], ['mirror', 352, 264, 2], ['mirror', 160, 264, 1]],
         targets: [['flower', 432, 96, 'azul'], ['flower', 64, 264, 'verde'], ['flower', 440, 264, 'rosa']] },
@@ -141,7 +141,7 @@
     },
     vines: {
       gx: 5, gy: 0, title: 'Galeria das Vinhas', subtitle: 'As ondas de seiva cruzam a sala nos dois sentidos',
-      doors: ['w', 's'], theme: 'trellis', ambient: '#a4b8bf',
+      doors: ['w', 's'], theme: 'trellis', ambient: '#7a8c9c',
       garden: { period: 3.3, speed: 128 },
       props: [['glassstalk', 120, 120, { big: true }], ['glassstalk', 392, 270, { big: true }], ['glassstalk', 420, 110],
         ['glassstalk', 96, 280], ['brazier', 452, 196], ['brazier', 256, 96], ['urnSmall', 160, 290]],
@@ -150,7 +150,7 @@
     },
     spores: {
       gx: 5, gy: 1, title: 'Estufa das Esporas', subtitle: 'Quatro flores de pólen e as esporeiras na espreita',
-      doors: ['n', 'w'], theme: 'nursery', ambient: '#c0a6b3',
+      doors: ['n', 'w'], theme: 'nursery', ambient: '#8e8093',
       garden: { plants: [[150, 142, 0], [362, 142, 1.1], [150, 252, 2.2], [362, 252, 3.3]] },
       props: [['glassstalk', 80, 110, { big: true }], ['glassstalk', 440, 290, { big: true }], ['glassstalk', 256, 300],
         ['urn', 452, 110], ['brazier', 90, 296], ['brazier', 452, 200]],
@@ -159,7 +159,7 @@
     },
     fount: {
       gx: 4, gy: 1, title: 'Fonte das Raízes', subtitle: 'Refúgio · a fonte cura uma vez',
-      doors: ['e', 'w'], calm: true, theme: 'dew', ambient: '#b4c6be',
+      doors: ['e', 'w'], calm: true, theme: 'dew', ambient: '#86979b',
       props: [['fountain', 256, 104, { healing: true }], ['pedestal', 150, 132, { record: records.fount }],
         ['glassstalk', 96, 120, { big: true }], ['glassstalk', 420, 120], ['glassstalk', 410, 280, { big: true }],
         ['glassstalk', 100, 280], ['brazier', 300, 296], ['brazier', 200, 296]],
@@ -168,7 +168,7 @@
     },
     antechamber: {
       gx: 3, gy: 1, title: 'Antessala do Regente', subtitle: 'Ondas, pólen e a guarda das raízes',
-      doors: ['e', 's'], theme: 'briar', ambient: '#a0b4b6',
+      doors: ['e', 's'], theme: 'briar', ambient: '#778a95',
       garden: { period: 3.6, speed: 136, axis: 'x', plants: [[176, 150, 0], [340, 244, 2.1]] },
       props: [['glassstalk', 90, 110, { big: true }], ['glassstalk', 430, 110], ['glassstalk', 92, 290],
         ['brazier', 452, 290], ['brazier', 70, 196], ['rubble', 400, 270]],
@@ -177,7 +177,7 @@
     },
     heart: {
       gx: 3, gy: 2, title: 'Coração da Estufa', subtitle: 'O Regente desperta',
-      doors: ['n'], theme: 'heart', ambient: '#b1a6c5', boss: true, garden:{},
+      doors: ['n'], theme: 'heart', ambient: '#8380a0', boss: true, garden:{},
       props: [['glassstalk', 135, 121, { big: true }], ['glassstalk', 401, 119, { big: true }],
         ['glassstalk', 134, 265], ['glassstalk', 402, 264], ['pedestal', 81, 281, { record: records.heart }],
         ['brazier', 445, 101], ['brazier', 87, 98]],
