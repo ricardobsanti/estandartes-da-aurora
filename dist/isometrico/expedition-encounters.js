@@ -13,7 +13,7 @@
  function prepare(w){
   for(const room of w.floor.rooms.values()){
    if(room.encounterPlan)continue;const original=room.spawns.map(s=>s.type),n=original.length;
-   if(!n||room.boss||room.forest?.miniboss){room.encounterPlan={protected:true,original:[...original],chosen:[...original]};continue;}
+   if(!n||room.boss||room.miniboss||room.forest?.miniboss){room.encounterPlan={protected:true,original:[...original],chosen:[...original]};continue;}
    const originalCount=counts(original),budget=score(original),baseHp=hp(original),baseRoles=counts(original.map(type=>profiles[type][1]));
    const random=D.rng((w.floor.seed>>>0)^Array.from(room.id).reduce((v,c)=>(Math.imul(v,31)+c.charCodeAt(0))>>>0,991));
    // Nests belong to the Coral encounter; the lantern and light puzzles keep at least two moths.

@@ -18,7 +18,7 @@
     forest:{shade:[-.005,.015,.04],light:[.055,.045,-.025],sat:.9,gain:.96,bloom:.85,live:2,amt:.12,tone:[1,.93,.6]},
     court:{shade:[.004,.008,.04],light:[.05,.03,-.01],sat:1.12,gain:1.04,bloom:.8,live:2,amt:.12,tone:[1,.9,.66]},
   };
-  const THEME={archive:'archive',tide:'tide',vault:'tide',cistern:'tide',sanctum:'tide',hall:'hall',crypt:'crypt',traps:'crypt',coral:'coral'};
+  const THEME={archive:'archive',tide:'tide',vault:'tide',cistern:'tide',deep:'tide',sanctum:'tide',hall:'hall',crypt:'crypt',traps:'crypt',coral:'coral'};
   function lookOf(w){
     const r=w?.room;if(!r)return'court';
     if(r.forest)return'forest';

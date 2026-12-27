@@ -49,9 +49,10 @@ test('capítulo: dez salas ligadas por portas recíprocas, entradas e inimigos e
  assert.deepEqual([...rooms.values()].map(r=>r.id).sort(),[...Ch.ORDER].sort());
  for(const r of rooms.values())for(const d of Object.keys(r.doors)){
   const n=rooms.get(D.key(r.gx+STEP[d][0],r.gy+STEP[d][1]));assert.ok(n,r.id+' '+d);assert.ok(n.doors[OPP[d]],r.id+'→'+n.id);
-  w.room=n;const p=D.entryPoint(d);assert.equal(D.blockedLocal(n,p.x,p.y,6,true),false,n.id+' entrada '+d);
+  w.room=n;M.withRoom(n,()=>{const p=D.entryPoint(d);assert.equal(D.blockedLocal(n,p.x,p.y,6,true),false,n.id+' entrada '+d);});
  }
- for(const r of rooms.values())for(const s of r.spawns)assert.equal(D.blockedLocal(r,s.x,s.y,10,false),false,r.id+' '+s.type);
+ for(const r of rooms.values())for(const s of r.spawns){if(s.type==='moreia')continue; // mora dentro do poço
+  M.withRoom(r,()=>assert.equal(D.blockedLocal(r,s.x,s.y,10,false),false,r.id+' '+s.type));}
  assert.equal(w.floor.exit.id,'sanctum');assert.ok(w.floor.exit.boss);
 });
 test('entrar numa sala adia o evento para o próximo quadro e apresenta a sala',()=>{
@@ -68,7 +69,7 @@ test('maré: a água cresce, molha quem está perto da poça e atrasa o passo',(
  assert.equal(w.tide.phase,'high');assert.equal(Ch.wet(w,edge.x,edge.y),true);assert.equal(w.hero.slow,0.58);
 });
 test('lanças: avisam, sobem e ferem o herói uma vez por ciclo',()=>{
- const w=world();go(w,'traps');w.enemies.length=0;w.grace=0;const trap=w.room.traps[2];
+ const w=world();go(w,'hall');w.enemies.length=0;w.grace=0;const trap=w.room.traps[0];
  Object.assign(w.hero,{x:trap.x,y:trap.y});const hp=w.hero.hp;let seen=new Set();
  for(let n=0;n<Math.ceil(Ch.TRAP.period*60)+2;n++){w.time+=1/60;w.hero.invuln=0;Ch.update(w,1/60);seen.add(Ch.trapState(w,trap).state);}
  assert.deepEqual([...seen].sort(),['down','up','warn']);assert.equal(hp-w.hero.hp,Ch.TRAP.damage);
@@ -86,7 +87,7 @@ test('cofre: a fonte cura uma única vez',()=>{
  assert.equal(Ch.interact(w),true);assert.equal(w.hero.hp,w.hero.maxHp);w.hero.hp=20;assert.equal(Ch.interact(w),false);
 });
 test('livro da sala abre um registro próprio, com catálogo do capítulo',()=>{
- const w=world();Object.assign(w.hero,{x:146,y:137});const r=Records.read(w);assert.equal(r.entry.id,'archive');assert.equal(w.recordCatalog.length,5);assert.equal(w.recordCatalog[0].id,w.records[0]);
+ const w=world();Object.assign(w.hero,{x:146,y:137});const r=Records.read(w);assert.equal(r.entry.id,'archive');assert.equal(w.recordCatalog.length,7);assert.equal(w.recordCatalog[0].id,w.records[0]);
 });
 test('o Vigia muda de fase, invoca e solta ondas; depois o pergaminho ensina uma técnica e o portal abre',()=>{
  for(const [chosen,other] of [['whirlwind','frost'],['frost','whirlwind']]){

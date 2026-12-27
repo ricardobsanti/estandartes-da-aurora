@@ -5,7 +5,8 @@ test('gota, folha e raiz têm silhuetas próprias em 13x13 e pixels inteiros',()
  const images=new Set();for(const s of O.sigils){const map=O.glyphs[s.key];assert.equal(map.length,13);assert.ok(map.every(row=>row.length===13));const pixels=[],g={fillRect:(...r)=>pixels.push(r),fillStyle:''};O.glyph(g,s.key,7,11,s);assert.ok(pixels.length>35);assert.ok(pixels.every(r=>r.every(Number.isInteger)&&r[2]===1&&r[3]===1));images.add(JSON.stringify(pixels));}assert.equal(images.size,3);
 });
 test('todos os tipos de objetos das 48 salas têm uma família visual, sem mudar bases físicas',()=>{
- let total=0;const kinds=new Set();for(const id of ['archive','glasshouse','forest']){const w=world(id);total+=w.floor.rooms.size;for(const r of w.floor.rooms.values())for(const p of r.props){assert.ok(O.families[p.kind],p.kind);kinds.add(p.kind);if(p.kind==='forestTotem'){assert.equal(p.height,44);assert.equal(D.blockedLocal(r,p.x,p.y,1,false),true);}}}assert.equal(total,48);assert.ok(kinds.size>=23);
+ let total=0;const kinds=new Set();for(const id of ['archive','glasshouse','forest']){const w=world(id);total+=w.floor.rooms.size;for(const r of w.floor.rooms.values())for(const p of r.props){assert.ok(O.families[p.kind]||p.kind.startsWith('hall'),p.kind); // peças das salas grandes: hall-art.js e cistern-art.js
+  kinds.add(p.kind);if(p.kind==='forestTotem'){assert.equal(p.height,44);assert.equal(D.blockedLocal(r,p.x,p.y,1,false),true);}}}assert.equal(total,48);assert.ok(kinds.size>=23);
 });
 test('ativação e erro registram o instante da ação, preservam a sequência e não deslocam os totens',()=>{
  const w=world('forest'),room=[...w.floor.rooms.values()].find(r=>r.id==='seedCircle');C.enterRoom(w,room,null);const geometry=JSON.stringify(room.props.filter(p=>p.kind==='forestTotem').map(p=>[p.x,p.y,p.r,p.blockers]));

@@ -119,7 +119,7 @@
     el.classList.toggle('shown',shown);
     // Mini-chefe no alto.
     const be=b.boss.e;
-    set(boss.name,'textContent',b.boss.def.name+(b.boss.fury?' · Enfurecido':''));
+    set(boss.name,'textContent',b.boss.def.name+(b.boss.fury?(b.boss.def.fem?' · Enfurecida':' · Enfurecido'):''));
     style(boss.fill,'width',pct(Math.max(0,be.hp)/be.maxHp));
     style(boss.chip,'width',pct(Math.max(0,be.chip??be.hp)/be.maxHp));
     boss.root.classList.toggle('fury',!!b.boss.fury);
@@ -174,7 +174,7 @@
     menu.keys.innerHTML='<span><kbd>Enter</kbd> Escolher</span>';set(banner.root,'hidden',false);set(banner.text,'textContent','Ermitão do Arquivo');
     set(tip,'hidden',false);set(tip,'textContent','Aperte Enter no instante do golpe');
     void el.offsetWidth;
-    root.AuroraTurnBattleArt?.warm(view);
+    root.AuroraTurnBattleArt?.warm(view,w.enemies.find(e=>root.AuroraTurnBattle.isBoss(e.type))?.type);
     let frames=4;const done=()=>{if(--frames>0)return requestAnimationFrame(done);
       el.classList.remove('warming');lastList='';lastLevel='';lastKeys='';menu.list.innerHTML='';
       set(banner.root,'hidden',true);set(tip,'hidden',true);if(!world?.battle)el.hidden=true;

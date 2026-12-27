@@ -63,6 +63,8 @@
       s('magia', .2, { rate: .55 }); air(700, 4800, .04, 1.1);
       E.bell(sfx(), 81, t + .05, .03, 0, 1.6); E.bell(sfx(), 76, t + .3, .026, 0, 1.8); E.bell(sfx(), 69, t + .6, .022, 0, 2.4);
     },
+    waveHit() { s('bolhas', .4, { rate: .8 }); air(420, 1500, .11, .32); thud(74, .16, .24); },
+    bolt() { s('bolhas', .28, { rate: 1.5 }); air(700, 2300, .07, .2); },
     parry() { s('aparar', .6); s('bloqueio', .35, { rate: 1.45 }); E.bell(sfx(), 93, now() + .02, .05, 0, 1.4); },
     enemyHit(ev) {
       const heavy = ev.heavy, stone = ev.enemy === 'sentinela' || ev.enemy === 'cascudo';
@@ -218,7 +220,7 @@
       water.connect(bp).connect(wg).connect(bus); water.start();
       amb.layers.water = wg; amb.water = water; amb.lfo = lfo;
     }
-    const wet = theme === 'tide' || theme === 'cistern' ? .1 : theme === 'dew' ? .065 : theme === 'coral' ? .035 : 0;
+    const wet = theme === 'tide' || theme === 'cistern' || theme === 'deep' ? .1 : theme === 'dew' ? .065 : theme === 'coral' ? .035 : 0;
     amb.layers.water.gain.setTargetAtTime(wet, now(), 1.2);
     amb.dark = theme === 'lantern' || theme === 'mirror';
     setMood(room.boss && !room.cleared ? 'boss' : (theme === 'lantern' || theme === 'mirror') && !room.cleared ? 'dark' : 'explore');

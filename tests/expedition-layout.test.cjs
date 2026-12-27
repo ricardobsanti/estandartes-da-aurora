@@ -6,8 +6,15 @@ test('três capítulos variam a sequência por semente, sem duplicar salas ou al
  for(const id of ['archive','glasshouse','forest']){const seen=new Set();for(let seed=1;seed<=30;seed++){
   const w=world(seed,id),rooms=[...w.floor.rooms.values()],ids=new Set(rooms.map(r=>r.id));assert.equal(ids.size,rooms.length);assert.equal(rooms.length,{archive:10,glasshouse:15,forest:23}[id]);assert.ok(w.floor.start);assert.ok(w.floor.exit.boss);seen.add(signature(w));
   const before=signature(w);C.enterRoom(w,rooms[1],null);C.enterRoom(w,w.floor.start,null);assert.equal(signature(w),before);
-  for(const r of rooms)for(const dir of Object.keys(r.doors)){const next=D.neighbor(w.floor,r,dir);assert.ok(next,id+': '+r.id);assert.ok(next.doors[D.OPPOSITE[dir]]||(r.secret&&next.traversal?.platforms.some(p=>p.secret===D.OPPOSITE[dir])));if(!r.exitLocks?.[dir]){const p=D.entryPoint(D.OPPOSITE[dir]);assert.equal(D.blockedLocal(r,p.x,p.y,6,true),false,id+': '+r.id+' '+dir);}}
+  for(const r of rooms)for(const dir of Object.keys(r.doors)){const next=D.neighbor(w.floor,r,dir);assert.ok(next,id+': '+r.id);assert.ok(next.doors[D.OPPOSITE[dir]]||(r.secret&&next.traversal?.platforms.some(p=>p.secret===D.OPPOSITE[dir])));if(!r.exitLocks?.[dir]){M.withRoom(r,()=>{const p=D.entryPoint(D.OPPOSITE[dir]);assert.equal(D.blockedLocal(r,p.x,p.y,6,true),false,id+': '+r.id+' '+dir);});}}
  }assert.ok(seen.size>=5,id+': '+seen.size);assert.equal(signature(world(47,id)),signature(world(47,id)));}
+});
+test('Capítulo I: as duas salas grandes e o meio do caminho ficam no lugar, e só o mini-chefe abre a saída',()=>{
+ const at={hall:'2,-1',mirror:'3,-1',cistern:'4,1',sanctum:'3,1',vault:'1,1'};
+ for(let seed=1;seed<=20;seed++){const w=world(seed,'archive'),find=id=>[...w.floor.rooms.values()].find(r=>r.id===id);
+  for(const [id,xy]of Object.entries(at)){const r=find(id);assert.equal(r.gx+','+r.gy,xy,id);}
+  assert.deepEqual(find('hall').exitLocks,{e:true});assert.deepEqual(find('cistern').exitLocks,{w:true});
+  const large=[...w.floor.rooms.values()].filter(r=>r.bounds);assert.deepEqual(large.map(r=>r.id).sort(),['cistern','hall']);assert.ok(large.every(r=>r.miniboss&&r.roam&&r.encounterPlan.protected));}
 });
 test('comportas e plataformas secretas conservam dependências em vinte florestas e estufas diferentes',()=>{
  for(let seed=1;seed<=20;seed++){

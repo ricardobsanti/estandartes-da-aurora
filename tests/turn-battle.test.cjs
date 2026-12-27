@@ -148,3 +148,47 @@ test('fila de turnos: a ordem prevista é a que acontece, e inimigos iguais têm
  }
  assert.deepEqual(real,plan);
 });
+
+/* ---------- Capítulo I: Moreia-Lanterna e a saída trancada ---------- */
+const Room=require('../dist/isometrico/cistern-room.js'),D=require('../dist/masmorra/dungeon.js'),Map2=require('../dist/isometrico/chapter-map.js');
+function chapter(id,dir='s'){const w=C.createWorld(7);M.prepare(w);const r=[...w.floor.rooms.values()].find(r=>r.id===id);C.enterRoom(w,r,dir);return w;}
+function eelFight(){const w=chapter('cistern');Object.assign(w.hero,{x:300,y:560,state:'move',maxHp:9999,hp:9999});w.events=[];assert.ok(TB.check(w));untilPhase(w,'command');return w;}
+
+test('cisterna: a Moreia dorme no poço, luta com duas mariposas e todos ficam dentro da sala',()=>{
+ const w=eelFight(),b=w.battle,B=w.room.bounds;
+ assert.deepEqual(b.foes.map(f=>f.type),['moreia','mariposa','mariposa']);assert.deepEqual(b.foes.map(f=>f.tag),['Moreia','Mariposa A','Mariposa B']);
+ assert.ok(Math.hypot(b.boss.home.x-Room.WELL.x,b.boss.home.y-Room.WELL.y)<2,'o lugar dela é o centro do poço');
+ assert.ok(Room.inBasin(b.home.x,b.home.y,8),'a Aurora luta dentro da bacia');
+ for(const p of [b.home,...b.foes.map(f=>f.home)])assert.ok(p.x>B.x0+20&&p.x<B.x1-20&&p.y>B.y0+20&&p.y<B.y1-20,JSON.stringify(p));
+});
+test('bote: a Moreia não sai do poço; o corpo passa por cima da mureta e alcança a Aurora no instante do golpe',()=>{
+ const w=eelFight(),b=w.battle,f=b.boss,hp=w.hero.hp;f.wait=1;f.step=0;for(const o of b.foes)if(o!==f)o.wait=99;
+ b.phase='act';b.act={hero:true,t:0,end:0,strikes:[],cues:[],pose(){}};
+ const states=[];let hit=null;
+ for(let i=0;i<600&&(b.phase!=='command'||!states.length);i++){TB.step(w,none,DT);if(b.phase!=='enemy')continue;const s=f.e.state;if(s!=='idle'&&states.at(-1)!==s)states.push(s);
+  assert.ok(Math.hypot(f.e.x-Room.WELL.x,f.e.y-Room.WELL.y)<2,'a base do corpo fica no poço');
+  if(hit===null&&w.hero.hp<hp)hit=f.e.t;}
+ assert.deepEqual(states,['bote']);assert.ok(w.hero.hp<hp,'o bote fere');
+ // A folha do desenho segue o mesmo compasso: a mordida cai no fim do lançamento.
+ const src=require('node:fs').readFileSync(require('node:path').join(__dirname,'../dist/isometrico/turn-battle-art.js'),'utf8'),steps=JSON.parse(src.match(/steps:(\[\[.*?\]\]),/)[1].replace(/([\[,])\./g,'$10.'));
+ const until=steps.slice(0,3).reduce((s,p)=>s+p[1],0);assert.ok(Math.abs(until-hit)<.06,'mordida em '+hit+', desenho em '+until);
+});
+test('saída das salas grandes: trancada até o mini-chefe cair, com aviso perto da porta',()=>{
+ for(const [id,gate,dir]of [['hall','e','e'],['cistern','w','s']]){
+  const w=chapter(id,dir),room=w.room,door=D.DOOR[gate],[dx,dy]={e:[-26,0],w:[26,0]}[gate];
+  assert.equal(room.exitLocks[gate],true);assert.equal(D.blockedLocal(room,door.x-dx*.4,door.y,6,true),true,id+' bloqueada');
+  Object.assign(w.hero,{x:door.x+dx,y:door.y+dy,state:'move'});assert.equal(require('../dist/isometrico/chapter.js').target(w).text,room.miniboss.warn);
+  const boss=w.enemies.find(e=>TB.isBoss(e.type));Object.assign(w.hero,{x:boss.x-60,y:boss.y-60,maxHp:9999,hp:9999});w.events=[];assert.ok(TB.check(w));
+  untilPhase(w,'command');for(const f of w.battle.foes)f.e.hp=1;
+  for(let i=0;i<9000&&w.battle;i++)TB.step(w,attacker()(w),DT);
+  assert.equal(w.battle,null,id+' venceu');assert.equal(room.exitLocks[gate],false);assert.equal(D.blockedLocal(room,door.x-dx*.4,door.y,6,true),false,id+' aberta');
+  assert.ok(Map2.markers(room).some(m=>m.kind==='boss'&&m.done));
+ }
+});
+test('salas grandes: dá para andar da entrada até a saída, o registro, a fonte e o baú',()=>{
+ for(const [id,dir,exit]of [['hall','e',[1222,384]],['cistern','s',[58,984]]]){
+  const w=chapter(id,dir),from={x:w.hero.x,y:w.hero.y},goals=[exit,...w.room.props.filter(p=>p.record||p.healing||p.chest).map(p=>[p.x,p.y])];
+  const seen=new Set([from.x+':'+from.y]),q=[from];for(let i=0;i<q.length;i++)for(const [dx,dy]of [[8,0],[-8,0],[0,8],[0,-8]]){const p={x:q[i].x+dx,y:q[i].y+dy},k=p.x+':'+p.y;if(seen.has(k)||D.blockedLocal(w.room,p.x,p.y,7,false))continue;seen.add(k);q.push(p);}
+  for(const [x,y]of goals)assert.ok(q.some(p=>Math.hypot(p.x-x,p.y-y)<32),id+' '+x+','+y);
+ }
+});

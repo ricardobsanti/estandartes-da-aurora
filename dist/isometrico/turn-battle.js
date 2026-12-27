@@ -37,20 +37,32 @@
   const SKILL_TYPE={whirlwind:'brasa',frost:'gelo'};
 
   const FOES={
-    ermitao:{name:'Ermitão do Arquivo',short:'Ermitão',hp:420,speed:2,first:2,approach:52,radius:16,height:62,boss:true,material:'stone',
+    ermitao:{name:'Ermitão do Arquivo',short:'Ermitão',hp:540,speed:2,first:2,approach:52,radius:16,height:62,hit:[-29,26],num:40,boss:true,material:'stone',rage:'O Ermitão se enfurece!',
       pattern:['pinca','pancada','tomos'],fury:['pinca','tomos','pancada'],furyAt:.5},
+    // A moreia mora no poço da cisterna: não anda e ataca de lá, com o corpo por cima da mureta (swims).
+    moreia:{name:'Moreia-Lanterna',short:'Moreia',hp:600,speed:2,first:2,approach:62,radius:20,height:100,hit:[-10,38],num:62,boss:true,swims:true,fem:true,material:'ichor',rage:'A Moreia se enfurece!',
+      pattern:['bote','jatos','clarao'],fury:['jatos','clarao','bote'],furyAt:.5},
+    mariposa:{name:'Mariposa',short:'Mariposa',hp:36,speed:3,first:2,approach:20,radius:9,height:40,material:'ichor',pattern:['rasante']},
     cascudo:{name:'Cascudo',short:'Cascudo',hp:52,speed:3,first:2,approach:26,radius:11,height:26,material:'stone',pattern:['mordida']},
   };
   // Golpes: instantes de impacto relativos ao começo do golpe (depois da aproximação) e dano de cada um.
   const MOVES={
-    pinca:{name:'Pinça Dupla',hits:[.5,.78],damage:[9,9]},
-    pancada:{name:'Pancada de Concha',hits:[.72],damage:[18],heavy:true},
+    pinca:{name:'Pinça Dupla',hits:[.5,.78],damage:[11,11]},
+    pancada:{name:'Pancada de Concha',hits:[.72],damage:[22],heavy:true},
     tomos:{name:'Chuva de Tomos',cast:2,locks:['corte','brasa','corte'],furyLocks:['corte','brasa','luz','corte'],
-      hits:[.7,.95,1.2,1.52],damage:[8,8,8,11]},
+      hits:[.7,.95,1.2,1.52],damage:[9,9,9,13]},
     mordida:{name:'Mordida',hits:[.44],damage:[8]},
+    rasante:{name:'Rasante',hits:[.62],damage:[8]},
+    bote:{name:'Bote do Poço',hits:[.98],damage:[24],heavy:true},
+    jatos:{name:'Jatos de Maré',hits:[.86,1.2,1.54],damage:[9,9,11]},
+    clarao:{name:'Clarão do Abismo',cast:2,locks:['corte','gelo','corte'],furyLocks:['corte','gelo','luz','corte'],
+      hits:[.62,.96,1.4],damage:[11,11,19]},
   };
   // O Ermitão existe no mapa (dorme na arena) antes da batalha: sem IA, imune aos golpes de exploração.
-  if(T.enemies&&!T.enemies.ermitao)T.enemies.ermitao={label:'Ermitão do Arquivo',hp:FOES.ermitao.hp,radius:FOES.ermitao.radius,knockResist:1,impactZ:30,material:'stone'};
+  // Todos os mini-chefes seguem essa regra.
+  const BOSSES=Object.keys(FOES).filter(id=>FOES[id].boss);
+  if(T.enemies)for(const id of BOSSES)T.enemies[id]=T.enemies[id]||{label:FOES[id].name,hp:FOES[id].hp,radius:FOES[id].radius,knockResist:1,impactZ:30,material:FOES[id].material};
+  const isBoss=type=>BOSSES.includes(type);
 
   const alive=b=>b.foes.filter(f=>!f.dead);
   const heroAttack=w=>Cb().heroStats(w).attack||T.attack.base;
@@ -79,13 +91,13 @@
       if(s){e.x=s.x;e.y=s.y;}
       Object.assign(e,{awake:false,state:'idle',t:0,vx:0,vy:0});
     }
-    const foes=[makeFoe(w,boss,'ermitao',slotOf(focus,def.boss))];
+    const foes=[makeFoe(w,boss,boss.type,slotOf(focus,def.boss))],title=foes[0].def.name;
     let id=900;
     for(const add of def.adds||[]){
-      const e={id:id++,type:add.type||'cascudo',boss:false,x:add.from[0],y:add.from[1],radius:FOES.cascudo.radius,hitAt:-9,
+      const type=add.type||'cascudo',e={id:id++,type,boss:false,x:add.from[0],y:add.from[1],radius:FOES[type].radius,hitAt:-9,
         dir:{x:0,y:1},dealt:false,glow:0,face:{x:-1,y:0}};
       w.enemies.push(e);
-      const f=makeFoe(w,e,'cascudo',slotOf(focus,add.slot));
+      const f=makeFoe(w,e,type,slotOf(focus,add.slot));
       f.wait=add.first??f.wait;foes.push(f);
     }
     // Inimigos iguais ganham uma letra, para o jogador saber de quem é cada vez na fila e no menu.
@@ -96,8 +108,8 @@
     const camera=slotOf(focus,def.camera||[0,-12]);
     w.battle={phase:'intro',t:0,time:0,focus,home,camera,start:{x:h.x,y:h.y},foes,boss:foes[0],
       menu:{level:'root',index:0,sub:0,target:0},boost:0,lumes:0,act:null,queue:[],fx:[],zoom:0,turn:0,
-      banner:{kicker:'Mini-chefe',text:FOES.ermitao.name,t:0},brace:0,react:null,freeze:0,surprise:!!opts.surprise,
-      stats:{timedHits:0,timedBlocks:0,locks:0,interrupts:0},title:FOES.ermitao.name,pending:null};
+      banner:{kicker:'Mini-chefe',text:title,t:0},brace:0,react:null,freeze:0,surprise:!!opts.surprise,
+      stats:{timedHits:0,timedBlocks:0,locks:0,interrupts:0},title,pending:null};
     Object.assign(h,{state:'move',t:0,running:true,moving:true,invul:0,attackBuffer:0,rollBuffer:0,skill:null,skillReleased:false,skillBuffer:null,potionBuffer:0,platform:null,air:null});
     w.projectiles=[];w.hitstop=0;w.skillBeat=null;w.dashBeat=null;w.finishBeat=null;
     w.events.push({type:'battleStart'},{type:'bossIntro'});
@@ -107,7 +119,7 @@
   function check(w){
     const def=w.room?.miniboss;
     if(w.battle||!def||w.room.minibossDone||w.finished)return false;
-    const boss=w.enemies.find(e=>e.type==='ermitao'&&e.dying<0);
+    const boss=w.enemies.find(e=>isBoss(e.type)&&e.dying<0);
     if(!boss)return false;
     const h=w.hero;
     if(['dead','sinking','jump'].includes(h.state))return false;
@@ -304,7 +316,7 @@
   }
 
   /* ---------- Ações dos inimigos ---------- */
-  function foeAt(f,x,y,face){const e=f.e;e.x=x;e.y=y;if(face)e.face=face;}
+  function foeAt(f,x,y,face){const e=f.e;e.x=x;e.y=y;if(face){e.face=face;e.dir=face;}}
   function idleFoe(w,b,f){
     const e=f.e;if(f.dead)return;
     foeAt(f,f.home.x,f.home.y,unit(b.home.x-f.home.x,b.home.y-f.home.y));
@@ -325,6 +337,25 @@
       idleFoe(w,b,f);
     }};
   }
+  // Bote da moreia: a cauda fica no poço. Ela se encolhe, lança o corpo por cima da mureta, morde e recua.
+  // O lugar dela no chão nunca muda; o alcance é do desenho (LUNGE em turn-battle-art.js, no mesmo compasso).
+  function lunge(w,b,f,move){
+    const m=MOVES[move],home=f.home,toward=unit(b.home.x-home.x,b.home.y-home.y);
+    const splash=(at,big)=>cue(at,()=>{b.fx.push({kind:'splash',x:home.x,y:home.y,seed:b.turn+at,big,well:true,t:0,life:.7});w.events.push({type:'waveHit',battle:true});});
+    const strikes=m.hits.map((at,i)=>strike('block',at,{foe:f,damage:m.damage[i],heavy:!!m.heavy}));
+    return{end:2.1,strikes,cues:[splash(.74,.8),splash(1.86,.6)],pose(w,t){
+      foeAt(f,home.x,home.y,toward);f.e.state='bote';f.e.t=t;}};
+  }
+  // Jatos: do poço, cospe três bolas d'água em arco; cada uma cai sobre a Aurora no instante do golpe.
+  function volley(w,b,f,move){
+    const m=MOVES[move],fly=.42,h=b.home;
+    const strikes=m.hits.map((at,i)=>strike('block',at,{foe:f,damage:m.damage[i],tome:i}));
+    const cues=strikes.map((s,i)=>cue(s.at-fly,()=>{b.fx.push({kind:'jet',x:f.home.x,y:f.home.y,tx:h.x+[-5,6,0][i%3],ty:h.y+[4,-4,1][i%3],seed:i,t:0,life:fly+.4,hit:fly});w.events.push({type:'bolt',battle:true});}));
+    const last=m.hits[m.hits.length-1];
+    return{end:last+.6,strikes,cues,pose(w,t){
+      foeAt(f,f.home.x,f.home.y,unit(b.home.x-f.home.x,b.home.y-f.home.y));
+      const next=m.hits.map(a=>a-fly).find(a=>t<a+.16);f.e.state=t<last+.1?'spit':'idle';f.e.t=next===undefined?.2:t-next;}};
+  }
   function castStart(w,b,f,move){
     const e=f.e,m=MOVES[move];
     f.cast={move,turns:m.cast,total:m.cast,locks:locksFor(w,f.fury&&m.furyLocks?m.furyLocks:m.locks)};
@@ -332,11 +363,11 @@
       foeAt(f,f.home.x,f.home.y,unit(b.home.x-f.home.x,b.home.y-f.home.y));e.state=t<1?'cast':'casting';e.t=t;}};
   }
   function castRelease(w,b,f){
-    const e=f.e,m=MOVES[f.cast.move],broken=f.cast.locks.filter(l=>l.broken).length,scale=Math.max(.4,1-.2*broken);
+    const e=f.e,move=f.cast.move,m=MOVES[move],broken=f.cast.locks.filter(l=>l.broken).length,scale=Math.max(.4,1-.2*broken);
     const h=w.hero,strikes=m.hits.map((at,i)=>strike('block',at,{foe:f,damage:m.damage[i],scale,heavy:i===m.hits.length-1,tome:i}));
     // Os tomos caem do alto: aparecem antes do impacto e o desenho mostra a sombra crescendo.
-    const cues=strikes.map((s,i)=>cue(Math.max(0,s.at-.55),()=>b.fx.push({kind:'tome',x:h.x+[-10,9,-4,3][i%4],y:h.y+[4,-6,7,-2][i%4],t:0,life:.98,hit:.55,big:s.heavy})));
-    const move=f.cast.move;cues.unshift(cue(0,()=>w.events.push({type:'battleRelease',move})));
+    const cues=move==='clarao'?strikes.map((s,i)=>cue(Math.max(0,s.at-.3),()=>b.fx.push({kind:'flash',x:h.x,y:h.y,seed:i,big:s.heavy,t:0,life:.75,hit:.3}))):strikes.map((s,i)=>cue(Math.max(0,s.at-.55),()=>b.fx.push({kind:'tome',x:h.x+[-10,9,-4,3][i%4],y:h.y+[4,-6,7,-2][i%4],t:0,life:.98,hit:.55,big:s.heavy})));
+    cues.unshift(cue(0,()=>w.events.push({type:'battleRelease',move})));
     f.cast=null;
     return{end:m.hits[m.hits.length-1]+.55,strikes,cues,pose(w,t){
       foeAt(f,f.home.x,f.home.y,unit(b.home.x-f.home.x,b.home.y-f.home.y));e.state=t<m.hits[m.hits.length-1]+.2?'release':'idle';e.t=t;}};
@@ -352,6 +383,9 @@
     if(move==='mordida')return melee(w,b,f,move,[['windup',.44],['snap',.24]],WALK);
     if(move==='pinca')return melee(w,b,f,move,[['raise',.5],['snap',.14],['raise',.14],['snap',.3]],SCUTTLE);
     if(move==='pancada')return melee(w,b,f,move,[['heave',.72],['slam',.42]],SCUTTLE);
+    if(move==='bote')return lunge(w,b,f,move);
+    if(move==='jatos')return volley(w,b,f,move);
+    if(move==='rasante')return melee(w,b,f,move,[['telegraph',.5],['dive',.26]],WALK);
     return melee(w,b,f,move,[['snap',.4]],WALK);
   }
 
@@ -395,8 +429,8 @@
     if(f.dead)return;
     const dir=unit(e.x-h.x,e.y-h.y);
     e.hp=Math.max(0,e.hp-amount);e.hitAt=w.time;e.showBar=true;e.chipDelay=T.enemyBar.chipDelay;f.recoil=.18;f.recoilDir=dir;
-    b.fx.push({kind:'hit',foe:f,type:s.type,crit:!!bonus,heavy:!!s.heavy,z:f.def.boss?26:15,dx:f.def.boss?-29:-6,seed:b.fxSeed=(b.fxSeed||0)+1,t:0,life:.42});
-    const n=above(e,34,(f.def.boss?40:34)+(bonus?10:0));w.fx.push({kind:'number',x:n.x+(bonus?8:0),y:n.y-(bonus?8:0),value:amount,color:'enemy',crit:!!bonus,t:0});
+    b.fx.push({kind:'hit',foe:f,type:s.type,crit:!!bonus,heavy:!!s.heavy,z:f.def.hit?.[1]??15,dx:f.def.hit?.[0]??-6,seed:b.fxSeed=(b.fxSeed||0)+1,t:0,life:.42});
+    const n=above(e,34,(f.def.num||34)+(bonus?10:0));w.fx.push({kind:'number',x:n.x+(bonus?8:0),y:n.y-(bonus?8:0),value:amount,color:'enemy',crit:!!bonus,t:0});
     Cb().splatter?.(w,e.x,e.y,dir,f.def.material,bonus||s.heavy?2:1);
     w.events.push({type:'enemyHit',enemy:e.type,amount,dir,heavy:!!(s.heavy||bonus),crit:!!bonus});
     b.freeze=Math.max(b.freeze,bonus?.07:.05);
@@ -406,7 +440,7 @@
       w.events.push({type:'enemyDied',enemy:e.type});
       b.freeze=Math.max(b.freeze,.09);
     }else if(f.def.boss&&!f.fury&&e.hp<=e.maxHp*f.def.furyAt){
-      f.fury=true;f.step=0;b.banner={kicker:f.def.name,text:'O Ermitão se enfurece!',t:0};
+      f.fury=true;f.step=0;b.banner={kicker:f.def.name,text:f.def.rage,t:0};
       w.events.push({type:'bossPhase',phase:2});
     }
   }
@@ -470,7 +504,8 @@
       w.events.push({type:'heroHurt',damage:dmg});
       b.react={state:'hurt',t:.32};
     }
-    if(s.heavy)b.fx.push({kind:'slam',x:h.x,y:h.y,seed:b.turn+1,t:0,life:.8});
+    if(s.foe.def.swims){if(s.tome===undefined)b.fx.push({kind:'splash',x:h.x,y:h.y,seed:b.turn+1,big:1.25,t:0,life:.7});}
+    else if(s.heavy)b.fx.push({kind:'slam',x:h.x,y:h.y,seed:b.turn+1,t:0,life:.8});
     else if(s.tome===undefined)b.fx.push({kind:'dust',x:h.x,y:h.y,seed:b.turn+3,t:0,life:.6});
     b.freeze=Math.max(b.freeze,s.timed?.06:.05);
     if(h.hp<=0)defeat(w,b,from);
@@ -507,7 +542,7 @@
   }
   function victory(w,b){
     b.phase='victory';b.t=0;b.act=null;
-    b.banner={kicker:'Vitória',text:b.title+' derrotado',t:0};
+    b.banner={kicker:'Vitória',text:b.title+(b.boss.def.fem?' derrotada':' derrotado'),t:0};
     w.events.push({type:'bossDown',battle:true});
   }
   function defeat(w,b,from){
@@ -519,9 +554,13 @@
   function finish(w,b){
     const room=w.room,boss=b.boss.e;
     room.minibossDone=true;
-    room.spawns=room.spawns.filter(s=>s.type!=='ermitao');
+    room.spawns=room.spawns.filter(s=>!isBoss(s.type));
+    if(room.miniboss?.gate&&room.exitLocks){room.exitLocks[room.miniboss.gate]=false;w.events.push({type:'sealOpen'});
+      w.fx.push({kind:'label',x:w.hero.x,y:w.hero.y-50,text:'A passagem se abriu!',color:'#ffe08a',t:0});}
     w.enemies=w.enemies.filter(e=>!e.battle);
-    Cb().spawnLoot?.(w,boss.x,boss.y,[{id:'coin',qty:36}],1.3);
+    // Quem mora no poço deixa as moedas na beira, do lado da Aurora.
+    const side=b.boss.def.swims?unit(b.home.x-boss.x,b.home.y-boss.y):{x:0,y:0};
+    Cb().spawnLoot?.(w,boss.x+side.x*78,boss.y+side.y*78,[{id:'coin',qty:36}],1.3);
     const h=w.hero;Object.assign(h,{state:'move',t:0,running:false,moving:false,attackStep:null,skill:null,released:false,invul:.6});
     w.battle=null;
     w.events.push({type:'battleEnd',result:'victory'});
@@ -541,7 +580,7 @@
         if(e.dying>=pale&&!e.burst){e.burst=true;w.fx.push({kind:'puff',x:e.x,y:e.y-10,t:0});}
       }
     }
-    w.enemies=w.enemies.filter(e=>!(e.battle&&e.dying>=(e.type==='ermitao'?1.6:T.death.pale+.05)));
+    w.enemies=w.enemies.filter(e=>!(e.battle&&e.dying>=(isBoss(e.type)?1.6:T.death.pale+.05)));
     const h=w.hero;
     if(h.chipDelay>0)h.chipDelay-=dt;else h.chipHp=Math.max(h.hp,(h.chipHp??h.hp)-h.maxHp*1.6*dt);
     for(const f of b.fx)f.t+=dt;
@@ -631,9 +670,9 @@
   }
 
   const active=w=>!!w?.battle;
-  const api={forecast,FOES,MOVES,WINDOW,TYPES,LUMES,SKILL_TYPE,ROOT,start,check,step,active,commands,targets,choose,hover,press,locksFor,fromScreen,slotOf,toScreen};
-  // Sem IA no mapa: o Ermitão só dorme. Um golpe de exploração não fere, mas acorda (ataque surpresa).
-  Cb().registerEnemy?.('ermitao',{spawn(e){e.state='sleep';},update(world,e){e.state='sleep';},hit(world,e){e.provoked=true;return null;}});
+  const api={forecast,isBoss,FOES,MOVES,WINDOW,TYPES,LUMES,SKILL_TYPE,ROOT,start,check,step,active,commands,targets,choose,hover,press,locksFor,fromScreen,slotOf,toScreen};
+  // Sem IA no mapa: o mini-chefe só dorme. Um golpe de exploração não fere, mas acorda (ataque surpresa).
+  for(const id of BOSSES)Cb().registerEnemy?.(id,{spawn(e){e.state='sleep';},update(world,e){e.state='sleep';},hit(world,e){e.provoked=true;return null;}});
   root.AuroraTurnBattle=api;
   if(typeof module!=='undefined')module.exports=api;
 })(typeof window==='undefined'?globalThis:window);

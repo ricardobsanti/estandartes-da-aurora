@@ -128,6 +128,38 @@
       for(let i=0;i<12;i++){const a=i*.53+.4,v=26+h(i)*46,x=q.x+Math.cos(a)*v*t,y=q.y+Math.sin(a)*v*t*.8-18*t+120*t*t;dot(g,x-1,y-1,'#1a1220',4);dot(g,x,y,T[i%3],2);}
       if(k<.5)for(const a of [0,1.57,3.14,4.71])ray(g,q.x,q.y,a,2,4+20*out(k*2),(1-k*2)*3,T);},
   };
+  const WELL={rx:31,ry:15}; // boca do poço da cisterna: a água não passa da mureta
+  const WATER=['#1c4c5c','#3f8c98','#8fd6d6','#d8fbf4','#ffffff'];
+  // Coluna d'água de quem mergulha ou emerge: coroa que abre, pingos com peso e anéis na superfície.
+  FX.splash=(g,q,f,t)=>{
+    const k=t/.7,b=f.big||1;if(k>=1)return;
+    for(let i=0;i<3;i++){const r=f.well?Math.min(WELL.rx-1,10+44*out(k*1.2-i*.16)):(10+44*out(k*1.2-i*.16))*b;if(k>i*.12)ring(g,q.x,q.y-3,r,r*(f.well?.47:.42),WATER[i?1:3],k*.8+i*.1,i,k<.4&&!i?2:1);}
+    // Línguas d'água que abrem para fora, afinam e caem: as do meio sobem mais.
+    if(k<.7)for(let i=0;i<11;i++){const u=(i-5)/5+(h(i+f.seed)-.5)*.16,e=k/.7,H=(20+30*(1-Math.abs(u)))*b*Math.sin(Math.PI*clamp(e*.92+.06))*(.6+.6*h(i*3+f.seed)),x=q.x+u*(13+9*e)*b;
+      for(let y=0;y<H;y++){const v=y/H,w=Math.max(1,R((1-v)*3.4*b*(1-e*.5))),xx=x+u*(v*v*17+e*9)*b,yy=q.y-3-y+(e>.5?v*(e-.5)*16:0);if(e>.45&&h(i*7+y)<(e-.45)*1.5)continue;
+        dot(g,xx-w/2,yy,WATER[v>.84?4:v>.55?3:v>.2?2:1],w,1);if(w>2&&v<.5)dot(g,xx-w/2,yy,WATER[3]);}}
+    for(let i=0;i<30;i++){const a=-Math.PI*(.12+.76*h(i+f.seed)),v=(60+h(i*3)*100)*b,x=q.x+Math.cos(a)*v*t,y=q.y-6+Math.sin(a)*v*t+230*t*t;if(y<q.y+6)dot(g,x,y,WATER[2+i%3],i%4?1:2,k<.4?2:1);}
+  };
+  // Bola d'água cuspida em arco: nasce na boca, deixa rastro de gotas e estoura no alvo.
+  FX.jet=(g,q,f,t,p)=>{
+    const a=p(f.x,f.y),b=p(f.tx,f.ty),sx=a.x-44,sy=a.y-66,ex=b.x,ey=b.y-16,k=clamp(t/f.hit);
+    const at=u=>[sx+(ex-sx)*u,sy+(ey-sy)*u-Math.sin(u*Math.PI)*22];
+    if(t<f.hit){
+      ring(g,b.x,b.y+1,5+9*k,2+4*k,k>.6?'#d8fbf4':'#4fa0aa',.25,R(t*20));
+      for(let i=14;i>0;i--){const u=k-i*.02;if(u<0)continue;const [x,y]=at(u);dot(g,x+(h(i+R(t*30))-.5)*4,y+(h(i*2+R(t*30))-.5)*4,WATER[i<5?3:i<10?2:1],i<6?3:i<11?2:1);}
+      const [x,y]=at(k);for(let r=-5;r<=5;r++){const s=R(Math.sqrt(30-r*r)+Math.sin(t*40+r));dot(g,x-s-1,y+r,'#0f2c38',s*2+2,1);dot(g,x-s,y+r,WATER[r<-1?3:r<2?2:1],s*2,1);}dot(g,x-3,y-3,WATER[4],3,2);
+    }else FX.splash(g,{x:b.x,y:b.y},{seed:f.seed,big:.62},t-f.hit);
+  };
+  // Clarão do lampião: fagulhas se juntam sobre o alvo e estouram em cruz de luz.
+  FX.flash=(g,q,f,t)=>{
+    const B=f.big?1.5:1,y=q.y-18;
+    if(t<f.hit){const k=t/f.hit;for(let i=0;i<16;i++){const a=i/16*TAU+k*2,r=(1-k)*42*B+3;dot(g,q.x+Math.cos(a)*r,y+Math.sin(a)*r*.7,SUN[k<.5?2:4],k>.5?2:1);}ring(g,q.x,q.y+1,20*B*(1-k)+4,8*B*(1-k)+2,SUN[3],.3,R(t*20));return;}
+    const k=(t-f.hit)/((f.life||.75)-f.hit);
+    if(k<.12)for(let r=-R(13*B);r<=13*B;r++)dot(g,q.x-(13*B-Math.abs(r)),y+r,'#ffffff',R((13*B-Math.abs(r))*2)+1,1);
+    for(let i=0;i<8;i++)ray(g,q.x,y,i*TAU/8+.2,4+20*k*B,(i%2?24:48)*B*out(k*2)+4,(1-k)*(i%2?3:5),[SUN[1],SUN[3],SUN[4]],.86);
+    ring(g,q.x,q.y+1,44*B*out(k),17*B*out(k),SUN[3],k*.8,f.seed,k<.4?2:1);
+    for(let i=0;i<20;i++){const a=h(i+f.seed)*TAU,v=(40+80*h(i*3))*B,s=t-f.hit;dot(g,q.x+Math.cos(a)*v*s,y+Math.sin(a)*v*s*.8+60*s*s,SUN[k<.5?4:2],i%4?1:2);}
+  };
   // Círculo de runas no chão, embaixo do conjurador: dois anéis, estrela e letras que giram.
   function circle(g,q,r,t,grow,tones=ARC){
     const f=.4,rx=r*grow,e=t*.9;if(rx<3)return;
@@ -138,5 +170,5 @@
     for(let i=0;i<16;i++){const k=(t*.55+h(i))%1,a=h(i*3.1)*TAU;g.globalAlpha=1-k;if(i%3)dot(g,q.x+Math.cos(a)*rx*.9,q.y+Math.sin(a)*rx*f*.9-k*62,tones[3],1,3);else rune(g,q.x+Math.cos(a)*rx*.85,q.y+Math.sin(a)*rx*f*.85-k*70,i,tones[3]);}
     g.globalAlpha=1;
   }
-  root.AuroraBattleFx={FX,circle,flame,crystal,page,rune,ring,ray,dot,hash:h,FIRE,ICE,SUN,ARC,life:{hit:.42,blaze:.85,ice:1.15,pillar:.55,slam:.8,dust:.6,ward:.45}};
+  root.AuroraBattleFx={FX,circle,flame,crystal,page,rune,ring,ray,dot,hash:h,FIRE,ICE,SUN,ARC,WATER,WELL,life:{hit:.42,blaze:.85,ice:1.15,pillar:.55,slam:.8,dust:.6,ward:.45}};
 })(window);

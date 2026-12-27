@@ -58,10 +58,10 @@
     progression.prepare(w);
     const Chapter=root.AuroraChapter||require('./chapter.js');
     // ?prototipo=salao abre o andar de teste das salas grandes (long-hall.js) no lugar do capítulo.
-    const trial=w.prototype==='salao'&&(root.AuroraLongHall||require('./long-hall.js'));
+    const trial=w.prototype&&(root.AuroraLongHall||require('./long-hall.js'));
     if(trial)trial.build(w,room);else Chapter.build(w,room,chapterId);
     setRoom(w.floor.start);
-    C.enterRoom(w,w.floor.start,trial?'e':null);if(!trial)Object.assign(w.hero,{x:268,y:268,face:'up'});w.dirToWorld=screenToWorld;
+    C.enterRoom(w,w.floor.start,trial?(w.prototype==='cisterna'?'s':'e'):null);if(!trial)Object.assign(w.hero,{x:268,y:268,face:'up'});w.dirToWorld=screenToWorld;
     w.studyLights=Chapter.lights(w);
     w.portal=null;w.finished=false;
   }

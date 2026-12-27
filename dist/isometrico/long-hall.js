@@ -1,13 +1,15 @@
-/* Protótipo das salas grandes (0.48), aberto por sala.html?prototipo=salao.
- * Um andar de teste com o Arquivo e o Salão das Correntes: uma sala de quase cinco telas, em que a
- * câmera acompanha a Aurora (room-camera.js). O salão é percorrido no sentido do comprimento:
+/* Salão das Correntes, a primeira sala grande do Capítulo I (0.51): quase cinco telas, em que a câmera
+ * acompanha a Aurora (room-camera.js). O salão é percorrido no sentido do comprimento:
  *
  *   vestíbulo → galeria das colunas (poça) → corredor das lanças → arena → mirante (fonte e baú)
  *
  * Na arena dorme o Ermitão do Arquivo, mini-chefe da luta por turnos (0.49, turn-battle.js).
  *
  * As portas não trancam (roam) e os inimigos esperam a Aurora chegar perto (wake), em grupos que
- * acordam juntos. Nada aqui entra nos capítulos: é só para sentir a câmera e o tamanho. */
+ * acordam juntos. A porta leste só abre quando o Ermitão cai.
+ *
+ * build() monta os andares de teste: sala.html?prototipo=salao traz só o Arquivo e o salão;
+ * ?prototipo=cisterna abre o Capítulo I já na Cisterna Funda. */
 (function(root){
   'use strict';
   const D=root.AuroraDungeon||require('../masmorra/dungeon.js');
@@ -16,14 +18,14 @@
   if(!root.AuroraTurnBattle&&typeof require==='function')require('./turn-battle.js');
   const COOL=[86,176,186];
   const HALL={
-    gx:1,gy:0,title:'Salão das Correntes',subtitle:'Atravesse o salão até o mirante',doors:['w'],
-    bounds:{x0:40,y0:72,x1:1240,y1:504},wallTop:126,doorAt:{w:192},roam:true,
+    gx:1,gy:0,title:'Salão das Correntes',subtitle:'Atravesse o salão até o mirante',doors:['w','e'],
+    bounds:{x0:40,y0:72,x1:1240,y1:504},wallTop:126,doorAt:{w:192,e:384},roam:true,fixed:true,
     ambient:'#8f98b4',theme:'hall',
     pools:[[404,236,600,342]],
     traps:[{x:676,y:288,w:36,d:420,offset:0}],
     props:[
       // vestíbulo: o globo no centro, estantes soltas e mesas de leitura
-      ['hallGlobe',186,292,{r:18,blockers:[[0,0,18]],height:60}],['brazier',104,108],['brazier',84,472],
+      ['hallGlobe',186,292,{r:18,blockers:[[0,0,18]],height:60}],['brazier',104,108],['brazier',84,472],['pedestal',150,132,{record:'hall'}],
       ['hallDesk',250,128,{r:14,blockers:[[-7,0,11],[7,0,11]],height:26}],
       ['hallShelf',288,392,{r:16,blockers:[[-28,0,10],[-10,0,10],[8,0,10],[26,0,10]],height:50}],['hallShelf',206,440,{r:16,blockers:[[-28,0,10],[-10,0,10],[8,0,10],[26,0,10]],height:50}],
       ['hallPillar',318,120,{r:13,height:110}],['hallPillar',318,470,{r:13,height:110}],
@@ -42,7 +44,7 @@
     ],
     // Arena do mini-chefe: centro da cena, raio que desperta o Ermitão e posições na tela (pixels a
     // partir do centro): a Aurora à frente e à esquerda, os inimigos ao fundo e à direita.
-    miniboss:{focus:[900,292],trigger:150,hero:[-132,40],boss:[108,12],camera:[0,-26],
+    miniboss:{focus:[900,292],trigger:150,hero:[-132,40],boss:[108,12],camera:[0,-26],gate:'e',warn:'O Ermitão guarda a passagem',
       adds:[{slot:[0,-22],from:[1050,450],first:2},{slot:[34,58],from:[1090,230],first:3}]},
     lights:[{x:500,y:288,z:4,radius:130,color:COOL},{x:417,y:96,z:24,radius:96,color:COOL},{x:566,y:92,z:34,radius:120,color:[84,200,206]},{x:298,y:92,z:40,radius:96,color:[255,186,104]},{x:940,y:150,z:40,radius:120,color:[110,86,84]},{x:1190,y:176,z:40,radius:170,color:[255,228,160]},{x:1104,y:110,z:20,radius:126,color:[92,198,210]}],
     spawns:[
@@ -54,13 +56,12 @@
   };
   function build(w,archive){
     const Ch=Chapter();
+    if(w.prototype==='cisterna'){Ch.build(w,archive,'archive');w.floor.start=[...w.floor.rooms.values()].find(r=>r.id==='cistern');if(w.hero?.learnedSkills)w.hero.learnedSkills=['whirlwind','frost'];return;}
     Object.assign(archive,{id:'archive',theme:'archive',doors:{e:true},subtitle:'O salão comprido fica a leste',lights:archive.lights||[]});
-    const hall=Ch.makeRoom('hall',HALL);
-    // Posições escolhidas à mão: o sorteio de baús e inimigos das expedições não mexe no salão.
-    Object.assign(hall,{populationReady:true,populationSeed:4801,populationReward:0,populationDrop:0});
+    const hall=Ch.makeRoom('hall',{...HALL,doors:['w'],miniboss:{...HALL.miniboss,gate:null}});
     const rooms=new Map([[D.key(0,0),archive],[D.key(1,0),hall]]);
     w.floor={id:'archive',seed:4801,randomized:false,rooms,start:hall,exit:null,label:'Salão das Correntes · Protótipo',chapter:true,difficulty:Ch.DIFFICULTY.archive,prototype:'salao'};
-    w.recordCatalog=[archive.props.find(p=>p.record)?.record].filter(Boolean);
+    w.recordCatalog=[archive.props.find(p=>p.record)?.record,Ch.records.hall].filter(Boolean);
     // Na sala de teste a Aurora já sabe as técnicas de brasa e de gelo.
     if(w.hero?.learnedSkills)w.hero.learnedSkills=['whirlwind','frost'];
     w.hazards=[];

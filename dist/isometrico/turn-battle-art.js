@@ -1,6 +1,7 @@
 /* Arte da batalha por turnos (0.50).
  *  - O Ermitão do Arquivo: caranguejo que carrega uma torre de biblioteca, em quadros de pixel art
  *    pintados um a um (tools/battle-frames → assets/ermitao.png);
+ *  - A Moreia-Lanterna, que mora no poço da cisterna (tools/battle-frames/moreia.py → assets/moreia.png);
  *  - Embaixo dos personagens: salão que escurece nas técnicas e círculos de runas; luzes próprias da luta;
  *  - Sobre a cena: travas do golpe em preparo, cursor do alvo, lumes e os
  *    efeitos de battle-fx.js;
@@ -14,20 +15,27 @@
   const gold='#f0bf76';
   const GLOW=[['#c9673e','#ffb45c'],['#5c86c9','#9fd0ff'],['#86b24f','#d2f08a'],['#d8a64a','#ffe49a'],['#8a6fc4','#cdb4ff'],['#4fb3a8','#a8f2e0']];
 
-  /* ---------- Ermitão: folha de quadros pintada por tools/battle-frames ---------- */
+  /* ---------- Folhas de quadros dos mini-chefes, pintadas por tools/battle-frames ----------
+   * head: placa das travas; hold: até onde vai a sombra; lamp: centro do lampião em cada quadro. */
   const SHEET={w:114,h:104,cols:10,ax:69,ay:93,clips:{sleep:[0,6],wake:[6,11],idle:[17,10],fury:[27,8],walk:[35,8],raise:[43,4],snap:[47,3],heave:[50,7],slam:[57,5],cast:[62,5],casting:[67,8],release:[75,6],stagger:[81,6],hurt:[87,1],dying:[88,7]}};
   const Fx=root.AuroraBattleFx;
-  let sheet=null,ready=false,white=null;
-  function build(){
-    if(sheet)return sheet;
-    sheet=new Image();sheet.onload=()=>{
+  const EEL={w:140,h:140,cols:10,ax:93,ay:139,clips:{sleep:[0,8],wake:[8,10],idle:[18,10],fury:[28,8],raise:[36,5],snap:[41,6],spit:[47,6],cast:[53,5],casting:[58,8],release:[66,6],stagger:[72,6],hurt:[78,1],dying:[79,8]},
+    lamp:[[77,112],[78,113],[79,113],[80,113],[79,112],[78,111],[77,111],[77,111],[77,129],[77,146],[77,135],[76,109],[74,78],[73,53],[72,42],[66,46],[54,52],[47,56],[47,55],[49,56],[50,57],[51,57],[51,57],[49,57],[47,56],[46,55],[45,55],[46,55],[45,57],[48,58],[50,60],[49,60],[47,60],[44,58],[42,57],[43,56],[50,55],[56,51],[64,47],[70,43],[72,42],[51,63],[29,85],[28,88],[33,80],[42,64],[47,56],[51,54],[60,49],[69,45],[73,42],[47,55],[47,55],[50,54],[57,49],[65,43],[72,38],[75,36],[71,40],[73,41],[75,42],[74,42],[73,42],[71,41],[69,40],[69,40],[73,39],[75,36],[64,44],[54,52],[62,46],[71,41],[42,77],[45,79],[46,80],[44,80],[41,78],[40,77],[57,54],[57,60],[72,42],[72,57],[73,71],[73,87],[73,107],[73,128],[73,150]]};
+  // Bote do poço: folha larga, porque o corpo passa em arco por cima da mureta. steps: [quadros, duração] de cada fase
+  // (encolhe, tensiona, lança, morde, recua), no mesmo compasso de MOVES.bote.
+  const LUNGE={src:'assets/moreia-bote.png?v=0.51.1',w:308,h:168,cols:8,ax:261,ay:139,steps:[[6,.42],[4,.3],[7,.28],[4,.28],[11,.82]],
+    lamp:[[219,55],[226,53],[233,52],[239,50],[244,49],[246,49],[245,49],[243,49],[244,49],[242,49],[227,49],[192,48],[142,48],[95,61],[63,82],[39,98],[21,110],[21,110],[21,110],[21,110],[21,110],[28,105],[45,95],[69,79],[97,61],[134,48],[175,48],[212,48],[242,49],[232,52],[224,54],[218,55]]};
+  const SHEETS={ermitao:{...SHEET,src:'assets/ermitao.png?v=0.50.3',head:[-36,-61],face:[34,59]},moreia:{...EEL,src:'assets/moreia.png?v=0.51.1',head:[-30,-112],face:[47,55]},bote:LUNGE};
+  const loaded={};
+  function build(type='ermitao'){
+    if(loaded[type])return loaded[type];
+    const L=loaded[type]={sheet:new Image(),white:null,ready:false},sheet=L.sheet;sheet.onload=()=>{
       // Silhueta clara para o clarão do golpe (feita uma vez, na chegada da folha).
-      white=document.createElement('canvas');white.width=sheet.width;white.height=sheet.height;
-      const c=white.getContext('2d');c.drawImage(sheet,0,0);c.globalCompositeOperation='source-in';c.fillStyle='#fff1cf';c.fillRect(0,0,white.width,white.height);ready=true;};
-    sheet.src='assets/ermitao.png?v=0.50.3';
-    return sheet;
+      const white=L.white=document.createElement('canvas');white.width=sheet.width;white.height=sheet.height;
+      const c=white.getContext('2d');c.drawImage(sheet,0,0);c.globalCompositeOperation='source-in';c.fillStyle='#fff1cf';c.fillRect(0,0,white.width,white.height);L.ready=true;};
+    sheet.src=SHEETS[type].src;
+    return L;
   }
-  if(/prototipo=salao/.test(location.search))build();
 
   function shadow(g,x,y,rx){ // sombra em degraus pontilhados
     for(let r=0;r<2;r++){g.fillStyle=r?'rgba(4,10,22,.34)':'rgba(4,10,22,.26)';const w=rx-r*7,h=w*.34;for(let j=-Math.round(h);j<=h;j++){const s=Math.round(w*Math.sqrt(1-(j/h)**2));g.fillRect(x-s,y+j,s*2,1);}}
@@ -53,9 +61,10 @@
   }
   let ghost=null;
   function draw(g,e,q,w,reduced){
+    if(e.type==='moreia'){eel(g,e,q,w,reduced);return true;}
     if(e.type!=='ermitao')return false;
     const time=w.time,f=w.battle?.foes.find(x=>x.e===e),flip=M.worldToScreen(e.face||{x:-1,y:0}).x>0;
-    build();
+    const {sheet,white,ready}=build();
     let dx=0,dy=0;
     if(f?.recoil>0&&!reduced){const d=M.worldToScreen(f.recoilDir);dx=Math.round(d.x*5*f.recoil/.18);dy=Math.round(d.y*3*f.recoil/.18);}
     const death=e.dying>=0?clamp((e.dying-.55)/.95):0;
@@ -96,6 +105,74 @@
     }
     return true;
   }
+  /* ---------- Moreia-Lanterna ---------- */
+  const once=(C,id,t,d)=>C[id][0]+Math.min(C[id][1]-1,Math.floor(clamp(t/d)*C[id][1]));
+  function eelFrame(e,f,time,reduced){
+    const C=EEL.clips,t=e.t||0,st=e.state,loop=(id,fps)=>C[id][0]+(reduced?0:Math.floor(time*fps)%C[id][1]);
+    if(e.dying>=0)return once(C,'dying',e.dying,1.15);
+    if(st==='sleep')return loop('sleep',5);
+    if(st==='wake')return once(C,'wake',t,1.15);
+    if(st==='raise')return once(C,'raise',t,.4);
+    if(st==='snap')return once(C,'snap',t,.44);
+    if(st==='spit')return once(C,'spit',t,.56);
+    if(f?.recoil>0&&!['cast','release'].includes(st))return C.hurt[0];
+    if(st==='cast')return t<.6?once(C,'cast',t,.6):loop('casting',9);
+    if(st==='casting')return loop('casting',9);
+    if(st==='release')return t<.9?once(C,'release',t,.9):loop('casting',9);
+    if(st==='stagger')return loop('stagger',9);
+    return loop(f?.fury?'fury':'idle',f?.fury?12:9);
+  }
+  // Onde está o lampião na tela, a partir da linha d'água do corpo.
+  function lungeFrame(t){let at=0,n=0;for(const [count,d] of LUNGE.steps){if(t<at+d)return n+Math.floor((t-at)/d*count);at+=d;n+=count;}return n-1;}
+  const eelSheet=e=>e.state==='bote'&&!(e.dying>=0)?LUNGE:EEL,eelPose=(e,f,time,reduced)=>eelSheet(e)===LUNGE?lungeFrame(e.t||0):eelFrame(e,f,time,reduced);
+  function lampOf(e,f,time,reduced){const S=eelSheet(e),[x,y]=S.lamp[eelPose(e,f,time,reduced)];return{dx:x-S.ax+(S===EEL&&eelPose(e,f,time,reduced)<10?6:0),z:S.ay-y};}
+  // Espuma em volta do que sai da água: metade de trás antes do corpo, metade da frente depois.
+  function foam(g,x,y,rx,t,front,seed=0,rings=3,inside=()=>true){
+    for(let r=0;r<rings;r++){
+      const k=r?((t*.55+r*.5+seed)%1):0,a=rx+k*17,b=a*.42,n=Math.round(a*3);
+      for(let i=0;i<n;i++){const v=i/n*Math.PI*2,s=Math.sin(v);if((s>0)!==front)continue;
+        if(r&&Fx.hash(i*1.7+r*9)<.32+k*.6)continue;
+        const j=r?0:Math.round(Math.sin(v*7+t*6)*.8);
+        const px=x+Math.cos(v)*(a+j),py=y+s*(b+j*.5);if(!inside(px,py))continue;
+        Fx.dot(g,px,py,r?(k<.5?'#7fc4c6':'#417c88'):Math.sin(v*5-t*5)>.1?'#f2fffa':'#a9e2de',r?1:2,1);}
+    }
+  }
+  function eel(g,e,q,w,reduced){
+    const time=w.time,t=reduced?0:time,f=w.battle?.foes.find(x=>x.e===e),low=e.state==='sleep';
+    const S=eelSheet(e),reach=S===LUNGE,L=build(reach?'bote':'moreia'),n=eelPose(e,f,time,reduced),bob=reduced?0:Math.round(Math.sin(time*2.1));
+    let dx=0,dy=0;
+    if(f?.recoil>0&&!reduced){const d=M.worldToScreen(f.recoilDir);dx=Math.round(d.x*4*f.recoil/.18);dy=Math.round(d.y*2*f.recoil/.18);}
+    // Deitada na água (dormindo e no começo do despertar), fica no meio da boca, sem encostar na pedra.
+    if(!reach&&n<10)dx+=6;
+    const x=Math.round(q.x+dx),y=Math.round(q.y+dy),gone=e.dying>=0?clamp((e.dying-1)/.4):0,rx=(e.state==='sleep'?24:low?27:19)*(1-gone);
+    // A mureta é de pedra: espuma, vulto e ondas só existem dentro da boca do poço.
+    const inside=(px,py)=>Math.hypot((px-q.x)/Fx.WELL.rx,(py-q.y+3)/Fx.WELL.ry)<1;
+    // Vulto do corpo debaixo da água.
+    for(let j=-9;j<=9;j++){const s=Math.round(34*Math.sqrt(1-(j/9.5)**2));for(let i=-s;i<s;i++)if(((i+j&1)||Math.abs(i)<s*.62&&j%2)&&inside(x+4+i,y-2+j))Fx.dot(g,x+4+i,y-2+j,'#06141f');}
+    foam(g,x+(low?-6:0),y-4,rx,t,false,e.id,e.state==='sleep'?1:3,inside);
+    if(!L.ready)return;
+    const [lx,ly]=S.lamp[n],ax=x-S.ax+lx,ay=y-S.ay+ly;
+    // Sombra do corpo em arco: corre pela mureta e pela bacia, do poço até embaixo da cabeça.
+    if(reach){const from=x-14,to=ax+16,drop=28/240;for(let sx=from;sx>to;sx--){const k=(from-sx)/Math.max(1,from-to),half=Math.round(7*Math.sqrt(Math.min(1,k*5,(1-k)*9+.2))),cy=Math.round(y+4+(from-sx)*drop);
+      for(let j=-half;j<=half;j++)if((sx+cy+j&1)||Math.abs(j)<half*.6)Fx.dot(g,sx,cy+j,'rgba(3,9,18,.66)');}}
+    const sx=n%S.cols*S.w,sy=Math.floor(n/S.cols)*S.h,flash=w.time-(e.hitAt??-9)<.07;
+    if(gone<1)g.drawImage(flash?L.white:L.sheet,sx,sy,S.w,S.h,x-S.ax,y-S.ay+(low?bob:0),S.w,S.h);
+    if(e.chilled>0&&!flash){g.globalAlpha=.13;g.drawImage(L.white,sx,sy,S.w,S.h,x-S.ax,y-S.ay,S.w,S.h);g.globalAlpha=1;}
+    foam(g,x+(low?-6:0),y-4,rx,t,true,e.id,e.state==='sleep'?1:3,inside);
+    // Pingos que escorrem de quem acabou de sair da água.
+    if(!low&&e.dying<0&&!reduced)for(let i=0;i<7;i++){const k=(time*1.3+Fx.hash(i+e.id))%1,z=70*Fx.hash(i*3.3);Fx.dot(g,x-14+Fx.hash(i*5.1)*34,y-6-z*(1-k*k),k<.7?'#c8f4f2':'#6fb7c4',1,2);}
+    // No bote, a água do poço escorre do arco e pinga na bacia.
+    if(reach&&!reduced)for(let i=0;i<16;i++){const u=Fx.hash(i*2.3+e.id),px=x-20+(ax-x+30)*u,k=(time*1.6+Fx.hash(i))%1,top=y-104+90*(2*u-.85)**2*(u>.42?1:.3);if(px<x-30)Fx.dot(g,px,top+(y+8-top)*k*k,k<.7?'#c8f4f2':'#6fb7c4',1,k>.4?3:2);}
+    if(gone<1){
+      // Conjurando, o lampião puxa gotas de luz da cisterna inteira e solta anéis.
+      if(['cast','casting','release'].includes(e.state)&&e.dying<0){
+        const grow=e.state==='cast'?clamp((e.t||0)/.7):1;
+        for(let i=0;i<26;i++){const k=(t*.8+Fx.hash(i))%1,a=Fx.hash(i*3.1)*Math.PI*2+k*1.6,r=(1-k)*(52+20*Fx.hash(i*7))*grow;if(r>5)Fx.dot(g,ax+Math.cos(a)*r,ay+Math.sin(a)*r*.7,Fx.SUN[k<.4?2:k<.75?3:4],k>.6?2:1);}
+        for(let i=0;i<8;i++){const a=i/8*Math.PI*2+t*.7,l=(i%2?9:15)*grow+Math.sin(t*9+i)*2;Fx.ray(g,ax,ay,a,8,8+l,2.2,[Fx.SUN[1],Fx.SUN[3],Fx.SUN[4]]);}
+      }
+      if(f?.fury&&e.dying<0&&!reduced)for(let i=0;i<8;i++){const k=(time*.9+Fx.hash(i))%1;Fx.dot(g,ax-7+Fx.hash(i*3)*14+Math.sin(time*5+i)*2,ay-6-k*26,Fx.FIRE[k<.3?5:k<.6?3:1],i%3?1:2);}
+    }
+  }
   // Embaixo dos personagens: escurece o salão nas técnicas e acende os círculos do chão.
   let dim=0;
   function under(g,w,o,view,reduced){
@@ -106,7 +183,7 @@
     const t=reduced?0:w.time;
     for(const f of b.foes)if(!f.dead&&['cast','casting','release'].includes(f.e.state)){
       const q=P(o,f.e.x,f.e.y,M.elevation(f.e.x,f.e.y)),k=f.e.state==='cast'?clamp((f.e.t||0)/.6):f.e.state==='release'?clamp(1.6-(f.e.t||0)):1;
-      Fx.circle(g,{x:q.x-4,y:q.y-4},f.def.boss?54:28,t,k*(2-k),f.fury?Fx.FIRE.slice(1):Fx.ARC);
+      Fx.circle(g,{x:q.x-4,y:q.y-4},f.def.boss?54:28,t,k*(2-k),f.fury?Fx.FIRE.slice(1):f.def.swims?Fx.SUN:Fx.ARC);
     }
     const q=P(o,h.x,h.y,M.elevation(h.x,h.y));
     if(b.phase==='command'){Fx.ring(g,q.x,q.y+1,17+Math.sin(t*4),6.5,'#ffe9a0',.35,Math.floor(t*5));Fx.ring(g,q.x,q.y+1,13,5,'#c98a3a',.5,3);}
@@ -114,11 +191,14 @@
   }
   // Luzes de verdade: lampiões da torre, conjuração, técnicas e explosões clareiam o salão.
   function lights(w){
-    const b=w.battle,out=[],boss=b?b.boss.e:w.enemies.find(e=>e.type==='ermitao');
+    const b=w.battle,out=[],boss=b?b.boss.e:w.enemies.find(e=>TB.isBoss(e.type));
     if(!boss||boss.dying>.8)return out;
     const at=(e,sx,z,radius,color)=>{const d=TB.fromScreen(sx,0);out.push({x:e.x+d.x,y:e.y+d.y,z,radius,color,soft:true});};
     const cast=['cast','casting','release'].includes(boss.state),n=Math.sin(w.time*9)*2;
-    at(boss,-20,25,cast?120:92+n,cast?[104,74,170]:[112,76,40]);
+    if(boss.type==='moreia'){
+      const f=b?.boss,l=lampOf(boss,f,w.time,false),flare=boss.state==='release'?1:0;
+      at(boss,l.dx,l.z,cast?138+flare*46+n*2:104+n,f?.fury?[190,70,50]:cast?[255,214,130]:[176,132,72]);
+    }else at(boss,-20,25,cast?120:92+n,cast?[104,74,170]:[112,76,40]);
     if(b){const h=w.hero;
       out.push({x:b.focus.x,y:b.focus.y,z:4,radius:200,color:b.boss.fury&&!b.boss.dead?[96,44,48]:[52,74,104],soft:true}); // o chão da arena aceso
       const f=b.fx.find(f=>['blaze','ice','pillar','tome'].includes(f.kind)&&(f.kind!=='tome'||f.t>f.hit*.6));
@@ -161,7 +241,7 @@
     g.fillStyle=strong?'#ffe08a':'#f3c66b';g.fillRect(x-1,y-1,3,3);
     g.fillStyle='#fff7d6';g.fillRect(x,y,1,1);
   }
-  function headOf(o,f){const e=f.e,q=P(o,e.x,e.y,M.elevation(e.x,e.y));return f.def.boss?{x:q.x-36,y:q.y-61}:{x:q.x,y:q.y-f.def.height-12};}
+  function headOf(o,f){const e=f.e,q=P(o,e.x,e.y,M.elevation(e.x,e.y)),h=SHEETS[f.type]?.head;return h?{x:q.x+h[0],y:q.y+h[1]}:{x:q.x,y:q.y-f.def.height-12};}
   // part: 'fx' desenha os efeitos dentro da cena; 'tags', as etiquetas por cima da lente (texto nítido); sem part, tudo.
   function overlay(g,w,o,time,reduced,part){
     const b=w.battle;if(!b)return;
@@ -243,19 +323,21 @@
     let c=faces.get(type);if(c?.done)return c;
     if(!c){c=document.createElement('canvas');c.width=c.height=24;faces.set(type,c);}
     const g=c.getContext('2d');g.imageSmoothingEnabled=false;
-    const [deep,mid]={aurora:['#17343c','#24525a'],ermitao:['#3a1a2c','#5c2a38']}[type]||['#1a2444','#2a3a62'];
+    const [deep,mid]={aurora:['#17343c','#24525a'],moreia:['#0f2c38','#1d4a56'],mariposa:['#2c2140','#46356a'],ermitao:['#3a1a2c','#5c2a38']}[type]||['#1a2444','#2a3a62'];
     const back=()=>{g.fillStyle=deep;g.fillRect(0,0,24,24);g.fillStyle=mid;for(let y=0;y<24;y++)for(let x=(y&1);x<24;x+=2)if(Math.hypot(x-12,y-11)<10)g.fillRect(x,y,1,1);for(let y=5;y<18;y++){const s=Math.round(Math.sqrt(49-(y-11)**2));if(s>0)g.fillRect(12-s,y,s*2,1);}};
-    if(type==='ermitao'){build();if(!ready)return c;back();g.drawImage(sheet,SHEET.clips.idle[0]%SHEET.cols*SHEET.w+34,Math.floor(SHEET.clips.idle[0]/SHEET.cols)*SHEET.h+59,24,24,0,0,24,24);}
+    const H=SHEETS[type];
+    if(H){const L=build(type),n=H.clips.idle[0];if(!L.ready)return c;back();g.drawImage(L.sheet,n%H.cols*H.w+H.face[0],Math.floor(n/H.cols)*H.h+H.face[1],24,24,0,0,24,24);}
     else if(type==='aurora'){const im=root.AuroraRender?.assets?.idle;if(!im?.width)return c;back();g.drawImage(im,12,8,24,24,0,0,24,24);}
-    else{const im=root.AuroraCreatures?.build()[type]?.walk?.[0];if(!im)return c;back();
-      const [x,y,w,h]=root.AuroraCreatures.bounds(im);g.save();g.translate(24,0);g.scale(-1,1);g.drawImage(im,x+w-27,y-1,24,24,0,0,24,24);g.restore();}
+    else{const art=root.AuroraCreatures?.build()[type],im=(art?.walk||art?.flap)?.[0];if(!im)return c;back();
+      const [x,y,w,h]=root.AuroraCreatures.bounds(im);if(type==='mariposa'){g.drawImage(im,Math.round(x+w/2-12),y,24,24,0,0,24,24);c.done=true;return c;}
+      g.save();g.translate(24,0);g.scale(-1,1);g.drawImage(im,x+w-27,y-1,24,24,0,0,24,24);g.restore();}
     c.done=true;return c;
   }
   // Câmera da batalha: perto o bastante para ver os golpes, longe o bastante para sobrar chão entre todos.
   const zoomFor=view=>view.w>=560?1.5:clamp(view.w/360,1.2,1.5);
 
   // Aquece a vinheta do tamanho da tela antes da luta (montá-la custa ~10 ms): só em salas com mini-chefe.
-  function warm(view){if(!veil||veil.width!==view.w||veil.height!==view.h)vignette(view.w,view.h);build();}
+  function warm(view,type){if(!veil||veil.width!==view.w||veil.height!==view.h)vignette(view.w,view.h);build(type);if(type==='moreia')build('bote');}
   const api={face,build,draw,under,lights,overlay,screen,zoomFor,tome,lockIcon,warm,SHEET};
   root.AuroraTurnBattleArt=api;
 })(window);

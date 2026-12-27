@@ -7,11 +7,15 @@ Object.assign(globalThis,{AuroraRoomModel:M,AuroraRoomArt:{kit:{hash:()=>.5},bak
 const T=require('../dist/isometrico/trap-art.js');
 function world(id,seed=7){const w=C.createWorld(seed);M.prepare(w,id);return w;}
 function room(w,id){const r=[...w.floor.rooms.values()].find(r=>r.id===id);C.enterRoom(w,r,Object.keys(r.doors)[0]);Ch.update(w,1/60);return r;}
+// Sala úmida com dois canais, calhas e bicas (as peças que trap-art.js sabe desenhar além das faixas simples).
+const WET={gx:0,gy:0,title:'Canais',subtitle:'',doors:['n'],theme:'cistern',ambient:'#7087a4',lights:[],spawns:[],pools:[[232,178,282,208]],
+ traps:[{x:176,y:200,w:40,d:120,offset:0},{x:336,y:200,w:40,d:120,offset:1.3}],gutters:[[238,193,196],[276,193,316]],props:[['trapSpout',176,130,{height:15}],['trapSpout',336,130,{height:15}]]};
+function wetRoom(w){const r=Ch.makeRoom('canais',WET);C.enterRoom(w,r,'n');Ch.update(w,1/60);return r;}
 const inTrap=(t,x,y,pad=0)=>Math.abs(x-t.x)<t.w/2+pad&&Math.abs(y-t.y)<t.d/2+pad;
 
-test('lanças desenhadas ficam dentro da área que fere (Cisterna e Corredor)',()=>{
+test('lanças desenhadas ficam dentro da área que fere (canais úmidos e Salão das Correntes)',()=>{
  const w=world('archive');
- for(const id of ['cistern','traps'])for(const tr of room(w,id).traps){
+ for(const [id,r]of [['canais',wetRoom(w)],['hall',room(w,'hall')]])for(const tr of r.traps){
   const {xs,ys}=T.grid(tr);
   assert.ok(xs.length>=3&&ys.length>=9,id+' grade cheia');
   for(const x of xs)for(const y of ys)assert.ok(inTrap(tr,x,y,-2),`${id}: lança em ${x},${y} fora da área de dano`);
@@ -29,8 +33,8 @@ test('aviso mostra só as pontas no fim; no golpe a fileira sobe em onda curta e
  assert.ok(T.level({state:'warn',k:1})>T.level({state:'down',k:0}),'a água sobe no aviso');
 });
 
-test('Cisterna: calhas ligam a poça aos canais e as bicas ficam na borda, fora do dano',()=>{
- const w=world('archive'),r=room(w,'cistern');
+test('canais úmidos: calhas ligam a poça aos canais e as bicas ficam na borda, fora do dano',()=>{
+ const w=world('archive'),r=wetRoom(w);
  assert.equal(r.gutters.length,2);
  const edges=r.traps.flatMap(t=>[t.x-t.w/2,t.x+t.w/2]);
  for(const [from,y,to] of r.gutters){assert.ok(edges.includes(to),'a calha cai na borda de um canal');assert.ok(Math.abs(y-r.traps[0].y)<20);assert.ok(Math.abs(to-from)>20);}
@@ -45,7 +49,7 @@ test('Cisterna: calhas ligam a poça aos canais e as bicas ficam na borda, fora 
 });
 
 test('lanças entram na ordenação de profundidade por fileira só quando erguidas',()=>{
- const w=world('archive'),r=room(w,'cistern'),tr=r.traps[0];
+ const w=world('archive'),r=wetRoom(w),tr=r.traps[0];
  const draw=time=>{w.time=time;for(const t of r.traps)t.view=Ch.trapState(w,t);const list=[];T.spears(list,null,w,{x:0,y:0},0,false);return list;};
  assert.equal(draw(.5).length,0,'abaixadas: nada');
  const up=draw(2.62-tr.offset);

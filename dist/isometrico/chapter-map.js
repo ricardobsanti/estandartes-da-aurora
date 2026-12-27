@@ -15,9 +15,9 @@
     const dir=Object.entries(steps).find(([,s])=>to.gx===from.gx+s[0]&&to.gy===from.gy+s[1])?.[0];
     const base={from,to,dir,blocked:true,reason:''};
     if(!linked(from,to))return {...base,reason:'Sem saída neste sentido'};
-    if(from.exitLocks?.[dir])return {...base,reason:from.forest?'Passagem submersa':'Mecanismo bloqueado'};
+    if(from.exitLocks?.[dir])return {...base,reason:from.forest?'Passagem submersa':from.miniboss?'Vença o mini-chefe desta sala':'Mecanismo bloqueado'};
     if(from.sealed)return {...base,reason:'Resolva o puzzle desta sala'};
-    const open=from===world.room&&typeof world.doorsOpen==='boolean'?world.doorsOpen:!!from.cleared;
+    const open=from===world.room&&typeof world.doorsOpen==='boolean'?world.doorsOpen:!!(from.cleared||from.roam);
     if(!open)return {...base,reason:'Conclua o combate desta sala'};
     const jump=!from.doors?.[dir]&&!!from.traversal?.platforms?.some(p=>p.secret===dir);
     return {...base,blocked:false,reason:jump?'Travessia por salto':'',jump};
@@ -59,6 +59,7 @@
       const done=room.forest?.puzzle ? room.forest.solved===true : room.garden?.plates?.length ? room.garden.plates.every(p=>p.lit===true) : room.light ? room.light.solved===true : room.sealed===false;
       out.push({kind:'puzzle',glyph:done?'puzzleDone':'puzzlePending',label:done?'Puzzle resolvido':'Puzzle pendente',done});
     }
+    if(room.miniboss)out.push({kind:'boss',label:'Mini-chefe'+(room.minibossDone?' derrotado':' encontrado'),done:!!room.minibossDone});
     if(room.boss||room.forest?.miniboss)out.push({kind:'boss',label:(room.forest?.miniboss?'Minichefe':'Chefe')+(room.cleared?' derrotado':' encontrado'),done:!!room.cleared});
     return out;
   }

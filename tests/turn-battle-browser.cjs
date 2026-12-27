@@ -1,10 +1,14 @@
-// Batalha por turnos (0.49) no navegador: o Ermitão desperta quando a Aurora chega à arena, a câmera
+// Batalha por turnos no navegador. Uso: node tests/turn-battle-browser.cjs [ermitao|moreia] (sem nome, as duas
+// ao mesmo tempo, cada uma no seu processo). O mini-chefe desperta quando a Aurora chega à arena, a câmera
 // se aproxima, o painel do caderno aparece ao lado dela, o teclado navega e, apertando Enter no instante
 // dos golpes, a Aurora vence; depois a exploração volta com o HUD de sempre.
+const WHO={ermitao:{page:'salao',from:{x:740,y:330},key:'KeyD',foes:['ermitao','cascudo','cascudo']},moreia:{page:'cisterna',from:{x:262,y:512},key:'KeyS',foes:['moreia','mariposa','mariposa']}};
 const {chromium}=require('@playwright/test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{fork}=require('node:child_process');
-const out='art/turn-battle-049';fs.mkdirSync(out,{recursive:true});
-const server=fork(path.resolve(__dirname,'../tools/serve.cjs'),[],{env:{...process.env,PORT:'4194'},stdio:'pipe'});
-const U='http://127.0.0.1:4194';
+const name=process.argv[2];
+if(!name){for(const id of Object.keys(WHO))fork(__filename,[id]).on('exit',c=>{if(c)process.exitCode=1;});return;}
+const who=WHO[name],PORT=name==='moreia'?'4195':'4194',out='art/turn-battle-'+name;fs.mkdirSync(out,{recursive:true});
+const server=fork(path.resolve(__dirname,'../tools/serve.cjs'),[],{env:{...process.env,PORT},stdio:'pipe'});
+const U='http://127.0.0.1:'+PORT;
 (async()=>{
  await new Promise((r,j)=>{server.stdout.once('data',r);server.once('error',j)});
  const browser=await chromium.launch({executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'});
@@ -12,12 +16,12 @@ const U='http://127.0.0.1:4194';
   const p=await browser.newPage({viewport:{width:1280,height:720}}),errors=[];
   p.on('pageerror',e=>errors.push(e.message));p.on('response',r=>{if(r.status()>=400)errors.push(`${r.status()} ${r.url()}`)});
   await p.addInitScript(()=>{localStorage.setItem('estandartes-som','0');localStorage.setItem('estandartes-tutorial:v1',JSON.stringify({version:1,enabled:false,done:[]}));});
-  await p.goto(U+'/isometrico/sala.html?prototipo=salao');await p.locator('#play:enabled').click();
+  await p.goto(U+'/isometrico/sala.html?prototipo='+who.page);await p.locator('#play:enabled').click();
   await p.waitForFunction(()=>window.auroraDungeon?.running,null,{timeout:30000});await p.waitForTimeout(1500);
-  // Só o Ermitão no salão; a Aurora chega andando à arena.
-  await p.evaluate(()=>{const w=auroraDungeon.world;w.enemies=w.enemies.filter(e=>e.type==='ermitao');Object.assign(w.hero,{x:740,y:330});});
-  assert.equal(await p.evaluate(()=>auroraDungeon.world.enemies.find(e=>e.type==='ermitao').state),'sleep');
-  await p.keyboard.down('KeyD');await p.waitForFunction(()=>!!auroraDungeon.world.battle,null,{timeout:8000});await p.keyboard.up('KeyD');
+  // Só o mini-chefe na sala; a Aurora chega andando à arena.
+  await p.evaluate(([name,from])=>{const w=auroraDungeon.world;w.enemies=w.enemies.filter(e=>e.type===name);Object.assign(w.hero,from);},[name,who.from]);
+  assert.equal(await p.evaluate(name=>auroraDungeon.world.enemies.find(e=>e.type===name).state,name),'sleep');
+  await p.keyboard.down(who.key);await p.waitForFunction(()=>!!auroraDungeon.world.battle,null,{timeout:8000});await p.keyboard.up(who.key);
   await p.waitForFunction(()=>auroraDungeon.world.battle?.phase==='command',null,{timeout:6000});await p.waitForTimeout(300);
   const look=await p.evaluate(()=>{const w=auroraDungeon.world,cam=AuroraIso.lastCamera,v=auroraDungeon.view,h=w.hero,q=AuroraIso.screenPoint(h.x,h.y,0);
    const x=(cam.x+(q.x-cam.x)*cam.zoom)/v.w,box=document.querySelector('#turnBattle .tb-commands').getBoundingClientRect(),stage=document.getElementById('stage').getBoundingClientRect();
@@ -25,7 +29,7 @@ const U='http://127.0.0.1:4194';
     foes:w.battle.foes.map(f=>f.type),hud:getComputedStyle(document.getElementById('roomStudyBar')).visibility,body:document.body.classList.contains('in-battle')};});
   assert.ok(look.zoom>1.3,'câmera se aproximou: '+look.zoom);assert.ok(look.open,'comandos abertos');
   assert.ok(look.panelRight<look.heroX&&look.heroX-look.panelRight<.12,'painel logo à esquerda da Aurora: '+JSON.stringify(look));
-  assert.deepEqual(look.foes,['ermitao','cascudo','cascudo']);assert.equal(look.hud,'hidden');assert.ok(look.body);
+  assert.deepEqual(look.foes,who.foes);assert.equal(look.hud,'hidden');assert.ok(look.body);
   await p.screenshot({path:out+'/01-comandos.png'});
   console.log('OK a luta começa na arena, câmera próxima e comandos ao lado da Aurora');
   // Teclado: setas mudam o item, Enter abre o alvo, Backspace volta.
@@ -37,8 +41,9 @@ const U='http://127.0.0.1:4194';
   await p.keyboard.press('Backspace');await p.waitForTimeout(80);
   assert.equal(await p.evaluate(()=>auroraDungeon.world.battle.menu.level),'root');
   console.log('OK setas, Enter e Backspace navegam pelos comandos');
-  // Robô dentro da página: escolhe Atacar no Ermitão e aperta Enter perto de cada impacto (teclas reais).
-  await p.evaluate(()=>{
+  // Robô dentro da página: escolhe Atacar no mini-chefe e aperta Enter perto de cada impacto (teclas reais).
+  // O chefe começa ferido para a luta caber em meio minuto, ainda com o golpe em preparo e as travas.
+  await p.evaluate(()=>{for(const f of auroraDungeon.world.battle.foes)f.e.hp=Math.round(f.e.hp*(f.def.boss?.42:.6));
    const key=(code,type)=>window.dispatchEvent(new KeyboardEvent(type,{code,bubbles:true}));
    const tap=code=>{key(code,'keydown');setTimeout(()=>key(code,'keyup'),30);};
    window.__frames=[];let last=performance.now(),cool=0;
@@ -62,15 +67,15 @@ const U='http://127.0.0.1:4194';
    if(st.phase==='victory'){await p.waitForTimeout(400);await p.screenshot({path:out+'/03-vitoria.png'});await p.waitForTimeout(1500);}
   }
   await p.waitForFunction(()=>!auroraDungeon.world.battle,null,{timeout:20000});await p.waitForTimeout(900);
-  const end=await p.evaluate(()=>{const w=auroraDungeon.world,f=window.__frames.slice(30).sort((a,b)=>a-b);
-   return{hp:w.hero.hp,done:w.room.minibossDone,boss:w.enemies.some(e=>e.type==='ermitao'),coins:w.loot.filter(l=>l.id==='coin').length,
+  const end=await p.evaluate(name=>{const w=auroraDungeon.world,f=window.__frames.slice(30).sort((a,b)=>a-b);
+   return{hp:w.hero.hp,done:w.room.minibossDone,boss:w.enemies.some(e=>e.type===name),coins:w.loot.filter(l=>l.id==='coin').length,
     p95:f[Math.floor(f.length*.95)],body:document.body.classList.contains('in-battle'),hud:getComputedStyle(document.getElementById('roomStudyBar')).visibility,
-    panel:document.getElementById('turnBattle').hidden,zoom:AuroraIso.lastCamera.zoom};});
+    panel:document.getElementById('turnBattle').hidden,zoom:AuroraIso.lastCamera.zoom};},name);
   assert.ok(end.done&&!end.boss&&end.hp>0,JSON.stringify(end));assert.ok(end.coins>0,'moedas da vitória');
   assert.equal(end.body,false);assert.equal(end.hud,'visible');assert.equal(end.panel,true);assert.equal(end.zoom,1);
   assert.ok(end.p95<40,'quadros fluidos na luta: p95 '+end.p95);
   await p.screenshot({path:out+'/04-depois.png'});
-  console.log('OK jogando no tempo a Aurora vence e a exploração volta (p95 '+end.p95.toFixed(1)+' ms)');
+  console.log('OK jogando no tempo a Aurora vence e a exploração volta (p95 '+end.p95.toFixed(1)+' ms) · '+name);
   assert.deepEqual(errors,[]);
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>server.kill());

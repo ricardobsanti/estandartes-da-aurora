@@ -47,7 +47,7 @@
     });
   }
   I.prepareWorld=w=>{
-    if(params.get('prototipo')==='salao')w.prototype='salao'; // andar de teste das salas grandes (long-hall.js)
+    const trial=params.get('prototipo');if(trial==='salao'||trial==='cisterna')w.prototype=trial; // andares de teste das salas grandes (long-hall.js)
     M.prepare(w,chapter);
     if(fromKalandra&&!w.preview&&!w.prototype)Campaign.enterChapter(w);
     cache.clear();
@@ -170,6 +170,7 @@
     mirror: '92,88,132',
     crypt: '132,124,170',
     cistern: '98,168,184',
+    deep: '86,150,164',
   };
   const ROOM_MOTES = {
     tide: ['#8de4e8', '#c8f8f5', '#68b4c4'],
@@ -181,12 +182,13 @@
     mirror: ['#ffe2a0', '#fff3cf', '#c8b0ff'],
     crypt: ['#d8c8ff', '#b8a98a', '#9c78e0'],
     cistern: ['#8de4e8', '#c8f8f5', '#68b4c4'],
+    deep: ['#8de4e8', '#c8f8f5', '#68b4c4'],
   };
   function atmosphere(g,w,o,time){
     const t=I.reduced?0:time;
     const theme=w.room.theme||'archive';
     const mistRgb=ROOM_MIST[theme]||ROOM_MIST.archive;
-    const damp=w.floor.id!=='glasshouse'&&!w.room.dark&&['archive','tide','coral','vault','traps','crypt','cistern','hall'].includes(theme);
+    const damp=w.floor.id!=='glasshouse'&&!w.room.dark&&['archive','tide','coral','vault','traps','crypt','cistern','hall','deep'].includes(theme);
     g.save();
     try {
       A.floorPath(g,o);g.clip();
@@ -614,7 +616,7 @@
     if(!cache.has(w.room))cache.set(w.room,forest?root.AuroraForestArt.bake(w.room):archive?bakeArchive(w.room):CA.bake(w.room));const b=cache.get(w.room);g.drawImage(b.canvas,o.x-b.origin.x,o.y-b.origin.y);
     if(forest)root.AuroraForestScenery.live(g,o,w.room,t);
     if(!forest)shadows(g,w,o);
-    if(w.room.theme==='hall')root.AuroraHall?.floorLive(g,w,o,t);
+    if(w.room.theme==='hall'||w.room.theme==='deep')root.AuroraHall?.floorLive(g,w,o,t,view);
     root.AuroraGardenTraversalArt.floor(g,o,w,time,I.reduced);
     if(forest)root.AuroraForestArt.floorFx(g,w,o,time,I.reduced);else CA.floorFx(g,w,o,time,I.reduced);
 
@@ -696,7 +698,7 @@
     root.AuroraDressing?.live(g,w,o,view,time,I.reduced);
     for(const p of w.projectiles)if(!forest||!root.AuroraForestArt.projectile(g,o,p))V.projectile(g,o,p,I.reduced);
     for(const e of w.enemies){
-      if(e.boss||e.battle||e.type==='ermitao')continue;
+      if(e.boss||e.battle||root.AuroraTurnBattle?.isBoss(e.type))continue;
       const q=point(o,e.x,e.y,M.elevation(e.x,e.y));
       R.drawEnemyBar(g,{...e,x:q.x,y:q.y,barLift:root.AuroraForestCreatures.barLift(e.type)||{guardiaoPonte:96,louvaOrquidea:65,loboMusgo:44,javaliCasca:51,sapoRibeiro:57,vespaAmbar:62,tocoVivo:57,sentinela:51,cascudo:39,mariposa:54,ninho:43,larva:22}[e.type]||46});
     }

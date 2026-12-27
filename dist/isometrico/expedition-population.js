@@ -60,7 +60,8 @@
   }
  }
  function next(room,key){const n=room[key]||0;room[key]=n+1;return n;}
- function rewardPoint(w){return choose(w.room,'reward:'+next(w.room,'populationReward'),24,{occupied:[{...w.hero,radius:15}],accept:routeGuard(w.room)});}
+ // Na sala grande o prêmio aparece perto da Aurora, à vista.
+ function rewardPoint(w){return choose(w.room,'reward:'+next(w.room,'populationReward'),24,{...(w.room.bounds?{original:{x:w.hero.x,y:w.hero.y},limit:170}:{}),occupied:[{...w.hero,radius:15}],accept:routeGuard(w.room)});}
  function settle(w,item){
   if(item.expeditionSettled)return;item.expeditionSettled=true;
   if(safe(w.room,item,3))return;

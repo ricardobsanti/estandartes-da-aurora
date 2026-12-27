@@ -76,10 +76,10 @@ test('salão: voltar ao Arquivo restaura os limites e a porta leste do Arquivo',
  assert.ok(Math.abs(w.hero.x-(472-18))<1&&Math.abs(w.hero.y-192)<1,JSON.stringify(w.hero));
  C.enterRoom(w,w.floor.rooms.get(D.key(1,0)),'e');assert.deepEqual({...D.INNER},Hall.HALL.bounds);
 });
-test('salas do capítulo não mudam: sem limites próprios e com portas que trancam',()=>{
+test('salas de uma tela não mudam: sem limites próprios e com portas que trancam',()=>{
  const w=C.createWorld(7);M.prepare(w);
- for(const r of w.floor.rooms.values())assert.equal(r.bounds,undefined,r.id);
- const combat=[...w.floor.rooms.values()].find(r=>!r.cleared&&r.spawns.length);
+ for(const r of w.floor.rooms.values())assert.equal(!!r.bounds,!!r.miniboss,r.id);
+ const combat=[...w.floor.rooms.values()].find(r=>!r.cleared&&r.spawns.length&&!r.bounds);
  C.enterRoom(w,combat,'e');assert.equal(w.doorsOpen,false);assert.ok(w.enemies.every(e=>e.wake===undefined));
  assert.deepEqual({...D.INNER},M.BASE);
 });
