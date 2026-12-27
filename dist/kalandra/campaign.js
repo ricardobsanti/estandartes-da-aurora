@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
   const KEY = 'estandartes-kalandra:v1';
-  const INCUBATION_MS = 180000;
+  const INCUBATION_MS = 45000;
   const MANTLE = 'crossingMantle';
   const SKILLS = ['whirlwind', 'frost'];
   const SLOTS = ['weapon', 'armor'];
@@ -14,10 +14,11 @@
   };
   const unlocked = (state, id) => Object.hasOwn(CHAPTERS, id) &&
     (!CHAPTERS[id].requires || state.completed.includes(CHAPTERS[id].requires));
-  /* Ovos e companheiros. Ovos nunca vêm no início: são encontrados nos capítulos. */
-  const PETS = {
-    emberling: { pet: 'Fagulha', egg: 'Ovo de brasa', item: 'eggEmber', text: 'Uma salamandra de brasa que acompanha Aurora pelas expedições.' },
-  };
+  /* Ovos e companheiros (0.52): cada capítulo concluído rende um ovo adormecido. O elemento e o companheiro
+     são escolhidos na Incubadora (pets.js). O número de ovos guardados sai dos capítulos concluídos. */
+  const PETS = (root.AuroraPets || require('./pets.js')).PETS;
+  const EGG_ITEM = 'eggEmber';
+  const eggsOf = state => Math.max(0, state.completed.length - state.pets.length - (state.incubating ? 1 : 0));
   /* Aprimoramento: atributos-base por nível de forja. */
   const FORGE = {
     weapon: { attack: 3 },
@@ -38,7 +39,7 @@
   const fresh = () => ({
     version: 1, revision: 0, prologue: false, mantle: false, completed: [], bag: null,
     supplies: { ore: 0, ember: 0 }, gear: {}, skills: [], points: 0,
-    eggs: [], incubating: null, pets: [], companion: null, bestiaryKills: {},
+    eggs: 0, incubating: null, pets: [], companion: null, bestiaryKills: {},
   });
   const copy = value => JSON.parse(JSON.stringify(value));
   const count = n => Number.isSafeInteger(n) && n >= 0 ? n : 0;
@@ -65,16 +66,17 @@
     if (value.bestiaryKills && typeof value.bestiaryKills === 'object') {
       for (const [k, v] of Object.entries(value.bestiaryKills)) if (count(v) > 0) state.bestiaryKills[k] = count(v);
     }
-    const pets = list => Array.isArray(list) ? list.filter(id => Object.hasOwn(PETS, id)) : [];
-    state.eggs = pets(value.eggs);
-    state.pets = pets(value.pets);
+    state.pets = Array.isArray(value.pets) ? [...new Set(value.pets)].filter(id => Object.hasOwn(PETS, id)) : [];
     const incubating = value.incubating;
-    if (Object.hasOwn(PETS, incubating?.kind) && count(incubating?.readyAt)) state.incubating = { kind: incubating.kind, readyAt: incubating.readyAt };
+    if (Object.hasOwn(PETS, incubating?.kind) && !state.pets.includes(incubating.kind) && count(incubating?.readyAt)) {
+      state.incubating = { kind: incubating.kind, readyAt: Math.min(incubating.readyAt, Date.now() + INCUBATION_MS) };
+    }
     state.companion = state.pets.includes(value.companion) ? value.companion : null;
+    state.eggs = eggsOf(state);
     return state;
   }
-  /* O jogador possui o pet de alguma forma (ovo guardado, chocando ou já nascido)? */
-  const owns = (state, kind) => state.eggs.includes(kind) || state.pets.includes(kind) || state.incubating?.kind === kind;
+  /* O companheiro já nasceu ou está chocando? */
+  const owns = (state, kind) => state.pets.includes(kind) || state.incubating?.kind === kind;
 
   function create(storage, Bag) {
     let memory = fresh();
@@ -104,6 +106,7 @@
     }
     function save(state) {
       state.revision++;
+      state.eggs = eggsOf(state);
       memory = copy(state);
       try { storage?.setItem(KEY, JSON.stringify(state)); } catch { /* A página atual continua utilizável. */ }
       return copy(state);
@@ -128,7 +131,7 @@
       const state = read();
       const id = world.floor.id || 'archive';
       if (!state.mantle || !unlocked(state, id)) return false;
-      world.campaignRun = { id, revision: state.revision, eggOwned: owns(state, 'emberling'), companion: state.companion };
+      world.campaignRun = { id, revision: state.revision, eggOwned: state.completed.includes(id), companion: state.companion };
       if (state.bag) {
         world.bag = copy(state.bag);
         const missing = 3 - Bag.count(world.bag, 'tonic');
@@ -160,16 +163,11 @@
         if (recovered) Bag.remove(state.bag, material, recovered);
         state.supplies[material] += recovered;
       }
-      // Ovos recolhidos na expedição vão para a Incubadora.
-      for (const [kind, pet] of Object.entries(PETS)) {
-        const found = Bag.count(state.bag, pet.item);
-        if (!found) continue;
-        Bag.remove(state.bag, pet.item, found);
-        if (!owns(state, kind)) state.eggs.push(kind);
-      }
+      // O ovo recolhido na expedição sai da mochila: quem o garante na Incubadora é o capítulo concluído.
+      const found = Bag.count(state.bag, EGG_ITEM);
+      if (found) Bag.remove(state.bag, EGG_ITEM, found);
       for (const it of world.campaignOverflow || []) {
         if (it.id in state.supplies) state.supplies[it.id] += count(it.qty);
-        for (const [kind, pet] of Object.entries(PETS)) if (pet.item === it.id && !owns(state, kind) && !state.eggs.includes(kind)) state.eggs.push(kind);
       }
       const id = world.campaignRun.id;
       if (!state.completed.includes(id)) {
@@ -216,10 +214,10 @@
       save(state);
       return true;
     }
-    function incubate() {
+    function incubate(kind) {
       const state = read();
-      if (state.incubating || !state.eggs.length) return false;
-      state.incubating = { kind: state.eggs.shift(), readyAt: Date.now() + INCUBATION_MS };
+      if (state.incubating || !state.eggs || !Object.hasOwn(PETS, kind || '') || owns(state, kind)) return false;
+      state.incubating = { kind, readyAt: Date.now() + INCUBATION_MS };
       save(state);
       return true;
     }
@@ -240,7 +238,7 @@
       return true;
     }
     return { read, finishPrologue, acceptMantle, enterChapter, canReturn, returnFromChapter, equipment, improve, incubate, hatch, setCompanion,
-      PETS, RUNES, FORGE, MAX_RANK, INCUBATION_MS, CHAPTERS, unlocked };
+      PETS, RUNES, FORGE, MAX_RANK, INCUBATION_MS, CHAPTERS, unlocked, owns };
   }
 
   if (typeof module !== 'undefined') module.exports = { create, PETS, RUNES, FORGE };

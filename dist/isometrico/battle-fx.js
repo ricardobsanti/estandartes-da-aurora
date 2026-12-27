@@ -8,7 +8,7 @@
   const out=k=>1-(1-clamp(k))**3;
   const FIRE=['#6e2030','#b83a2c','#ee6b2c','#ffa53c','#ffdf7e','#fffbe0'],ICE=['#17304f','#3f7fb7','#7cc7e6','#c4f1fb','#f4ffff'];
   const SUN=['#7a4a2a','#d08a3a','#ffc85c','#ffe9a0','#fffdf0'],ARC=['#3a2466','#7a4ec0','#b48aff','#e2ccff','#ffffff'];
-  const STEEL=['#5c7f92','#b8dbe4','#ffffff'],TONES={corte:['#c98a4a','#ffd98a','#fffdf0'],brasa:[FIRE[2],FIRE[4],FIRE[5]],gelo:[ICE[1],ICE[3],ICE[4]],luz:[SUN[1],SUN[3],SUN[4]]};
+  const STEEL=['#5c7f92','#b8dbe4','#ffffff'],TONES={corte:['#c98a4a','#ffd98a','#fffdf0'],brasa:[FIRE[2],FIRE[4],FIRE[5]],gelo:[ICE[1],ICE[3],ICE[4]],luz:[SUN[1],SUN[3],SUN[4]],terra:['#7a5a34','#d8bd7a','#fbf6cf'],vento:['#3f8f7c','#9be8c0','#f2fff6']};
   const dot=(g,x,y,c,s=1,t=s)=>{g.fillStyle=c;g.fillRect(R(x),R(y),s,t);};
   // Risco que afina nas pontas: ponto a ponto, da base clara à ponta escura.
   function ray(g,x,y,a,r0,r1,w,tones,flat=1){

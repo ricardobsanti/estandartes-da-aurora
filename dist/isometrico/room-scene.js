@@ -7,7 +7,7 @@
   const cache=new Map(),lightCanvas=document.createElement('canvas');
   const I={isSaga:true,proj:M.project,unproj:M.unproject,screenToWorld:M.screenToWorld,worldToScreen:M.worldToScreen,cache,isAdventure:true,isTrial:true,crispEffects:true,title:'Arquivo das Marés',playLabel:'Entrar no arquivo',fog:true,load:A.load};
   root.AuroraIso=I;root.AuroraIsoScenery={labels:[]};
-  I.afterStep=(w,dt)=>{V.advance(w,dt,I.reduced);Ch.update(w,dt);P.afterStep(w);if(w.leaving&&!w.left){w.left=true;leave(w);}root.AuroraTurnBattle?.check(w);};
+  I.afterStep=(w,dt)=>{V.advance(w,dt,I.reduced);Ch.update(w,dt);root.AuroraCompanion?.update(w,dt);P.afterStep(w);if(w.leaving&&!w.left){w.left=true;leave(w);}root.AuroraTurnBattle?.check(w);};
   // Batalha por turnos (turn-battle.js): o mundo para e só a luta anda; as poses seguem animadas.
   I.battle=w=>!!root.AuroraTurnBattle?.active(w);
   I.battleStep=(w,input,dt)=>{root.AuroraTurnBattle.step(w,input,dt);V.advance(w,dt,I.reduced);};
@@ -50,6 +50,8 @@
     const trial=params.get('prototipo');if(trial==='salao'||trial==='cisterna')w.prototype=trial; // andares de teste das salas grandes (long-hall.js)
     M.prepare(w,chapter);
     if(fromKalandra&&!w.preview&&!w.prototype)Campaign.enterChapter(w);
+    // ?pet=nivea nos andares de teste; no capítulo, o companheiro escolhido na Incubadora.
+    root.AuroraCompanion?.attach(w,w.campaignRun?.companion||(w.prototype?params.get('pet'):null));if(w.pet)root.AuroraCompanionArt?.load();
     cache.clear();
   };
   const point=(o,x,y,z=0)=>A.point(o,x,y,z);
@@ -606,6 +608,14 @@
     p.forestOpacity=reduced?target:(p.forestOpacity??1)+(target-(p.forestOpacity??1))*(1-Math.exp(-14*dt));
     p.forestOpacityAt=time;return Math.max(.58,Math.min(1,p.forestOpacity));
   }
+  // A fada (ou o companheiro, na batalha) clareia um pouco o que está em volta.
+  function companionLight(g,w,o,t){
+    const p=w.pet;if(!p||p.room!==w.room&&!w.battle)return;
+    if(p.fairy&&['dead','sinking'].includes(w.hero.state))return;
+    const q=point(o,p.x,p.y,M.elevation(p.x,p.y)+(p.fairy&&!w.battle?root.AuroraGardenTraversal.height(w.hero.platform):0)),pulse=Math.sin(t*2.2)*.02;
+    if(p.fairy)root.AuroraLumen.glow(g,q.x+p.ox,q.y-p.oy,24,root.AuroraPets.PETS[p.id].light[1],.24+pulse);
+    else root.AuroraLumen.glow(g,q.x,q.y-12,20,root.AuroraPets.ELEMENTS[p.element].tones[3],.2+pulse);
+  }
   function draw(g,w,view,time){
     g.imageSmoothingEnabled=false;g.filter='none';
     M.setRoom(w.room);
@@ -668,17 +678,23 @@
         }
       }});
     }
+    if(w.pet&&(w.pet.room===w.room||w.battle)){const p=w.pet,gone=p.fairy&&['dead','sinking'].includes(w.hero.state);if(!gone){const q=point(o,p.x,p.y,M.elevation(p.x,p.y));list.push({depth:p.x+p.y+(p.fairy&&!p.behind?.6:-.6),draw:()=>root.AuroraCompanionArt?.draw(g,p,p.fairy&&!w.battle?hero.screen.x:q.x,p.fairy&&!w.battle?hero.screen.y:q.y,time,I.reduced,w.battle?(x,y)=>point(o,x,y,M.elevation(x,y)):null)});}}
     if(w.chapterPortal&&w.room.boss)list.push({depth:w.chapterPortal.x+w.chapterPortal.y,draw:()=>CA.portal(g,w,o,t)});
     const scroll=w.progression.scroll;
     if(scroll&&(!scroll.room||scroll.room===w.room))list.push({depth:scroll.x+scroll.y,draw:()=>V.scroll(g,o,scroll,w.time,I.reduced)});
     list.push({depth:w.hero.x+w.hero.y,draw:()=>{
       // Passo-relâmpago: a Aurora esmaece no lampejo e some enquanto cruza o caminho.
+      // Golpe conjunto: a Aurora salta (hop), some e reaparece (hide) e deixa vultos por onde passa depressa.
+      if(w.battle&&!I.reduced)for(const e of w.hero.echo||[]){const q=point(o,e.x,e.y,M.elevation(e.x,e.y)),h={...w.hero,...e,x:q.x,y:q.y,echo:true,groundProjection:true,attackDir:e.attackDir?M.worldToScreen(e.attackDir):null};
+        h.archivePose={x:0,y:0,lift:Math.round(e.hop),width:0,height:0,moving:e.moving};g.save();g.globalAlpha=.34*(1-e.age/.2);R.drawHero(g,h,time,R.runeOf(w));g.restore();}
+      if(w.battle&&w.hero.hide)return;
       const dashStep=w.hero.state==='attack'&&w.hero.attackStep?.dash&&w.hero.attackStep.travel?w.hero.attackStep:null;
       if(dashStep&&w.hero.t>=dashStep.windup&&w.hero.t<dashStep.windup+dashStep.travel)return;
       g.save();
       if(dashStep&&w.hero.t<dashStep.windup)g.globalAlpha=1-.65*w.hero.t/dashStep.windup;
       if(w.hero.state==='sinking')g.globalAlpha=Math.max(0,1-w.hero.t/.33);
       const h={...w.hero,x:hero.screen.x,y:hero.screen.y,attackDir:M.worldToScreen(w.hero.attackDir),aimDir:w.hero.aimDir?M.worldToScreen(w.hero.aimDir):null,groundProjection:true,archivePose:V.heroPose(w,w.hero,I.reduced)};
+      if(w.battle&&w.hero.hop){h.archivePose.lift+=Math.round(w.hero.hop);h.archivePose.moving=false;}
       const dawn=w.fx.find(f=>f.kind==='dawn');
       if(dawn && dawn.t<.44 && !I.reduced)root.AuroraDawnArt.echoes(g,h,dawn.t,time);
       R.drawHero(g,h,I.reduced?w.time:time,R.runeOf(w));
@@ -691,6 +707,7 @@
     const fallen=w.hero.state==='dead'?R.fallState(w.hero).p:0;
     root.AuroraLumen.glow(g,hero.screen.x,hero.screen.y-19,26,'#ffd790',(.14 + heroPulse)*(1-fallen));
     if(w.hero.state==='dead')R.fallGlow(g,{...w.hero,x:hero.screen.x,y:hero.screen.y},I.reduced?w.time:time);
+    companionLight(g,w,o,t);
     V.blade(g,w,o,I.reduced);
     root.AuroraDawnArt.charge(g,o,w.hero,I.reduced);
     V.effects(g,w,o,I.reduced,'air');

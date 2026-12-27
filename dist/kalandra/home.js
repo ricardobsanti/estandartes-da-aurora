@@ -3,7 +3,7 @@
   'use strict';
   const C = root.AuroraCampaign, World = root.KalandraCourtyard, S = root.KalandraAudio, Intro = root.KalandraIntro;
   const $ = id => document.getElementById(id);
-  const Gamepad = root.AuroraGamepad;
+  const Gamepad = root.AuroraGamepad, Pets = root.AuroraPets, PetArt = root.AuroraCompanionArt;
   let padFrame, usingPad=false, padKind=null, replayArrival=false;
   const padLabel = button => Gamepad.label(button);
   let splash = null;   // abertura do estúdio em andamento
@@ -46,7 +46,7 @@
     onStep: () => {S.sfx('step');if(++guideSteps>=1)root.AuroraTutorial?.session.complete('move');}, onListen: m => S.listen(m),
   });
   let openingMentor = false, mentorLine = 0, mentorPages = [];
-  let openId = null, near = null, gearSlot = 'weapon', noticeTimer, cardTimer, questText = '', purse = null;
+  let openId = null, near = null, gearSlot = 'weapon', nestElement = 'fire', nestPet = null, noticeTimer, cardTimer, questText = '', purse = null;
 
   const memories=root.AuroraMemories.create({audio:S,
     onOpen(){guide?.hide();if(!hub.hidden)courtyard.freeze(true);},
@@ -131,7 +131,7 @@
     if (returned) {
       setTimeout(() => S.sfx('arrive'), 50);
       const st = C.read();
-      notice(st.eggs.length && !st.incubating ? 'Aurora voltou ao Pátio. Há um ovo esperando na Incubadora!' : 'Aurora voltou ao Pátio. Os recursos da expedição foram guardados.', 'portal', 2600);
+      notice(st.eggs && !st.incubating ? 'Aurora voltou ao Pátio. Há um ovo esperando na Incubadora!' : 'Aurora voltou ao Pátio. Os recursos da expedição foram guardados.', 'portal', 2600);
     } else locationCard();
   }
 
@@ -165,7 +165,7 @@
       const left = state.incubating.readyAt - Date.now();
       return left > 0 ? { text: `O ovo está aquecendo… ${mmss(left)}`, station: null, timer: true } : { text: 'O ovo está rachando! Vá à Incubadora', station: 'nest' };
     }
-    if (state.eggs.length) return { text: 'Leve o ovo à Incubadora', station: 'nest' };
+    if (state.eggs) return { text: 'Escolha na Incubadora quem vai nascer', station: 'nest' };
     const w = C.equipment(state, 'weapon'), a = C.equipment(state, 'armor');
     if (w.canForge || a.canForge) return { text: 'Aprimore seu equipamento na Forja', station: 'forge' };
     if ([w, a].some(info => Object.keys(info.runes).some(r => info.canEnchant(r)))) return { text: 'Grave uma runa na Mesa de encantos', station: 'rune' };
@@ -185,7 +185,8 @@
     for (const id of ORDER) markers[id].classList.toggle('is-quest', q.station === id);
     courtyard.highlight(q.station);
     const egg = state.incubating;
-    courtyard.setEgg(egg ? (Date.now() >= egg.readyAt ? 'ready' : 'warm') : null);
+    courtyard.setEgg(egg ? (Date.now() >= egg.readyAt ? 'ready' : 'warm') : null, egg && Pets.ELEMENTS[C.PETS[egg.kind].element].tones);
+    courtyard.setCompanion(state.companion);
     const now = { gold: state.bag?.gold || 0, ore: state.supplies.ore, ember: state.supplies.ember };
     $('hub-purse').innerHTML = [['gold', 'coin', 'moedas'], ['ore', 'ore', 'cobre bruto'], ['ember', 'ember', 'fragmentos de eco']].map(([k, ic, label]) => {
       const delta = purse && !first ? now[k] - purse[k] : 0;
@@ -314,7 +315,8 @@
     requestAnimationFrame(() => {
       courtyard.setInset(id === 'gate' ? { top: hudTop() * .5 } : narrow() ? { bottom: veil.offsetHeight, top: hudTop() } : { right: veil.offsetWidth, top: hudTop() * .5 }, id);
       if (was !== id) {
-        const first = veil.querySelector('.banner-btn:not([aria-disabled="true"])') ||
+        // Na escolha do ovo o foco começa no elemento: um A apressado não pode decidir quem nasce.
+        const first = veil.querySelector('.nest-element[aria-pressed="true"]') || veil.querySelector('.banner-btn:not([aria-disabled="true"])') ||
           veil.querySelector('.sv-body button') || $('sv-back');
         first.focus({ preventScroll: true });
       }
@@ -380,8 +382,8 @@
   /* ---------- Expedições: livro com uma expedição por página dupla ---------- */
   const XP = ['archive', 'glasshouse', 'forest'], ROMAN = ['I', 'II', 'III'];
   const XP_INFO = {
-    archive: { rooms: 7, boss: 'Vigia do Selo', text: 'Salas alagadas sob a biblioteca da maré e um selo que alguém ainda guarda.' },
-    glasshouse: { rooms: 10, boss: 'Regente das Raízes', text: 'Uma estufa tomada por trepadeiras, com vidraças a saltar e uma semente acesa no coração.' },
+    archive: { rooms: 10, boss: 'Vigia do Selo', text: 'Salas alagadas sob a biblioteca da maré e um selo que alguém ainda guarda.' },
+    glasshouse: { rooms: 15, boss: 'Regente das Raízes', text: 'Uma estufa tomada por trepadeiras, com vidraças a saltar e uma semente acesa no coração.' },
     forest: { rooms: 23, boss: 'Cerval das Cachoeiras', text: 'Clareiras, rios e ruínas de uma floresta antiga que esqueceu a chuva.' },
   };
   let book = null;
@@ -442,9 +444,36 @@
       () => setTimeout(() => { closeStation(true); travel(id); }, 420));
   }
 
+  /* ---------- Incubadora: primeiro o elemento, depois um dos dois companheiros ---------- */
+  const petCanvas = id => `<canvas class="pet-art" data-pet-art="${id}" width="66" height="55" aria-hidden="true"></canvas>`;
+  function nestChoice(state) {
+    const options = Pets.ofElement(nestElement), free = options.filter(p => !C.owns(state, p.id));
+    if (!free.some(p => p.id === nestPet)) nestPet = free[0]?.id || null;
+    const chosen = C.PETS[nestPet], joint = Pets.JOINTS[nestElement];
+    return `<div class="nest-elements" role="group" aria-label="Elemento">${Object.entries(Pets.ELEMENTS).map(([id, e]) =>
+        `<button type="button" class="nest-element el-${id}" data-element="${id}" aria-pressed="${id === nestElement}">${icon(e.icon)}<span>${e.name}</span></button>`).join('')}</div>
+      <div class="nest-pets" role="group" aria-label="Companheiro">${options.map(p => { const mine = C.owns(state, p.id);
+        return `<button type="button" class="nest-pet" data-choose="${p.id}" aria-pressed="${p.id === nestPet}" ${mine ? 'disabled' : ''}>${petCanvas(p.id)}<b>${esc(p.pet)}</b><small>${mine ? 'Já está com você' : esc(p.kind)}</small></button>`; }).join('')}</div>
+      ${chosen ? `<p class="nest-text">${esc(chosen.text)}</p><dl class="nest-moves"><div><dt>${esc(chosen.strike.name)}</dt><dd>${esc(chosen.strike.text)}</dd></div>
+        <div><dt>${esc(chosen.aid.name)}</dt><dd>${esc(chosen.aid.text)}</dd></div><div><dt>${esc(joint.name)}</dt><dd>Golpe conjunto: ${esc(joint.text)}</dd></div></dl>` : ''}
+      ${banner(chosen ? `Despertar ${esc(chosen.pet)}` : 'Escolha outro elemento', 'incubate', !!chosen, 'Os dois companheiros deste elemento já estão com você.', chosen ? `data-kind="${nestPet}"` : '')}`;
+  }
+  // Os retratos respiram enquanto a Incubadora está aberta.
+  let petFrame = 0;
+  function petLoop() {
+    cancelAnimationFrame(petFrame); PetArt.load();
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    (function tick(now = performance.now()) {
+      if (openId !== 'nest') return;
+      for (const c of veil.querySelectorAll('[data-pet-art]')) PetArt.portrait(c, c.dataset.petArt, still ? 0 : now / 1000);
+      petFrame = requestAnimationFrame(tick);
+    })();
+  }
+
   function renderStation() {
     if (!openId) return;
     const state = C.read(), area = $('hub-detail'), gold = state.bag?.gold || 0;
+    const had = area.contains(document.activeElement) ? { ...document.activeElement.dataset } : null;
     if (openId === 'gate') {
       if (!book) openBook(area);
       return;
@@ -470,20 +499,25 @@
         ${info.definition ? `${cost([['coin', info.runeCost.gold, gold, 'moedas'], ['ember', info.runeCost.material, state.supplies.ember, 'fragmentos de eco']])}<ul class="sv-runes">${list}</ul>` : ''}`;
     } else {
       const egg = state.incubating, ready = egg && Date.now() >= egg.readyAt;
-      const status = egg ? `${C.PETS[egg.kind].egg} ${ready ? 'está rachando!' : 'aquecendo'}` :
-        state.eggs.length ? C.PETS[state.eggs[0]].egg : 'Berço vazio';
+      const status = egg ? `O ovo ${C.PETS[egg.kind].of} ${ready ? 'está rachando!' : 'está aquecendo'}` :
+        state.eggs ? `${state.eggs} ${state.eggs === 1 ? 'ovo adormecido' : 'ovos adormecidos'}: quem vai nascer?` : 'Berço vazio';
       const pets = state.pets.map(id => {
         const on = state.companion === id;
-        return `<li class="sv-rune${on ? ' is-on' : ''}"><span class="sv-glyph">${icon('pet')}</span>
-          <div><b>${esc(C.PETS[id].pet)}</b><p>${esc(C.PETS[id].text)}</p></div>
+        return `<li class="sv-rune${on ? ' is-on' : ''}">${petCanvas(id)}
+          <div><b>${esc(C.PETS[id].pet)}</b><small>${esc(Pets.ELEMENTS[C.PETS[id].element].name)}</small><p>${esc(C.PETS[id].kind)}</p></div>
           <button type="button" class="rune-btn" data-hub-action="companion" data-pet="${on ? '' : id}">${on ? 'Deixar no Pátio' : 'Levar junto'}</button></li>`;
       }).join('');
-      area.innerHTML = `<div class="sv-egg${egg ? ready ? ' is-ready' : ' is-warm' : state.eggs.length ? '' : ' is-empty'}">${icon('egg')}</div>
+      const choosing = !egg && state.eggs > 0;
+      area.innerHTML = `${choosing ? '' : `<div class="sv-egg${egg ? ready ? ' is-ready' : ' is-warm' : ' is-empty'}">${icon('egg')}</div>`}
         <p class="sv-status">${esc(status)}</p>
         ${egg && !ready ? `<div class="sv-bar" role="progressbar" aria-label="Incubação" aria-valuemin="0" aria-valuemax="100"><i></i></div><p class="sv-timer"></p>` : ''}
         ${egg ? banner('Recolher companheiro', 'hatch', ready, 'O ovo ainda precisa de calor.') :
-          banner('Incubar ovo', 'incubate', state.eggs.length > 0, 'Nenhum ovo para incubar.')}
-        ${pets ? `<h3 class="sv-sub">Companheiros</h3><ul class="sv-runes">${pets}</ul>` : ''}`;
+          choosing ? nestChoice(state) : `<p class="sv-note">Cada capítulo concluído rende um ovo adormecido.</p>`}
+        ${pets ? `<h3 class="sv-sub">Companheiros</h3><ul class="sv-runes sv-pets">${pets}</ul>` : ''}`;
+      const again = sel => { S.sfx('tab'); renderStation(); area.querySelector(sel)?.focus({ preventScroll: true }); };
+      area.querySelectorAll('[data-element]').forEach(b => b.addEventListener('click', () => { if (nestElement !== b.dataset.element) { nestElement = b.dataset.element; nestPet = null; again(`[data-element="${nestElement}"]`); } }));
+      area.querySelectorAll('[data-choose]').forEach(b => b.addEventListener('click', () => { nestPet = b.dataset.choose; again(`[data-choose="${nestPet}"]`); }));
+      petLoop();
     }
     area.querySelectorAll('[data-slot]').forEach(b => b.addEventListener('click', () => {
       if (gearSlot === b.dataset.slot) return;
@@ -491,6 +525,11 @@
       area.querySelector(`[data-slot="${gearSlot}"]`)?.focus({ preventScroll: true });
     }));
     area.querySelectorAll('[data-hub-action]').forEach(b => b.addEventListener('click', act));
+    // A página redesenhada mantém o foco onde estava: no mesmo botão ou, se ele sumiu, no principal.
+    if (had && !area.contains(document.activeElement)) {
+      const same = [...area.querySelectorAll('[data-hub-action]')].find(b => b.dataset.hubAction === had.hubAction && b.dataset.rune === had.rune && b.dataset.pet === had.pet);
+      (same || area.querySelector('.banner-btn, button'))?.focus({ preventScroll: true });
+    }
     refreshIncubator(state);
   }
   function act(e) {
@@ -509,7 +548,7 @@
       travel(t.dataset.chapter || 'archive');
       return;
     }
-    const done = kind === 'incubate' ? C.incubate() : kind === 'hatch' ? C.hatch() :
+    const done = kind === 'incubate' ? C.incubate(t.dataset.kind) : kind === 'hatch' ? C.hatch() :
       kind === 'companion' ? C.setCompanion(t.dataset.pet || null) :
       kind === 'rune' ? C.improve('rune', gearSlot, t.dataset.rune) : C.improve(kind, gearSlot);
     if (!done) { S.sfx('deny'); return renderStation(); }
@@ -519,8 +558,8 @@
     const message = {
       forge: `${info.definition?.name || SLOT[gearSlot].name} chegou a +${info.gear.rank}!`,
       rune: `${C.RUNES[gearSlot][t.dataset.rune]?.name || 'Runa'} gravada.`,
-      incubate: 'O ovo começou a aquecer no berço.', hatch: `${C.PETS[st.pets[st.pets.length - 1]]?.pet || 'Um companheiro'} nasceu!`,
-      companion: t.dataset.pet ? 'Companheiro pronto para a próxima jornada.' : 'O companheiro ficará no Pátio.',
+      incubate: `O ovo ${C.PETS[t.dataset.kind]?.of} começou a aquecer.`, hatch: `${C.PETS[st.pets[st.pets.length - 1]]?.pet || 'Um companheiro'} nasceu!`,
+      companion: t.dataset.pet ? `${C.PETS[t.dataset.pet].pet} vai com você na próxima jornada.` : 'Você viajará sem companheiro.',
     };
     notice(message[kind], { forge: 'anvil', rune: 'rune', incubate: 'egg', hatch: 'pet', companion: 'pet' }[kind], fx ? 1100 : 0);
     renderStation(); renderHud();

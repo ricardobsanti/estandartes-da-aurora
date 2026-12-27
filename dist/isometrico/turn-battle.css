@@ -110,7 +110,7 @@ body.in-battle :is(#touchActions,#joystick,#btnRead,#btnJump,#roomStudyBar) { vi
 @keyframes tb-low { 50% { filter:brightness(1.35); } }
 body.touch #turnBattle .tb-keys { display:none; }
 @media (max-width:730px) {
-  #turnBattle .tb-party { right:8px; bottom:8px; width:200px; padding:14px 16px 10px; }
+  #turnBattle .tb-party { right:8px; bottom:8px; width:212px; padding:14px 18px 13px 16px; }
   #turnBattle .tb-order { --row:40px; --face:36px; right:8px; top:62px; width:150px; padding:16px 13px 10px; }
   #turnBattle .tb-commands { width:170px; padding:16px 14px 10px; }
   #turnBattle .tb-keys { display:none; }
@@ -126,7 +126,7 @@ body.touch #turnBattle .tb-keys { display:none; }
 }
 /* Janela baixa: folhas menores, para não cobrirem os inimigos. */
 @media (max-height:520px) {
-  #turnBattle .tb-party { right:8px; bottom:8px; width:186px; padding:13px 15px 9px; gap:3px; }
+  #turnBattle .tb-party { right:8px; bottom:8px; width:190px; padding:13px 17px 13px 15px; gap:3px; }
   #turnBattle .tb-party > strong { font-size:15px; }
   #turnBattle .tb-row { grid-template-columns:48px 1fr auto; gap:6px; font-size:12px; }
   #turnBattle .tb-row b { min-width:40px; }
@@ -143,4 +143,25 @@ body.touch #turnBattle .tb-keys { display:none; }
 @media (prefers-reduced-motion:reduce) {
   #turnBattle .tb-commands.open, #turnBattle .tb-banner, #turnBattle .tb-order ol.step { animation:none; }
   #turnBattle :is(.tb-boss,.tb-party,.tb-commands) { transition:none; }
+  #turnBattle .tb-party.bonded .bond .fill { animation:none!important; }
 }
+
+/* Companheiro (0.52): menu mais largo para os nomes dos golpes e linha do apoio na ficha da Aurora */
+#turnBattle .tb-commands.pet { width:clamp(212px,17.5vw,268px); }
+#turnBattle .tb-commands.pet button { font-size:16px; }
+#turnBattle .tb-row[hidden] { display:none; }
+#turnBattle .tb-meter.bond .fill { background:linear-gradient(#9be0b4 0 50%,#4f9a7c 50%); }
+#turnBattle .tb-party.bonded .bond .fill { background:linear-gradient(#dcffe6 0 50%,#7be0b4 50%); animation:tb-dawn 1s steps(4,end) infinite; }
+#turnBattle .tb-ally { margin:2px 0 0; padding-top:6px; box-shadow:inset 0 2px #7a5a3c2e; font:13px/1 Pixelify,monospace; color:#3f6a5c; }
+#turnBattle .tb-ally[hidden] { display:none; }
+@media (max-height:520px) { #turnBattle .tb-ally { padding-top:4px; font-size:12px; } }
+@media (max-width:730px) and (orientation:portrait) { #turnBattle .tb-commands.pet { width:calc(100% - 184px); } #turnBattle .tb-commands.pet button { gap:4px; padding-right:0; font-size:12px; } }
+
+/* Golpe conjunto (0.52): tarjas de tinta em degraus e as folhas do caderno recolhidas enquanto a cena corre. */
+#turnBattle .tb-bar { position:absolute; left:0; right:0; height:9.5%; background:#0b0a14; opacity:1; transition:translate .3s steps(6,end); }
+#turnBattle .tb-bar.top { top:0; translate:0 -102%; }
+#turnBattle .tb-bar.low { bottom:0; translate:0 102%; }
+#turnBattle.cine .tb-bar { translate:0 0; }
+#turnBattle.cine :is(.tb-boss,.tb-party,.tb-order) { opacity:0; }
+#turnBattle.cine .tb-tip { display:none; }
+@media (prefers-reduced-motion:reduce) { #turnBattle .tb-bar { transition:none; } }

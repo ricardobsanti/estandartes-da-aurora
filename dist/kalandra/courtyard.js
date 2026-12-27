@@ -130,9 +130,10 @@
       g.save(); g.translate(a, b - 2); g.rotate(wob * .12);
       g.fillStyle = '#2a1a1a'; g.beginPath(); g.ellipse(0, -3, 5, 6.5, 0, 0, Math.PI * 2); g.fill();
       g.fillStyle = '#f2e6cf'; g.beginPath(); g.ellipse(0, -3, 4, 5.5, 0, 0, Math.PI * 2); g.fill();
-      L.dot(g, -2, -5, '#e2553a', 2, 1); L.dot(g, 1, -2, '#e2553a', 2, 1); L.dot(g, -1, 0, '#ffb36b', 1, 1);
+      const T = s.tones || ['', '', '#e2553a', '#ffb36b'];
+      L.dot(g, -2, -5, T[2], 2, 1); L.dot(g, 1, -2, T[2], 2, 1); L.dot(g, -1, 0, T[3], 1, 1);
       g.restore();
-      L.glow(g, a, b - 4, 14, '#ffb36b', .3 + Math.sin(t * 3) * .1);
+      L.glow(g, a, b - 4, 14, T[3], .3 + Math.sin(t * 3) * .1);
     }
     L.dot(g, a + Math.sin(t * 2) * 6, b - 3, '#b8ddba');
   }
@@ -352,6 +353,16 @@
       g.globalAlpha = 1;
     }
 
+    /* ---------- Companheiro: a fada de luz que voa junto da Aurora (companion.js) ---------- */
+    let fairy = null;
+    const Companion = root.AuroraCompanion, CompanionArt = root.AuroraCompanionArt;
+    function drawFairy(behind) {
+      if (!fairy || !wearingMantle || fall < 1 || !!fairy.behind !== behind) return;
+      const [x, y] = point(h.x, h.y);
+      L.glow(g, x + fairy.ox, y - fairy.oy, 22, root.AuroraPets.PETS[fairy.id].light[1], .24 + Math.sin(time * 2.2) * .02);
+      CompanionArt.fairy(g, fairy, x, y, time, motion.matches);
+    }
+
     /* ---------- Aurora (personagem) ---------- */
     function hero(moving) {
       const [x, y] = point(h.x, h.y), image = moving ? spr : idle;
@@ -412,6 +423,7 @@
       if (look < 99) { look += dt; const beat = LOOK.find(b => look < b[0]); if (beat && !target) h.face = beat[1]; else if (!beat) look = 99; }
       cam.x += (cam.tx - cam.x) * Math.min(1, dt * 5); cam.y += (cam.ty - cam.y) * Math.min(1, dt * 5);
       ambient(dt); updateParts(dt);
+      if (fairy) Companion.fly(fairy, h, dt);
 
       const [ox, oy] = offset(), bx = Math.round(-PAD + cam.x * .3), by = Math.round(cam.y * .3);
       g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false;
@@ -449,7 +461,7 @@
         if (p.kind === 'tree') Scene.live(g, motion.matches ? 0 : time);
         if (p.kind === 'lamp') { const q = point(p.x, p.y, Scene.LAMP_Z); L.glow(g, q[0], q[1], 30, '#ff9b36', .32 + Math.sin(time * 9 + p.x) * .05 + Math.sin(time * 23 + p.y) * .03); }
       } });
-      ordered.push({ depth: h.x + h.y, draw: () => hero(moving) });
+      ordered.push({ depth: h.x + h.y, draw: () => { drawFairy(true); hero(moving); drawFairy(false); } });
       ordered.sort((a, b) => a.depth - b.depth).forEach(o => o.draw());
       if (!motion.matches) Scene.petals(g, time);
       drawParts();
@@ -542,7 +554,8 @@
           if(opts.portrait)Art.portrait(opts.portrait,0,mode,motion.matches);
         }
       },
-      setEgg(state) { stations.nest.egg = state || null; },
+      setEgg(state, tones) { stations.nest.egg = state || null; stations.nest.tones = tones || null; },
+      setCompanion(id) { if ((fairy?.id || null) !== (id || null)) fairy = id && Companion ? Companion.create(id, h.x, h.y) : null; },
       burst,
       // Posição de uma estação em pixels CSS (para efeitos de tela, como o vórtice do portal).
       screenOf(id, z = 24) { const s = stations[id]; return s ? toCss(...point(s.x, s.y, z)) : null; },

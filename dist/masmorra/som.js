@@ -118,6 +118,33 @@
       air(2100,370,.09,.48,t+.2,.52);
       [62,74,81,86].forEach((note,i)=>E.bell(sfx(),note,t+i*.075,.062-i*.009,i%2?.5:-.5,1.7));
     },
+    // Companheiro: cada elemento tem o próprio golpe; o apoio sobe em sinos.
+    petStrike(ev) {
+      const q = 1, el = ev.element;
+      if (el === 'fire') { s('acender', .34 * q, { rate: 1.35 }); air(900, 2600, .06 * q, .2); }
+      else if (el === 'water') { s('bolhas', .34 * q, { rate: 1.6 }); air(2600, 6000, .05 * q, .22); }
+      else if (el === 'wind') { air(1200, 5200, .1 * q, .2); s('golpe-1', .22 * q, { rate: 1.5 }); }
+      else { s('impacto-pedra', .3 * q, { rate: .9 }); thud(80, .14 * q, .2); }
+    },
+    petWindup(ev) { // juntando força: um sopro que sobe até o disparo
+      const [a, b] = { fire: [200, 1300], water: [500, 2600], wind: [700, 4200], earth: [90, 420] }[ev.element];
+      air(a, b, .05, .5); if (ev.element === 'earth') s('casco-rola', .2, { rate: .7 }); else if (ev.element === 'water') s('bolhas', .16, { rate: 1.1 });
+    },
+    strikeBurst(ev) { // o estouro de cada elemento; no golpe conjunto, com um peso grave e um acorde
+      const q = ev.joint ? 1.5 : ev.big ? 1 : .7, el = ev.element;
+      if (el === 'fire') { s('acender', .34 * q, { rate: .75 }); air(1600, 180, .1 * q, .4); thud(62, .2 * q, .34); }
+      else if (el === 'water') { s('bolhas', .3 * q, { rate: 1.3 }); s('casco-racha', .22 * q, { rate: 1.7 }); air(5200, 1400, .07 * q, .34); }
+      else if (el === 'wind') { s('corte-2', .28 * q, { rate: 1.25 }); air(6200, 900, .1 * q, .32); }
+      else { s('impacto-pedra', .4 * q, { rate: .7 }); thud(50, .26 * q, .42); }
+      if (ev.joint) { s('impacto-pesado', .6, { rate: .7 }); thud(40, .36, .8); const b = { fire: 50, water: 57, wind: 62, earth: 45 }[el]; [0, 7, 12, 19, 24].forEach((n, i) => E.bell(sfx(), b + n + 12, now() + .05 + i * .03, .05, i % 2 ? .5 : -.5, 2.4)); }
+    },
+    rumble() { s('casco-rola', .4, { rate: .5 }); thud(46, .24, .7); },
+    jointStart(ev) { air(300, 3600, .1, .6); s('magia', .34, { rate: .85 }); const b = { fire: 62, water: 69, wind: 74, earth: 57 }[ev.element]; [0, 7, 12, 16, 19].forEach((n, i) => E.bell(sfx(), b + n, now() + i * .08, .06, i % 2 ? .4 : -.4, 1.6)); },
+    petAid(ev) {
+      const base = { fire: 67, water: 72, wind: 76, earth: 64 }[ev.element] || 70;
+      s('magia', .22, { rate: 1.15 });
+      [0, 4, 7, 12].forEach((n, i) => E.bell(sfx(), base + n, now() + .1 + i * .09, .045, i % 2 ? .3 : -.3, 1.3));
+    },
     interrupt() { s('atordoa', .4); },
     burn() { if (Math.random() < .35) s('acender', .12, { rate: 1.6 }); },
     // Bestiário

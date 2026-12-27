@@ -133,7 +133,7 @@ test('save antigo abre os Jardins após o Arquivo e registra a segunda conclusã
   finish(w);
   assert.equal(w.progression.phase, 'reward');
   assert.ok(w.loot.some(it => it.id === 'barkMantle'));
-  assert.ok(w.loot.every(it => it.id !== 'eggEmber'));
+  assert.ok(w.loot.some(it => it.id === 'eggEmber'), 'o Regente também solta um ovo');
   Object.assign(w.hero, w.progression.scroll);
   assert.ok(P.collect(w));
   tick(w, 2);

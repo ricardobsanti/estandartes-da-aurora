@@ -409,7 +409,7 @@
       else if (ev.type === 'bossScroll') toast((world.floor.encounter?.scroll || 'Pergaminho do Selo') + ' · Aproxime-se para recolher');
       else if (ev.type === 'gardenSecret') toast('Passagem secreta descoberta');
       else if (ev.type === 'gardenRescue') toast('A corrente devolveu Aurora à margem.');
-      else if (ev.type === 'eggFound') toast('O Vigia guardava um Ovo de brasa!');
+      else if (ev.type === 'eggFound') toast('Um ovo adormecido!  Leve-o à Incubadora');
       else if (ev.type === 'pickup') toast(ev.name, ev.id, ev.rarity);
       else if (ev.type === 'coin') coinToast(ev.qty);
       else if (ev.type === 'chestAppeared') toast('Um baú surgiu!  Golpeie para abrir');
@@ -440,6 +440,8 @@
       else if (ev.type === 'wallSlam') kickShake(0.14, 2.4);
       else if (ev.type === 'interrupt') { kickShake(0.16, 2.6); post.flash = Math.max(post.flash, 0.42); }
       else if (ev.type === 'heavy') kickShake(0.18, 2.8);
+      else if (ev.type === 'strikeBurst') { if (ev.joint) { kickShake(0.5, 5); post.flash = Math.max(post.flash, reduced ? .2 : .55); post.chroma = Math.max(post.chroma, .7); post.blur = Math.max(post.blur, .35); } else kickShake(ev.big ? .22 : .12, ev.big ? 3 : 1.8); }
+      else if (ev.type === 'rumble') kickShake(0.45, 2.2);
       else if (ev.type === 'skillRelease') kickShake(ev.skill === 'whirlwind' ? 0.14 : 0.08, ev.skill === 'whirlwind' ? 2.4 : 1.5);
       else if (ev.type === 'parry') { post.flash = Math.max(post.flash, 0.48); kickShake(0.15, 2.6); }
       else if (ev.type === 'perfectDodge') { post.flash = Math.max(post.flash, 0.32); post.chroma = Math.max(post.chroma, 0.45); kickShake(0.11, 1.9); }
@@ -724,7 +726,7 @@
     // Batalha por turnos: a câmera se aproxima da arena (com movimento reduzido, sem a transição).
     const battle=world.battle&&!transition&&window.AuroraTurnBattleArt?world.battle:null;
     const near=battle?1+(window.AuroraTurnBattleArt.zoomFor(view)-1)*(reduced?(battle.zoom>0?1:0):battle.zoom*battle.zoom*(3-2*battle.zoom)):1;
-    if(battle&&(reduced||h.state!=='special'))return {...half,zoom:near,tint:0};
+    if(battle&&(reduced||h.state!=='special'))return {...window.AuroraTurnBattleArt.director(world,view,near,reduced),tint:0};
     if(reduced||transition||(!beat && !world.dashBeat && !world.skillBeat && h.state!=='special')||!Iso.screenPoint)return {...half,zoom:1,tint:0};
     const prev=Iso.lastOrigin;
     if (Iso.isSaga && h.state==='special') {

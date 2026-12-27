@@ -602,3 +602,24 @@ html.using-gamepad .pb-book :is(button):focus { outline:2px solid #1d6f76;outlin
   .pb-book { height:min(calc(100vh - 70px),calc((100vw - 48px) / 1.5)); }
   .hub:has(.station-veil.is-book:not([hidden])) .hud-quest { visibility:hidden; }
 }
+
+/* ---------- Incubadora: escolha do elemento e do companheiro (0.52) ---------- */
+.nest-elements { display:grid;grid-template-columns:repeat(4,1fr);gap:8px; }
+.nest-element,.nest-pet { font:inherit;color:var(--ink-soft);cursor:pointer;background:#f5e8c4;border:2px solid var(--ink-soft);box-shadow:inset -2px -2px 0 #d8b876; }
+.nest-element { display:grid;justify-items:center;gap:3px;padding:6px 4px 5px;font-size:.92rem; }
+.nest-element .px { width:24px;height:24px; }
+.nest-pets { display:grid;grid-template-columns:1fr 1fr;gap:10px; }
+.nest-pet { display:grid;justify-items:center;gap:1px;padding:0 6px 7px;overflow:hidden; }
+.pet-art { width:132px;height:110px;image-rendering:pixelated; }
+.nest-pet .pet-art { margin:-15px 0 -11px; }
+.nest-pet b { font-weight:400;font-size:1.12rem;color:var(--ink-strong); }
+.nest-pet small { font-size:.82rem; }
+:is(.nest-element,.nest-pet)[aria-pressed="true"] { color:var(--ink-strong);border-color:var(--ink);background:#fff3d2;box-shadow:0 0 0 3px var(--ink-accent),inset -2px -2px 0 #d8b876; }
+:is(.nest-element,.nest-pet):is(:hover,:focus-visible):not(:disabled) { outline:none;color:var(--ink-strong);background:#fff3d2; }
+:is(.nest-element,.nest-pet):focus-visible { box-shadow:0 0 0 3px var(--ink),inset -2px -2px 0 #d8b876!important; }
+.nest-pet:disabled { opacity:.5;cursor:default; }
+.sv-page .nest-text { font-size:.9rem;line-height:1.2;color:var(--ink-soft); }
+.nest-moves { display:grid;gap:5px;margin:0;font-size:.88rem;line-height:1.2; }
+.nest-moves div { padding-bottom:5px;background:linear-gradient(#7a5a3c40,#7a5a3c40) bottom/100% 2px no-repeat; }
+.nest-moves dt { color:var(--ink-strong); } .nest-moves dd { margin:0;color:var(--ink-soft); }
+.sv-pets .sv-rune { gap:10px; } .sv-pets .pet-art { width:66px;height:55px;flex:none; }

@@ -59,6 +59,12 @@
     pet: [
       '            ', '   kk   kk  ', '  krrk krrk ', '  krfrkkrfk ', ' krrrrrrrrk ', ' krwkrrwkrk ',
       ' krrrrrrrrk ', '  krrfffrk  ', '   krrrrk   ', '  krk  krk  ', '  kk    kk  ', '            '],
+    wind: [
+      '    kkkk    ', '   keeeek   ', '   kkkkeek  ', '      kEek  ', 'kkkkkkEek   ', 'kEEEEEekkkk ',
+      'kkkkkkkkEEek', 'keeeeeeeekek', 'kkkkkkkkkeek', '    keeeeek ', '     kkkkk  ', '            '],
+    leaf: [
+      '       kkkk ', '    kkkgggk ', '   kggggggk ', '  kgggGgggk ', '  kggGggggk ', ' kgggGgggk  ',
+      ' kggGggggk  ', ' kgGggggk   ', ' kGggggk    ', ' kNkkkk     ', 'kNk         ', ' k          '],
     star: [
       '     kk     ', '     kyk    ', '    kyyk    ', 'kkkkkyYykkkk', 'kyyyyYYyyyyk', ' kyyyYYyyok ',
       '  kyyyyyok  ', '  kyyokyyk  ', ' kyok  koyk ', ' kok    kok ', ' kk      kk ', '            '],

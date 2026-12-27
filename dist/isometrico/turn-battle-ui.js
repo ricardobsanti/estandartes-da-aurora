@@ -20,8 +20,8 @@
     '<aside class="tb-party"><strong>Aurora</strong>'+
       '<div class="tb-row"><span>Vida</span><div class="tb-meter life"><i class="chip"></i><i class="fill"></i></div><b></b></div>'+
       '<div class="tb-row"><span>Energia</span><div class="tb-meter energy"><i class="fill"></i></div><b></b></div>'+
-      '<div class="tb-row"><span>Lumes</span><span class="tb-pips"></span><b class="tb-boost"></b></div></aside>'+
-    '<p class="tb-tip" hidden></p>';
+      '<div class="tb-row"><span>Lumes</span><span class="tb-pips"></span><b class="tb-boost"></b></div><div class="tb-row tb-bond" hidden><span>Laço</span><div class="tb-meter bond"><i class="fill"></i></div><b></b></div><p class="tb-ally" hidden></p></aside>'+
+    '<p class="tb-tip" hidden></p><i class="tb-bar top"></i><i class="tb-bar low"></i>';
   stage.append(el);
   const $=s=>el.querySelector(s);
   const boss={root:$('.tb-boss'),name:$('.tb-boss-name'),chip:$('.tb-boss .chip'),fill:$('.tb-boss .fill')};
@@ -30,8 +30,9 @@
   const party=el.querySelector('.tb-party'),rows=party.querySelectorAll('.tb-row');
   const life={chip:rows[0].querySelector('.chip'),fill:rows[0].querySelector('.fill'),num:rows[0].querySelector('b')};
   const energy={fill:rows[1].querySelector('.fill'),num:rows[1].querySelector('b')};
+  const bondRow={root:rows[3],fill:rows[3].querySelector('.fill'),num:rows[3].querySelector('b')};
   const pips=rows[2].querySelector('.tb-pips'),boostLabel=rows[2].querySelector('.tb-boost');
-  const tip=$('.tb-tip'),order={root:$('.tb-order'),list:$('.tb-order ol')};
+  const allyLine=$('.tb-ally'),tip=$('.tb-tip'),order={root:$('.tb-order'),list:$('.tb-order ol')};
   // Ícones de 16 px desenhados em pixels inteiros (sem curvas): espada, estrela, frasco, sol...
   const ICONS={
     attack:'M12 1h3v3h-1v1h-1v1h-1v1h-1v1h-1v1H9v1H8v-1H7V9h1V8h1V7h1V6h1V5h1V4h1V3h-1zM3 9h1v1h1v1h1v1h1v1H6v1H5v-1H4v1H3v1H1v-2h1v-1h1v-1H2v-1h1z',
@@ -41,8 +42,16 @@
     whirlwind:'M3 2h9v2H3v7h8V7H7v2H5V5h8v8H1V4h2z',
     frost:'M7 1h2v4l3-3 2 2-3 3h4v2h-4l3 3-2 2-3-3v4H7v-4l-3 3-2-2 3-3H1V7h4L2 4l2-2 3 3z',
     tonic:'M6 1h4v2H9v2h1v1h1v1h1v7H4V7h1V6h1V5h1V3H6zM5 9v3h6V9z',
+    fire:'M7 0h2v2h1v2h2v2h1v6h-1v2h-2v1H6v-1H4v-2H3V7h1V5h2V3h1zM7 7v2H6v3h1v1h2v-1h1V9H9V7z',
+    water:'M7 1h2v2h1v2h1v2h1v5h-1v2H9v1H7v-1H5v-2H4V7h1V5h1V3h1zM6 9v2h1v1h2v-1H8v-1H7V9z',
+    wind:'M8 2h4v1h1v3h-1v1H1V5h9V4H8zM1 8h13v1h1v3h-1v1h-4v-2h3v-1H1zM1 11h7v1h1v2H8v1H5v-2h2z',
+    earth:'M6 2h4v1h2v2h2v4h1v4H1V9h1V6h2V3h2zM6 4v3H4v3h3V7h2V4zM10 8v3h3V8z',
+    joint:'M3 2h4v1h1v2H7V4H4v4h2v2H3V9H2V3h1zM9 2h4v1h1v6h-1v1h-3V8h2V4H9v2H8V3h1zM7 6h2v2h1v3H9v3H7v-3H6V8h1z',
+    petAid:'M3 2h4v1h2V2h4v1h1v5h-1v2h-2v2H9v2H7v-2H5v-2H3V8H2V3h1zM7 5v2H5v2h2v2h2V9h2V7H9V5z',
+    petWait:'M3 1h10v2h-1v2h-1v1h-1v1H9v2h1v1h1v1h1v2h1v2H3v-2h1v-2h1v-1h1V9h1V7H6V6H5V5H4V3H3zM6 3v1h4V3z',
     target:'M7 0h2v5H7zM7 11h2v5H7zM0 7h5v2H0zM11 7h5v2h-5zM6 6h4v4H6z',
   };
+  const PET={veil:'Véu de Fuligem',shell:'Carapaça',quake:'Abalo'};
   const icon=id=>'<svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path d="'+(ICONS[id]||ICONS.target)+'" fill="currentColor" fill-rule="evenodd"/></svg>';
   let lastOrder='';
   let world=null,lastList='',lastLevel='',lastIndex=-1,lastKeys='',seen={act:0,enemy:0};
@@ -52,6 +61,7 @@
 
   function items(w,b){
     const c=TB.commands(w),m=b.menu;
+    if(m.level==='root'&&b.who==='pet')return{title:'Vez '+b.ally.def.of,level:'root',index:m.pet,list:c.pet.map(r=>({id:r.id==='petStrike'?b.ally.def.element:r.id,label:r.label,ok:r.ok,info:r.ok?r.hint:r.reason,extra:''}))};
     if(m.level==='root')return{title:'Vez da Aurora',level:'root',index:m.index,list:c.root.map(r=>({id:r.id,label:r.label,ok:r.ok,info:r.ok?r.hint:r.reason,
       extra:r.id==='dawn'?Math.floor(w.hero.energy)+'/'+T.special.max:r.id==='items'?'×'+c.items[0].qty:''}))};
     if(m.level==='skills')return{title:'Técnicas',level:'skills',index:m.sub,list:c.skills.map(s=>({id:s.id,label:s.label,ok:s.ok,
@@ -63,17 +73,17 @@
       info:f.cast?'Preparando '+TB.MOVES[f.cast.move].name+': quebre as travas':'Age em '+f.wait+(f.wait===1?' turno':' turnos'),extra:f.e.hp+'/'+f.e.maxHp}))};
   }
   function renderOrder(b){
-    const Art=root.AuroraTurnBattleArt,list=TB.forecast(b,5),kind=a=>a.who?a.who.type:'aurora';
+    const Art=root.AuroraTurnBattleArt,list=TB.forecast(b,5),kind=a=>a.who?a.who.type:a.ally?b.ally.def.id:'aurora',name=a=>a.who?a.who.tag:a.ally?b.ally.def.pet:'Aurora';
     const target=b.phase==='command'&&b.menu.level==='target'?TB.targets(b)[b.menu.target]:null;
-    const rows=list.map(a=>(a.who?a.who.tag:'Aurora')+(a.release||'')+(Art.face(kind(a)).done?'':'~')),key=rows.join('|');
+    const rows=list.map(a=>name(a)+(a.release||'')+(Art.face(kind(a)).done?'':'~')),key=rows.join('|');
     if(key!==lastOrder){
       // A fila andou: a folha sobe uma linha, em vez de trocar de repente.
       const moved=lastOrder&&lastOrder.split('|').slice(1).every((r,i)=>r===rows[i]);
       order.list.replaceChildren(...list.map((a,i)=>{
         const li=document.createElement('li'),c=document.createElement('canvas'),s=document.createElement('span'),note=a.release?TB.MOVES[a.release].name:i?'':'Agora';
-        li.className=(a.who?a.who.def.boss?'boss':'foe':'hero')+(i?'':' now')+(a.release?' heavy':'');
+        li.className=(a.who?a.who.def.boss?'boss':'foe':a.ally?'hero ally':'hero')+(i?'':' now')+(a.release?' heavy':'');
         c.width=c.height=24;c.getContext('2d').drawImage(Art.face(kind(a)),0,0);
-        s.textContent=a.who?a.who.tag:'Aurora';
+        s.textContent=name(a);
         if(note){const m=document.createElement('small');m.textContent=note;s.append(m);}
         li.append(c,s);return li;
       }));
@@ -84,7 +94,7 @@
   }
   function keyHints(w,b,pad){
     const P=root.AuroraGamepad,k=id=>pad?P.label(id):{a:'Enter',b:'Backspace',rb:'L'}[id];
-    const boost=b.lumes?'<span><kbd>'+k('rb')+'</kbd> Reforçar</span>':'';
+    const boost=b.lumes&&b.who!=='pet'?'<span><kbd>'+k('rb')+'</kbd> Reforçar</span>':'';
     return '<span><kbd>'+k('a')+'</kbd> Escolher</span>'+(b.menu.level!=='root'?'<span><kbd>'+k('b')+'</kbd> Voltar</span>':'')+boost;
   }
   function renderList(view){
@@ -117,6 +127,7 @@
     set(el,'hidden',false);
     const shown=b.zoom>.5&&!['outro'].includes(b.phase);
     el.classList.toggle('shown',shown);
+    el.classList.toggle('cine',shown&&!!b.act?.cine?.(b.act.t)); // golpe conjunto: tarjas fechadas e folhas recolhidas
     // Mini-chefe no alto.
     const be=b.boss.e;
     set(boss.name,'textContent',b.boss.def.name+(b.boss.fury?(b.boss.def.fem?' · Enfurecida':' · Enfurecido'):''));
@@ -132,13 +143,13 @@
     if(on){set(banner.kicker,'textContent',bn.kicker||'');set(banner.text,'textContent',bn.text);banner.root.classList.toggle('win',b.phase==='victory');}
     // Comandos: só na vez da Aurora, ao lado dela.
     const command=b.phase==='command'&&shown;
-    menu.root.classList.toggle('open',command);
+    menu.root.classList.toggle('open',command);menu.root.classList.toggle('pet',!!b.ally);
     if(command){
       const view=items(w,b);renderList(view);
       const keys=keyHints(w,b,ctx.pad);if(keys!==lastKeys){menu.keys.innerHTML=keys;lastKeys=keys;}
       const cam=ctx.camera,h=w.hero,p=root.AuroraIso.screenPoint(h.x,h.y,22);
       const x=cam?cam.x+(p.x-cam.x)*cam.zoom:p.x,y=cam?cam.y+(p.y-cam.y)*cam.zoom:p.y;
-      style(menu.root,'left',pct(Math.max(.02,x/ctx.view.w-.035)));
+      style(menu.root,'left',pct(Math.max((menu.root.offsetWidth+8)/(stage.clientWidth||1),x/ctx.view.w-.035)));
       const half=menu.root.offsetHeight/2/(stage.clientHeight||1); // a página inteira cabe na tela, mesmo no celular
       style(menu.root,'top',pct(Math.max(half+.03,Math.min(.98-half,y/ctx.view.h))));
     }
@@ -153,6 +164,11 @@
     const p=Array.from({length:TB.LUMES.max},(_,i)=>'<i class="'+(i<b.boost?'boost':i<b.lumes?'on':'')+'"></i>').join('');
     if(pips.innerHTML!==p)pips.innerHTML=p;
     set(boostLabel,'textContent',b.boost?'Reforço '+b.boost:'');
+    // O companheiro e o que o apoio dele está fazendo.
+    const a=b.ally;set(allyLine,'hidden',!a);set(bondRow.root,'hidden',!a);
+    if(a){style(bondRow.fill,'width',pct(b.bond/TB.BOND.max));set(bondRow.num,'textContent',b.bond>=TB.BOND.max?'Pronto':Math.floor(b.bond)+'%');party.classList.toggle('bonded',b.bond>=TB.BOND.max);}
+    if(a)set(allyLine,'textContent',b.shield?'Escudo de Geada: segura '+b.shield:b.guard?PET[b.guard.kind]+': '+b.guard.uses+(b.guard.uses===1?' ataque':' ataques'):b.tide?'Maré Mansa: '+b.tide+(b.tide===1?' turno':' turnos'):
+      a.def.pet+': '+(a.rest&&!(a.rest===1&&b.who==='hero')?'apoio em descanso':'apoio pronto'));
     // Dica de tempo nas primeiras ações de cada lado (some depois).
     const P=root.AuroraGamepad,key=ctx.pad?P.label('a'):'Enter';
     if(b.act&&b.act.t<.05){if(b.phase==='act')seen.act++;else if(b.phase==='enemy')seen.enemy++;}
@@ -174,7 +190,7 @@
     menu.keys.innerHTML='<span><kbd>Enter</kbd> Escolher</span>';set(banner.root,'hidden',false);set(banner.text,'textContent','Ermitão do Arquivo');
     set(tip,'hidden',false);set(tip,'textContent','Aperte Enter no instante do golpe');
     void el.offsetWidth;
-    root.AuroraTurnBattleArt?.warm(view,w.enemies.find(e=>root.AuroraTurnBattle.isBoss(e.type))?.type);
+    root.AuroraCompanionArt?.load();const mate=w.campaignRun?.companion||w.pet?.id;if(mate)root.AuroraStrikeFx?.load(root.AuroraPets.PETS[mate]?.element);root.AuroraTurnBattleArt?.warm(view,w.enemies.find(e=>root.AuroraTurnBattle.isBoss(e.type))?.type);
     let frames=4;const done=()=>{if(--frames>0)return requestAnimationFrame(done);
       el.classList.remove('warming');lastList='';lastLevel='';lastKeys='';menu.list.innerHTML='';
       set(banner.root,'hidden',true);set(tip,'hidden',true);if(!world?.battle)el.hidden=true;

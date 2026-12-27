@@ -26,8 +26,8 @@
     if (!w.room.cleared || !w.room.boss || progress.phase !== 'boss') return;
     w.projectiles.length = 0;
     const spot = { x: 266, y: 188 };
-    // Primeiro ovo da jornada: o Vigia guardava um Ovo de brasa (só uma vez por save).
-    if (w.campaignRun && w.floor.id === 'archive' && !w.campaignRun.eggOwned && !w.campaignRun.eggDropped && root.AuroraCombat) {
+    // Cada guardião vencido pela primeira vez solta um ovo adormecido.
+    if (w.campaignRun && !w.campaignRun.eggOwned && !w.campaignRun.eggDropped && root.AuroraCombat) {
       w.campaignRun.eggDropped = true;
       root.AuroraCombat.spawnLoot(w, spot.x, spot.y, [{ id: 'eggEmber', qty: 1 }], 0.6);
       w.events.push({ type: 'eggFound' });

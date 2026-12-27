@@ -34,19 +34,20 @@ test('save antigo com Runa de Brasa booleana vira a runa de fogo',()=>{
 });
 test('incubadora começa vazia: ovos só chegam pelos capítulos',()=>{
   const c=campaign({});
-  assert.deepEqual(c.read().eggs,[]);
-  assert.equal(c.incubate(),false);
+  assert.equal(c.read().eggs,0);
+  assert.equal(c.incubate('nivea'),false);
 });
-test('ovo recolhido no capítulo vai para a incubadora no retorno, uma única vez',()=>{
+test('cada capítulo concluído rende um ovo adormecido, uma única vez',()=>{
   const c=campaign({});
   let w=chapter(c);assert.equal(w.campaignRun.eggOwned,false);
   Bag.add(w.bag,'eggEmber',1);finish(w);
   assert.ok(c.returnFromChapter(w));
-  assert.deepEqual(c.read().eggs,['emberling']);
+  assert.equal(c.read().eggs,1);
   assert.equal(Bag.count(c.read().bag,'eggEmber'),0);
   w=chapter(c);assert.equal(w.campaignRun.eggOwned,true);
   Bag.add(w.bag,'eggEmber',1);finish(w);c.returnFromChapter(w);
-  assert.deepEqual(c.read().eggs,['emberling']);
+  assert.equal(c.read().eggs,1);
+  assert.equal(campaign({completed:['archive','glasshouse']}).read().eggs,2);
 });
 test('forja melhora arma e traje; traje forjado aumenta defesa e vida no capítulo',()=>{
   const bag=C.createBag();bag.gold=100;bag.equipment.armor='coat';Bag.remove(bag,'coat',1);
@@ -76,14 +77,24 @@ test('encantamento: um por equipamento, troca substitui e cobra de novo',()=>{
   const s=c.read();assert.equal(s.gear.starter.rune,'frost');assert.equal(s.supplies.ember,1);assert.equal(s.bag.gold,10);
 });
 test('incubar, chocar e escolher o companheiro da jornada',()=>{
-  const c=campaign({eggs:['emberling']});
-  assert.ok(c.incubate());assert.equal(c.hatch(),false);
+  const c=campaign({completed:['archive','glasshouse']});
+  assert.equal(c.incubate(),false);assert.equal(c.incubate('dragão'),false);
+  assert.ok(c.incubate('emberling'));assert.equal(c.hatch(),false);assert.equal(c.read().eggs,1);
+  assert.equal(c.incubate('nivea'),false,'um ovo por vez no berço');
   const s=c.read();
   const st=memory();st.setItem(KEY,JSON.stringify({...s,incubating:{kind:'emberling',readyAt:1}}));
   const d=create(st,Bag);
   assert.ok(d.hatch());assert.deepEqual(d.read().pets,['emberling']);assert.equal(d.read().companion,'emberling');
   assert.ok(d.setCompanion(null));assert.equal(d.read().companion,null);
   assert.equal(d.setCompanion('dragão'),false);
+  assert.equal(d.incubate('emberling'),false,'o mesmo companheiro não nasce duas vezes');
+  assert.ok(d.incubate('nivea'));assert.equal(d.read().eggs,0);
+});
+test('save anterior à 0.52: o ovo de brasa guardado vira um ovo adormecido, com escolha',()=>{
+  const s=campaign({completed:['archive'],eggs:['emberling']}).read();
+  assert.equal(s.eggs,1);assert.deepEqual(s.pets,[]);
+  const t=campaign({completed:['archive'],eggs:[],pets:['emberling'],companion:'emberling'}).read();
+  assert.equal(t.eggs,0);assert.equal(t.companion,'emberling');
 });
 
 /* Efeitos dos encantamentos no combate. */
@@ -133,6 +144,6 @@ test('com a mochila cheia, o ovo e o cobre do chão ainda chegam ao Pátio',()=>
   const before=c.read().supplies.ore;
   assert.ok(c.returnFromChapter(w));
   const s=c.read();
-  assert.ok(s.eggs.includes('emberling'));
+  assert.equal(s.eggs,1);
   assert.ok(s.supplies.ore>=before+3);
 });

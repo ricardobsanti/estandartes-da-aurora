@@ -173,11 +173,13 @@
       if(f?.fury&&e.dying<0&&!reduced)for(let i=0;i<8;i++){const k=(time*.9+Fx.hash(i))%1;Fx.dot(g,ax-7+Fx.hash(i*3)*14+Math.sin(time*5+i)*2,ay-6-k*26,Fx.FIRE[k<.3?5:k<.6?3:1],i%3?1:2);}
     }
   }
+  // O que as cenas dos golpes precisam: do chão para a tela, a Aurora e o companheiro.
+  const palco=(w,o)=>({p:e=>P(o,e.x,e.y,M.elevation(e.x,e.y)),hero:w.hero,pet:w.battle.ally?.p});
   // Embaixo dos personagens: escurece o salão nas técnicas e acende os círculos do chão.
   let dim=0;
   function under(g,w,o,view,reduced){
     const b=w.battle;if(!b){dim=0;return;}
-    const h=w.hero,cast=b.foes.find(f=>f.cast&&!f.dead),deep=h.state==='special'?.6:h.state==='skill'?.5:b.boss.e.state==='cast'||b.boss.e.state==='release'?.46:cast?.34:.22;
+    const h=w.hero,cast=b.foes.find(f=>f.cast&&!f.dead),deep=b.act?.duo?.62*clamp(b.act.t/.3):h.state==='special'?.6:h.state==='skill'?.5:b.boss.e.state==='cast'||b.boss.e.state==='release'?.46:cast?.34:.22;
     dim+=((b.phase==='victory'||b.phase==='outro'?0:deep)-dim)*.12;
     if(dim>.01){g.fillStyle='rgba(6,8,28,'+dim.toFixed(3)+')';g.fillRect(-20,-20,view.w+40,view.h+40);}
     const t=reduced?0:w.time;
@@ -185,9 +187,10 @@
       const q=P(o,f.e.x,f.e.y,M.elevation(f.e.x,f.e.y)),k=f.e.state==='cast'?clamp((f.e.t||0)/.6):f.e.state==='release'?clamp(1.6-(f.e.t||0)):1;
       Fx.circle(g,{x:q.x-4,y:q.y-4},f.def.boss?54:28,t,k*(2-k),f.fury?Fx.FIRE.slice(1):f.def.swims?Fx.SUN:Fx.ARC);
     }
-    const q=P(o,h.x,h.y,M.elevation(h.x,h.y));
+    for(const f of b.fx)if(f.kind==='scene')root.AuroraStrikeFx.scene(g,f,palco(w,o),'under');
+    const one=b.phase==='command'&&b.who==='pet'&&b.ally?b.ally.p:h,q=P(o,one.x,one.y,M.elevation(one.x,one.y));
     if(b.phase==='command'){Fx.ring(g,q.x,q.y+1,17+Math.sin(t*4),6.5,'#ffe9a0',.35,Math.floor(t*5));Fx.ring(g,q.x,q.y+1,13,5,'#c98a3a',.5,3);}
-    if(h.state==='special'||h.state==='skill')Fx.circle(g,{x:q.x,y:q.y+1},h.state==='special'?62:44,t*1.6,clamp((h.t||0)/.3),h.state==='special'?Fx.SUN:h.skill==='frost'?Fx.ICE:Fx.FIRE.slice(1));
+    if(h.state==='special'||h.state==='skill')Fx.circle(g,{x:q.x,y:q.y+1},h.state==='special'?62:44,t*1.6,clamp((h.t||0)/.3),b.act?.duo?root.AuroraPets.ELEMENTS[b.act.element].tones.slice(1):h.state==='special'?Fx.SUN:h.skill==='frost'?Fx.ICE:Fx.FIRE.slice(1));
   }
   // Luzes de verdade: lampiões da torre, conjuração, técnicas e explosões clareiam o salão.
   function lights(w){
@@ -200,8 +203,10 @@
       at(boss,l.dx,l.z,cast?138+flare*46+n*2:104+n,f?.fury?[190,70,50]:cast?[255,214,130]:[176,132,72]);
     }else at(boss,-20,25,cast?120:92+n,cast?[104,74,170]:[112,76,40]);
     if(b){const h=w.hero;
+      if(b.ally&&!b.ally.p.fairy)at(b.ally.p,0,16,84,[164,146,112]);
       out.push({x:b.focus.x,y:b.focus.y,z:4,radius:200,color:b.boss.fury&&!b.boss.dead?[96,44,48]:[52,74,104],soft:true}); // o chão da arena aceso
-      const f=b.fx.find(f=>['blaze','ice','pillar','tome'].includes(f.kind)&&(f.kind!=='tome'||f.t>f.hit*.6));
+      const j=b.fx.find(f=>f.kind==='scene');if(j){const l=root.AuroraStrikeFx.light(j);at(l.at,0,24,l.radius,l.color);}
+      const f=j?null:b.fx.find(f=>['blaze','ice','pillar','tome'].includes(f.kind)&&(f.kind!=='tome'||f.t>f.hit*.6));
       if(f){const e=f.foe?f.foe.e:f;at(e,0,24,150,f.kind==='blaze'||f.kind==='tome'?[255,140,60]:f.kind==='ice'?[120,210,255]:[255,226,140]);}
       else if(h.state==='skill'||h.state==='special')at(h,0,20,130,h.state==='special'?[255,224,140]:h.skill==='frost'?[120,210,255]:[255,140,60]);
       else at(h,0,20,96,[150,120,78]);
@@ -248,6 +253,7 @@
     const t=reduced?0:time,show=b.zoom>.6&&b.phase!=='victory'&&b.phase!=='outro';
     g.save();g.imageSmoothingEnabled=false;
     const h=w.hero,hq=P(o,h.x,h.y,M.elevation(h.x,h.y));
+    if(part!=='tags')guards(g,b,hq,t);
     // Lumes guardados giram em volta da Aurora; os escolhidos para o reforço brilham mais.
     if(part!=='tags')for(let i=0;i<b.lumes;i++){
       const a=t*2.2+i*Math.PI*2/Math.max(1,b.lumes),strong=i<b.boost;
@@ -272,7 +278,24 @@
     if(part!=='tags')for(const fx of b.fx)effect(g,w,o,b,fx,time,reduced);
     g.restore();
   }
+  // Proteção que o companheiro deixou na Aurora: cristais (escudo), fuligem (véu) ou pedras (carapaça).
+  function guards(g,b,q,t){
+    const kind=b.shield>0?'shield':b.guard?.kind;if(!kind)return;
+    const n=kind==='veil'?16:kind==='shell'?6:5;
+    for(let i=0;i<n;i++){
+      const a=t*(kind==='veil'?2.6:1.3)+i/n*Math.PI*2,r=kind==='veil'?13+Fx.hash(i)*8:19,x=Math.round(q.x+Math.cos(a)*r),y=Math.round(q.y-(kind==='veil'?6+Fx.hash(i*3)*34:18)+Math.sin(a)*r*.36);
+      if(kind==='shield')Fx.crystal(g,x,y+5,12,2.4,0);
+      else if(kind==='veil'){Fx.dot(g,x,y,i%4?'#2a1d2a':'#0e0a12',i%3?2:3);if(i%5===0)Fx.dot(g,x,y-1,'#ff9a3c');}
+      else{Fx.dot(g,x-3,y-3,'#1a1220',7,6);Fx.dot(g,x-2,y-2,'#6f7884',5,4);Fx.dot(g,x-2,y-2,'#aab4b8',4,1);Fx.dot(g,x,y-3,'#7da24a',3,1);}
+    }
+  }
   function effect(g,w,o,b,f,time,reduced){
+    if(f.t<0)return;
+    const C=root.AuroraCompanionArt;
+    if(f.kind==='scene'){root.AuroraStrikeFx.scene(g,f,palco(w,o),'over');return;}
+    if(f.kind==='petAura'){const h=f.pet?b.ally.p:w.hero,q=P(o,h.x,h.y,M.elevation(h.x,h.y));g.globalAlpha=Math.min(1,(f.life-f.t)/.3);C?.aura(g,f.element,q.x,q.y+2,f.t,19,46,26);g.globalAlpha=1;Fx.ring(g,q.x,q.y+1,8+26*Math.min(1,f.t*2.2),3+10*Math.min(1,f.t*2.2),root.AuroraPets.ELEMENTS[f.element].tones[3],f.t,3,2);return;}
+    if(f.kind==='petBloom'){const q=P(o,f.x,f.y,M.elevation(f.x,f.y)),T=root.AuroraPets.ELEMENTS[f.element].tones,u=Math.min(1,f.t/.4);if(f.t<.06){Fx.dot(g,q.x-10,q.y-24,'#ffffff',20,22);}C?.shot(g,f.element,{x:q.x,y:q.y-14},{x:q.x,y:q.y-14},1,Math.min(.29,f.t*.6+.01),f.seed,2);Fx.ring(g,q.x,q.y+1,6+24*u,2+9*u,T[3],f.t*1.4,f.seed,2);return;}
+    if(f.kind==='petGuard'){const q=P(o,f.x,f.y,20);C?.shot(g,'water',q,q,1,Math.min(.29,f.t*.75+.01),f.seed,f.broke?2.4:1.6);return;}
     const k=f.t/(f.life||1);
     if(f.kind==='lume'){
       const e=clamp(f.t/f.life),s=P(o,f.x,f.y,22),d=P(o,f.tx,f.ty,22),arc=Math.sin(e*Math.PI)*26;
@@ -320,6 +343,7 @@
   /* ---------- Retratos da fila de turnos (24 px), recortados dos próprios desenhos do jogo ---------- */
   const faces=new Map();
   function face(type){
+    if(root.AuroraPets?.has(type))return root.AuroraCompanionArt.face(type);
     let c=faces.get(type);if(c?.done)return c;
     if(!c){c=document.createElement('canvas');c.width=c.height=24;faces.set(type,c);}
     const g=c.getContext('2d');g.imageSmoothingEnabled=false;
@@ -336,8 +360,25 @@
   // Câmera da batalha: perto o bastante para ver os golpes, longe o bastante para sobrar chão entre todos.
   const zoomFor=view=>view.w>=560?1.5:clamp(view.w/360,1.2,1.5);
 
+  /* Direção de câmera: cada golpe diz o ponto do chão que importa (act.cam) e a câmera desliza até ele, sem
+   * mostrar nada fora do quadro. Devolve o ponto fixo da aproximação, como o resto do jogo espera. */
+  const cam={x:0,y:0,zoom:1,at:0,b:null};
+  function director(w,view,near,reduced){
+    const b=w.battle,half={x:view.w/2,y:view.h/2},now=performance.now()/1000,dt=Math.min(.05,Math.max(0,now-cam.at));cam.at=now;
+    if(cam.b!==b){cam.b=b;cam.x=half.x;cam.y=half.y;cam.zoom=1;}
+    const want=!reduced&&b.phase==='act'&&b.act?.cam?.(b.act.t)||null,small=view.w<560?.6:1;
+    let fx=half.x,fy=half.y,z=1,rate=5.5;
+    if(want){const q=root.AuroraIso.screenPoint(want.x,want.y,want.z||0);fx=q.x;fy=q.y;z=1+(want.zoom-1)*small;rate=want.rate||5;}
+    const k=1-Math.exp(-rate*dt),Z=Math.max(1,near*(cam.zoom+=(z-cam.zoom)*k)),lim=(v,s)=>Math.max(s/2/Z,Math.min(s-s/2/Z,v));
+    cam.x+=(lim(fx,view.w)-cam.x)*k;cam.y+=(lim(fy,view.h)-cam.y)*k;
+    if(!want&&Math.abs(cam.zoom-1)<.004&&Math.hypot(cam.x-half.x,cam.y-half.y)<.6){cam.zoom=1;cam.x=half.x;cam.y=half.y;}
+    if(Z<1.01)return{...half,zoom:Z};
+    const x=lim(cam.x,view.w),y=lim(cam.y,view.h);
+    return{x:(x*Z-half.x)/(Z-1),y:(y*Z-half.y)/(Z-1),zoom:Z};
+  }
+
   // Aquece a vinheta do tamanho da tela antes da luta (montá-la custa ~10 ms): só em salas com mini-chefe.
   function warm(view,type){if(!veil||veil.width!==view.w||veil.height!==view.h)vignette(view.w,view.h);build(type);if(type==='moreia')build('bote');}
-  const api={face,build,draw,under,lights,overlay,screen,zoomFor,tome,lockIcon,warm,SHEET};
+  const api={face,build,draw,under,lights,overlay,screen,zoomFor,director,tome,lockIcon,warm,SHEET};
   root.AuroraTurnBattleArt=api;
 })(window);
