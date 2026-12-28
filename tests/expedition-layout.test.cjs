@@ -16,6 +16,10 @@ test('Capítulo I: as duas salas grandes e o meio do caminho ficam no lugar, e s
   assert.deepEqual(find('hall').exitLocks,{e:true});assert.deepEqual(find('cistern').exitLocks,{w:true});
   const large=[...w.floor.rooms.values()].filter(r=>r.bounds);assert.deepEqual(large.map(r=>r.id).sort(),['cistern','hall']);assert.ok(large.every(r=>r.miniboss&&r.roam&&r.encounterPlan.protected));}
 });
+test('Capítulo II: a sala grande fica no lugar e só o mini-chefe abre a saída; o Horto continua acessível',()=>{
+ for(let seed=1;seed<=20;seed++){const w=world(seed,'glasshouse'),large=[...w.floor.rooms.values()].filter(r=>r.bounds);assert.deepEqual(large.map(r=>r.id),['trellis']);
+  const r=large[0];assert.equal(r.gx+','+r.gy,'1,0');assert.deepEqual(r.exitLocks,{e:true});assert.ok(r.miniboss&&r.roam&&r.encounterPlan.protected);assert.equal(D.neighbor(w.floor,r,'n').id,'dew');}
+});
 test('comportas e plataformas secretas conservam dependências em vinte florestas e estufas diferentes',()=>{
  for(let seed=1;seed<=20;seed++){
   let w=world(seed,'forest');const reached=new Set(),queue=[w.floor.start];while(queue.length){const r=queue.shift();if(reached.has(r.id))continue;reached.add(r.id);for(const dir of Object.keys(r.doors))if(!r.exitLocks?.[dir])queue.push(D.neighbor(w.floor,r,dir));}assert.ok(reached.has('seedCircle'));assert.ok(reached.has('seasons'));assert.ok(reached.has('warden'));

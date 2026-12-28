@@ -24,6 +24,7 @@
   const Bag=()=>root.SanctuaryBag||require('../santuario/bag.js');
   const Pets=root.AuroraPets||require('../kalandra/pets.js');
   const Moves=root.AuroraCompanionMoves||require('./companion-moves.js');
+  const BossMoves=root.AuroraBossMoves||require('./boss-moves.js');
   const K=2/3;
   const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
   const lerp=(a,b,k)=>a+(b-a)*k;
@@ -49,6 +50,11 @@
     // A moreia mora no poço da cisterna: não anda e ataca de lá, com o corpo por cima da mureta (swims).
     moreia:{name:'Moreia-Lanterna',short:'Moreia',hp:600,speed:2,first:2,approach:62,radius:20,height:100,hit:[-10,38],num:62,boss:true,swims:true,fem:true,material:'ichor',rage:'A Moreia se enfurece!',
       pattern:['bote','jatos','clarao'],fury:['jatos','clarao','bote'],furyAt:.5},
+    // Dorme entre as orquídeas da rotunda. Ferida, fecha-se em botão para recuperar vida.
+    ceifeira:{name:'Orquídea Ceifeira',short:'Ceifeira',hp:640,speed:2,first:2,approach:46,radius:15,height:84,hit:[-10,40],num:66,boss:true,fem:true,material:'ichor',rage:'A Ceifeira floresce em fúria!',
+      pattern:['tesoura','salto','florada'],fury:['broto','tesoura','florada','salto'],furyAt:.5},
+    espinheiro:{name:'Espinheiro',short:'Espinheiro',hp:62,speed:3,first:2,approach:34,radius:10,height:40,hit:[0,18],material:'ichor',pattern:['estocada']},
+    esporeira:{name:'Esporeira',short:'Esporeira',hp:56,speed:3,first:3,approach:26,radius:10,height:40,hit:[0,20],material:'ichor',pattern:['esporo']},
     mariposa:{name:'Mariposa',short:'Mariposa',hp:36,speed:3,first:2,approach:20,radius:9,height:40,material:'ichor',pattern:['rasante']},
     cascudo:{name:'Cascudo',short:'Cascudo',hp:52,speed:3,first:2,approach:26,radius:11,height:26,material:'stone',pattern:['mordida']},
   };
@@ -62,6 +68,12 @@
     rasante:{name:'Rasante',hits:[.62],damage:[8]},
     bote:{name:'Bote do Poço',hits:[.98],damage:[24],heavy:true},
     jatos:{name:'Jatos de Maré',hits:[.86,1.2,1.54],damage:[9,9,11]},
+    tesoura:{name:'Tesoura de Pétalas',hits:BossMoves.TIMES.tesoura.hit,damage:[11,13]},
+    salto:{name:'Salto da Ceifeira',hits:BossMoves.TIMES.salto.hit,damage:[25],heavy:true},
+    florada:{name:'Florada Cortante',cast:2,ranged:true,locks:['brasa','corte','gelo'],furyLocks:['brasa','corte','luz','gelo'],hits:BossMoves.TIMES.florada.hit,damage:[8,8,8,16]},
+    broto:{name:'Botão Dormente',cast:2,locks:['corte','brasa','corte'],hold:'bud',hits:[],damage:[]},
+    estocada:{name:'Estocada de Espinhos',hits:[.6],damage:[9]},
+    esporo:{name:'Esporo',ranged:true,hits:BossMoves.TIMES.esporo.hit,damage:[8]},
     clarao:{name:'Clarão do Abismo',cast:2,locks:['corte','gelo','corte'],furyLocks:['corte','gelo','luz','corte'],
       hits:[.62,.96,1.4],damage:[11,11,19]},
   };
@@ -89,7 +101,7 @@
   const ALLY_HP=1.2;
   function makeFoe(w,e,type,home){
     const F=FOES[type],tier=w.floor?.difficulty||{},hp=Math.round(F.hp*(F.boss?tier.boss||1:tier.hp||1)*(w.pet?ALLY_HP:1));
-    Object.assign(e,{hp,maxHp:hp,chip:hp,chipDelay:0,tier:1,battle:true,state:F.boss?'sleep':'walk',t:0,vx:0,vy:0,awake:true,showBar:false,dying:-1});
+    e.lift=0;Object.assign(e,{hp,maxHp:hp,chip:hp,chipDelay:0,tier:1,battle:true,state:F.boss?'sleep':'walk',t:0,vx:0,vy:0,awake:true,showBar:false,dying:-1});
     return{e,type,def:F,home,from:{x:e.x,y:e.y},wait:F.first,cast:null,step:0,fury:false,dead:false,stagger:0};
   }
   function start(w,boss,opts={}){
@@ -124,7 +136,7 @@
       stats:{timedHits:0,timedBlocks:0,locks:0,interrupts:0},title,pending:null};
     Object.assign(h,{state:'move',t:0,running:true,moving:true,invul:0,attackBuffer:0,rollBuffer:0,skill:null,skillReleased:false,skillBuffer:null,potionBuffer:0,platform:null,air:null});
     w.projectiles=[];w.hitstop=0;w.skillBeat=null;w.dashBeat=null;w.finishBeat=null;
-    w.events.push({type:'battleStart'},{type:'bossIntro'});
+    w.events.push({type:'battleStart'},{type:'bossIntro',battle:true,enemy:foes[0].type});
     return w.battle;
   }
   // Começa quando a Aurora chega perto do mini-chefe adormecido (ou o acerta: ataque surpresa).
@@ -389,7 +401,7 @@
   function idleFoe(w,b,f){
     const e=f.e;if(f.dead)return;
     foeAt(f,f.home.x,f.home.y,unit(b.home.x-f.home.x,b.home.y-f.home.y));
-    e.state=f.stagger>0?(f.def.boss?'stagger':'dizzy'):f.cast?'casting':'idle';
+    e.lift=0;e.state=f.stagger>0?(f.def.boss?'stagger':'dizzy'):f.cast?MOVES[f.cast.move].hold||'casting':'idle';
   }
   // Vai até a Aurora, golpeia e volta. moves: poses depois de chegar ([estado, duração]).
   function melee(w,b,f,move,poses,speed){
@@ -406,6 +418,7 @@
       idleFoe(w,b,f);
     }};
   }
+  const Boss=BossMoves.create({strike,cue,foeAt,idleFoe,unit,MOVES});
   // Bote da moreia: a cauda fica no poço. Ela se encolhe, lança o corpo por cima da mureta, morde e recua.
   // O lugar dela no chão nunca muda; o alcance é do desenho (LUNGE em turn-battle-art.js, no mesmo compasso).
   function lunge(w,b,f,move){
@@ -429,11 +442,12 @@
     const e=f.e,m=MOVES[move];
     f.cast={move,turns:m.cast,total:m.cast,locks:locksFor(w,f.fury&&m.furyLocks?m.furyLocks:m.locks)};
     return{end:1.15,strikes:[],cues:[cue(.25,()=>w.events.push({type:'battleCast',move}))],pose(w,t){
-      foeAt(f,f.home.x,f.home.y,unit(b.home.x-f.home.x,b.home.y-f.home.y));e.state=t<1?'cast':'casting';e.t=t;}};
+      foeAt(f,f.home.x,f.home.y,unit(b.home.x-f.home.x,b.home.y-f.home.y));const prep=Boss.prep[move];if(prep){e.state='cena';e.clip=prep(t);e.lift=0;}else e.state=t<1?'cast':'casting';e.t=t;}};
   }
   function castRelease(w,b,f){
     const e=f.e,move=f.cast.move,m=MOVES[move],broken=f.cast.locks.filter(l=>l.broken).length,scale=Math.max(.4,1-.2*broken);
     const h=w.hero,strikes=m.hits.map((at,i)=>strike('block',at,{foe:f,damage:m.damage[i],scale,heavy:i===m.hits.length-1,tome:i}));
+    if(Boss.has(move)){f.cast=null;const act=Boss.run(move,w,b,f,scale);act.cues.unshift(cue(0,()=>w.events.push({type:'battleRelease',move})));return act;}
     // Os tomos caem do alto: aparecem antes do impacto e o desenho mostra a sombra crescendo.
     const cues=move==='clarao'?strikes.map((s,i)=>cue(Math.max(0,s.at-.3),()=>b.fx.push({kind:'flash',x:h.x,y:h.y,seed:i,big:s.heavy,t:0,life:.75,hit:.3}))):strikes.map((s,i)=>cue(Math.max(0,s.at-.55),()=>b.fx.push({kind:'tome',x:h.x+[-10,9,-4,3][i%4],y:h.y+[4,-6,7,-2][i%4],t:0,life:.98,hit:.55,big:s.heavy})));
     cues.unshift(cue(0,()=>w.events.push({type:'battleRelease',move})));
@@ -450,6 +464,8 @@
     b.banner={kicker:f.def.boss?f.def.name:f.tag,text:m.cast?m.name+' · em preparo':m.name,t:0};
     if(m.cast)return castStart(w,b,f,move);
     f.wait=f.def.speed;
+    if(Boss.has(move))return Boss.run(move,w,b,f);
+    if(move==='estocada')return melee(w,b,f,move,[['windup',.5],['lunge',.22],['recover',.3]],WALK);
     if(move==='mordida')return melee(w,b,f,move,[['windup',.44],['snap',.24]],WALK);
     if(move==='pinca')return melee(w,b,f,move,[['raise',.5],['snap',.14],['raise',.14],['snap',.3]],SCUTTLE);
     if(move==='pancada')return melee(w,b,f,move,[['heave',.72],['slam',.42]],SCUTTLE);
@@ -509,16 +525,16 @@
     b.fx.push({kind:'hit',foe:f,type:s.pet==='earth'?'terra':s.pet==='wind'?'vento':s.type,crit:!!bonus,heavy:!!s.heavy,z:f.def.hit?.[1]??15,dx:f.def.hit?.[0]??-6,seed:b.fxSeed=(b.fxSeed||0)+1,t:0,life:.42});
     const n=above(e,34,(f.def.num||34)+(bonus?10:0));w.fx.push({kind:'number',x:n.x+(bonus?8:0),y:n.y-(bonus?8:0),value:amount,color:'enemy',crit:!!bonus,t:0});
     Cb().splatter?.(w,e.x,e.y,dir,f.def.material,bonus||s.heavy?2:1);
-    w.events.push({type:'enemyHit',enemy:e.type,amount,dir,heavy:!!(s.heavy||bonus),crit:!!bonus});
+    w.events.push({type:'enemyHit',enemy:e.type,amount,dir,heavy:!!(s.heavy||bonus),crit:!!bonus,element:s.pet||s.type,joint:!!s.joint,battle:true});
     b.freeze=Math.max(b.freeze,bonus?.07:.05);
     if(e.hp<=0){
       f.dead=true;f.cast=null;e.dying=0;e.state='dying';
       if(!f.def.boss)w.kills[e.type]=(w.kills[e.type]||0)+1;
-      w.events.push({type:'enemyDied',enemy:e.type});
+      w.events.push({type:'enemyDied',enemy:e.type,battle:true});
       b.freeze=Math.max(b.freeze,.09);
     }else if(f.def.boss&&!f.fury&&e.hp<=e.maxHp*f.def.furyAt){
       f.fury=true;f.step=0;b.banner={kicker:f.def.name,text:f.def.rage,t:0};
-      w.events.push({type:'bossPhase',phase:2});
+      w.events.push({type:'bossPhase',phase:2,battle:true,enemy:e.type});
     }
   }
   function breakLocks(w,b,f,type,count){
@@ -577,11 +593,11 @@
       b.stats.timedBlocks++;bond(w,b,BOND.timed);
       b.fx.push({kind:'ward',x:h.x,y:h.y,seed:b.stats.timedBlocks,t:0,life:.45});w.fx.push({kind:'shock',x:h.x,y:h.y,t:0,parry:true});
       label(w,above(h,48,50),'Defendido!','#ffe08a');
-      w.events.push({type:'block'});
+      w.events.push({type:'block',timed:true,heavy:!!s.heavy,battle:true});
       b.react={state:'guard',t:.3};
     }else{
       Cb().splatter?.(w,h.x,h.y,unit(h.x-from.x,h.y-from.y),'blood',.5);
-      w.events.push({type:'heroHurt',damage:dmg});
+      w.events.push({type:'heroHurt',damage:dmg,heavy:!!s.heavy,enemy:s.foe.e.type,battle:true});
       b.react={state:'hurt',t:.32};
     }
     if(s.foe.def.swims){if(s.tome===undefined)b.fx.push({kind:'splash',x:h.x,y:h.y,seed:b.turn+1,big:1.25,t:0,life:.7});}
@@ -633,13 +649,13 @@
     if(!f)return command(w,b,'hero');
     if(f.dead)return nextFoe(w,b);
     const release=f.cast?.move||null;
-    b.phase='enemy';b.act=foeAct(w,b,f);b.act.t=0;b.act.foe=f;b.act.release=release;
+    b.phase='enemy';b.act=foeAct(w,b,f);b.act.cam||=Boss.camera(b,f,b.act);b.act.t=0;b.act.foe=f;b.act.release=release;
   }
   function victory(w,b){
     b.phase='victory';b.t=0;b.act=null;
     b.banner={kicker:'Vitória',text:b.title+(b.boss.def.fem?' derrotada':' derrotado'),t:0};
     if(b.ally)petIdle(b);
-    w.events.push({type:'bossDown',battle:true});
+    w.events.push({type:'bossDown',battle:true,enemy:b.boss.e.type});
   }
   function defeat(w,b,from){
     const h=w.hero;

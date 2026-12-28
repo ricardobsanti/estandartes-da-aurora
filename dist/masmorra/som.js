@@ -1,8 +1,9 @@
 /*
  * Som do capítulo (masmorra): usa o mesmo motor do Pátio (KalandraAudio.engine), com
  * amostras CC0 de combate, ambiente de caverna por sala, passos, e trilha que muda
- * entre exploração, sala escura e chefe. Cada efeito tem uma camada sintetizada que
- * reforça o corpo do golpe e serve de reserva se a amostra não carregar.
+ * entre exploração, sala escura, batalha por turnos e chefe. Os golpes são misturas em camadas
+ * (ataque, corpo, subgrave e detritos: tools/sons/camadas.py) escolhidas pela matéria de quem
+ * apanha e pelo elemento; na fúria, tambores entram por cima da trilha, no compasso.
  */
 (function (root) {
   'use strict';
@@ -15,21 +16,53 @@
     'bloqueio', 'aparar', 'rolar', 'morte-eco', 'eco-ataque', 'eco-dor', 'disparo', 'projetil-estoura', 'pinca', 'casco-rola', 'casco-bloqueio',
     'casco-racha', 'mariposa-grito', 'mariposa-morte', 'larva', 'ninho-pulso', 'larva-nasce', 'ninho-morte', 'vigia-rugido', 'vigia-fase',
     'porta-fecha', 'corrente', 'porta-abre', 'bau', 'tonico', 'bolhas', 'acender', 'lancas', 'alvorada', 'giro-brasa', 'sopro-gelo', 'atordoa',
-    'selo', 'ambiente-fogo', 'ambiente-caverna'];
-  const MUSIC = { explore: 'musica-masmorra', dark: 'musica-sombra', boss: 'musica-chefe' };
+    'selo', 'ambiente-fogo', 'ambiente-caverna',
+    'lamina-1', 'lamina-2', 'lamina-3', 'lamina-4', 'lamina-pesada', 'golpe-carne-1', 'golpe-carne-2', 'golpe-carne-3', 'golpe-carne-4',
+    'golpe-pedra-1', 'golpe-pedra-2', 'golpe-pedra-3', 'golpe-vidro-1', 'golpe-vidro-2', 'golpe-vidro-3', 'golpe-lenho-1', 'golpe-lenho-2', 'golpe-lenho-3',
+    'golpe-casca-1', 'golpe-casca-2', 'peso-1', 'peso-2', 'critico', 'ferida-1', 'ferida-2', 'ferida-3', 'ferida-grave', 'guarda-1', 'guarda-2', 'aparada', 'quebra',
+    'fogo-explode', 'gelo-parte', 'agua-explode', 'vento-corta', 'terra-parte', 'luz-explode', 'toxina',
+    'rugido-pedra', 'rugido-fera', 'rugido-lamina', 'rugido-fundo', 'queda-chefe', 'tesoura-1', 'tesoura-2', 'asas', 'petalas', 'raizes', 'impulso', 'chamado', 'carga'];
+  const MUSIC = { explore: 'musica-masmorra', dark: 'musica-sombra', battle: 'musica-chefe', boss: 'musica-chefe' };
+  // De que é feito quem apanha, e a voz de cada chefe.
+  const BODY = { sentinela: 'pedra', ermitao: 'casca', cascudo: 'casca', regente: 'vidro', ceifeira: 'vidro', espinheiro: 'lenho', esporeira: 'lenho', tocoVivo: 'lenho',
+    javaliCasca: 'lenho', guardiaoPonte: 'lenho', cervalAntigo: 'lenho', vespaAmbar: 'vidro' };
+  const VOICE = { vigia: ['rugido-pedra', .92], ermitao: ['rugido-pedra', 1.12], moreia: ['rugido-fundo', 1], ceifeira: ['rugido-lamina', 1.06], regente: ['rugido-lamina', .84], cervalAntigo: ['rugido-fera', .92] };
   let started = false, amb = null, mood = null, foot = 0, last = { x: 0, y: 0, walk: 0 }, roomRef = null;
   const rnd = (a, b) => a + Math.random() * (b - a);
   const pick = list => list[Math.floor(Math.random() * list.length)];
   const sfx = () => E.buses.sfx;
 
+  // As misturas em camadas têm o pico mais alto que as amostras antigas pediam: este ganho as põe à frente da trilha.
+  const FRONT = 1.45, front = new Set(SET.slice(SET.indexOf('lamina-1')));
   /* Amostra com variação natural de altura e volume; devolve false se não existir. */
   function s(name, v = .5, o = {}) {
     if (!E.live) return false;
-    return E.play(name, { v: v * rnd(.88, 1), rate: (o.rate ?? 1) * rnd(1 - (o.vary ?? .05), 1 + (o.vary ?? .05)), pan: o.pan ?? 0, at: o.at, dest: o.dest });
+    return E.play(name, { v: v * rnd(.88, 1) * (front.has(name) ? FRONT : 1), rate: (o.rate ?? 1) * rnd(1 - (o.vary ?? .05), 1 + (o.vary ?? .05)), pan: o.pan ?? 0, at: o.at, dest: o.dest });
   }
   const now = () => E.ctx.currentTime;
   const thud = (f, v, d = .18, at = now()) => E.tone(sfx(), { f, end: f * .45, at, a: .002, d, v });
   const air = (f, to, v, d = .14, at = now(), pan = 0) => E.burst(sfx(), { at, type: 'bandpass', f, to, q: 1.3, a: .004, d, v, pan });
+
+  /* Variações numeradas (nome-1..n) sem repetir a última: a mesma pancada duas vezes seguidas soa falsa. */
+  const used = {};
+  function um(name, n, v, o) {
+    let k = 1 + Math.floor(Math.random() * n);
+    if (k === used[name] && n > 1) k = k % n + 1;
+    used[name] = k; return s(name + '-' + k, v, o);
+  }
+  /* Golpes que chegam juntos dividem o volume: seis inimigos no mesmo giro não viram uma parede de ruído. */
+  let crowd = { at: -1, n: 0 };
+  function share() {
+    const t = now(); crowd = t - crowd.at < .06 ? { at: crowd.at, n: crowd.n + 1 } : { at: t, n: 1 };
+    return crowd.n > 3 ? 0 : 1 / (1 + (crowd.n - 1) * .8);
+  }
+  const roar = (who, v = .6, rate = 1, at) => { const [name, k] = VOICE[who] || VOICE.vigia; return s(name, v, { rate: k * rate, vary: .03, at }); };
+  // O elemento deixa a própria marca por cima do impacto.
+  const MARK = {
+    brasa: v => s('fogo-explode', .3 * v, { rate: 1.25 }), fire: v => s('fogo-explode', .34 * v, { rate: 1.15 }),
+    gelo: v => s('gelo-parte', .4 * v, { rate: 1.12 }), water: v => s('agua-explode', .36 * v, { rate: 1.2 }),
+    luz: v => s('luz-explode', .32 * v, { rate: 1.2 }), wind: v => s('vento-corta', .4 * v, { rate: 1.05 }), earth: v => s('terra-parte', .34 * v, { rate: 1.15 }),
+  };
 
   /* ---------- Efeitos por evento ---------- */
   const ON = {
@@ -44,18 +77,21 @@
     },
     swing(ev) {
       const k = ev.combo || 0;
-      s(['golpe-1', 'golpe-3', 'golpe-2'][k], [.42, .45, .55][k], { rate: [1.05, 1.2, .82][k] });
-      air(k === 2 ? 700 : 1400, k === 2 ? 2600 : 4200, k === 2 ? .09 : .06, k === 2 ? .2 : .12);
+      if (k === 2) { s('lamina-pesada', .55, { rate: 1.12 }); um('lamina', 4, .2, { rate: .8 }); }
+      else um('lamina', 4, .46, { rate: k ? 1.12 : 1, pan: k ? .12 : -.12 });
     },
-    heavy() { thud(70, .22, .3); s('impacto-pedra', .3, { rate: .7 }); },
+    heavy() { s('lamina-pesada', .6); um('peso', 2, .3, { rate: 1.1, at: now() + .09 }); },
     // Passo-relâmpago: zunido que sobe ao sumir e um sino curto ao reaparecer.
     dashAttack() { air(900, 5200, .07, .1); s('magia', .18, { rate: 1.7 }); },
     dashArrive() { air(5200, 1200, .05, .12); E.bell(sfx(), 86, now(), .025, 0, .6); },
     roll() { s('rolar', .32, { rate: 1.1 }); air(500, 1600, .05, .22); },
     guardUp() { s('trava', .12, { rate: 1.4 }); },
-    block() { s('bloqueio', .42, { rate: 1.1 }); thud(160, .08, .1); },
-    guardBreak() { s('bloqueio', .6, { rate: .72 }); thud(70, .2, .28); },
-    wallSlam() { thud(60, .22, .3); s('impacto-pedra', .4, { rate: .6 }); },
+    block(ev) {
+      um('guarda', 2, ev.heavy ? .62 : .5); if (ev.heavy) um('peso', 2, .35);
+      if (ev.timed) { s('aparada', .3, { rate: 1.12 }); K.dip(.6, .08); }
+    },
+    guardBreak() { s('quebra', .62); um('guarda', 2, .4, { rate: .72 }); K.dip(.4, .2); },
+    wallSlam() { um('golpe-pedra', 3, .5, { rate: .85 }); um('peso', 2, .4); },
     // Queda: joelhos no chão e, depois, a luz levando o corpo (sinos descendo devagar).
     heroKneel() { thud(52, .2, .32); s('rolar', .16, { rate: .62 }); },
     heroFade() {
@@ -63,19 +99,27 @@
       s('magia', .2, { rate: .55 }); air(700, 4800, .04, 1.1);
       E.bell(sfx(), 81, t + .05, .03, 0, 1.6); E.bell(sfx(), 76, t + .3, .026, 0, 1.8); E.bell(sfx(), 69, t + .6, .022, 0, 2.4);
     },
-    waveHit() { s('bolhas', .4, { rate: .8 }); air(420, 1500, .11, .32); thud(74, .16, .24); },
-    bolt() { s('bolhas', .28, { rate: 1.5 }); air(700, 2300, .07, .2); },
-    parry() { s('aparar', .6); s('bloqueio', .35, { rate: 1.45 }); E.bell(sfx(), 93, now() + .02, .05, 0, 1.4); },
+    waveHit() { s('agua-explode', .5); s('bolhas', .22, { rate: .8 }); },
+    bolt() { s('impulso', .4, { rate: 1.35 }); s('bolhas', .24, { rate: 1.5 }); },
+    // Na batalha por turnos é o bônus do tempo certo: só o brilho, porque o impacto já soou.
+    parry(ev) {
+      if (ev.battle) { E.bell(sfx(), 93, now() + .02, .05, 0, 1.4); E.bell(sfx(), 100, now() + .07, .03, .2, 1.1); return; }
+      s('aparada', .7); E.bell(sfx(), 93, now() + .02, .05, 0, 1.4); K.dip(.4, .14);
+    },
     enemyHit(ev) {
-      const heavy = ev.heavy, stone = ev.enemy === 'sentinela' || ev.enemy === 'cascudo';
-      if (stone) s('impacto-pedra', heavy ? .55 : .42, { rate: heavy ? .8 : 1 });
-      else { s(pick(['corte-1', 'corte-2']), .32); s(pick(['impacto-1', 'impacto-2', 'impacto-3']), heavy ? .5 : .38, { rate: heavy ? .85 : 1.05 }); }
-      if (heavy) { s('impacto-pesado', .55); thud(55, .26, .35); }
+      const v = share(); if (!v) return;
+      const body = BODY[ev.enemy] || 'carne', pan = Math.max(-.3, Math.min(.3, (ev.dir?.x || 0) * .25)), heavy = ev.heavy;
+      um('golpe-' + body, { carne: 4, casca: 2 }[body] || 3, (heavy ? .66 : .52) * v, { rate: heavy ? .9 : 1.04, pan, vary: .07 });
+      if (heavy) um('peso', 2, (ev.joint ? .62 : .44) * v, { rate: ev.joint ? .9 : 1.05 });
+      if (ev.crit) { s('critico', .5 * v); K.dip(.45, .12); } else if (ev.joint) K.dip(.4, .22); else K.dip(heavy ? .5 : .68, .06);
+      if (!ev.joint) MARK[ev.element]?.(v);
       if (ev.enemy === 'eco' && Math.random() < .5) s('eco-dor', .22, { rate: 1.15 });
       if (ev.enemy === 'larva' || ev.enemy === 'ninho') s('larva', .25, { rate: 1.2 });
     },
     enemyDied(ev) {
-      const t = ev.enemy;
+      const t = ev.enemy; if (ev.battle && VOICE[t]) return; // a queda do mini-chefe tem som próprio
+      if (BODY[t] === 'lenho') { um('golpe-lenho', 3, .5, { rate: .75 }); um('peso', 2, .3, { rate: 1.2 }); }
+      else if (BODY[t] === 'vidro') s('quebra', .35, { rate: 1.25 });
       if (t === 'eco') s('morte-eco', .38, { rate: 1.1 });
       else if (t === 'sentinela' || t === 'cascudo') { s('casco-racha', .45, { rate: .9 }); thud(60, .2, .4); }
       else if (t === 'mariposa') { s('mariposa-morte', .4); air(3000, 900, .05, .3); }
@@ -83,11 +127,16 @@
       else if (t === 'ninho') { s('ninho-morte', .5, { rate: .8 }); thud(48, .25, .5); }
       setTimeout(() => s('bolhas', .1, { rate: .7 }), 260);
     },
-    heroHurt() { s('dano-heroi', .5); thud(90, .15, .2); },
-    heroDied() { s('dano-heroi', .6, { rate: .7 }); thud(40, .3, 1.2); setMood(null); },
+    heroHurt(ev) {
+      const strong = ev.heavy || ev.damage >= 20;
+      if (strong) s('ferida-grave', .72); um('ferida', 3, strong ? .4 : .62);
+      if (ev.battle && ev.heavy) ({ ermitao: () => s('terra-parte', .4), moreia: () => s('agua-explode', .4), ceifeira: () => s('quebra', .3, { rate: 1.2 }) })[ev.enemy]?.();
+      K.dip(strong ? .3 : .5, strong ? .26 : .14);
+    },
+    heroDied() { s('ferida-grave', .8, { rate: .8 }); s('dano-heroi', .4, { rate: .7 }); setMood(null); },
     shot(ev) {
       s('disparo', .28, { rate: ev.skin === 'spore' ? .73 : 1.1 });
-      if (ev.skin === 'spore') air(580, 1600, .08, .23);
+      if (ev.skin === 'spore') s('toxina', .34);
       if (ev.skin === 'glass') E.bell(sfx(), 84, now(), .06, 0, .5);
     },
     potion() { s('tonico', .45); setTimeout(() => s('bolhas', .3), 180); },
@@ -103,16 +152,17 @@
     skillSwap(ev) { s('trava', .3, { rate: ev.skill === 'frost' ? 1.35 : 1.1 }); E.bell(sfx(), ev.skill === 'frost' ? 88 : 81, now(), .03, 0, .9); },
     skillStart(ev) { if (ev.skill === 'frost') air(5000, 9000, .04, .3); else air(600, 1800, .06, .25); },
     skillRelease(ev) {
-      if (ev.skill === 'whirlwind') { s('giro-brasa', .4); s('golpe-1', .45, { rate: .75 }); }
-      else { s('sopro-gelo', .45, { rate: 1.3 }); air(7000, 2500, .07, .6); }
+      if (ev.skill === 'whirlwind') { s('fogo-explode', .55); s('giro-brasa', .34); s('lamina-pesada', .4, { rate: .9 }); }
+      else { s('gelo-parte', .5); s('sopro-gelo', .36, { rate: 1.3 }); air(7000, 2500, .07, .6); }
+      K.dip(.55, .16);
     },
     specialReady() { E.bell(sfx(), 88, now(), .04, 0, 2); E.bell(sfx(), 93, now() + .1, .035, 0, 2.4); },
     specialStart() { air(300, 3000, .08, .65); E.tone(sfx(), { f: 110, end: 440, at: now(), a: .3, d: .6, v: .06, type: 'sawtooth' }); },
     specialRelease() {
       const t=now();
-      s('alvorada',.66);
-      s('impacto-pesado',.57,{rate:.69});
-      thud(47,.36,.7,t);
+      s('alvorada',.5);
+      s('luz-explode',.78,{rate:.94});
+      K.dip(.3,.4);
       air(3200,380,.17,.43,t+.035);
       air(1800,300,.08,.46,t+.14,-.52);
       air(2100,370,.09,.48,t+.2,.52);
@@ -120,11 +170,11 @@
     },
     // Companheiro: cada elemento tem o próprio golpe; o apoio sobe em sinos.
     petStrike(ev) {
-      const q = 1, el = ev.element;
-      if (el === 'fire') { s('acender', .34 * q, { rate: 1.35 }); air(900, 2600, .06 * q, .2); }
-      else if (el === 'water') { s('bolhas', .34 * q, { rate: 1.6 }); air(2600, 6000, .05 * q, .22); }
-      else if (el === 'wind') { air(1200, 5200, .1 * q, .2); s('golpe-1', .22 * q, { rate: 1.5 }); }
-      else { s('impacto-pedra', .3 * q, { rate: .9 }); thud(80, .14 * q, .2); }
+      const el = ev.element;
+      if (el === 'fire') { s('impulso', .36, { rate: 1.2 }); s('acender', .3, { rate: 1.35 }); }
+      else if (el === 'water') { s('impulso', .3, { rate: 1.4 }); s('bolhas', .32, { rate: 1.6 }); }
+      else if (el === 'wind') s('vento-corta', .42, { rate: 1.1 });
+      else { um('golpe-pedra', 3, .42); s('impulso', .3); }
     },
     petWindup(ev) { // juntando força: um sopro que sobe até o disparo
       const [a, b] = { fire: [200, 1300], water: [500, 2600], wind: [700, 4200], earth: [90, 420] }[ev.element];
@@ -132,34 +182,34 @@
     },
     strikeBurst(ev) { // o estouro de cada elemento; no golpe conjunto, com um peso grave e um acorde
       const q = ev.joint ? 1.5 : ev.big ? 1 : .7, el = ev.element;
-      if (el === 'fire') { s('acender', .34 * q, { rate: .75 }); air(1600, 180, .1 * q, .4); thud(62, .2 * q, .34); }
-      else if (el === 'water') { s('bolhas', .3 * q, { rate: 1.3 }); s('casco-racha', .22 * q, { rate: 1.7 }); air(5200, 1400, .07 * q, .34); }
-      else if (el === 'wind') { s('corte-2', .28 * q, { rate: 1.25 }); air(6200, 900, .1 * q, .32); }
-      else { s('impacto-pedra', .4 * q, { rate: .7 }); thud(50, .26 * q, .42); }
-      if (ev.joint) { s('impacto-pesado', .6, { rate: .7 }); thud(40, .36, .8); const b = { fire: 50, water: 57, wind: 62, earth: 45 }[el]; [0, 7, 12, 19, 24].forEach((n, i) => E.bell(sfx(), b + n + 12, now() + .05 + i * .03, .05, i % 2 ? .5 : -.5, 2.4)); }
+      if (el === 'fire') s('fogo-explode', .46 * q, { rate: ev.joint ? .85 : 1.1 });
+      else if (el === 'water') { s('agua-explode', .4 * q, { rate: ev.joint ? .9 : 1.15 }); s('gelo-parte', .26 * q, { rate: 1.2 }); }
+      else if (el === 'wind') { s('vento-corta', .5 * q, { rate: ev.joint ? .85 : 1 }); air(6200, 900, .08 * q, .32); }
+      else s('terra-parte', .48 * q, { rate: ev.joint ? .88 : 1.1 });
+      if (ev.joint) { um('peso', 2, .7, { rate: .85 }); K.dip(.25, .5); const b = { fire: 50, water: 57, wind: 62, earth: 45 }[el]; [0, 7, 12, 19, 24].forEach((n, i) => E.bell(sfx(), b + n + 12, now() + .05 + i * .03, .05, i % 2 ? .5 : -.5, 2.4)); }
     },
-    rumble() { s('casco-rola', .4, { rate: .5 }); thud(46, .24, .7); },
-    jointStart(ev) { air(300, 3600, .1, .6); s('magia', .34, { rate: .85 }); const b = { fire: 62, water: 69, wind: 74, earth: 57 }[ev.element]; [0, 7, 12, 16, 19].forEach((n, i) => E.bell(sfx(), b + n, now() + i * .08, .06, i % 2 ? .4 : -.4, 1.6)); },
+    rumble() { s('casco-rola', .3, { rate: .5 }); s('terra-parte', .4, { rate: .75 }); },
+    jointStart(ev) { s('carga', .5, { rate: 1.3 }); K.dip(.5, .5); s('magia', .34, { rate: .85 }); const b = { fire: 62, water: 69, wind: 74, earth: 57 }[ev.element]; [0, 7, 12, 16, 19].forEach((n, i) => E.bell(sfx(), b + n, now() + i * .08, .06, i % 2 ? .4 : -.4, 1.6)); },
     petAid(ev) {
       const base = { fire: 67, water: 72, wind: 76, earth: 64 }[ev.element] || 70;
       s('magia', .22, { rate: 1.15 });
       [0, 4, 7, 12].forEach((n, i) => E.bell(sfx(), base + n, now() + .1 + i * .09, .045, i % 2 ? .3 : -.3, 1.3));
     },
-    interrupt() { s('atordoa', .4); },
+    interrupt() { s('quebra', .6); s('atordoa', .3); K.dip(.4, .2); },
     burn() { if (Math.random() < .35) s('acender', .12, { rate: 1.6 }); },
     // Bestiário
     pincer() { s('pinca', .45); },
     shellTuck() { s('casco-bloqueio', .2, { rate: .6 }); },
     shellRoll() { s('casco-rola', .5, { rate: .9 }); setTimeout(() => s('casco-rola', .4, { rate: .95 }), 600); },
-    shellCrash() { s('impacto-pesado', .5, { rate: .8 }); s('atordoa', .3, { rate: .8 }); thud(55, .25, .4); },
-    shellBlock() { s('casco-bloqueio', .38, { rate: rnd(1.05, 1.25) }); },
-    shellBreak() { s('casco-racha', .55); thud(70, .2, .3); },
+    shellCrash() { s('terra-parte', .55); s('atordoa', .24, { rate: .8 }); },
+    shellBlock() { um('golpe-casca', 2, .4, { rate: 1.15 }); s('casco-bloqueio', .24, { rate: rnd(1.05, 1.25) }); },
+    shellBreak(ev) { if (ev.battle) { um('golpe-vidro', 3, .4, { rate: 1.2 }); E.bell(sfx(), 88, now() + .02, .04, 0, .8); } else { s('quebra', .55); s('casco-racha', .3); } },
     mothScreech() { s('mariposa-grito', .3, { rate: rnd(1.05, 1.3) }); },
     mothBurn() { s('acender', .25, { rate: 1.3 }); },
     nestPulse() { s('ninho-pulso', .35, { rate: .9 }); },
     larvaBorn() { s('larva-nasce', .35); },
     // Capítulo
-    roomEnter(ev) { if (ev.first) s('vinheta-local', .22); setTimeout(() => roomAmbience(ev.room), 50); },
+    roomEnter(ev) { if (ev.first) s('vinheta-local', .22); setTimeout(() => { if (roomRef !== ev.room) roomAmbience(ev.room); }, 50); },
     brazierLit() { s('acender', .5); E.bell(sfx(), 76, now() + .1, .03, 0, 2.2); },
     sealOpen() { s('selo', .5); s('porta-abre', .35); setTimeout(() => s('vinheta-objetivo', .3), 300); },
     jumpStart() { air(520,1450,.065,.18); },
@@ -189,45 +239,53 @@
     tideRise() { s('bolhas', .3, { rate: .6 }); air(200, 900, .05, 1.6); },
     tideFall() { air(900, 300, .04, 1.4); },
     fountain() { s('magia', .4, { rate: .9 }); s('bolhas', .35); E.bell(sfx(), 79, now(), .04, 0, 2.6); E.bell(sfx(), 86, now() + .14, .03, 0, 2.6); },
-    bossIntro(ev) {
-      setMood('boss');
-      thud(40, .35, 1.5);
-      if (!ev.garden) s('vigia-rugido', .6, { rate: .8 });
-      else {
-        air(310, 1100, .1, .65);
-        E.bell(sfx(), 53, now() + .08, .12, -.2, 1.4);
-        E.bell(sfx(), 65, now() + .3, .09, .2, 1.7);
-      }
+    battleStart() { s('chamado', .72); K.dip(.4, .9); },
+    battleCast(ev) { s('carga', .42, { rate: .95 }); if (foe) roar(foe, .26, 1.18, now() + .1); },
+    battleRelease() { if (foe) roar(foe, .46, 1.08); s('impulso', .45); },
+    battleBoost(ev) { const n = ev.level || 1; s('impulso', .2 + n * .08, { rate: 1.1 + n * .12 }); E.bell(sfx(), 76 + n * 5, now(), .045, 0, .8); },
+    battleEarly() { E.tone(sfx(), { type: 'triangle', f: 210, end: 150, a: .003, d: .1, v: .06 }); },
+    battleEnd() { foe = null; setTimeout(() => { if (roomRef && !roomRef.boss) setMood(calmMood(roomRef)); }, 1400); },
+    foeCue(ev) {
+      ({
+        glide: () => s('asas', .34), draw: () => { um('lamina', 4, .3, { rate: .7 }); E.bell(sfx(), 90, now() + .05, .03, 0, .7); },
+        cut: () => s('tesoura-1', .56), cut2: () => s('tesoura-2', .62), crouch: () => { s('raizes', .22, { rate: 1.3 }); s('carga', .22, { rate: 1.6 }); },
+        leap: () => { s('impulso', .5, { rate: 1.1 }); s('asas', .4, { rate: 1.2 }); }, dive: () => { air(4200, 500, .1, .26); s('lamina-pesada', .42, { rate: .9 }); },
+        petals: () => s('petalas', .5), volley: () => um('lamina', 4, .34, { rate: 1.3 }), grow: () => s('raizes', .5), bloom: () => { s('petalas', .46, { rate: .85 }); s('magia', .24, { rate: .8 }); },
+      })[ev.id]?.();
     },
+    bossIntro(ev) {
+      foe = ev.enemy || (ev.garden ? 'regente' : 'vigia');
+      setMood(ev.battle ? 'battle' : 'boss');
+      if (!ev.battle) s('chamado', .66);
+      roar(foe, .62, 1, now() + (ev.battle ? .75 : .55));
+    },
+    // Fúria: a voz do chefe, o peso, e a trilha cede um instante.
     bossPhase(ev) {
-      thud(45, .3, 1);
-      if (!ev.garden) {
-        s('vigia-fase', .55, { rate: .85 });
-        s('vigia-rugido', .4, { rate: .7 });
-      } else {
-        s('casco-racha', .38, { rate: ev.phase === 2 ? 1.15 : .86 });
-        E.bell(sfx(), ev.phase === 2 ? 77 : 82, now() + .08, .11, -.16, 1.3);
-        E.bell(sfx(), ev.phase === 2 ? 84 : 89, now() + .17, .08, .16, 1);
-      }
+      um('peso', 2, .55, { rate: .85 }); roar(ev.enemy, .7, ev.phase >= 3 ? .88 : .96, now() + .08);
+      if (ev.garden || ev.enemy === 'ceifeira') s('quebra', .3, { rate: 1.2 });
+      K.dip(.3, .7);
     },
     ringWave() { s('selo', .3, { rate: .7 }); thud(65, .2, .5); air(400, 120, .08, .7); },
     summon() { s('eco-ataque', .35, { rate: .8 }); },
-    bossDown() { setMood(null); s('vigia-rugido', .5, { rate: .6 }); setTimeout(() => s('vinheta-eclosao', .5), 900); },
+    bossDown(ev) { setMood(null); s('queda-chefe', .7); roar(ev.enemy, .5, .7); setTimeout(() => s('vinheta-eclosao', .5), ev.battle ? 1700 : 1300); },
     eggFound() { setTimeout(() => s('gema', .45), 1400); },
     portalOpen() { s('portal', .45, { rate: 1.1 }); },
     chapterDone() { s('vinheta-sucesso', .45); setTimeout(() => setMood('explore'), 4000); },
   };
 
   /* ---------- Trilha ---------- */
+  let foe = null;   // chefe da vez, para dar voz às conjurações
+  const calmMood = room => (room.theme === 'lantern' || room.theme === 'mirror') && !room.cleared ? 'dark' : 'explore';
   function setMood(next) {
     if (mood === next) return;
     mood = next;
     if (!next) { K.stopMusic(2.2); return; }
-    K.startMusic(next === 'boss' ? .6 : 3, MUSIC[next], next === 'boss' ? -1 : 8, next === 'boss' ? .8 : .7);
+    const war = next === 'battle' || next === 'boss';
+    K.startMusic(war ? .6 : 3, MUSIC[next], war ? -1 : 8, .7);
   }
 
   /* ---------- Ambiente por sala ---------- */
-  function roomAmbience(room) {
+  function roomAmbience(room, fighting) {
     if (!E.live || !room) return;
     roomRef = room;
     const theme = room.theme || 'archive';
@@ -250,7 +308,9 @@
     const wet = theme === 'tide' || theme === 'cistern' || theme === 'deep' ? .1 : theme === 'dew' ? .065 : theme === 'coral' ? .035 : 0;
     amb.layers.water.gain.setTargetAtTime(wet, now(), 1.2);
     amb.dark = theme === 'lantern' || theme === 'mirror';
-    setMood(room.boss && !room.cleared ? 'boss' : (theme === 'lantern' || theme === 'mirror') && !room.cleared ? 'dark' : 'explore');
+    setMood(fighting ? 'battle' : room.boss && !room.cleared ? 'boss' : calmMood(room));
+    // A trilha da luta vem antes da luta: decodificar a música leva mais que um instante.
+    if (room.miniboss ? !room.minibossDone : room.boss && !room.cleared) K.loadSet([MUSIC.boss]);
   }
   function drip() {
     if (!amb || !E.live) return;
@@ -264,7 +324,7 @@
   function frame(world, dt) {
     if (!started || !world || !E.live) return;
     const h = world.hero;
-    if (world.room !== roomRef) roomAmbience(world.room);
+    if (world.room !== roomRef) roomAmbience(world.room, !!world.battle);
     if (!world.room.forest && h.state === 'move' && h.moving) {
       last.walk += Math.hypot(h.x - last.x, h.y - last.y);
       if (last.walk > (h.running ? 15 : 19)) {

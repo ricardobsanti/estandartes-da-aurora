@@ -45,12 +45,12 @@ test('as quinze salas do capítulo II têm passagens recíprocas, entradas livre
   const opposite = { n: 's', s: 'n', e: 'w', w: 'e' };
   for (const room of floor.rooms.values()) {
     for (const side of Object.keys(room.doors)) {
-      const next = D.neighbor(floor, room, side), p = D.entryPoint(side);
+      const next = D.neighbor(floor, room, side), p = M.withRoom(next, () => D.entryPoint(side));
       const returnPath = room.secret ? next?.traversal?.platforms.some(p=>p.secret===opposite[side]) : next?.doors[opposite[side]];
       assert.ok(returnPath, room.id + ' ' + side);
-      assert.equal(D.blockedLocal(next, p.x, p.y, 7, false), false);
+      assert.equal(M.withRoom(next, () => D.blockedLocal(next, p.x, p.y, 7, false)), false, room.id + ' ' + side);
     }
-    for (const e of room.spawns) assert.equal(D.blockedLocal(room, e.x, e.y, 7, false), false, e.type);
+    for (const e of room.spawns) assert.equal(M.withRoom(room, () => D.blockedLocal(room, e.x, e.y, 7, false)), false, room.id + ' ' + e.type);
   }
   enter(w, 'dew');
   const chest = w.room.props.find(p => p.chest);
@@ -65,7 +65,8 @@ test('as quinze salas do capítulo II têm passagens recíprocas, entradas livre
 
 test('Espinheiro prepara um bote e Esporeira carrega e lança um projétil próprio', () => {
   const w = world();
-  enter(w, 'trellis');
+  enter(w, 'briar');
+  w.room.garden=null;w.room.traversal=null;
   w.grace = 0;
   const thorn=C.spawnEnemy({type:'espinheiro',x:220,y:190},0),spore=C.spawnEnemy({type:'esporeira',x:350,y:170},1);
   w.room.props=[];
@@ -85,7 +86,7 @@ test('Espinheiro prepara um bote e Esporeira carrega e lança um projétil próp
 
 test('Espinheiro atordoado não tem o atordoamento reiniciado por um golpe novo', () => {
   const w = world();
-  enter(w, 'trellis');
+  enter(w, 'briar');
   w.grace = 0;
   const thorn = C.spawnEnemy({ type: 'espinheiro', x: 220, y: 190 }, 0);
   w.room.props = [];
@@ -192,7 +193,7 @@ test('onda de seiva atinge no chão e passa por baixo de Aurora no alto do salto
 
 test('só o último oponente dispara a câmera lenta e ela termina sozinha', () => {
   const w=world();
-  enter(w,'trellis');
+  enter(w,'nursery');
   const defeat=e=>C.damageEnemy(w,e,1000,3,{x:1,y:0});
   const [a,b,c]=w.enemies;
   defeat(a);

@@ -151,7 +151,8 @@ test('fila de turnos: a ordem prevista é a que acontece, e inimigos iguais têm
 
 /* ---------- Capítulo I: Moreia-Lanterna e a saída trancada ---------- */
 const Room=require('../dist/isometrico/cistern-room.js'),D=require('../dist/masmorra/dungeon.js'),Map2=require('../dist/isometrico/chapter-map.js');
-function chapter(id,dir='s'){const w=C.createWorld(7);M.prepare(w);const r=[...w.floor.rooms.values()].find(r=>r.id===id);C.enterRoom(w,r,dir);return w;}
+const HOME={hall:'archive',cistern:'archive',trellis:'glasshouse'};
+function chapter(id,dir='s'){const w=C.createWorld(7);M.prepare(w,HOME[id]);const r=[...w.floor.rooms.values()].find(r=>r.id===id);C.enterRoom(w,r,dir);return w;}
 function eelFight(){const w=chapter('cistern');Object.assign(w.hero,{x:300,y:560,state:'move',maxHp:9999,hp:9999});w.events=[];assert.ok(TB.check(w));untilPhase(w,'command');return w;}
 
 test('cisterna: a Moreia dorme no poço, luta com duas mariposas e todos ficam dentro da sala',()=>{
@@ -174,7 +175,7 @@ test('bote: a Moreia não sai do poço; o corpo passa por cima da mureta e alcan
  const until=steps.slice(0,3).reduce((s,p)=>s+p[1],0);assert.ok(Math.abs(until-hit)<.06,'mordida em '+hit+', desenho em '+until);
 });
 test('saída das salas grandes: trancada até o mini-chefe cair, com aviso perto da porta',()=>{
- for(const [id,gate,dir]of [['hall','e','e'],['cistern','w','s']]){
+ for(const [id,gate,dir]of [['hall','e','e'],['cistern','w','s'],['trellis','e','e']]){
   const w=chapter(id,dir),room=w.room,door=D.DOOR[gate],[dx,dy]={e:[-26,0],w:[26,0]}[gate];
   assert.equal(room.exitLocks[gate],true);assert.equal(D.blockedLocal(room,door.x-dx*.4,door.y,6,true),true,id+' bloqueada');
   Object.assign(w.hero,{x:door.x+dx,y:door.y+dy,state:'move'});assert.equal(require('../dist/isometrico/chapter.js').target(w).text,room.miniboss.warn);
@@ -186,9 +187,41 @@ test('saída das salas grandes: trancada até o mini-chefe cair, com aviso perto
  }
 });
 test('salas grandes: dá para andar da entrada até a saída, o registro, a fonte e o baú',()=>{
- for(const [id,dir,exit]of [['hall','e',[1222,384]],['cistern','s',[58,984]]]){
+ for(const [id,dir,exit]of [['hall','e',[1222,384]],['cistern','s',[58,984]],['trellis','e',[1102,300]],['trellis','e',[560,92]]]){
   const w=chapter(id,dir),from={x:w.hero.x,y:w.hero.y},goals=[exit,...w.room.props.filter(p=>p.record||p.healing||p.chest).map(p=>[p.x,p.y])];
   const seen=new Set([from.x+':'+from.y]),q=[from];for(let i=0;i<q.length;i++)for(const [dx,dy]of [[8,0],[-8,0],[0,8],[0,-8]]){const p={x:q[i].x+dx,y:q[i].y+dy},k=p.x+':'+p.y;if(seen.has(k)||D.blockedLocal(w.room,p.x,p.y,7,false))continue;seen.add(k);q.push(p);}
   for(const [x,y]of goals)assert.ok(q.some(p=>Math.hypot(p.x-x,p.y-y)<32),id+' '+x+','+y);
  }
+});
+
+/* ---------- Capítulo II: Orquídea Ceifeira ---------- */
+const Palm=require('../dist/isometrico/palm-room.js'),BM=require('../dist/isometrico/boss-moves.js');
+function reaperFight(){const w=chapter('trellis','e'),e=w.enemies.find(e=>e.type==='ceifeira');Object.assign(w.hero,{x:e.x-70,y:e.y+60,state:'move',maxHp:9999,hp:9999});w.events=[];assert.ok(TB.check(w));untilPhase(w,'command');return w;}
+// Faz a Ceifeira usar o golpe agora (release: já saindo do preparo) e devolve o que aconteceu.
+function strikeNow(w,move,release,locks=[]){const b=w.battle,f=b.boss;for(const o of b.foes)o.wait=99;
+ f.def={...f.def,pattern:[move],fury:[move]};f.step=0;f.wait=1;f.cast=release?{move,turns:1,total:2,locks}:null;
+ b.phase='act';b.act={hero:true,t:0,end:0,strikes:[],cues:[],pose(){}};const hp=w.hero.hp,seen={hits:0,lift:0,far:0,lost:0,before:f.e.hp},n=w.hero.hp;let last=n;
+ for(let i=0;i<900;i++){TB.step(w,none,DT);if(w.hero.hp<last){seen.hits++;last=w.hero.hp;}seen.lift=Math.max(seen.lift,f.e.lift||0);seen.far=Math.max(seen.far,Math.hypot(f.e.x-f.home.x,f.e.y-f.home.y));if(b.phase==='command')break;}
+ assert.equal(b.phase,'command',move+' termina');seen.lost=hp-w.hero.hp;assert.equal(f.e.lift,0,'volta ao chão');assert.ok(Math.hypot(f.e.x-f.home.x,f.e.y-f.home.y)<1,'volta ao lugar');return seen;}
+
+test('orquidário: a Ceifeira dorme como as outras flores e luta com a guarda dos jardins',()=>{
+ const w=reaperFight(),b=w.battle,B=w.room.bounds;
+ assert.deepEqual(b.foes.map(f=>f.type),['ceifeira','espinheiro','esporeira']);assert.equal(b.title,'Orquídea Ceifeira');
+ for(const p of [b.home,...b.foes.map(f=>f.home)]){assert.ok(p.x>B.x0+20&&p.x<B.x1-20&&p.y>B.y0+20&&p.y<B.y1-20,JSON.stringify(p));assert.equal(D.blockedLocal(w.room,p.x,p.y,8,false),false,'lugar livre '+JSON.stringify(p));}
+ // Vinte e duas flores no registro, contando os vasos; na rotunda, a que não é flor fica entre elas.
+ assert.ok(w.room.props.filter(p=>p.kind==='hallOrchid').length>=7);
+});
+test('Ceifeira: cada golpe acerta nos instantes marcados, e ela sempre volta ao seu lugar',()=>{
+ const w=reaperFight();
+ for(const [move,hits,release] of [['tesoura',2],['salto',1],['florada',4,true]]){const s=strikeNow(w,move,release);assert.equal(s.hits,hits,move);assert.deepEqual(TB.MOVES[move].hits,BM.TIMES[move].hit);
+  if(move==='salto')assert.ok(s.lift>300,'some pela cúpula');if(move!=='florada')assert.ok(s.far>60,'vai até a Aurora');}
+});
+test('Botão Dormente: devolve vida, menos a cada trava quebrada; quebrar todas interrompe',()=>{
+ const heal=broken=>{const w=reaperFight(),f=w.battle.boss;f.e.hp=200;const locks=['corte','brasa','corte'].map((type,i)=>({type,broken:i<broken}));strikeNow(w,'broto',true,locks);return f.e.hp-200;};
+ const full=heal(0),half=heal(2);assert.ok(full>60&&half>0&&half<full,full+' / '+half);
+ const w=reaperFight(),b=w.battle,f=b.boss;f.e.hp=300;f.fury=true;f.step=0;f.wait=1;for(const o of b.foes)if(o!==f)o.wait=99;
+ b.phase='act';b.act={hero:true,t:0,end:0,strikes:[],cues:[],pose(){}};TB.step(w,none,DT);untilPhase(w,'command');
+ TB.step(w,none,DT);assert.equal(f.cast.move,'broto');assert.equal(f.e.state,'bud','fica fechada em botão');for(const l of f.cast.locks)l.type='corte';
+ for(let i=0;i<1200&&f.cast;i++)TB.step(w,attacker('ceifeira')(w),DT);
+ assert.equal(f.cast,null);assert.ok(f.e.hp<=300,'não recuperou vida');assert.ok(b.stats.interrupts>=1);
 });

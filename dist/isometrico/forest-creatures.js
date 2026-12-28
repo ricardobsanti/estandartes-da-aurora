@@ -4,10 +4,18 @@
  const {blit,bounds}=root.AuroraCreatures,base=new URL('assets/forest/creatures-v3/',document.currentScript.src).href;
  const types=['loboMusgo','javaliCasca','sapoRibeiro','vespaAmbar','tocoVivo','louvaOrquidea','guardiaoPonte','cervalAntigo'];
  const sizes={loboMusgo:71,javaliCasca:70,sapoRibeiro:55,vespaAmbar:61,tocoVivo:60,louvaOrquidea:67,guardiaoPonte:93,cervalAntigo:102};
- const strides={loboMusgo:47,javaliCasca:54,sapoRibeiro:33,tocoVivo:38,louvaOrquidea:43,guardiaoPonte:57,cervalAntigo:61};
+ const strides={loboMusgo:47,javaliCasca:54,sapoRibeiro:33,tocoVivo:38,louvaOrquidea:43,guardiaoPonte:45,cervalAntigo:38};
+ // Os dois guardiões têm folhas pintadas próprias (tools/battle-frames/guardiao.py e cerval.py), com um clip por estado.
+ const Boss=root.AuroraBossSheets,PAINTED={guardiaoPonte:'guardiao',cervalAntigo:'cerval'},TONES=[['#0e4a54','#1c96a0','#5ce0d4','#c0fff0','#eafff8','#ffffff'],['#0c3a7c','#1e7cd0','#58c4ff','#bceeff','#eefaff','#ffffff'],['#7a3410','#d07c1c','#ffc048','#fff0a0','#fffbe0','#ffffff']];
+ const HOOVES={heart:34,shade:30,fist:22,top:96,wide:96,kit:[{el:'earth',bit:'pedra'},{el:'water',bit:null},{el:'earth',bit:'pedra'}]};
+ function painted(type,phase){
+  const id=PAINTED[type],a=Boss.ATLAS[id],p=id==='cerval'?phase:'';if(!Boss.cell(id,'idle'+p))return null;
+  const f=clip=>Boss.frames(id,clip+p),boss=id==='cerval';
+  return{anchor:[a.ax,a.ay],all:[...f('idle'),...f('walk')],idle:f('idle'),walk:f('walk'),windup:boss?f('aim'):f('windup'),telegraph:boss?f('aim'):f('windup'),lunge:boss?f('fire'):f('lunge'),recover:boss?f('fire'):f('recover'),stagger:boss?f('hurt'):f('stagger'),cast:boss?f('cast'):f('windup')};
+ }
  const frames={idle:[0,1,2,3],walk:[4,5,6,7,8,9,10,11],windup:[0,12,13],telegraph:[0,12,13],lunge:[13,14],recover:[14,15,0],stagger:[15,12],cast:[12,13,14,15]};
  const images={},cache={},raw={};let ready;
- function load(){return ready||(ready=Promise.all(types.map(id=>images[id]?Promise.resolve():new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>{images[id]=im;resolve();};im.onerror=()=>reject(new Error('Não foi possível carregar a animação: '+id));im.src=base+id+'.png';}))).catch(e=>{ready=null;throw e;}));}
+ function load(){return ready||(ready=Promise.all(types.map(id=>PAINTED[id]?Boss.load(PAINTED[id]).done:images[id]?Promise.resolve():new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>{images[id]=im;resolve();};im.onerror=()=>reject(new Error('Não foi possível carregar a animação: '+id));im.src=base+id+'.png';}))).catch(e=>{ready=null;throw e;}));}
  function clean(c){
   const g=c.getContext('2d',{willReadFrequently:true}),d=g.getImageData(0,0,c.width,c.height),a=d.data,n=c.width*c.height,seen=new Uint8Array(n),parts=[];
   for(let i=0;i<n;i++)a[i*4+3]=a[i*4+3]<100?0:255;
@@ -44,7 +52,7 @@
   }g.putImageData(d,0,0);return c;
  }
  function sheet(type,phase=1){
-  if(!types.includes(type))return null;const key=type+phase;if(cache[key])return cache[key];const src=build(type);if(!src)return null;
+  if(!types.includes(type))return null;const key=type+phase;if(cache[key])return cache[key];if(PAINTED[type]){const data=painted(type,phase);return data&&(cache[key]=data);}const src=build(type);if(!src)return null;
   const all=phase>1&&type==='cervalAntigo'?src.all.map(im=>tint(im,phase)):src.all,data={anchor:src.anchor,all};
   for(const [state,indices]of Object.entries(frames))data[state]=indices.map(i=>all[i]);return cache[key]=data;
  }
@@ -96,7 +104,12 @@
   g.restore();
  }
  function enemy(g,e,q,w,reduced){
-  const selected=select(e,w,reduced);if(!selected)return false;const{data,img,state}=selected,boss=e.type==='cervalAntigo',mini=e.type==='guardiaoPonte',dying=e.dying<0?0:Math.min(1,e.dying/.6);
+  if(PAINTED[e.type]&&e.dying>=0){e.bossFlip=!!e.forestFace;Boss.fall(PAINTED[e.type],e,w);return true;} // a queda segue em boss-sheets.js
+  if(e.type==='cervalAntigo'){
+   const side=root.AuroraRoomModel.worldToScreen(e.dir).x;if(e.forestFace===undefined||Math.abs(side)>.22)e.forestFace=side<0;
+   root.AuroraVigia.stage('cerval',g,e,q,w,reduced,TONES[(w.bossState?.phase||1)-1],HOOVES);return true;
+  }
+  const selected=select(e,w,reduced);if(!selected)return false;const{data,img,state,index}=selected,boss=e.type==='cervalAntigo',mini=e.type==='guardiaoPonte',dying=e.dying<0?0:Math.min(1,e.dying/.6);
   g.save();g.globalAlpha*=1-dying;
   const contact={loboMusgo:[18,6],javaliCasca:[20,7],sapoRibeiro:[13,4],vespaAmbar:[11,3],tocoVivo:[17,5],louvaOrquidea:[14,5],guardiaoPonte:[24,8],cervalAntigo:[28,9]}[e.type];
   g.fillStyle='rgba(7,17,28,.12)';g.beginPath();g.ellipse(q.x,q.y+1,contact[0]+4,contact[1]+2,0,0,Math.PI*2);g.fill();g.fillStyle=state==='lunge'?'rgba(7,17,28,.24)':'rgba(7,17,28,.36)';g.beginPath();g.ellipse(q.x,q.y,contact[0],contact[1],0,0,Math.PI*2);g.fill();
@@ -105,6 +118,11 @@
   const pose=motion(e,w,state),hover=!reduced&&fly?Math.round(Math.sin(w.time*5+e.id)*2):0;
   const fx=w.time-e.hitAt<.065?'flash':e.chilled>0?'cold':null;
   if(!reduced&&state==='lunge'&&e.t>.03&&e.t<.19){const d=root.AuroraRoomModel.worldToScreen(e.dir),m=Math.hypot(d.x,d.y)||1;g.save();g.globalAlpha*=.11;blit(g,img,q.x+pose.x-d.x/m*5,q.y+pose.y-fly-d.y/m*5,...data.anchor,flip);g.restore();}
+  if(mini){ // a luz própria e o baque da tora no chão, com terra e pedra
+   const clip=Boss.ATLAS.guardiao.clips[{chase:state,telegraph:'windup',cast:'windup'}[state]||state]||Boss.ATLAS.guardiao.clips.idle;Boss.mark(w,'guardiao',clip[0]+index,q.x+(reduced?0:pose.x),q.y+(reduced?0:pose.y),flip,.26);
+   root.AuroraStrikeFx?.load('earth');const v=state==='lunge'?e.t-.16:state==='recover'?e.t+.26:-1,K=root.AuroraStrikeFx?.kit;
+   if(!reduced&&K&&v>=0&&v<1){const x=q.x+(flip?-58:58),y=q.y+4;K.burst(g,'earth',x,y,v,{n:12,v:58,flat:.38,rise:14,life:.75,seed:e.id+2});K.debris(g,'earth','pedra',x,y-3,v,{n:10,v:76,up:120,seed:e.id+4,life:.9});K.estrela(g,x,y-4,v,['#4a2c1c','#7e5230','#b8844a','#e6be7c','#fbe4b0','#ffffff'],1);}
+  }
   blit(g,img,q.x+(reduced?0:pose.x),q.y-fly+hover+(reduced?0:pose.y)+dying*4,...data.anchor,flip,fx);debris(g,e,q,w,reduced);
   if(boss&&(w.bossState?.phase||1)>1){const color=w.bossState.phase===2?'#80dce9':'#f0cb84';root.AuroraLumen.glow(g,q.x,q.y-35,24,color,.12);if(!reduced)for(let i=0;i<5;i++){const a=w.time*.8+i*1.3;g.globalAlpha=.35;g.fillStyle=color;g.fillRect(q.x+Math.cos(a)*23|0,q.y-25+Math.sin(a)*8|0,1,2);}}
   g.restore();return true;

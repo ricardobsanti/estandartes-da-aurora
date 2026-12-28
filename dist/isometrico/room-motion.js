@@ -154,49 +154,24 @@
         const turn=root.AuroraCombat.spinProgress(h)*Math.PI*4;
         out.x=-d.x*Math.sin(prep*Math.PI/2)*(h.skillReleased?0:2);
         out.y=h.skillReleased?1.2*fade:prep;
-        if(!reduced){out.width=fade*.8;out.height=-fade*1.5;out.x+=Math.cos(turn)*fade;}
+        if(!reduced)out.x+=Math.cos(turn)*fade;
       } else {
         const push=h.skillReleased?Math.sin(Math.PI*clamp(age/.3))*3:-prep*2;
         out.x=d.x*push;out.y=d.y*push*.5;
-        if(!reduced){out.height=h.skillReleased?-fade:prep;out.width=-out.height*.5;}
       }
     } else if (h.state === 'jump') {
-      const k=clamp(h.t/T.jump.duration);
       out.moving = false;
-      if(!reduced){
-        const tuck=h.air?Math.max(0,1-Math.abs(h.air.vz)/160):Math.sin(Math.PI*k);
-        out.width=2.4*tuck;
-        out.height=-4*tuck;
-        if(h.air)out.x=M.project(h.air.x,h.air.y).x*.021;
-      }
+      if(!reduced&&h.air)out.x=M.project(h.air.x,h.air.y).x*.021;
     } else if (h.state === 'hurt') {
       const d = M.worldToScreen(h.knock);
       out.x = d.x * 4 * clamp(1 - h.t / T.hero.hurt.knock);
-      out.height = -3;
-      out.width = 2;
-    } else if (h.state === 'guard') {
-      const settle = clamp(1 - h.t / .18);
-      out.height = -settle * 3.2;
-      out.width = settle * 2.4;
     } else if (!reduced && h.landAge<.2 && h.state==='move') {
       const weight=Math.sin(Math.PI*clamp(h.landAge/.2));
-      out.height=-4*weight;
-      out.width=2.5*weight;
+      out.y=2*weight;
     } else if (!reduced && h.platform && !h.moving && h.state==='move') {
       out.x=M.project(h.platform.vx,h.platform.vy).x*.083;
-    } else if (!reduced && pose?.speed > .025 && h.state === 'move') {
-      const phase = h.walk / T.hero.walkFrameDistance * Math.PI / 2;
-      const bounce = Math.abs(Math.sin(phase));
-      const stride = bounce * (h.running ? 2.8 : 1.5);
-      out.y = -stride;
-      out.height = (h.running ? 1.8 : 1.0) * (bounce - .35);
-      out.width = -(h.running ? 1.4 : .75) * (bounce - .35);
-      out.x = h.running ? M.worldToScreen(pose.dir).x * 2.4 : 0;
-    } else if (!reduced && h.state === 'move') {
-      const breath = Math.sin(h.t * 3.6);
-      out.height = (1 + breath) * 0.8;
-      out.width = (1 - breath) * 0.35;
     }
+    // 0.53: respiração, passada e corrida já estão pintadas nos quadros (aurora.py); nada estica nem achata o desenho.
     return out;
   }
 
@@ -222,116 +197,11 @@
     g.fill();
   }
 
-  function echo(g, e, q, w, reduced) {
-    const cfg = T.enemies.eco, pose = state(w).actors.get(e);
-    const c = pose?.clock || 0;
-    const beat = reduced ? 0 : Math.sin(w.time * 7 + e.id * 2);
-    const d = M.worldToScreen(['windup', 'lunge', 'recover'].includes(e.state) ? e.dir : pose?.dir || e.dir);
-    const flash = w.time - e.hitAt < .09;
-    const death = e.dying < 0 ? 0 : clamp(e.dying / T.death.pale);
-    let row = 0, col = reduced ? 0 : Math.floor(c / 6 + w.time * 4 + e.id) % 4;
-    let stretch = 0, lift = Math.round(2 + beat * 2), offset = 0;
-    switch (e.state) {
-      case 'windup':
-        row = 1; col = Math.min(3, Math.floor(e.t / cfg.windup * 4));
-        lift = 0; stretch = -3; offset = -4 * clamp(e.t / cfg.windup); break;
-      case 'lunge':
-        row = 1; col = 2; lift = reduced ? 2 : 4 + 4 * Math.sin(clamp(e.t / cfg.lunge) * Math.PI);
-        stretch = 3; offset = 3; break;
-      case 'recover':
-        col = 2; lift = 0; stretch = -3 * (1 - clamp(e.t / cfg.recover)); break;
-      case 'stagger':
-        col = 0; lift = 2; stretch = -2; offset = -2; break;
-    }
-    const x = q.x + Math.round(d.x * offset), y = q.y - Math.round(lift);
-    const sprite = flash ? R.tinted(R.assets.echo, '#fff1cf') : e.chilled > 0 ? R.tinted(R.assets.echo, '#a5ddea') : R.assets.echo;
-    g.save();
-    g.globalAlpha = 1 - death;
-    shadow(g, q.x, q.y, 10 - lift * .2);
-    if (!reduced && !death && (e.state === 'lunge' || e.state === 'chase')) {
-      for (let i = 0; i < 5; i++) {
-        const trail = 7 + i * 3;
-        g.globalAlpha = .65 - i * .1;
-        pixel(g, x - d.x * trail, y - 9 - d.y * trail + ((i + Math.floor(c)) % 4), i < 2 ? 2 : 1, 1, '#82b6c4');
-      }
-      g.globalAlpha = 1;
-    }
-    g.translate(x, y + Math.round(death * 5));
-    if (d.x < -.04) g.scale(-1, 1);
-    const h = Math.round(48 + stretch - death * 12), width = Math.round(48 - stretch + death * 4);
-    g.drawImage(sprite, col * 48, row * 48, 48, 48, -Math.round(width / 2), 5 - h, width, h);
-    g.restore();
-  }
-
-  function stone(g, x, y, width, height, facing, bright) {
-    const r = Math.round(width / 2), cap = Math.max(2, Math.round(width / 5)), bevel = facing < 0 ? -cap : cap;
-    shape(g, [[x-r,y-cap],[x,y-cap*2],[x+r,y-cap],[x+r,y+height],[x,y+height+cap],[x-r,y+height]], '#172734');
-    shape(g, [[x-r+1,y-cap],[x,y-cap*2+1],[x+r-1,y-cap],[x+bevel,y+2],[x-r+1,y]], bright ? '#bcbba1' : '#829291');
-    shape(g, [[x-r+1,y],[x+bevel,y+2],[x+bevel,y+height+1],[x-r+1,y+height-1]], '#4c6473');
-    shape(g, [[x+bevel,y+2],[x+r-1,y-cap],[x+r-1,y+height-1],[x+bevel,y+height+1]], '#304956');
-    segment(g, x-r+2, y+height-3, x+bevel-1, y+height-2, '#243c4a');
-    pixel(g, x-r+3, y+1, 2, 1, '#a89e79');
-  }
-
-  function sentinel(g, e, q, w, reduced) {
-    const cfg = root.AuroraCombat.enemyTuning(e), charging = e.state === 'telegraph';
-    const power = charging ? clamp(e.t / cfg.telegraph) : 0;
-    const recoil = e.state === 'recover' ? clamp(1 - e.t / .20) : 0;
-    const aim = e.aim ? M.worldToScreen({ x: e.aim.x - e.x, y: e.aim.y - e.y + 22 }) : { x: 0, y: 1 };
-    const facing = aim.x < 0 ? -1 : 1;
-    const death = e.dying < 0 ? 0 : clamp(e.dying / T.death.pale);
-    const tremor = reduced ? 0 : Math.round(Math.sin(w.time * 5 + e.id));
-    const struck = w.time - e.hitAt < .09;
-    const raised = e.boss ? 8 : 0;
-    const coreY = q.y - 22 - raised - Math.round(power * 3) + Math.round(death * 11) + tremor;
-    const x = q.x - Math.round(aim.x * recoil * 5);
-    const spread = (e.boss ? 14 : 9) + Math.round(power * 5 + recoil * 3 + death * 7);
-    const width = e.boss ? 5 : 0;
-    g.save();
-    g.globalAlpha = 1 - death;
-    shadow(g, q.x, q.y, 13 + width);
-    stone(g, q.x, q.y - 4, 22 + width, 3, facing, false);
-    stone(g, x, q.y - 12, 14 + width, 6, facing, struck);
-    stone(g, x - spread, coreY - 1, 11 + width, 10 + width, -1, struck);
-    stone(g, x + spread, coreY - 3, 11 + width, 10 + width, 1, struck);
-    stone(g, x, coreY - 11, 18 + width, 5, facing, struck);
-    if (e.boss) {
-      shape(g, [[x-11,coreY-16],[x-10,coreY-23],[x-5,coreY-18],[x,coreY-26],
-        [x+5,coreY-18],[x+10,coreY-23],[x+11,coreY-16],[x,coreY-12]], '#a56c45');
-      segment(g, x-8,coreY-16,x,coreY-13,'#e7bc77');
-      segment(g, x,coreY-13,x+8,coreY-16,'#c78e57');
-    }
-    const irisX = x + Math.round(aim.x * 3), irisY = coreY + Math.round(aim.y * 2);
-    const radius = (e.boss ? 6 : 4) + Math.round(power * 3);
-    shape(g, [[irisX,irisY-radius-2],[irisX+radius+3,irisY],[irisX,irisY+radius+4],[irisX-radius-3,irisY]], '#152c38');
-    shape(g, [[irisX,irisY-radius],[irisX+radius,irisY],[irisX,irisY+radius+2],[irisX-radius,irisY]], e.boss ? '#d78bcc' : power > .7 ? '#e5e7aa' : '#58bfb7');
-    pixel(g, irisX-1, irisY-2, 3, 6, power > .7 ? '#fff1be' : '#c8f9dc');
-    pixel(g, irisX-3, irisY, 7, 1, '#e3f8c9');
-    if (charging && !reduced) {
-      for (let i = 0; i < 7; i++) {
-        const a = i * tau / 7 + w.time * 4;
-        const r = 20 - power * 9 + 2 * Math.sin(a * 3);
-        pixel(g, irisX + Math.cos(a) * r, irisY + Math.sin(a) * r * .6, 2, 1, i % 2 ? '#97eee0' : '#fff1ba');
-      }
-    }
-    if (e.state === 'recover' && e.t < .16 && !reduced) {
-      const k = e.t / .16, r = 4 + 10 * k;
-      const launchX = q.x, launchY = q.y - 22 - raised;
-      g.globalAlpha = (1 - k) * .7;
-      g.strokeStyle = shotColors(e)[1];
-      g.lineWidth = 1.4;
-      g.beginPath();
-      g.ellipse(launchX, launchY, r * .55, r, Math.atan2(aim.y, aim.x), 0, tau);
-      g.stroke();
-    }
-    g.restore();
-  }
-
   // Rastro da espada desenhado no chão. Desde a 0.46 os golpes trazem o próprio rastro em pixel art
-  // (combo-fx.png, com as cores da runa); este fica só como reserva caso a folha não carregue.
+  // (aurora-fx.png, com as cores da runa); este fica só como reserva caso a folha não carregue.
   function blade(g, w, o, reduced = false) {
     const h = w.hero;
-    if (h.state !== 'attack' || R.assets.comboFx) return;
+    if (h.state !== 'attack' || R.assets.auroraFx) return;
     const step = h.attackStep || T.combo[h.combo];
     const t = h.t - step.windup;
     if (t < 0 || t >= step.active + .085) return;
@@ -654,5 +524,5 @@
     return Math.round(M.worldToScreen(pose.dir).x * bend);
   }
 
-  root.AuroraRoomMotion = { advance, heroPose, echo, sentinel, blade, burst, effects, puddles, foliage, projectile, shotHeight, shotPosition, shotImpact, scroll };
+  root.AuroraRoomMotion = { advance, heroPose, blade, burst, effects, puddles, foliage, projectile, shotHeight, shotPosition, shotImpact, scroll };
 })(window);

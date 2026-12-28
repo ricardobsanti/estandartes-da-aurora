@@ -492,23 +492,15 @@
   // Retratos: cada criatura com o próprio desenho do jogo. As da Floresta só carregam lá; o diário
   // as busca na hora e redesenha quando chegam (antes caíam todas no mesmo pilar de pedra).
   let forestPortraits = null, portraitSeen = new Set();
-  function sentinelPortrait(g, size) {
-    const motion = root.AuroraRoomMotion;
-    if (!motion?.sentinel) return false;
-    const c = document.createElement('canvas'); c.width = c.height = 64;
-    const cg = c.getContext('2d', { willReadFrequently: true }); cg.imageSmoothingEnabled = false;
-    motion.sentinel(cg, { type: 'sentinela', state: 'idle', t: 0, dying: -1, hitAt: -9, id: 0, aim: null, x: 0, y: 0 }, { x: 32, y: 58 }, { time: 0 }, true);
-    const d = cg.getImageData(0, 0, 64, 64).data;
-    let x0 = 64, y0 = 64, x1 = -1, y1 = -1;
-    for (let i = 0; i < 64 * 64; i++) if (d[i * 4 + 3] > 40) { const x = i % 64, y = (i / 64) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-    if (x1 < 0) return false;
-    const w = x1 - x0 + 1, h = y1 - y0 + 1, s = Math.min((size - 5) / w, (size - 5) / h);
-    g.drawImage(c, x0, y0, w, h, Math.round((size - w * s) / 2), Math.round((size - h * s) / 2), Math.round(w * s), Math.round(h * s));
-    return true;
-  }
+  const portrait = (g, k, size) => {
+    if (root.AuroraMonsterArt?.portrait(g, k, size) || root.AuroraForestArt?.portrait(g, k, size)) return true;
+    if (k === 'regente' || k === 'vigia') return root.AuroraBossSheets?.portrait(g, k, size, k === 'regente' ? 'idle2' : 'idle1');
+    return false;
+  };
   function drawPortraits(seen) {
     portraitSeen = seen;
     let missingForest = false;
+    const waiting = [];
     document.querySelectorAll('#menuPages canvas[data-p]').forEach((cv) => {
       const g = cv.getContext('2d');
       g.clearRect(0, 0, cv.width, cv.height);
@@ -516,13 +508,14 @@
       const k = cv.dataset.p;
       g.save();
       if (!seen.has(k)) { g.globalAlpha = 0.25; g.filter = 'brightness(0)'; }
-      if (root.AuroraGardensArt?.portrait(g, k, cv.width) || root.AuroraChapterArt?.portrait(g, k, cv.width)) {}
+      if (portrait(g, k, cv.width)) {}
+      else if (root.AuroraBossSheets?.ATLAS[k]) waiting.push(root.AuroraBossSheets.load(k).done);
       else if (k === 'eco') g.drawImage(R.assets.echo, 0, 0, 48, 48, 0, 0, cv.width, cv.height);
-      else if (k === 'sentinela' && sentinelPortrait(g, cv.width)) {}
       else if (root.AuroraForestCreatures?.types?.includes(k)) missingForest = true;
       else g.drawImage(R.assets.tiles[7], 8, 4, 48, 56, cv.width * 0.12, 0, cv.width * 0.76, cv.height);
       g.restore();
     });
+    if (waiting.length) Promise.all(waiting).then(() => { if (state.open && state.tab === 'bestiary') drawPortraits(portraitSeen); }).catch(() => {});
     if (missingForest && !forestPortraits && root.AuroraForestCreatures?.load) {
       forestPortraits = root.AuroraForestCreatures.load()
         .then(() => { if (state.open && state.tab === 'bestiary') drawPortraits(portraitSeen); })

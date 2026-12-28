@@ -9,7 +9,8 @@
  * acordam juntos. A porta leste só abre quando o Ermitão cai.
  *
  * build() monta os andares de teste: sala.html?prototipo=salao traz só o Arquivo e o salão;
- * ?prototipo=cisterna abre o Capítulo I já na Cisterna Funda. */
+ * ?prototipo=cisterna abre o Capítulo I já na Cisterna Funda, e ?prototipo=orquidario, o Capítulo II no
+ * Grande Orquidário. */
 (function(root){
   'use strict';
   const D=root.AuroraDungeon||require('../masmorra/dungeon.js');
@@ -56,6 +57,7 @@
   };
   function build(w,archive){
     const Ch=Chapter();
+    if(w.prototype==='orquidario'){Ch.build(w,archive,'glasshouse');w.floor.start=[...w.floor.rooms.values()].find(r=>r.id==='trellis');if(w.hero?.learnedSkills)w.hero.learnedSkills=['whirlwind','frost'];return;}
     if(w.prototype==='cisterna'){Ch.build(w,archive,'archive');w.floor.start=[...w.floor.rooms.values()].find(r=>r.id==='cistern');if(w.hero?.learnedSkills)w.hero.learnedSkills=['whirlwind','frost'];return;}
     Object.assign(archive,{id:'archive',theme:'archive',doors:{e:true},subtitle:'O salão comprido fica a leste',lights:archive.lights||[]});
     const hall=Ch.makeRoom('hall',{...HALL,doors:['w'],miniboss:{...HALL.miniboss,gate:null}});

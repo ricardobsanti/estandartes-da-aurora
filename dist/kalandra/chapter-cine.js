@@ -111,8 +111,8 @@
   function flashSprite(img,x,y){const c=mk(img.width,img.height),q=c.getContext('2d');q.drawImage(img,0,0);q.globalCompositeOperation='source-in';q.fillStyle='#ffffff';q.fillRect(0,0,c.width,c.height);b.drawImage(c,x,y);}
   function aurora(x,y,face,t){root.KalandraArrivalArt?.teen(b,x,y,face,t,null,'idle',reduced.matches);}
   function iara(x,y,t,flip){root.KalandraArrivalArt?.mentor(b,x,y,t,'talk',flip,reduced.matches);}
-  function vigiaSprite(){try{return root.AuroraVigia?.build()[0].idle;}catch{return null;}}
-  function regentSprite(){try{return root.AuroraGardensArt?.sheet('regente')?.phases[2].walk[0];}catch{return null;}}
+  function vigiaSprite(){try{return root.AuroraVigia?.sprite();}catch{return null;}}
+  function regentSprite(){try{return root.AuroraBossSheets?.cell('regente','idle3');}catch{return null;}}
   function updateMotes(dt){for(const m of motes){m.age+=dt;m.x+=m.vx*dt;m.y+=m.vy*dt;m.vy+=(m.g||0)*dt;}motes=motes.filter(m=>m.age<m.life);
     for(const m of motes){b.globalAlpha=Math.min(1,2*(1-m.age/m.life));px(m.x,m.y,m.c,m.s||1,m.s||1);}b.globalAlpha=1;}
 
@@ -320,7 +320,7 @@
           for(let y=0;y<140;y++){const ww=w+Math.round(Math.sin(y*.15-t*6)*1.5);for(let xx=-ww;xx<=ww;xx++){const a=(1-Math.abs(xx)/(ww+1))*Math.min(1,k*2)*.9;if(a>BAYER[(y&3)*4+((CX+xx)&3)])px(CX+xx,y,Math.abs(xx)<ww*.35?'#c6fff4':'#4fb0a4');}}
           px(CX,0,'#ffffff',1,140);}
         const v=vigiaSprite();
-        if(v){const x=CX-52,y=140-96;
+        if(v){const [ax,ay]=v.anchor||[52,96],x=CX-ax,y=140-ay;
           if(t<1.6){b.drawImage(v,x+(t>1&&!reduced.matches?Math.round(Math.sin(t*60)):0),y);if(t>1.05&&Math.floor(t*12)%2)flashSprite(v,x,y);}
           else dissolve(v,x,y,k,'#a6fff0');}
         aurora(CX-96,152,'right',clock);
@@ -394,7 +394,7 @@
     glasshouse:[
       {dur:6.4,draw(t,dt){
         glassHall(t,140);
-        const k=clamp((t-1.6)/3.2,0,1.25),v=regentSprite(),x=CX-45,y=140-84;
+        const k=clamp((t-1.6)/3.2,0,1.25),v=regentSprite(),[ax,ay]=v?.anchor||[45,84],x=CX-ax,y=140-ay;
         // Raízes grossas recolhendo para dentro do Regente
         const rl=1-ease((t-1.6)/2.6);
         for(let i=0;i<6;i++){const dir=i<3?-1:1,len=Math.round((30+i%3*16)*rl);let rx=CX+dir*8,ry=138;

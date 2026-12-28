@@ -25,17 +25,20 @@
     const g=c.getContext('2d'),im=g.getImageData(0,0,c.width,c.height),d=im.data,t=CALM;
     for(let i=0;i<d.length;i+=4){if(!d[i+3])continue;const r=d[i],q=d[i+1],b=d[i+2],L=r*.3+q*.59+b*.11;
       if(r>236&&r>b+60)continue; // chama acesa
-      const u=(i>>2)%c.width,z=bays.find(b=>u>=b[0]&&u<b[1])?.[2],own=/sea|cascade|sluice/.test(z)?.5:/rose/.test(z)?.38:/glass|corals/.test(z)?.34:.2,v=(10+L*(L>150?.5:.56))*LIFT;
+      const u=(i>>2)%c.width,z=bays.find(b=>u>=b[0]&&u<b[1])?.[2],own=/sea|cascade|sluice|estufa|lua/.test(z)?.5:/rose/.test(z)?.38:/glass|corals/.test(z)?.34:.2,v=(10+L*(L>150?.5:.56))*LIFT;
       d[i]=clamp(t[0]*v*(1-own)+r*own*.8,0,255);d[i+1]=clamp(t[1]*v*(1-own)+q*own*.8,0,255);d[i+2]=clamp(t[2]*v*(1-own)+b*own*.8,0,255);}
     g.putImageData(im,0,0);
   }
+
+  // Salas grandes com arte própria (piso, enfeites, vida) e os vãos que elas trazem: cada uma no seu arquivo.
+  const BIG={deep:'AuroraCistern',palm:'AuroraPalm'},BAYS={sluice:'AuroraCistern',estufa:'AuroraPalm',lua:'AuroraPalm'},big=room=>BIG[room.theme]&&root[BIG[room.theme]];
 
   /* ---------- Paredes ---------- */
   function wallSheet(len,bays,seed){
     const [c,g]=sheet(len,H),px=(u,v,w,t,col)=>{g.fillStyle=col;g.fillRect(R(u),H-R(v)-t,w,t);};
     const zone=(u)=>bays.find(b=>u>=b[0]&&u<b[1])||bays[bays.length-1];
     // Topo irregular: trechos inteiros com cornija e trechos desabados.
-    const top=u=>{const t=zone(u)[2];if(W0<100)return h(F(u/46),seed+5)>.7?W0-5-F(h(F(u/7),seed)*9):W0;if(t==='rose')return W0+12-Math.abs(u-600)*.16;if(t==='door')return W0;const n=h(F(u/7),seed),big=h(F(u/46),seed+5);return big>.62?W0-8-F(n*16):W0;};
+    const top=u=>{const t=zone(u)[2];if(W0<100)return h(F(u/46),seed+5)>.7?W0-5-F(h(F(u/7),seed)*9):W0;if(t==='rose')return W0+12-Math.abs(u-600)*.16;if(t==='door'||t==='lua')return W0;const n=h(F(u/7),seed),big=h(F(u/46),seed+5);return big>.62?W0-8-F(n*16):W0;};
     for(let u=0;u<len;u++){const tp=R(top(u));for(let v=0;v<tp;v++){
       const row=F(v/11),off=row%2*13,iu=(u+off)%26,iv=v%11,n=h(F((u+off)/26),row,seed);
       let k=3+(n>.74?1:n<.24?-1:0);if(iv===0||iu===0)k=1;else if(iv===10||iu===1)k++;else if(h(u>>1,v>>1,seed)>.93)k--;
@@ -63,7 +66,7 @@
       px(u,v,1,1,n<.09||y-2>t?'#121626':y===4||y===t?GOLD[3]:p[u%3===0?2:u%3===1?1:0]);}
   }
   function bay(px,g,a,b,type,seed){
-    if(type==='sluice'){root.AuroraCistern.bay(px,a,b);return;}
+    if(BAYS[type]){root[BAYS[type]].bay(px,a,b,type);return;}
     const mid=(a+b)/2,half=Math.min(type==='door'?23:36,(b-a)/2-11),fv=W0<100?78:82,spring=type==='door'?34:36,arch=(u,v,r=half)=>{const d=Math.abs(u+.5-mid);return d<r&&v>=(type==='door'?0:14)&&v<spring+Math.sqrt(Math.max(0,r*r-d*d));};
     if(type==='banner'){for(let v=22;v<86;v++){const w=v<30?R((v-22)*1.2):10;for(let u=-w;u<=w;u++)px(mid+u,v,1,1,Math.abs(u)===w?INK:Math.abs(u)>w-3?GOLD[3]:(u+v)%9===0?'#8a3350':u<0?'#7a2a48':'#5c1f3c');}for(let i=0;i<5;i++)px(mid-4+i*2,58+(2-Math.abs(2-i))*4,2,3,GOLD[4]);px(mid-13,86,27,3,GOLD[2]);px(mid-13,88,27,1,GOLD[4]);return;}
     if(type==='rose'||type==='roseS'){rose(px,mid,type==='roseS');return;}
@@ -158,6 +161,8 @@
     hall:{wall:112,stone:NAVE,calm:[.80,1.0,1.26]},
     deep:{wall:112,calm:[.72,1.04,1.1],stone:ST.aqua,floor:()=>root.AuroraCistern.tone,
       bays:{n:[[0,96,'pipes'],[96,192,'door'],[192,320,'blind']],w:[[0,92,'blind'],[92,188,'sea'],[188,284,'blind'],[284,372,'statue'],[372,492,'sluice'],[492,574,'blind'],[574,642,'door'],[642,672,'slit']]}},
+    palm:{wall:112,calm:[.80,1.07,.90],stone:ST.moss,floor:()=>root.AuroraPalm.tone,
+      bays:{n:[[0,100,'estufa'],[100,200,'blind'],[200,300,'estufa'],[300,394,'door'],[394,494,'estufa'],[494,626,'lua'],[626,720,'estufa']],w:[[0,118,'estufa'],[118,186,'door'],[186,299,'estufa']]}},
     archive:{calm:[.84,1,1.22],stone:ST.sea,n:['books','sea','blind'],w:['blind','books'],floor:()=>parquet(PAL.deck)},
     tide:{calm:[.72,1.03,1.2],stone:ST.sea,n:['cascade','sea','blind'],w:['blind','blind'],floor:()=>checker(PAL.tide,PAL.tide,36)},
     lantern:{lift:1.55,calm:[.9,.96,1.3],stone:ST.dusk,n:['lamps','statue','blind'],w:['lamps','blind'],floor:()=>hexes(PAL.slate,30,.12)},
@@ -174,7 +179,7 @@
   };
   const GARDEN=['glass','trellis','dew','briar','nursery','prism','canopy','spectrum','heart'];
   function plan(room){
-    if(!room||room.forest)return null;const p=room.id in PLAN&&room.id!==room.theme?PLAN[room.id]:PLAN[room.theme];if(!p)return null;
+    if(!room||room.forest)return null;const p=room.id in PLAN&&room.id!==room.theme&&!room.bounds?PLAN[room.id]:PLAN[room.theme];if(!p)return null;
     p.wall=p.wall||92;p.garden=GARDEN.includes(room.theme);return p;
   }
   function layout(room){
@@ -236,7 +241,7 @@
     const g=Math.sin(x*.07+Math.sin(y*.9+j)*2+j*7)+n(F(x/9),F(y/2),j)*.8;return PAL.deck[clamp(2+(n(i,j)>.6?1:n(i,j)<.2?-1:0)+(g>1.25?1:g<-.6?-1:0)+(v<2.4?1:0),1,4)];
   }
   function floor(g,o,room){
-    const pl=plan(room),hall=room.theme==='hall',tone=hall?nave:pl.floor(),N=layout(room).n,rs=N.find(b=>b[2]==='roseS');
+    const pl=plan(room),own=big(room),hall=room.theme==='hall',tone=hall?nave:pl.floor(),N=layout(room).n,rs=N.find(b=>b[2]==='roseS');
     const W=g.canvas.width,HH=g.canvas.height,[c,k]=sheet(W,HH),im=k.createImageData(W,HH),d=im.data;
     for(let py=0;py<HH;py++)for(let qx=0;qx<W;qx++){
       const sx=qx-o.x+.5,sy=py-o.y+.5,x=(sx+2*sy)*.75,y=(2*sy-sx)*.75;if(x<B.x0-2||y<B.y0-2||x>B.x1+2||y>B.y1+2)continue;
@@ -246,9 +251,10 @@
       const wall=Math.min(x-B.x0,y-B.y0),bay=((qx&1)*2+(py&1)*3)%4/4;if(wall<34)m-=.12+.3*clamp(F((34-wall)/34*4+bay)/4,0,1);
       const lx=x-((hall?952:266)+(y-(hall?190:130))*.42),ly=(y-(hall?176:124))*.92,ld=Math.hypot(lx,ly);
       if((hall||rs)&&ld<(hall?72:46)){const a=(Math.atan2(ly,lx)+TAU)%TAU,s=a/TAU*12,e=Math.abs(s-R(s))*ld*.52;if(e>1&&ld>9&&![24,46].some(q=>Math.abs(ld-q)<1.4)){const t=TINT[(F(s)*(ld>46?1:3)+(ld<24?1:ld<46?2:4))%5],f=pl.calm?.12:.3;r=r*(1-f)+t[0]*f*1.25;gg=gg*(1-f)+t[1]*f*1.25;b=b*(1-f)+t[2]*f*1.25;}else if(ld<=9){r+=50;gg+=42;b+=18;}}
+      if(own?.light)m*=own.light(x,y);
       const p=(py*W+qx)*4;d[p]=clamp(r*m,0,255);d[p+1]=clamp(gg*m,0,255);d[p+2]=clamp(b*m,0,255);d[p+3]=255;}
     k.putImageData(im,0,0);g.drawImage(c,0,0);
-    if(room.theme==='deep')return root.AuroraCistern.floor(g,o);
+    if(own)return own.floor(g,o);
     if(!hall)return;
     brook(g,o);
     // Fendas compridas com luz de maré, e limo nas juntas.
@@ -262,7 +268,7 @@
     for(let i=0;i<=60;i++){const [x,y]=at(i/60);for(const s of[-17,17]){const q=P(o,x+s,y);dot(g,q.x-3,q.y-2,INK,7,5);dot(g,q.x-2,q.y-2,STONE[3+i%3],5,3);dot(g,q.x-2,q.y-2,STONE[6],3);}}
   }
   function dress(g,o,room,flames){
-    if(room.theme==='deep')return root.AuroraCistern.dress(g,o,room,flames);
+    if(big(room))return big(room).dress(g,o,room,flames);
     const K=A.kit,put=(x,y,f)=>f(P(o,x,y));
     for(const [x,y,s]of[[92,140,3],[352,470,2],[566,104,7],[1076,440,8]])put(x,y,q=>K.candles(g,q,flames,s,5+s%3));
     for(const [x,y,s,n]of[[250,476,1,5],[64,430,7,4]])put(x,y,q=>K.pile(g,q,s,n));
@@ -347,7 +353,7 @@
 
   /* ---------- Vida: água, peixes, feixes, lustres, farol, correntes em primeiro plano ---------- */
   function floorLive(g,w,o,t,view){
-    if(w.room.theme==='deep')return root.AuroraCistern.floorLive(g,w,o,t,view);
+    if(big(w.room))return big(w.room).floorLive(g,w,o,t,view);
     for(let i=0;i<26;i++){const k=(t*.32+i/26)%1,j=Math.min(3,F(k*4)),f=k*4-j,a=BROOK[j],b=BROOK[j+1],x=a[0]+(b[0]-a[0])*f+(h(i)-.5)*18,q=P(o,x,a[1]+(b[1]-a[1])*f);dot(g,q.x,q.y,i%3?'#7fd8d0':'#e4fff6',3+i%4);}
     // O facho do farol varre o convés.
     const L=w.room.props.find(p=>p.kind==='hallLight');if(L){const a=t*.55;g.save();A.kit.clipFloor(g,o);for(const s of[0,Math.PI])for(let d=24;d<250;d+=5){const c=Math.cos(a+s),n=Math.sin(a+s),wd=4+d*.16;g.fillStyle='#ffe9a8';g.globalAlpha=.17*(1-d/250);for(let k=-wd;k<=wd;k+=4){const q=P(o,L.x+c*d-n*k,L.y+n*d+c*k);if(((R(q.x)>>1)+(R(q.y)>>1))%2)g.fillRect(R(q.x)-2,R(q.y)-1,5,2);}}g.restore();g.globalAlpha=1;}
@@ -367,11 +373,13 @@
       else if(type==='roseS'){glow(g,q.x,q.y,48,'#e0c0ff',.24);}
       else if(type==='mirror'||type==='treasure'||type==='vaultdoor'){for(let i=0;i<3;i++){const k=(t*.5+h(i,a))%1,c=onWall(o,m+(h(i,F(t*.5+h(i,a)),a)-.5)*half*1.4,20+h(i,F(t*.5+h(i,a)),3)*40,s),z=R(Math.sin(k*3.14)*3);g.globalAlpha=Math.sin(k*3.14);dot(g,c.x-z,c.y,'#fffbe0',z*2+1);dot(g,c.x,c.y-z,'#fffbe0',1,z*2+1);g.globalAlpha=1;}}
       else if(type==='slit')glow(g,q.x,q.y,18,'#7fb4ee',.12);
+      else if(type==='estufa')glow(g,q.x,q.y+4,40,'#8fd8c0',.13+.02*Math.sin(t*.8+a));
+      else if(type==='lua'){const c=onWall(o,m+9,64,s);glow(g,c.x,c.y,62,'#dff4dc',.3+.03*Math.sin(t*.6));}
       else if(type==='glass'){glow(g,q.x,q.y+4,40,p.stone[6],.16+.03*Math.sin(t*.8+a));const c=onWall(o,m,14,s);for(let i=0;i<34;i++){const k=i/34;g.globalAlpha=.075*(1-k);g.fillStyle=p.stone[6];const x=c.x+s*(k*34)-22,y=c.y+k*66;for(let z=(i%2)*2;z<44+k*16;z+=4)g.fillRect(R(x+z),R(y+z*.5*s),3,2);}g.globalAlpha=1;}
     }
   }
   function live(g,w,o,view,t){
-    if(w.room.theme!=='hall'){bays(g,w,o,t);if(w.room.theme==='deep')root.AuroraCistern.live(g,w,o,view,t);return;}
+    if(w.room.theme!=='hall'){bays(g,w,o,t);big(w.room)?.live(g,w,o,view,t);return;}
     const seen=(q,m)=>q.x>-m&&q.y>-m&&q.x<view.w+m&&q.y<view.h+m,glow=root.AuroraLumen?.glow||(()=>{});
     let q=onWall(o,250,50);if(seen(q,80))cascade(g,o,250,1,t);
     q=onWall(o,350,42);if(seen(q,70))sea(g,o,350,1,t);
@@ -387,5 +395,5 @@
   }
   const COVER={hallPillar:[14,112],hallGlobe:[32,80],hallShelf:[38,60],hallLight:[24,92],hallSkull:[40,40],hallBoat:[40,30]};
   const covers=(p,q,a)=>{const s=a.screen,z=COVER[p.kind];return!!z&&p.x+p.y>a.x+a.y&&Math.abs(q.x-s.x)<z[0]&&s.y-14<q.y&&s.y-14>q.y-z[1];};
-  root.AuroraHall={plan,walls,floor,dress,prop,floorLive,live,covers,WALL:W0,tones:{cobble,plank},DRAW,COVER,kit:{PAL,GOLD,IRON,KELP,keep,clamp:(v,a,b)=>v<a?a:v>b?b:v}};
+  root.AuroraHall={plan,big,walls,floor,dress,prop,floorLive,live,covers,WALL:W0,tones:{cobble,plank},DRAW,COVER,kit:{PAL,GOLD,IRON,KELP,keep,clamp:(v,a,b)=>v<a?a:v>b?b:v}};
 })(window);

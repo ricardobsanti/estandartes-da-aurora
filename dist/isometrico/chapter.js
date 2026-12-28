@@ -214,7 +214,7 @@
     if (room.boss && !room.cleared) {
       w.bossState = { phase: 1, cast: null, next: 3.2, summoned: 0 };
       if (w.progression) w.progression.phase = 'boss';
-      w.events.push({ type: 'bossIntro', garden: !!w.floor.encounter });
+      w.events.push({ type: 'bossIntro', garden: !!w.floor.encounter, enemy: bossOf(w) });
     }
     if (room.boss && room.cleared && w.progression?.phase === 'mastered') openPortal(w);
   }
@@ -326,13 +326,15 @@
     }
     if (n) w.events.push({ type: 'summon' });
   }
+  // De quem é a voz do chefe da sala.
+  const bossOf = w => w.room.forest ? 'cervalAntigo' : w.floor.encounter ? 'regente' : 'vigia';
   function updateBoss(w, dt) {
     const st = w.bossState;
     if (!st) return;
     const e = boss(w);
     if (!e) {
       if (w.room.garden) w.room.garden.waves.length=0;
-      if (w.room.cleared && !st.down) { st.down = true; w.hazards.length = 0; w.events.push({ type: 'bossDown' }); }
+      if (w.room.cleared && !st.down) { st.down = true; w.hazards.length = 0; w.events.push({ type: 'bossDown', enemy: bossOf(w) }); }
       return;
     }
     if (w.grace > 0) return;
@@ -342,7 +344,7 @@
         { type: 'eco', count: 2, text: 'O Vigia chama os ecos!' } :
         { type: 'mariposa', count: 2, text: 'Fúria do Selo!' });
       st.phase++; st.phaseAt = w.time; st.next = st.phase === 2 ? 1.2 : 1;
-      w.events.push({ type: 'bossPhase', phase: st.phase, garden: !!encounter });
+      w.events.push({ type: 'bossPhase', phase: st.phase, garden: !!encounter, enemy: bossOf(w) });
       w.fx.push({ kind: 'label', x: e.x, y: e.y - (encounter ? 84 : 70), text: call.text,
         color: encounter?.phases[st.phase - 1].white || (st.phase === 2 ? '#e7b8ff' : '#ffb0d8'), t: 0 });
       summon(w, call.type, call.count);

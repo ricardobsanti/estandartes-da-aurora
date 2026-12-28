@@ -1,12 +1,12 @@
-// Batalha por turnos no navegador. Uso: node tests/turn-battle-browser.cjs [ermitao|moreia] (sem nome, as duas
+// Batalha por turnos no navegador. Uso: node tests/turn-battle-browser.cjs [ermitao|moreia|ceifeira] (sem nome, todas
 // ao mesmo tempo, cada uma no seu processo). O mini-chefe desperta quando a Aurora chega à arena, a câmera
 // se aproxima, o painel do caderno aparece ao lado dela, o teclado navega e, apertando Enter no instante
 // dos golpes, a Aurora vence; depois a exploração volta com o HUD de sempre.
-const WHO={ermitao:{page:'salao',from:{x:740,y:330},key:'KeyD',foes:['ermitao','cascudo','cascudo']},moreia:{page:'cisterna',from:{x:262,y:512},key:'KeyS',foes:['moreia','mariposa','mariposa']}};
+const WHO={ermitao:{page:'salao',from:{x:740,y:330},key:'KeyD',foes:['ermitao','cascudo','cascudo']},moreia:{page:'cisterna',from:{x:262,y:512},key:'KeyS',foes:['moreia','mariposa','mariposa']},ceifeira:{page:'orquidario',from:{x:790,y:300},key:'KeyD',foes:['ceifeira','espinheiro','esporeira']}};
 const {chromium}=require('@playwright/test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{fork}=require('node:child_process');
 const name=process.argv[2];
 if(!name){for(const id of Object.keys(WHO))fork(__filename,[id]).on('exit',c=>{if(c)process.exitCode=1;});return;}
-const who=WHO[name],PORT=name==='moreia'?'4195':'4194',out='art/turn-battle-'+name;fs.mkdirSync(out,{recursive:true});
+const who=WHO[name],PORT={ermitao:'4194',moreia:'4195',ceifeira:'4196'}[name],out='art/turn-battle-'+name;fs.mkdirSync(out,{recursive:true});
 const server=fork(path.resolve(__dirname,'../tools/serve.cjs'),[],{env:{...process.env,PORT},stdio:'pipe'});
 const U='http://127.0.0.1:'+PORT;
 (async()=>{

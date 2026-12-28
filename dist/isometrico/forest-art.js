@@ -287,6 +287,7 @@
   }
   spill(g,o,w.room,t);
   drips(g,o,w.room,t);
+  root.AuroraBossSheets.relight(g,w);
  }
  function floorFx(g,w,o,t,reduced){
   if(!w.room.forest)return;const moving=reduced?0:t;

@@ -59,3 +59,21 @@ Pacotes (abreviados na tabela):
 | musica-chefe.mp3 | https://opengameart.org/content/battle-theme-a — cynicmusic | battleThemeA.mp3 |
 
 Água corrente, zumbido grave, gotas, sinos e camadas de impacto são sintetizados em código (Web Audio), em `masmorra/som.js`.
+
+
+# Golpes em camadas (0.53.0, todos CC0)
+
+Baixados do OpenGameArt em 2026-12-27; a licença CC0 foi conferida na página de cada obra. Os efeitos são misturados por `tools/sons/camadas.py`: cada arquivo soma
+de duas a oito amostras com camadas sintetizadas (subgrave, sopro, cacos e sinos). A receita de cada som está no script.
+
+Amostras usadas nas misturas (golpe-*, lamina-*, peso-*, critico, ferida-*, guarda-*, aparada, quebra, *-explode, *-parte,
+vento-corta, toxina, rugido-*, queda-chefe, tesoura-*, asas, petalas, raizes, impulso, chamado, carga):
+
+- https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes — StarNinjas
+- https://opengameart.org/content/impact — qubodup
+- https://opengameart.org/content/swishes-sound-pack — artisticdude
+- https://opengameart.org/content/monster-sound-effects-2 — Ogrebane
+- rubberduck: https://opengameart.org/content/100-cc0-sfx · https://opengameart.org/content/100-cc0-sfx-2 ·
+  https://opengameart.org/content/100-cc0-metal-and-wood-sfx · https://opengameart.org/content/25-cc0-bang-firework-sfx ·
+  https://opengameart.org/content/40-cc0-water-splash-slime-sfx · https://opengameart.org/content/80-cc0-creature-sfx ·
+  https://opengameart.org/content/80-cc0-creture-sfx-2

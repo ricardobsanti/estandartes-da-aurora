@@ -25,6 +25,7 @@
   I.autoStart=I.portalArrival&&!I.returnToHub;
   if(chapter==='glasshouse')I.playLabel='Entrar nos Jardins';
   if(chapter==='forest'){I.playLabel='Entrar na Floresta';I.load=()=>Promise.all([A.load(),root.AuroraForestArt.load()]).then(warmForest);}
+  else{const first=I.load;I.load=()=>Promise.all([first?.(),root.AuroraMonsterArt.load()]);}
   /* Aquecimento (0.42.1): as folhas das criaturas são montadas na tela do portal; os quadros de vento das
    * árvores, plantas e marcos (e os pontos das faíscas de cada um) também, antes de a floresta abrir.
    * Antes isso acontecia no meio do jogo, com leituras de pixel que travavam a troca de sala. */
@@ -47,7 +48,7 @@
     });
   }
   I.prepareWorld=w=>{
-    const trial=params.get('prototipo');if(trial==='salao'||trial==='cisterna')w.prototype=trial; // andares de teste das salas grandes (long-hall.js)
+    const trial=params.get('prototipo');if(['salao','cisterna','orquidario'].includes(trial))w.prototype=trial; // andares de teste das salas grandes (long-hall.js)
     M.prepare(w,chapter);
     if(fromKalandra&&!w.preview&&!w.prototype)Campaign.enterChapter(w);
     // ?pet=nivea nos andares de teste; no capítulo, o companheiro escolhido na Incubadora.
@@ -136,7 +137,7 @@
     // Olhos das mariposas brilham mesmo fora da luz.
     for(const e of w.enemies){
       if(e.type!=='mariposa'||e.dying>=0)continue;
-      CA.mothEyes(g,e,point(o,e.x,e.y,M.elevation(e.x,e.y)),w.time,I.reduced);
+      root.AuroraMonsterArt.eyes(g,e,point(o,e.x,e.y,M.elevation(e.x,e.y)),w.time,I.reduced);
     }
   }
   // Na batalha o salão escurece por trás (turn-battle-art) e as figuras ganham luz própria.
@@ -173,6 +174,7 @@
     crypt: '132,124,170',
     cistern: '98,168,184',
     deep: '86,150,164',
+    palm: '110,160,134',
   };
   const ROOM_MOTES = {
     tide: ['#8de4e8', '#c8f8f5', '#68b4c4'],
@@ -185,6 +187,7 @@
     crypt: ['#d8c8ff', '#b8a98a', '#9c78e0'],
     cistern: ['#8de4e8', '#c8f8f5', '#68b4c4'],
     deep: ['#8de4e8', '#c8f8f5', '#68b4c4'],
+    palm: ['#c8f0a8', '#f0ffd8', '#7fc49a'],
   };
   function atmosphere(g,w,o,time){
     const t=I.reduced?0:time;
@@ -619,14 +622,14 @@
   function draw(g,w,view,time){
     g.imageSmoothingEnabled=false;g.filter='none';
     M.setRoom(w.room);
-    const o=origin(view,w,time);I.lastOrigin=o;w.studyLights=Ch.lights(w);if(root.AuroraHall?.plan(w.room)?.calm&&!w.room.dark&&!w.battle&&w.hero.state!=='dead')w.studyLights=[...w.studyLights,{x:w.hero.x,y:w.hero.y,z:18,radius:78,color:[118,94,62],soft:true}];if(w.room.miniboss&&!w.room.minibossDone)w.studyLights=[...w.studyLights,...(root.AuroraTurnBattleArt?.lights(w)||[])];root.AuroraLightPuzzleArt?.frame(w,I.reduced);
+    const o=origin(view,w,time);I.lastOrigin=o;w.studyLights=Ch.lights(w);if(root.AuroraHall?.plan(w.room)?.calm&&!w.room.dark&&!w.battle&&w.hero.state!=='dead')w.studyLights=[...w.studyLights,{x:w.hero.x,y:w.hero.y,z:18,radius:78,color:[118,94,62],soft:true}];if(w.room.miniboss&&!w.room.minibossDone)w.studyLights=[...w.studyLights,...(root.AuroraTurnBattleArt?.lights(w)||[])];root.AuroraLightPuzzleArt?.frame(w,I.reduced);if(w.room.boss)w.studyLights=[...w.studyLights,...root.AuroraBossSheets.light(w)];
     const archive=w.room.id==='archive',t=I.reduced?0:time;
     const forest=!!w.room.forest;
     if(forest)root.AuroraForestArt.backdrop(g,view,o,t,w.room);else{root.AuroraTides.backdrop(g,view,o,t);root.AuroraFloating.backdrop(g,view,t,w.room);root.AuroraFloating.keel(g,o,w.room,t,I.reduced);}
     if(!cache.has(w.room))cache.set(w.room,forest?root.AuroraForestArt.bake(w.room):archive?bakeArchive(w.room):CA.bake(w.room));const b=cache.get(w.room);g.drawImage(b.canvas,o.x-b.origin.x,o.y-b.origin.y);
     if(forest)root.AuroraForestScenery.live(g,o,w.room,t);
     if(!forest)shadows(g,w,o);
-    if(w.room.theme==='hall'||w.room.theme==='deep')root.AuroraHall?.floorLive(g,w,o,t,view);
+    if(w.room.theme==='hall'||root.AuroraHall?.big(w.room))root.AuroraHall?.floorLive(g,w,o,t,view);
     root.AuroraGardenTraversalArt.floor(g,o,w,time,I.reduced);
     if(forest)root.AuroraForestArt.floorFx(g,w,o,time,I.reduced);else CA.floorFx(g,w,o,time,I.reduced);
 
@@ -672,12 +675,14 @@
       const q=point(o,e.x,e.y,M.elevation(e.x,e.y));
       list.push({depth:e.x+e.y,draw:()=>{
         if(root.AuroraTurnBattleArt?.draw(g,e,q,w,I.reduced))return;
-        if(!root.AuroraForestArt.enemy(g,e,q,w,I.reduced)&&!Gardens.enemy(g,e,q,w,I.reduced)){
-          if(e.boss) Vigia.draw(g,e,q,w,I.reduced);
-          else if(!CA.enemy(g,e,q,w,I.reduced)) V[e.type==='eco'?'echo':'sentinel'](g,e,q,w,I.reduced);
-        }
+        if(root.AuroraMonsterArt.draw(g,e,q,w,I.reduced)||root.AuroraForestArt.enemy(g,e,q,w,I.reduced)||Gardens.enemy(g,e,q,w,I.reduced))return;
+        if(e.boss)Vigia.draw(g,e,q,w,I.reduced);
       }});
     }
+    // O chefe vencido cai e fica um instante no chão antes de se desfazer.
+    const downed=root.AuroraBossSheets.corpse(w);
+    if(downed){const q=point(o,downed.x,downed.y,M.elevation(downed.x,downed.y));list.push({depth:downed.x+downed.y,draw:()=>root.AuroraBossSheets.drawCorpse(g,q,w,downed,I.reduced)});}
+    for(const c of root.AuroraMonsterArt.fallen(w)){const q=point(o,c.x,c.y,M.elevation(c.x,c.y));list.push({depth:c.x+c.y-.4,draw:()=>root.AuroraMonsterArt.drawFallen(g,q,w,c,I.reduced)});}
     if(w.pet&&(w.pet.room===w.room||w.battle)){const p=w.pet,gone=p.fairy&&['dead','sinking'].includes(w.hero.state);if(!gone){const q=point(o,p.x,p.y,M.elevation(p.x,p.y));list.push({depth:p.x+p.y+(p.fairy&&!p.behind?.6:-.6),draw:()=>root.AuroraCompanionArt?.draw(g,p,p.fairy&&!w.battle?hero.screen.x:q.x,p.fairy&&!w.battle?hero.screen.y:q.y,time,I.reduced,w.battle?(x,y)=>point(o,x,y,M.elevation(x,y)):null)});}}
     if(w.chapterPortal&&w.room.boss)list.push({depth:w.chapterPortal.x+w.chapterPortal.y,draw:()=>CA.portal(g,w,o,t)});
     const scroll=w.progression.scroll;
@@ -699,9 +704,13 @@
       if(dawn && dawn.t<.44 && !I.reduced)root.AuroraDawnArt.echoes(g,h,dawn.t,time);
       R.drawHero(g,h,I.reduced?w.time:time,R.runeOf(w));
       g.restore();
+      if(!['dead','sinking'].includes(w.hero.state))lit=h;
     }});
+    let lit=null;
     list.sort((a,b)=>a.depth-b.depth);for(const it of list)it.draw();
-    if(!forest){A.rim(g,w,o);CA.doorSeals(g,w,o,t,'front');lighting(g,w,o,view,time);root.AuroraLightPuzzleArt?.bloom(g,o,w,t);atmosphere(g,w,o,time);}else root.AuroraForestArt.lighting(g,w,o,view,t);
+    if(!forest){A.rim(g,w,o);CA.doorSeals(g,w,o,t,'front');lighting(g,w,o,view,time);root.AuroraBossSheets.relight(g,w);root.AuroraLightPuzzleArt?.bloom(g,o,w,t);atmosphere(g,w,o,time);}else root.AuroraForestArt.lighting(g,w,o,view,t);
+    // Como os chefes, a Aurora recebe de volta um pouco da própria cor depois da sombra do salão.
+    if(lit){g.save();g.globalCompositeOperation='lighter';g.globalAlpha=w.battle?.12:.24;R.drawHero(g,{...lit,echo:true},I.reduced?w.time:time,R.runeOf(w));g.restore();}
     // A gentle breathing warm rim keeps Aurora readable in the blue ambient pass.
     const heroPulse = I.reduced ? 0 : Math.sin(t * 2.6) * .025;
     const fallen=w.hero.state==='dead'?R.fallState(w.hero).p:0;

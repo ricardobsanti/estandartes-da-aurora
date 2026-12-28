@@ -1,5 +1,5 @@
 # Efeitos dos golpes dos companheiros e dos golpes conjuntos: quadros 2D pintados com paletas curtas, um atlas por elemento.
-#   python golpes.py                 → dist/isometrico/assets/golpes-{fogo,agua,vento,terra}.png e dist/isometrico/strike-atlas.js
+#   python golpes.py                 → dist/isometrico/assets/golpes-{fogo,agua,vento,terra,vidro}.png e dist/isometrico/strike-atlas.js
 #   python golpes.py prova.png fogo  → folha de prova ampliada
 # Cada quadro é uma matriz de índices da paleta (0 = vazio). Nada de degradê: ruído e distância escolhem um tom inteiro.
 import json, math, os, sys
@@ -15,7 +15,9 @@ PAL = dict(
     fogo=hexa('131828 2b1a2a 4a2430 742234 b83a2c ee6b2c ffa53c ffdf7e fffbe0 3a3848 6a6678'),
     agua=hexa('131828 12304e 1c5272 2f80a0 58b4cc 9ce2ec e2fbff ffffff 2c4676 5c86ba a4cdea'),
     vento=hexa('131828 1d4a48 2f7a6c 56b898 9be8c0 dcffe6 ffffff 4f7a34 9ac252'),
-    terra=hexa('131828 2a2a36 454756 666b74 90958f c4c4ac f0e8c8 3c5a30 6f9a44 b2d066 7a4a22 d88a34 ffd274 5a4436 8a6c50 b89a74 8a3440 d0604a f6a878'))
+    terra=hexa('131828 2a2a36 454756 666b74 90958f c4c4ac f0e8c8 3c5a30 6f9a44 b2d066 7a4a22 d88a34 ffd274 5a4436 8a6c50 b89a74 8a3440 d0604a f6a878'),
+    # Orquídea Ceifeira: pétala (2 a 7) e vidro verde-azulado (8 a 11), nos mesmos índices da lâmina e da faceta
+    vidro=hexa('1a1020 4c1c48 9c4270 e07ba4 ffb8cc ffe4ea ffffff d2fff0 1c6474 3aa2aa 86dcd2'))
 FOGO, AGUA, VENTO, TERRA = PAL['fogo'], PAL['agua'], PAL['vento'], PAL['terra']
 
 
@@ -674,9 +676,64 @@ def espuma(t):
 SEIXO = ([[(-5.5, -1), (-3, -5), (2.5, -5), (5.5, -1.5), (4, 4), (-2.5, 5)], [(-4, -1), (-2, -4), (2, -4), (0, 0), (-3, 2)], [(-1, -5), (3, -4.6), (2, -2.4)]], [4, 6, 9])
 
 
+# ---------- Pétala e vidro (Orquídea Ceifeira) ----------
+PETALA = ([[(-7.5, 0), (-4, -2.8), (1.5, -3.2), (6, -1.4), (8.5, 0), (5, 2.2), (0, 3), (-5, 2)], [(-7, 0), (-3.5, -2), (1.5, -2.4), (6, -1), (8.5, 0), (1.5, 0)], [(-4, -.4), (2, -.9), (8.5, 0), (2, .5)]], [3, 5, 6])
+CACO = ([[(-5, 1), (-1, -3.4), (5, -1), (2, 3)], [(-5, 1), (-1, -3.4), (1, 0)]], [10, 8])
+
+
+def polen(t):
+    return [(-9, 2), (-.5 + t * .5, 3), (-.2 + t * .5, 4), (.12 + t * .5, 5), (.42 + t * .5, 6), (.8 + t * .5, 7)]
+
+
+def flor(w, h, n):
+    """Flor de vidro que nasce em volta de quem está no centro e se fecha: pétalas em vitral, de trás para a frente."""
+    out, cx, chao = [], w / 2, h - 16
+    for i in range(n):
+        e = (i + 1) / n
+        cresce, fecha = sai(e * 1.9), max(0., e - .34) / .66
+        fecha = fecha * fecha * (3 - 2 * fecha)
+        f = np.zeros((h, w), np.uint8)
+        for lado, frente, larg0 in ((-1.0, 0, 17), (1.0, 0, 17), (0, 0, 21), (-.62, 1, 19), (.62, 1, 19), (0, 1, 22)):
+            L = 88 * cresce * (1 if not frente else .86)
+            abre = lado * (1.25 - 1.02 * fecha) + (0 if lado else 0)
+            bx, by = cx + lado * 13, chao + (5 if frente else -4) - abs(lado) * 3
+            esq, dir_, meio = [], [], []
+            for j in range(13):
+                z = j / 12
+                a = abre * (1 - z * (.35 + .75 * fecha))
+                px, py = bx + sin(a) * L * z, by - cos(a) * L * z * (1 if lado or not frente else .55 + .45 * fecha)
+                ww = larg0 * cresce * (sin(math.pi * min(1, z * .86 + .1)) ** .8) * (1 - .15 * fecha)
+                nx, ny = cos(a), sin(a)
+                esq.append((px - nx * ww, py - ny * ww)); dir_.append((px + nx * ww, py + ny * ww)); meio.append((px, py))
+            m = poli(w, h, esq + dir_[::-1])
+            if not m.any():
+                continue
+            x, y = grade(w, h, 0, 0)
+            q = np.zeros((h, w), np.uint8)
+            q[m] = 4 if frente else 3
+            q[poli(w, h, esq + meio[::-1]) & m] = 5 if frente else 4
+            z = np.hypot(x - bx, y - by) / max(1, L)
+            canto = poli(w, h, esq + meio[::-1])
+            pano = np.floor(z * 4.1).astype(int) + canto * 2 + int(lado * 3) + frente     # um vidro verde a cada cinco
+            q[m & (pano % 5 == 0)] = 11 if frente else 10
+            q[m & (pano % 5 == 3)] = 6 if frente else 5
+            im = Image.new('L', (w, h)); dr = ImageDraw.Draw(im)
+            dr.line(meio, fill=255)
+            for j in (3, 6, 9):
+                dr.line([esq[j], meio[j - 1], dir_[j]], fill=255)
+            q[(np.asarray(im) > 0) & m] = 1
+            im = Image.new('L', (w, h)); ImageDraw.Draw(im).line([(a[0] + 2, a[1] + 1) for a in esq[2:10]], fill=255)
+            q[(np.asarray(im) > 0) & m] = 7
+            q[nd.binary_dilation(m) & ~m] = 1
+            f[q > 0] = q[q > 0]
+        f[chao + 10:] = 0
+        out.append(f)
+    return out, chao
+
+
 # ---------- Atlas ----------
 def folhas():
-    A = dict(fogo={}, agua={}, vento={}, terra={})
+    A = dict(fogo={}, agua={}, vento={}, terra={}, vidro={})
     a = A['fogo']
     a['tufo'] = (puff(26, 9, 60, 3, quente), 13, 13)
     a['orbe'] = (orbe(24, 6), 12, 12)
@@ -715,6 +772,14 @@ def folhas():
     a['montanha'] = (montanha(), 93, 136)
     a['cogumelo'] = (cogumelos(), 46, 78)
     a['fissura'] = (geada(236, 118, 6, 44, cor_fissura, 5), 118, 59)
+    a = A['vidro']
+    a['tufo'] = (puff(26, 8, 330, 3, polen), 13, 13)
+    a['corte'] = (sum((lamina(196, 168, 8, [(g, 1)], 104, 25, 80 + i, .74) for i, g in enumerate((-.5, .62, 1.5))), []), 98, 84)
+    a['cruz'] = (lamina(210, 170, 11, [(-.66, 1), (.66, -1)], 128, 25, 91, .62), 105, 85)
+    a['petala'] = (giro(21, *PETALA), 10, 10)
+    a['caco'] = (giro(15, *CACO, n=12), 7, 7)
+    fr, chao = flor(206, 164, 9)
+    a['flor'] = (fr + cacos(fr[-1], chao, 10, 97, 1.5), 103, chao)
     return A
 
 

@@ -6,14 +6,14 @@
 (function(root){
   'use strict';
   const Atlas=root.AuroraStrikeAtlas,Fx=root.AuroraBattleFx,Pets=root.AuroraPets,src=document.currentScript?.src||location.href;
-  const FILE={fire:'fogo',water:'agua',wind:'vento',earth:'terra'},TAU=Math.PI*2,R=Math.round,{dot,ring,ray,hash:h}=Fx;
+  const FILE={fire:'fogo',water:'agua',wind:'vento',earth:'terra',glass:'vidro'},TAU=Math.PI*2,R=Math.round,{dot,ring,ray,hash:h}=Fx;
   const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),lerp=(a,b,k)=>a+(b-a)*k,span=(t,a,b)=>clamp((t-a)/(b-a)),sai=k=>1-(1-clamp(k))**3,smooth=k=>{k=clamp(k);return k*k*(3-2*k);};
-  const tones=el=>Pets.ELEMENTS[el].tones,sheets={};
+  const GLASS=['#4c1c48','#9c4270','#e07ba4','#ffb8cc','#ffe4ea','#ffffff'],tones=el=>el==='glass'?GLASS:Pets.ELEMENTS[el].tones,sheets={}; // vidro e pétala: a Orquídea Ceifeira
   function load(el){
     if(sheets[el])return sheets[el].wait;
     const s=sheets[el]={img:new Image(),ok:false};
     s.wait=new Promise(done=>{s.img.onload=()=>{s.ok=true;done(true);};s.img.onerror=()=>done(false);});
-    s.img.src=new URL('assets/golpes-'+FILE[el]+'.png?v=0.52.0',src).href;
+    s.img.src=new URL('assets/golpes-'+FILE[el]+'.png?v=0.53.0',src).href;
     return s.wait;
   }
   /* ---------- Ferramentas ---------- */
@@ -34,7 +34,7 @@
   // Toca uma vez, a tantos quadros por segundo; from e n recortam a sequência.
   function once(g,el,name,x,y,t,fps,{flip=false,from=0,n=count(el,name)-from}={}){const i=Math.floor(t*fps);if(t>=0&&i<n)put(g,el,name,from+i,x,y,flip);}
   // Tufo (chama, água, neve, poeira): idade de 0 a 1 percorre uma das variantes.
-  const PER={fire:{tufo:[9,3]},water:{tufo:[8,2],neve:[9,2]},earth:{tufo:[9,3]}};
+  const PER={fire:{tufo:[9,3]},water:{tufo:[8,2],neve:[9,2]},earth:{tufo:[9,3]},glass:{tufo:[8,3]}};
   function tuft(g,el,x,y,k,seed=0,name='tufo'){if(k<0||k>=1)return;const [n,v]=PER[el][name];put(g,el,name,Math.floor(h(seed*1.7)*v)*n+Math.floor(k*n),x,y,h(seed*3.1)>.5);}
   // Punhado que estoura em roda: cada tufo com sua direção, velocidade e atraso.
   function burst(g,el,x,y,t,{n=10,v=60,flat=.5,rise=14,life=.6,seed=1,name='tufo',r0=4,late=.1}={}){
@@ -313,8 +313,8 @@
     f.swims??=f.list?.some(x=>x.def.boss&&x.def.swims)&&!!f.boss;paint(g,f,f.t,env);
   }
   // Cor e lugar da luz da cena: no companheiro enquanto junta força, no alvo depois do impacto.
-  const COR={fire:[255,140,60],water:[110,210,255],wind:[170,255,214],earth:[230,190,120]};
+  const COR={fire:[255,140,60],water:[110,210,255],wind:[170,255,214],earth:[230,190,120],glass:[255,150,190]};
   function light(f){const last=f.T.hit.at(-1),big=f.id.startsWith('joint'),near=v=>clamp(1-Math.abs(v)*2.2),k=Math.max(...f.T.hit.map(x=>f.t<x?near((x-f.t)*1.6):clamp(1-(f.t-x)*1.1)));
     const at=f.t<f.T.hit[0]-.12?f.home:(f.foe?f.foe.e:f.c||f.home);return{at,color:COR[f.element],radius:(big?150:104)+(big?90:62)*k+(f.t>last?0:Math.sin(f.t*30)*4)};}
-  root.AuroraStrikeFx={load,scene,light,fita,put};
+  root.AuroraStrikeFx={load,scene,light,fita,put,tones,kit:{put,brota,once,tuft,burst,sparks,debris,fita,cometa,estrela,lingua,over,under}};
 })(window);

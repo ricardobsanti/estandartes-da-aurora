@@ -74,7 +74,7 @@ test('proteções diminuem o dano: véu corta pela metade e o escudo absorve',()
   const shield=taken('nivea');assert.equal(shield.lost,Math.max(0,plain-24));assert.equal(shield.b.shield,Math.max(0,24-plain));
 });
 test('golpe conjunto: só com o Laço cheio, gasta a vez dos dois e muda com o elemento',()=>{
-  for(const id of ['fuligem','espira','brisa','seixo'])for(const room of ['salao','cisterna']){
+  for(const id of ['fuligem','espira','brisa','seixo'])for(const room of ['salao','cisterna','orquidario']){
     const w=battle(id,room),b=until(w,turn('hero')),el=Pets.PETS[id].element;for(const f of b.foes)f.wait=9;
     assert.equal(TB.commands(w).root.at(-1).ok,false);
     b.bond=100;const hp=b.foes.map(f=>f.e.hp);pick(w,'joint');assert.equal(b.act.element,el);assert.equal(b.bond,0);

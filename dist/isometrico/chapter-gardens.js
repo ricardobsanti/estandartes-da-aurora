@@ -9,6 +9,7 @@
   const D = root.AuroraDungeon || require('../masmorra/dungeon.js');
   const T = root.AuroraTuning || require('../masmorra/tuning.js');
   const Items = root.AuroraItems || require('../masmorra/items.js');
+  const Palm = root.AuroraPalmRoom || require('./palm-room.js');
   const id = 'glasshouse';
   const title = 'Jardins de Vidro';
   const guardian = 'Regente das Raízes';
@@ -16,6 +17,7 @@
     border: { id: 'glass-border', title: 'Plantas voltadas para a luz', place: 'Limiar da Estufa',
       text: 'Quando o selo se abriu, todas as folhas se voltaram para leste. No vidro, por um instante, vi a janela de uma cidade que nunca visitei.',
       tip: 'A Esporeira finca os pés antes de disparar. Use os canteiros para cortar a linha de tiro.' },
+    orchids: Palm.record,
     refuge: { id: 'glass-refuge', title: 'A última colheita', place: 'Horto do Orvalho',
       text: 'Deixei minha lança no horto. Costumava podar as trepadeiras com ela. Hoje elas se esticam na direção de quem passa.',
       tip: 'A fonte restaura toda a vida uma vez. No lado oeste, a luz por trás do musgo só aparece quando vista do alto.' },
@@ -48,14 +50,8 @@
       lights: [{ x: 208, y: 112, z: 17, radius: 141, color: [130, 237, 186] }],
       spawns: [],
     },
-    trellis: {
-      gx: 1, gy: 0, title: 'Pátio das Trepadeiras', subtitle: 'Procure o Horto e siga os caminhos da estufa',
-      doors: ['w', 'n', 'e'], theme: 'trellis', ambient: '#7d8f9e',
-      props: [['glassstalk', 161, 186, { big: true }], ['glassstalk', 336, 221, { big: true }],
-        ['glassstalk', 86, 265], ['glassstalk', 401, 120], ['brazier', 85, 96], ['brazier', 445, 277], ['urnSmall', 438, 112]],
-      lights: [{ x: 156, y: 183, z: 19, radius: 116, color: [103, 219, 167] }, { x: 405, y: 120, z: 14, radius: 103, color: [236, 131, 178] }],
-      spawns: [['espinheiro', 220, 135], ['espinheiro', 357, 261], ['esporeira', 379, 161]],
-    },
+    // Primeira sala grande do capítulo (palm-room.js): câmera que acompanha e mini-chefe por turnos.
+    trellis: { ...Palm.PALM, props: Palm.PALM.props.map(([k, x, y, e]) => e?.record ? [k, x, y, { ...e, record: records.orchids }] : [k, x, y, e]) },
     dew: {
       gx: 1, gy: -1, title: 'Horto do Orvalho', subtitle: 'Refúgio · a fonte cura uma vez',
             doors: ['s'], calm: true, theme: 'dew', ambient: '#87969b',

@@ -133,7 +133,6 @@
   const X0=B.x0,Y0=B.y0,X1=B.x1,Y1=B.y1;
   const FLOORS={
     threshold(g,o){bed(g,o,X0+8,Y0+112,26,84,3,[0,1,3]);bed(g,o,X0+232,Y0+8,120,22,5,[1,5,0]);petals(g,o,266,190,150,90,BLOOM[1],46,3);},
-    trellis(g,o){creep(g,o,X0+10,Y1-20,-.3,50,5);creep(g,o,X1-14,Y0+20,2.4,44,9);bed(g,o,X0+70,Y1-26,104,20,8,[4,2]);petals(g,o,330,220,70,50,BLOOM[0],34,8);},
     dew(g,o){pond(g,o,256,178,52,30,2);petals(g,o,256,180,120,80,BLOOM[4],22,6);bed(g,o,X0+150,Y1-24,30,18,4,[2,4]);},
     briar(g,o){creep(g,o,X0+10,Y0+20,.7,54,3,'#ffb0d8');creep(g,o,X1-10,Y1-14,3.7,60,7,'#ffb0d8');petals(g,o,250,180,180,100,BLOOM[0],50,4);},
     nursery(g,o){mosaic(g,o,256,192,62,['#4a2c44','#c06a92','#f0b0b8','#7a4464','#f6d890'],6);bed(g,o,X0+8,Y0+158,22,60,6,[0,5]);bed(g,o,X1-92,Y1-24,70,18,7,[1,0]);petals(g,o,260,190,170,90,BLOOM[1],60,2);},
@@ -150,7 +149,6 @@
   };
   const ROOMS={
     threshold(g,o,r,l){rose(g,o,'n',300,34,17,[BLOOM[1],BLOOM[4],BLOOM[0]],l);basket(g,o,'n',150,1);basket(g,o,'n',420,3);toolsRack(g,o,'w',160);edge(r,o,[[150,86,q=>bench(g,q,3,l)],[250,86,q=>can(g,q)],[446,90,q=>pot(g,q,4,0)],[56,292,q=>pot(g,q,9,3)],[88,300,q=>pot(g,q,12,4)],[170,300,q=>sacks(g,q,1)],[290,300,q=>pot(g,q,2,1)]]);},
-    trellis(g,o,r,l){each(r,'n',104,14,(x,i)=>basket(g,o,'n',x+20,i+2));toolsRack(g,o,'w',110);edge(r,o,[[60,90,q=>pot(g,q,5,2)],[130,88,q=>pot(g,q,6,1)],[330,88,q=>hive(g,q,l)],[366,90,q=>hive(g,q,l)],[250,300,q=>sacks(g,q,3)],[320,302,q=>can(g,q)],[380,300,q=>pot(g,q,31,0)]]);},
     dew(g,o,r,l){rose(g,o,'n',150,34,15,[BLOOM[4],BLOOM[2]],l);basket(g,o,'n',350,4);basket(g,o,'n',430,2);jars(g,o,'w',260,4,l);edge(r,o,[[60,88,q=>shrooms(g,q,3,l)],[190,88,q=>cloche(g,q,4,l)],[322,88,q=>cloche(g,q,2,l)],[150,300,q=>can(g,q)],[330,300,q=>pot(g,q,14,3)],[455,300,q=>shrooms(g,q,8,l)]]);},
     briar(g,o,r,l){each(r,'n',150,18,(x,i)=>brambles(g,o,'n',x,86,i,l));each(r,'w',110,14,(y,i)=>brambles(g,o,'w',y,64,i+4,l));edge(r,o,[[150,88,q=>shrooms(g,q,5,l,BLOOM[0])],[340,88,q=>shrooms(g,q,9,l,BLOOM[5])],[200,302,q=>pot(g,q,3,2)],[320,302,q=>shrooms(g,q,12,l,BLOOM[0])]]);},
     nursery(g,o,r,l){each(r,'n',110,14,(x,i)=>jars(g,o,'n',x,i+3,l));each(r,'w',110,24,(y,i)=>jars(g,o,'w',y,i+13,l));edge(r,o,[[190,90,q=>bench(g,q,5,l)],[380,88,q=>cloche(g,q,0,l)],[140,302,q=>sacks(g,q,2)],[180,300,q=>can(g,q)],[60,230,q=>pot(g,q,2,3)],[350,302,q=>cloche(g,q,5,l)]]);},
@@ -171,8 +169,8 @@
       if(a<-8||b<-8||a>view.w+8||b>view.h+8)continue;const d=P(o,x,y);dot(g,d.x-1,d.y,'rgba(8,16,24,.35)',3);
       for(const m of[-1,1]){dot(g,m<0?a-w-1:a+1,b-4,INK,w+1,7);dot(g,m<0?a-w:a+1,b-3,c[1],w,3);dot(g,m<0?a-w:a+w,b-3,c[2]);if(w>1)dot(g,m<0?a-w+1:a+1,b,c[0],w-1,2);}dot(g,a,b-3,'#2a1c28',1,6);}
   }
-  const CALM={threshold:3,dew:3,trellis:2,reliquary:2,fount:3,canopy:2,nursery:2,vines:2,observatory:2,spectrum:2,prism:2};
-  const AIR={observatory:'mirror',nursery:'coral',spores:'coral',vines:'forest',trellis:'forest',dew:'vault',fount:'vault'};
+  const CALM={threshold:3,dew:3,reliquary:2,fount:3,canopy:2,nursery:2,vines:2,observatory:2,spectrum:2,prism:2};
+  const AIR={observatory:'mirror',nursery:'coral',spores:'coral',vines:'forest',dew:'vault',fount:'vault'};
   A.garden={
     has:id=>!!ROOMS[id],air:id=>AIR[id]||'garden',
     floor(g,o,room){FLOORS[room.id]?.(g,o,room);},dress(g,o,room,lights){current=room;taken=new Set();ROOMS[room.id]?.(g,o,room,lights);},

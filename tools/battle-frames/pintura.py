@@ -45,11 +45,23 @@ class Tela:
         self.rgb = np.zeros((h, w, 3), np.uint8)
         self.a = np.zeros((h, w), bool)
 
+    def janela(self, poly, pad=0):
+        """Retângulo da tela que a peça ocupa: x0, y0, x1, y1 (vazio se ficar de fora)."""
+        q = np.asarray([(float(x), float(y)) for x, y in poly]) + (self.ox, self.oy)
+        x0, y0 = np.floor(q.min(0)).astype(int) - pad
+        x1, y1 = np.ceil(q.max(0)).astype(int) + 1 + pad
+        return max(0, x0), max(0, y0), min(self.w, x1), min(self.h, y1)
+
     def mask(self, poly, over=4):
-        im = Image.new('L', (self.w * over, self.h * over))
-        ImageDraw.Draw(im).polygon([((float(x) + self.ox) * over, (float(y) + self.oy) * over) for x, y in poly], fill=255)
-        m = np.asarray(im).reshape(self.h, over, self.w, over).mean((1, 3))
-        return m >= 127
+        out = np.zeros((self.h, self.w), bool)
+        x0, y0, x1, y1 = self.janela(poly, 1)
+        w, h = x1 - x0, y1 - y0
+        if w <= 0 or h <= 0:
+            return out
+        im = Image.new('L', (w * over, h * over))
+        ImageDraw.Draw(im).polygon([((float(x) + self.ox - x0) * over, (float(y) + self.oy - y0) * over) for x, y in poly], fill=255)
+        out[y0:y1, x0:x1] = np.asarray(im).reshape(h, over, w, over).mean((1, 3)) >= 127
+        return out
 
     def put(self, m, c):
         self.rgb[m] = c
@@ -70,6 +82,9 @@ class Tela:
         m = self.mask(poly)
         if not m.any():
             return m
+        full = m
+        x0, y0, x1, y1 = self.janela(poly, 9)                # a conta só olha para a peça e uma margem
+        m = full[y0:y1, x0:x1]
         d = nd.distance_transform_edt(np.pad(m, 2))[2:-2, 2:-2]
         k = np.clip(d / r, 0, 1)
         z = nd.gaussian_filter(np.sqrt(np.maximum(0, 1 - (1 - k) ** 2)) * r, 1.1)
@@ -78,21 +93,29 @@ class Tela:
         v = (-gx * -light[0] * -1 - gy * light[1] + .62) / n
         v = (v + .12) / 1.35 + bias
         if tex is not None:
-            v = v + tex
+            v = v + tex[y0:y1, x0:x1]
         t = np.clip((v * len(tones)).astype(int), 0, len(tones) - 1)
         for _ in range(2):  # pixel sozinho vira o tom dos vizinhos
             nb = np.stack([np.roll(t, s, ax) for s, ax in ((1, 0), (-1, 0), (1, 1), (-1, 1))])
             t = np.where((nb != t).all(0), np.sort(nb, 0)[1], t)
+        a, rgb = self.a[y0:y1, x0:x1], self.rgb[y0:y1, x0:x1]
         if ink is not None:
-            self.ink(m, ink)
-        self.a |= m
-        self.rgb[m] = np.array(tones, np.uint8)[t[m]]
-        return m
+            rim = nd.binary_dilation(m) & ~m
+            rgb[rim] = ink
+            a |= rim
+        a |= m
+        rgb[m] = np.array(tones, np.uint8)[t[m]]
+        return full
 
     def flat(self, poly, c, ink=None):
         m = self.mask(poly)
         if ink is not None:
-            self.ink(m, ink)
+            x0, y0, x1, y1 = self.janela(poly, 3)
+            j = m[y0:y1, x0:x1]
+            if j.size:
+                rim = nd.binary_dilation(j) & ~j
+                self.rgb[y0:y1, x0:x1][rim] = ink
+                self.a[y0:y1, x0:x1] |= rim
         self.put(m, c)
         return m
 

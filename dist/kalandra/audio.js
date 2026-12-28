@@ -348,6 +348,12 @@
     }
   }
   /* Trilha principal: "A New Town" (harpa solo, cynicmusic, CC0). Toca, respira ~14 s com o ambiente e recomeça. */
+  /* A música cede por um instante para o impacto aparecer. */
+  function dip(depth = .5, hold = .12) {
+    if (!music || !ctx) return;
+    const g = music.dip.gain, t = ctx.currentTime;
+    g.cancelScheduledValues(t); g.setTargetAtTime(depth, t, .008); g.setTargetAtTime(1, t + hold, .16);
+  }
   function track(m) {
     if (music !== m) return;
     const src = play(m.name, { dest: m.out, v: m.level ?? .95, loop: m.gap < 0 });
@@ -368,10 +374,10 @@
     if (!ensure()) return;
     if (music && music.name === name) return;
     if (music) stopMusic(Math.min(1.6, fadeIn));
-    const out = gainNode(0), tilt = filter('lowpass', 9000, .5);
-    out.connect(tilt).connect(buses.music);
+    const out = gainNode(0), tilt = filter('lowpass', 9000, .5), dipper = gainNode(1);
+    out.connect(tilt).connect(dipper).connect(buses.music);
     ramp(out.gain, 1, ctx.currentTime + fadeIn);
-    music = { out, tilt, step: 0, next: 0, timer: 0, timers: [], sources: [], name, gap, level };
+    music = { out, tilt, dip: dipper, step: 0, next: 0, timer: 0, timers: [], sources: [], name, gap, level };
     const m = music;
     if (sample[name]) track(m);
     else if (name === 'musica-patio') {
@@ -401,7 +407,7 @@
     space.out.connect(ambience).connect(out);
     const at=ctx.currentTime+.04;
     ramp(out.gain,.88,at+1);
-    music={out,tilt,name:'prologo',timers:[],sources:[]};
+    music={out,tilt,dip:gainNode(1),name:'prologo',timers:[],sources:[]};
     pad(out,cue.chord,at,cue.len);
     for(const [delay,note] of cue.notes){
       const t=at+delay;
@@ -426,7 +432,7 @@
   /* Abafa a trilha quando uma janela (1) ou a pausa (2) está aberta. */
   function duck(level = 0) {
     if (!music || !ctx) return;
-    music.tilt.frequency.setTargetAtTime([9000, 2400, 650][level] || 9000, ctx.currentTime, .18);
+    music.tilt.frequency.setTargetAtTime(level ? [0, 2400, 650][level] : 9000, ctx.currentTime, .18);
   }
 
   /* ---------- Ambiente espacial do Pátio ----------
@@ -631,7 +637,7 @@
     get enabled() { return enabled; },
     get musicPlaying() { return !!music; },
     get volume() { return { ...volume }; },
-    unlock, load, loadSet,
+    unlock, load, loadSet, dip,
     get musicName() { return music?.name || null; },
     /* Ferramentas do motor para outros módulos de som (o capítulo da masmorra). */
     engine: {

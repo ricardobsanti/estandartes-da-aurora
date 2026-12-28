@@ -176,11 +176,11 @@
       for(const [x,y,s]of[[150,250,3],[640,420,5],[960,180,8]]){const q=P(o,x,y);pile(g,q,s,2);openBook(g,{x:q.x+16,y:q.y+5});}
     }
   }
-  function dress(g,o,room){if(bin?.room!==room)begin(o,room);const list=bin.lights,garden=root.AuroraDressing.garden;garden?.has(room.id)?garden.dress(g,o,room,list):['hall','deep'].includes(room.theme)&&root.AuroraHall?root.AuroraHall.dress(g,o,room,list):THEMES[room.theme]?.(g,o,room,list);flames.set(room,list.map(f=>({...f,x:f.x-o.x,y:f.y-o.y})));bin=null;}
+  function dress(g,o,room){if(bin?.room!==room)begin(o,room);const list=bin.lights,garden=root.AuroraDressing.garden;garden?.has(room.id)?garden.dress(g,o,room,list):(room.theme==='hall'||root.AuroraHall?.big(room))?root.AuroraHall.dress(g,o,room,list):THEMES[room.theme]?.(g,o,room,list);flames.set(room,list.map(f=>({...f,x:f.x-o.x,y:f.y-o.y})));bin=null;}
 
   /* ---------- A cada quadro ---------- */
   // O que anda no ar de cada lugar: cor, jeito de mover e quantidade por tela.
-  const AIR={archive:['page',10],hall:['page',14],tide:['bubble',16],cistern:['bubble',14],deep:['bubble',10],coral:['spore',22],vault:['glitter',18],sanctum:['rune',14],crypt:['wisp',10],lantern:['ash',18],traps:['ash',18],mirror:['glitter',16],garden:['petal',18],forest:['leaf',16]};
+  const AIR={archive:['page',10],hall:['page',14],tide:['bubble',16],cistern:['bubble',14],deep:['bubble',10],palm:['petal',12],coral:['spore',22],vault:['glitter',18],sanctum:['rune',14],crypt:['wisp',10],lantern:['ash',18],traps:['ash',18],mirror:['glitter',16],garden:['petal',18],forest:['leaf',16]};
   const TONE={spore:['#ffa8dc','#8ff0e0'],glitter:['#ffe6a4','#fff8d8'],ash:['#ff9a4a','#c9b9a0'],petal:['#ffb8cc','#ffe6ee'],leaf:['#c8d060','#e8a848'],bubble:['#a8f0f0','#e8ffff'],wisp:['#b8a2ff','#eae0ff'],rune:['#c99bff','#f0e0ff']};
   function live(g,w,o,view,time,reduced){
     const room=w.room,t=reduced?0:time;
@@ -194,7 +194,7 @@
     if(root.AuroraHall?.plan(room))root.AuroraHall.live(g,w,o,view,t);
     if(reduced||w.battle)return;
     root.AuroraDressing.garden?.live(g,w,o,view,time);
-    const kind=room.forest?'forest':w.floor?.id==='glasshouse'?(root.AuroraDressing.garden?.air(room.id)||'garden'):room.theme==='hall'?'hall':AIR[room.theme]?room.theme:'archive',[mode,n]=AIR[kind],tone=TONE[mode];
+    const kind=room.forest?'forest':w.floor?.id==='glasshouse'?(AIR[room.theme]&&room.bounds?room.theme:root.AuroraDressing.garden?.air(room.id)||'garden'):room.theme==='hall'?'hall':AIR[room.theme]?room.theme:'archive',[mode,n]=AIR[kind],tone=TONE[mode];
     // As partículas vivem no mundo (acompanham a câmera) e dão a volta na borda da tela.
     const W=view.w+60,H=view.h+60,wrap=(v,m)=>((v%m)+m)%m;
     for(let i=0;i<n;i++){

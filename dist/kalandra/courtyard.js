@@ -149,8 +149,7 @@
   function create(canvas, opts = {}) {
     const g = canvas.getContext('2d');
     const stage = bakeStage(), h = { x: 196, y: 154, walking: 0, face: 'up' };
-    const spr = new Image(), idle = new Image();
-    spr.src = 'santuario/assets/warden.png'; idle.src = 'santuario/assets/idle.png';
+    const hooded = new Image(), Sheet = root.AuroraHeroAtlas; hooded.src = 'santuario/assets/aurora.png?v=0.53.0';
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     const keys = new Set(), vectors = { KeyW: [0, -1], KeyS: [0, 1], KeyA: [-1, 0], KeyD: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
     let wearingMantle = false, conversation = null;
@@ -365,7 +364,7 @@
 
     /* ---------- Aurora (personagem) ---------- */
     function hero(moving) {
-      const [x, y] = point(h.x, h.y), image = moving ? spr : idle;
+      const [x, y] = point(h.x, h.y);
       const lift = fall < .64 && !motion.matches ? Math.round(90 * (1 - fall / .64) ** 2) : 0;
       L.glow(g, x, y - 12, 34, '#ffd9a0', .16); // luz quente ao redor de Aurora
       g.fillStyle = '#0c1c2ab2'; g.beginPath(); g.ellipse(x, y, 11, 4, 0, 0, Math.PI * 2); g.fill();
@@ -376,13 +375,13 @@
       if (!wearingMantle) {
         const pose=look<.34 && !motion.matches?'land':conversation?.mode;
         Art.teen(g,x,y-lift,h.face,time,moving?h.walking:null,pose,motion.matches);
-      } else if (image.complete && image.naturalWidth) {
-        const view = h.face === 'up' ? 1 : h.face === 'down' ? 0 : 2;
-        const f = moving ? Math.floor(h.walking / 8) % 8 : Math.floor(time * 3.6) % 4;
+      } else if (hooded.naturalWidth) {
+        const side = h.face === 'up' ? 'c' : h.face === 'down' ? 'f' : 'l', still = motion.matches;
+        const clip = moving ? 'anda' : look < .34 && !still ? 'salto' : !still && (time + .7) % 3.7 < .13 ? 'pisca' : 'idle';
+        const [from, count] = Sheet.clips[clip + side], i = moving ? Math.floor(h.walking / 4) % count : clip === 'salto' || still ? 0 : Math.floor(time * 6.4) % count, n = from + i, k = Sheet.size;
         g.save(); g.translate(x, y - lift);
-        if (look < .5 && !motion.matches) g.scale(1, .78 + .22 * look / .5);
         if (h.face === 'left') g.scale(-1, 1);
-        g.drawImage(image, 48 * f, 48 * view, 48, 48, -24, -44, 48, 48); g.restore();
+        g.drawImage(hooded, n % Sheet.cols * k, Math.floor(n / Sheet.cols) * k, k, k, -Sheet.ax, -Sheet.ay, k, k); g.restore();
       }
       if (wearingMantle && look > .35 && look < 2.5) {
         const bob = Math.round(Math.sin(time * 5) * 1.5);

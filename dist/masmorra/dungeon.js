@@ -299,6 +299,30 @@
     return true;
   }
 
+  // Montar a grade testa milhares de pontos contra todos os objetos; numa sala grande isso custava um engasgo
+  // de ~90 ms a cada vaso quebrado. Cada quadrante de 96 px guarda só os objetos que podem alcançá-lo
+  // (o resultado é o mesmo). A Floresta tem margens próprias e segue pelo caminho completo.
+  function nearby(room, margin) {
+    if (room.forest) return () => room;
+    const S = 96, tiles = new Map(), boxes = room.props.filter(p => !p.broken && (p.footprint || p.blockers || p.r > 0)).map(p => {
+      const f = p.footprint, list = f ? null : p.blockers || [[0, 0, p.r]], k = 1 / Math.min(1, room.collisionScaleY ?? 1.25);
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+      if (f) { x0 = p.x + (f.x || 0) - f.w / 2; x1 = x0 + f.w; y0 = p.y + (f.y || 0) - f.d / 2; y1 = y0 + f.d; }
+      else for (const [bx, by, br] of list) { x0 = Math.min(x0, p.x + bx - br); x1 = Math.max(x1, p.x + bx + br); y0 = Math.min(y0, p.y + by - br * k); y1 = Math.max(y1, p.y + by + br * k); }
+      return { p, x0: x0 - margin, x1: x1 + margin, y0: y0 - margin * k, y1: y1 + margin * k };
+    });
+    return (x, y) => {
+      const i = Math.floor(x / S), j = Math.floor(y / S), id = i + ',' + j;
+      let tile = tiles.get(id);
+      if (!tile) {
+        tile = Object.create(room);
+        tile.props = boxes.filter(b => b.x1 >= i * S && b.x0 <= (i + 1) * S && b.y1 >= j * S && b.y0 <= (j + 1) * S).map(b => b.p);
+        tiles.set(id, tile);
+      }
+      return tile;
+    };
+  }
+
   // Small cached navigation grid. Broken furniture invalidates it; no path crosses a solid base.
   const navigation = new WeakMap();
   function findPath(room, from, to, radius, ignoreWater=false) {
@@ -309,10 +333,12 @@
     if(!grid){
       const cols = Math.floor((INNER.x1-INNER.x0)/cell), rows = Math.floor((INNER.y1-INNER.y0)/cell);
       const nodes = Array.from({length:cols*rows}, (_,i) => ({x:INNER.x0+cell/2+(i%cols)*cell, y:INNER.y0+cell/2+Math.floor(i/cols)*cell}));
-      const free = nodes.map(p => !blockedLocal(room,p.x,p.y,radius + 1,false,false,ignoreWater));
+      const at = nearby(room, radius + cell + 4);
+      const free = nodes.map(p => !blockedLocal(at(p.x,p.y),p.x,p.y,radius + 1,false,false,ignoreWater));
       const edges = nodes.map((p,i) => {
         if (!free[i]) return [];
-        return [i%cols ? i-1 : -1, i%cols<cols-1 ? i+1 : -1, i-cols, i+cols].filter(j => j>=0&&j<nodes.length&&free[j]&&clear(room,p.x,p.y,nodes[j].x-p.x,nodes[j].y-p.y,radius + 1,false,false,ignoreWater));
+        const here = at(p.x,p.y);
+        return [i%cols ? i-1 : -1, i%cols<cols-1 ? i+1 : -1, i-cols, i+cols].filter(j => j>=0&&j<nodes.length&&free[j]&&clear(here,p.x,p.y,nodes[j].x-p.x,nodes[j].y-p.y,radius + 1,false,false,ignoreWater));
       });
       grid = { nodes, free, edges };cached.grids.set(radius+':'+ignoreWater,grid);
     }

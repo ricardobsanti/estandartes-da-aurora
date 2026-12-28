@@ -26,6 +26,9 @@
   const LUNGE={src:'assets/moreia-bote.png?v=0.51.1',w:308,h:168,cols:8,ax:261,ay:139,steps:[[6,.42],[4,.3],[7,.28],[4,.28],[11,.82]],
     lamp:[[219,55],[226,53],[233,52],[239,50],[244,49],[246,49],[245,49],[243,49],[244,49],[242,49],[227,49],[192,48],[142,48],[95,61],[63,82],[39,98],[21,110],[21,110],[21,110],[21,110],[21,110],[28,105],[45,95],[69,79],[97,61],[134,48],[175,48],[212,48],[242,49],[232,52],[224,54],[218,55]]};
   const SHEETS={ermitao:{...SHEET,src:'assets/ermitao.png?v=0.50.3',head:[-36,-61],face:[34,59]},moreia:{...EEL,src:'assets/moreia.png?v=0.51.1',head:[-30,-112],face:[47,55]},bote:LUNGE};
+  // Mini-chefes com arquivo próprio: folha (com head e face), draw e light. Ver ceifeira-art.js.
+  const ACTORS={};
+  function register(type,{sheet,draw,light}){SHEETS[type]=sheet;ACTORS[type]={draw,light};}
   const loaded={};
   function build(type='ermitao'){
     if(loaded[type])return loaded[type];
@@ -61,6 +64,7 @@
   }
   let ghost=null;
   function draw(g,e,q,w,reduced){
+    if(ACTORS[e.type]){ACTORS[e.type].draw(g,e,q,w,reduced);return true;}
     if(e.type==='moreia'){eel(g,e,q,w,reduced);return true;}
     if(e.type!=='ermitao')return false;
     const time=w.time,f=w.battle?.foes.find(x=>x.e===e),flip=M.worldToScreen(e.face||{x:-1,y:0}).x>0;
@@ -183,9 +187,9 @@
     dim+=((b.phase==='victory'||b.phase==='outro'?0:deep)-dim)*.12;
     if(dim>.01){g.fillStyle='rgba(6,8,28,'+dim.toFixed(3)+')';g.fillRect(-20,-20,view.w+40,view.h+40);}
     const t=reduced?0:w.time;
-    for(const f of b.foes)if(!f.dead&&['cast','casting','release'].includes(f.e.state)){
+    for(const f of b.foes)if(!f.dead&&(['cast','casting','release'].includes(f.e.state)||f.cast)){
       const q=P(o,f.e.x,f.e.y,M.elevation(f.e.x,f.e.y)),k=f.e.state==='cast'?clamp((f.e.t||0)/.6):f.e.state==='release'?clamp(1.6-(f.e.t||0)):1;
-      Fx.circle(g,{x:q.x-4,y:q.y-4},f.def.boss?54:28,t,k*(2-k),f.fury?Fx.FIRE.slice(1):f.def.swims?Fx.SUN:Fx.ARC);
+      Fx.circle(g,{x:q.x-4,y:q.y-4},f.def.boss?54:28,t,k*(2-k),f.type==='ceifeira'?root.AuroraStrikeFx.tones('glass').slice(1):f.fury?Fx.FIRE.slice(1):f.def.swims?Fx.SUN:Fx.ARC);
     }
     for(const f of b.fx)if(f.kind==='scene')root.AuroraStrikeFx.scene(g,f,palco(w,o),'under');
     const one=b.phase==='command'&&b.who==='pet'&&b.ally?b.ally.p:h,q=P(o,one.x,one.y,M.elevation(one.x,one.y));
@@ -198,7 +202,8 @@
     if(!boss||boss.dying>.8)return out;
     const at=(e,sx,z,radius,color)=>{const d=TB.fromScreen(sx,0);out.push({x:e.x+d.x,y:e.y+d.y,z,radius,color,soft:true});};
     const cast=['cast','casting','release'].includes(boss.state),n=Math.sin(w.time*9)*2;
-    if(boss.type==='moreia'){
+    if(ACTORS[boss.type])ACTORS[boss.type].light(at,boss,b,w.time);
+    else if(boss.type==='moreia'){
       const f=b?.boss,l=lampOf(boss,f,w.time,false),flare=boss.state==='release'?1:0;
       at(boss,l.dx,l.z,cast?138+flare*46+n*2:104+n,f?.fury?[190,70,50]:cast?[255,214,130]:[176,132,72]);
     }else at(boss,-20,25,cast?120:92+n,cast?[104,74,170]:[112,76,40]);
@@ -347,14 +352,12 @@
     let c=faces.get(type);if(c?.done)return c;
     if(!c){c=document.createElement('canvas');c.width=c.height=24;faces.set(type,c);}
     const g=c.getContext('2d');g.imageSmoothingEnabled=false;
-    const [deep,mid]={aurora:['#17343c','#24525a'],moreia:['#0f2c38','#1d4a56'],mariposa:['#2c2140','#46356a'],ermitao:['#3a1a2c','#5c2a38']}[type]||['#1a2444','#2a3a62'];
+    const [deep,mid]={aurora:['#17343c','#24525a'],moreia:['#0f2c38','#1d4a56'],mariposa:['#2c2140','#46356a'],ermitao:['#3a1a2c','#5c2a38'],ceifeira:['#1c3430','#2e5448'],espinheiro:['#2a2440','#443a62'],esporeira:['#2a2440','#443a62']}[type]||['#1a2444','#2a3a62'];
     const back=()=>{g.fillStyle=deep;g.fillRect(0,0,24,24);g.fillStyle=mid;for(let y=0;y<24;y++)for(let x=(y&1);x<24;x+=2)if(Math.hypot(x-12,y-11)<10)g.fillRect(x,y,1,1);for(let y=5;y<18;y++){const s=Math.round(Math.sqrt(49-(y-11)**2));if(s>0)g.fillRect(12-s,y,s*2,1);}};
     const H=SHEETS[type];
     if(H){const L=build(type),n=H.clips.idle[0];if(!L.ready)return c;back();g.drawImage(L.sheet,n%H.cols*H.w+H.face[0],Math.floor(n/H.cols)*H.h+H.face[1],24,24,0,0,24,24);}
-    else if(type==='aurora'){const im=root.AuroraRender?.assets?.idle;if(!im?.width)return c;back();g.drawImage(im,12,8,24,24,0,0,24,24);}
-    else{const art=root.AuroraCreatures?.build()[type],im=(art?.walk||art?.flap)?.[0];if(!im)return c;back();
-      const [x,y,w,h]=root.AuroraCreatures.bounds(im);if(type==='mariposa'){g.drawImage(im,Math.round(x+w/2-12),y,24,24,0,0,24,24);c.done=true;return c;}
-      g.save();g.translate(24,0);g.scale(-1,1);g.drawImage(im,x+w-27,y-1,24,24,0,0,24,24);g.restore();}
+    else if(type==='aurora'){const im=root.AuroraRender?.assets?.aurora;if(!im?.width)return c;back();g.drawImage(im,44,50,24,24,0,0,24,24);}
+    else{if(!root.AuroraMonsterArt?.has(type)||!root.AuroraBossSheets.load(type).ready)return c;back();root.AuroraMonsterArt.face(g,type);}
     c.done=true;return c;
   }
   // Câmera da batalha: perto o bastante para ver os golpes, longe o bastante para sobrar chão entre todos.
@@ -366,7 +369,7 @@
   function director(w,view,near,reduced){
     const b=w.battle,half={x:view.w/2,y:view.h/2},now=performance.now()/1000,dt=Math.min(.05,Math.max(0,now-cam.at));cam.at=now;
     if(cam.b!==b){cam.b=b;cam.x=half.x;cam.y=half.y;cam.zoom=1;}
-    const want=!reduced&&b.phase==='act'&&b.act?.cam?.(b.act.t)||null,small=view.w<560?.6:1;
+    const want=!reduced&&(b.phase==='act'||b.phase==='enemy')&&b.act?.cam?.(b.act.t)||null,small=view.w<560?.6:1;
     let fx=half.x,fy=half.y,z=1,rate=5.5;
     if(want){const q=root.AuroraIso.screenPoint(want.x,want.y,want.z||0);fx=q.x;fy=q.y;z=1+(want.zoom-1)*small;rate=want.rate||5;}
     const k=1-Math.exp(-rate*dt),Z=Math.max(1,near*(cam.zoom+=(z-cam.zoom)*k)),lim=(v,s)=>Math.max(s/2/Z,Math.min(s-s/2/Z,v));
@@ -378,7 +381,7 @@
   }
 
   // Aquece a vinheta do tamanho da tela antes da luta (montá-la custa ~10 ms): só em salas com mini-chefe.
-  function warm(view,type){if(!veil||veil.width!==view.w||veil.height!==view.h)vignette(view.w,view.h);build(type);if(type==='moreia')build('bote');}
-  const api={face,build,draw,under,lights,overlay,screen,zoomFor,director,tome,lockIcon,warm,SHEET};
+  function warm(view,type){if(!veil||veil.width!==view.w||veil.height!==view.h)vignette(view.w,view.h);build(type);if(type==='moreia')build('bote');if(type==='ceifeira')for(const el of['glass','earth'])root.AuroraStrikeFx.load(el);}
+  const api={register,shadow,face,build,draw,under,lights,overlay,screen,zoomFor,director,tome,lockIcon,warm,SHEET};
   root.AuroraTurnBattleArt=api;
 })(window);

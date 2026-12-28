@@ -71,13 +71,10 @@
     });
     return Promise.all([
       Promise.all(Array.from({ length: 16 }, (_, i) => img('tile-' + i + '.png'))).then((a) => (assets.tiles = a)),
-      img('warden.png').then((a) => (assets.hero = a)),
       img('idle.png').then((a) => (assets.idle = a)),
-      img('actions.png').then((a) => (assets.actions = a)),
-      // 0.46: combo e corrida próprios (células de 80 px, pé em 40,64) — tools/hero-frames/build.py
-      img('combo.png').then((a) => (assets.combo = a)),
-      img('combo-fx.png').then((a) => (assets.comboFx = a)),
-      img('run.png').then((a) => (assets.run = a)),
+      // 0.53: corpo e rastros num par de folhas (tools/hero-frames/aurora.py); medidas em hero-atlas.js
+      img('aurora.png?v=0.53.0').then((a) => (assets.aurora = a)),
+      img('aurora-fx.png?v=0.53.0').then((a) => (assets.auroraFx = a)),
       img('echo.png').then((a) => (assets.echo = a)),
       img('fire.png').then((a) => (assets.fire = a)),
     ]);
@@ -420,80 +417,57 @@
 
   // ---------- Herói: animações por quadros-chave ----------
 
-  // Cada sequência: [quadro, até o instante (s)]. Folha de ações: linha = vista (golpe) ou 3 + vista (rolamento).
-  const SEQ = {
-    corte: [[1, 0.05], [2, 0.1], [3, 0.2], [4, 0.28], [5, 9]],
-    estocada: [[1, 0.08], [4, 0.26], [5, 9]],
-    pesado: [[0, 0.04], [2, 0.14], [3, 0.26], [4, 0.42], [5, 9]],
-    rolamento: [[0, 0.04], [1, 0.12], [2, 0.22], [3, 0.32], [4, 0.4], [5, 9]],
-  };
-  const pick = (seq, t) => { for (const [f, until] of seq) if (t < until) return f; return seq[seq.length - 1][0]; };
-
-  // 0.46 — cada golpe do combo tem seus quadros (combo.png): linha = golpe*3 + vista.
-  // Por fase do golpe: [até (fração da fase), quadro]. O clarão do pesado cai junto com a onda de choque.
-  const COMBO_SEQ = {
-    corte:    { row: 0, windup: [[1, 0]],                   active: [[.45, 1], [1, 2]],         recover: [[.3, 3], [.65, 4], [1, 5]] },
-    estocada: { row: 3, windup: [[.4, 0], [1, 1]],          active: [[1, 2]],                   recover: [[.3, 3], [.65, 4], [1, 5]] },
-    pesado:   { row: 6, windup: [[.3, 0], [.6, 1], [1, 2]], active: [[.3, 3], [.6, 4], [1, 5]], recover: [[.2, 5], [.45, 6], [.72, 7], [1, 8]] },
-  };
-  const COMBO_NAMES = ['corte', 'estocada', 'pesado'];
-  const RUNE_ROW = { ember: 9, frost: 18 };
-  function comboFrame(seq, step, t) {
-    let phase, p;
-    if (t < step.windup) { phase = seq.windup; p = t / step.windup; }
-    else if (t < step.windup + step.active) { phase = seq.active; p = (t - step.windup) / step.active; }
-    else { phase = seq.recover; p = (t - step.windup - step.active) / Math.max(.01, step.duration - step.windup - step.active); }
-    for (const [until, f] of phase) if (p < until) return f;
-    return phase[phase.length - 1][1];
+  // Cada movimento é uma tira da folha (hero-atlas.js), nas três vistas: f = frente, c = costas, l = lado.
+  const ATLAS = root.AuroraHeroAtlas, SIDES = ['f', 'c', 'l'];
+  const pick = (until, t) => { for (let i = 0; i < until.length; i++) if (t < until[i]) return i; return until.length; };
+  function frame(clip, view, i, flip) {
+    const key = clip + SIDES[view], [from, count] = ATLAS.clips[key], k = Math.max(0, Math.min(count - 1, i)), n = from + k, trail = ATLAS.fx[key]?.[k] ?? -1;
+    return { img: assets.aurora, sx: n % ATLAS.cols * ATLAS.size, sy: Math.floor(n / ATLAS.cols) * ATLAS.size, size: ATLAS.size, ox: -ATLAS.ax, oy: -ATLAS.ay, flip, fx: trail < 0 ? null : { n: trail, back: view === 1 } };
   }
+  // Quantos quadros de cada golpe cabem no preparo, no corte e na recuperação.
+  const COMBO = { corte: [2, 3, 3], estocada: [2, 2, 4], pesado: [3, 3, 4] };
+  const COMBO_NAMES = ['corte', 'estocada', 'pesado'];
+  function comboFrame([a, b, c], step, t) {
+    const part = (n, k) => Math.min(n - 1, Math.floor(k * n));
+    if (t < step.windup) return part(a, t / step.windup);
+    if (t < step.windup + step.active) return a + part(b, (t - step.windup) / step.active);
+    return a + b + part(c, (t - step.windup - step.active) / Math.max(.01, step.duration - step.windup - step.active));
+  }
+  const RUNE_ROW = { ember: 1, frost: 2 };
+  const ROLL = [.03, .08, .13, .18, .235, .29, .34, .4], SLAM = [.05, .13, .24, .34, .42, .5];
 
   function heroSprite(h, time) {
     const spinning=h.state==='skill'&&h.skill==='whirlwind'&&h.skillReleased;
     const cycle=['right','down','left','up'], start=Math.max(0,cycle.indexOf(h.face));
     const face=spinning?cycle[(start+Math.floor(root.AuroraCombat.spinProgress(h)*8+.5))%4]:h.face;
-    const view = VIEW[face];
-    const flip = face === 'left';
+    const view = VIEW[face] ?? 0, flip = face === 'left', t = h.t || 0;
     if (h.state === 'attack') {
-      const step=h.attackStep || TUNING.combo[h.combo];
-      const seq=COMBO_SEQ[step.name] || COMBO_SEQ[COMBO_NAMES[h.combo]] || COMBO_SEQ.corte;
-      const frame=comboFrame(seq, step, h.t), row=seq.row + view;
-      return { img: assets.combo, sx: frame * 80, sy: row * 80, size: 80, ox: -40, oy: -64, flip,
-        fx: { sx: frame * 80, sy: row * 80, back: 720 } };
+      const step=h.attackStep || TUNING.combo[h.combo], name=COMBO[step.name] ? step.name : COMBO_NAMES[h.combo] || 'corte';
+      return frame(name, view, comboFrame(COMBO[name], step, t), flip);
     }
     if (h.state === 'skill') {
-      const s = TUNING.skills[h.skill], released = h.t >= s.windup;
-      const release=(h.t-s.windup)/s.recover;
-      const frame=!released ? (h.t/s.windup<.4?1:2) :
-        spinning ? (release<.82?3:4) : release<.25?3:release<.62?4:5;
-      return { img: assets.actions, sx: frame*64, sy: view*64, size:64, ox:-32, oy:-58, flip };
+      const s = TUNING.skills[h.skill];
+      if (t < s.windup) return frame('ergue', view, pick([s.windup * .3, s.windup * .75], t), flip);
+      const release=(t-s.windup)/s.recover;
+      return spinning ? frame(release<.86?'giro':'guarda', view, Math.floor(time*14)%2, flip) : frame('solta', view, pick([.3, .7], release), flip);
     }
     if (h.state === 'special') {
       const S = TUNING.special;
-      const frame = h.t < S.charge ? 2 : pick([[3, 0.12], [4, 0.3], [5, 9]], h.t - S.charge);
-      return { img: assets.actions, sx: frame * 64, sy: view * 64, size: 64, ox: -32, oy: -58, flip };
+      return t < S.charge ? frame('ergue', view, t < .1 ? 0 : 1 + Math.floor(t * 9) % 2, flip) : frame('pesado', view, 3 + pick(SLAM, t - S.charge), flip);
     }
-    if (h.state==='jump' && h.groundProjection) {
-      const stride=h.air?.vz<0?5:2;
-      return { img:assets.hero, sx:stride*48, sy:view*48, size:48, ox:-24, oy:-44, flip };
+    if (h.state==='jump') {
+      const k = t / TUNING.jump.duration, vz = h.air ? h.air.vz : 160 - 320 * k;
+      return frame('salto', view, t < .05 ? 0 : vz > 55 ? 1 : vz > -45 ? 2 : 3, flip);
     }
-    if (h.state === 'guard') {
-      return { img: assets.actions, sx: 1 * 64, sy: view * 64, size: 64, ox: -32, oy: -58, flip };
+    if (h.state === 'guard') return frame('guarda', view, t < .07 ? 0 : 1, flip);
+    if (h.state === 'roll') return frame('rola', view, pick(ROLL, t), flip);
+    if (h.state === 'hurt') return frame('dano', view, t < .18 ? 0 : 1, flip);
+    if (h.state === 'potion') return frame('bebe', 0, pick([.1, .26, .44], t), false);
+    if ((h.state === 'move' && !(h.archivePose?.moving ?? h.moving)) || h.state === 'dead') {
+      return frame((time * 1.0 + .7) % 3.7 < .13 ? 'pisca' : 'idle', view, Math.floor(time * 6.4) % 8, flip);
     }
-    if (h.state === 'roll') {
-      return { img: assets.actions, sx: pick(SEQ.rolamento, h.t) * 64, sy: (3 + view) * 64, size: 64, ox: -32, oy: -58, flip };
-    }
-    if ((h.state === 'move' && !(h.archivePose?.moving ?? h.moving)) || h.state === 'potion' || h.state === 'dead' || h.state === 'hurt') {
-      const v = h.state === 'potion' ? 0 : view;
-      const f = h.state === 'hurt' ? 0 : Math.floor(time * 4) % 4;
-      return { img: assets.idle, sx: f * 48, sy: v * 48, size: 48, ox: -24, oy: -44, flip: h.state === 'potion' ? false : flip };
-    }
-    if (h.running && assets.run) {
-      // 0.46: corrida própria — tronco inclinado, fase de voo e passada mais longa.
-      const frame = Math.floor(h.walk / TUNING.hero.runFrameDistance) % 8;
-      return { img: assets.run, sx: frame * 80, sy: view * 80, size: 80, ox: -40, oy: -64, flip };
-    }
-    const frame = Math.floor(h.walk / TUNING.hero.walkFrameDistance) % 8;
-    return { img: assets.hero, sx: frame * 48, sy: view * 48, size: 48, ox: -24, oy: -44, flip };
+    const stride = h.running ? 'corre' : 'anda';
+    return frame(stride, view, Math.floor(h.walk / TUNING.hero[h.running ? 'runFrameDistance' : 'walkFrameDistance']) % ATLAS.clips[stride + SIDES[view]][1], flip);
   }
 
   // ---------- Queda da Aurora (0.44): cambaleia, apoia a mão, ajoelha e se desfaz em luz ----------
@@ -521,9 +495,8 @@
 
   function fallSprite(h, time) {
     const F = TUNING.hero.fall, view = VIEW[h.face] ?? 0, flip = h.face === 'left';
-    if ((h.t || 0) < F.stagger) return heroSprite({ ...h, state: 'hurt' }, time);
-    // Quadros do rolamento reaproveitados: 3 = mão no chão, 1 = encolhida, cabeça baixa.
-    return { img: assets.actions, sx: (h.t < F.kneel ? 3 : 1) * 64, sy: (3 + view) * 64, size: 64, ox: -32, oy: -58, flip };
+    const t = h.t || 0;
+    return frame('queda', view, t < F.stagger ? pick([.16], t) : t < F.kneel ? 2 : 3 + Math.floor(Math.max(0, t - F.kneel) * 2.2) % 2, flip);
   }
 
   // Cada pixel ganha um limiar: do capuz para os pés, com pontilhado e um pouco de acaso.
@@ -633,17 +606,13 @@
     const blink = h.invul > 0 && h.state !== 'hurt' && Math.floor(time * 20) % 2 === 0;
     const img = h.state === 'hurt' && h.t < 0.08 ? tinted(s.img, '#ffffff') : s.img;
     if (blink && !h.echo) g.globalAlpha *= 0.45;
-    let dx = s.ox + knockX, dy = s.oy - lift, dw = s.size, dh = s.size;
-    if (pose) {
-      dx = Math.round(s.ox + (s.flip ? -pose.x : pose.x) - Math.round(pose.width / 2));
-      dy = Math.round(s.oy - lift + pose.y - pose.height);
-      dw = s.size + Math.round(pose.width); dh = s.size + Math.round(pose.height);
-    }
-    // Rastros e faíscas do combo (combo-fx.png): uma camada atrás do corpo e outra na frente.
-    const fx = s.fx && assets.comboFx, fy = fx ? s.fx.sy + (RUNE_ROW[rune] || 0) * 80 : 0;
-    if (fx) g.drawImage(assets.comboFx, s.fx.sx + s.fx.back, fy, s.size, s.size, dx, dy, dw, dh);
-    g.drawImage(img, s.sx, s.sy, s.size, s.size, dx, dy, dw, dh);
-    if (fx) g.drawImage(assets.comboFx, s.fx.sx, fy, s.size, s.size, dx, dy, dw, dh);
+    let dx = s.ox + knockX, dy = s.oy - lift;
+    if (pose) { dx = Math.round(s.ox + (s.flip ? -pose.x : pose.x)); dy = Math.round(s.oy - lift + pose.y); }
+    // Rastro da lâmina (aurora-fx.png), na cor da runa: atrás do corpo quando o golpe vai para o fundo da sala.
+    const trail = () => { const n = s.fx.n + (RUNE_ROW[rune] || 0) * ATLAS.runes; g.drawImage(assets.auroraFx, n % ATLAS.cols * s.size, Math.floor(n / ATLAS.cols) * s.size, s.size, s.size, dx, dy, s.size, s.size); };
+    if (s.fx?.back) trail();
+    g.drawImage(img, s.sx, s.sy, s.size, s.size, dx, dy, s.size, s.size);
+    if (s.fx && !s.fx.back) trail();
     g.restore();
     if (h.state === 'guard') drawGuard(g, h, time);
     if (h.state === 'skill' && !h.skillReleased && !h.groundProjection) drawSkillCharge(g,h);
@@ -1649,5 +1618,5 @@
 
   root.AuroraLighting = root.AuroraLighting || { darkness: 0.5 };
   try { const saved = parseFloat(localStorage.getItem('aurora-darkness')); if ([0.35, 0.5, 0.62].includes(saved)) root.AuroraLighting.darkness = saved; } catch { /* sem armazenamento */ }
-  root.AuroraRender = { MATERIAL, ghosts, load, assets, bakeRoom, drawRoom, drawHud, text, drawLootIcon, roomCache, SEQ, heroSprite, drawHero, fallState, fallGlow, drawEco, drawSentinela, drawEnemyBar, drawProp, drawLoot, drawProjectile, drawFx, drawPortal, tinted, runeOf, COMBO_SEQ, comboFrame };
+  root.AuroraRender = { MATERIAL, ghosts, load, assets, bakeRoom, drawRoom, drawHud, text, drawLootIcon, roomCache, heroSprite, drawHero, fallState, fallGlow, drawEco, drawSentinela, drawEnemyBar, drawProp, drawLoot, drawProjectile, drawFx, drawPortal, tinted, runeOf, COMBO, comboFrame };
 })(window);

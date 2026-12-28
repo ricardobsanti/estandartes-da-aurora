@@ -23,8 +23,8 @@
       hurt: { knock: 0.14, knockSpeed: 150, invulnerable: 0.8 },
       // Queda (0.44): cambaleia, apoia a mão, fica de joelhos e se desfaz em luz. Instantes em s desde o golpe.
       fall: { hitstop: 0.14, stagger: 0.26, knockSpeed: 92, kneel: 0.5, dissolve: 0.78, gone: 1.55, summary: 2.3 },
-      walkFrameDistance: 7.4, // troca de quadro de caminhada pela distância (passada mais fluida)
-      runFrameDistance: 8.6, // corrida (0.46): passada mais longa que a da caminhada
+      walkFrameDistance: 4, // troca de quadro de caminhada pela distância: 12 quadros, uma passada dupla a cada 48 px
+      runFrameDistance: 5.4, // corrida: 12 quadros, uma passada dupla a cada 65 px
     },
 
     // Rolamento medido: ~0,45 s e ~58 px; mergulho (~0,16 s, ~165 px/s) e cambalhota desacelerando.
