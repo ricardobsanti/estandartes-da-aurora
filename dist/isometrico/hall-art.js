@@ -25,13 +25,13 @@
     const g=c.getContext('2d'),im=g.getImageData(0,0,c.width,c.height),d=im.data,t=CALM;
     for(let i=0;i<d.length;i+=4){if(!d[i+3])continue;const r=d[i],q=d[i+1],b=d[i+2],L=r*.3+q*.59+b*.11;
       if(r>236&&r>b+60)continue; // chama acesa
-      const u=(i>>2)%c.width,z=bays.find(b=>u>=b[0]&&u<b[1])?.[2],own=/sea|cascade|sluice|estufa|lua/.test(z)?.5:/rose/.test(z)?.38:/glass|corals/.test(z)?.34:.2,v=(10+L*(L>150?.5:.56))*LIFT;
+      const u=(i>>2)%c.width,z=bays.find(b=>u>=b[0]&&u<b[1])?.[2],own=/sea|cascade|sluice|estufa|lua|vitral/.test(z)?.5:/rose/.test(z)?.38:/glass|corals/.test(z)?.34:.2,v=(10+L*(L>150?.5:.56))*LIFT;
       d[i]=clamp(t[0]*v*(1-own)+r*own*.8,0,255);d[i+1]=clamp(t[1]*v*(1-own)+q*own*.8,0,255);d[i+2]=clamp(t[2]*v*(1-own)+b*own*.8,0,255);}
     g.putImageData(im,0,0);
   }
 
   // Salas grandes com arte própria (piso, enfeites, vida) e os vãos que elas trazem: cada uma no seu arquivo.
-  const BIG={deep:'AuroraCistern',palm:'AuroraPalm'},BAYS={sluice:'AuroraCistern',estufa:'AuroraPalm',lua:'AuroraPalm'},big=room=>BIG[room.theme]&&root[BIG[room.theme]];
+  const BIG={deep:'AuroraCistern',palm:'AuroraPalm',cellar:'AuroraCellar'},BAYS={garrafas:'AuroraCellar',vitral:'AuroraCellar',sluice:'AuroraCistern',estufa:'AuroraPalm',lua:'AuroraPalm'},big=room=>BIG[room.theme]&&root[BIG[room.theme]];
 
   /* ---------- Paredes ---------- */
   function wallSheet(len,bays,seed){
@@ -163,6 +163,8 @@
       bays:{n:[[0,96,'pipes'],[96,192,'door'],[192,320,'blind']],w:[[0,92,'blind'],[92,188,'sea'],[188,284,'blind'],[284,372,'statue'],[372,492,'sluice'],[492,574,'blind'],[574,642,'door'],[642,672,'slit']]}},
     palm:{wall:112,calm:[.80,1.07,.90],stone:ST.moss,floor:()=>root.AuroraPalm.tone,
       bays:{n:[[0,100,'estufa'],[100,200,'blind'],[200,300,'estufa'],[300,394,'door'],[394,494,'estufa'],[494,626,'lua'],[626,720,'estufa']],w:[[0,118,'estufa'],[118,186,'door'],[186,299,'estufa']]}},
+    cellar:{wall:112,calm:[1.08,.86,1.04],stone:ST.wine,floor:()=>root.AuroraCellar.tone,
+      bays:{n:[[0,100,'blind'],[100,196,'garrafas'],[196,292,'garrafas'],[292,390,'blind'],[390,514,'vitral'],[514,613,'blind']],w:[[0,85,'garrafas'],[85,153,'door'],[153,249,'blind'],[249,320,'garrafas'],[320,392,'blind']]}},
     archive:{calm:[.84,1,1.22],stone:ST.sea,n:['books','sea','blind'],w:['blind','books'],floor:()=>parquet(PAL.deck)},
     tide:{calm:[.72,1.03,1.2],stone:ST.sea,n:['cascade','sea','blind'],w:['blind','blind'],floor:()=>checker(PAL.tide,PAL.tide,36)},
     lantern:{lift:1.55,calm:[.9,.96,1.3],stone:ST.dusk,n:['lamps','statue','blind'],w:['lamps','blind'],floor:()=>hexes(PAL.slate,30,.12)},

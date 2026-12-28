@@ -10,7 +10,7 @@
 
   /* ---------- Corpo ---------- */
   const W=120,H=112,COLS=12,AX=69,AY=95,CLIPS={sleep:[0,8],wake:[8,15],idle:[23,10],fury:[33,8],walk:[41,8],raise:[49,5],cut1:[54,3],cut2:[57,4],back:[61,4],squat:[65,4],fly:[69,6],dive:[75,2],land:[77,7],cast:[84,5],casting:[89,8],release:[97,7],fold:[104,5],bud:[109,6],bloom:[115,8],stagger:[123,6],hurt:[129,1],dying:[130,8]};
-  Art.register('ceifeira',{sheet:{w:W,h:H,cols:COLS,ax:AX,ay:AY,clips:CLIPS,src:'assets/ceifeira.png?v=0.53.0',head:[-26,-86],face:[33,14]},draw,light});
+  Art.register('ceifeira',{sheet:{w:W,h:H,cols:COLS,ax:AX,ay:AY,clips:CLIPS,src:'assets/ceifeira.png?v=0.54.0',head:[-26,-86],face:[33,14]},draw,light});
   function pick(e,f,time,reduced){
     const t=e.t||0,at=(id,k)=>CLIPS[id][0]+Math.min(CLIPS[id][1]-1,Math.floor(clamp(k)*CLIPS[id][1])),loop=(id,fps)=>CLIPS[id][0]+(reduced?0:Math.floor(time*fps)%CLIPS[id][1]),st=e.state;
     if(e.dying>=0)return at('dying',e.dying/1.1);
@@ -45,14 +45,16 @@
       return;
     }
     if(e.state==='bud'||e.state==='casting'||e.state==='cena'&&['bud','fold'].includes(e.clip[0]))root.AuroraLumen?.glow(g,x-2,y-36,46,e.state==='casting'?'#e07ba4':'#86dcd2',.2+.07*Math.sin(time*3));
+    const petalas=frente=>{if(reduced||!(e.state==='cast'||e.state==='casting'||e.state==='cena'&&e.clip[0]==='release'))return;const grow=e.state==='cast'?clamp((e.t||0)/.7):1;
+      for(let i=0;i<9;i++){const a=time*1.9+i/9*TAU;if((Math.sin(a)>=0)!==frente)continue;const r=52*grow,px=x-2+Math.cos(a)*r,py=y-46+Math.sin(a)*13*grow+Math.sin(a*2+i)*4;put(g,'glass','petala',((R((a+Math.PI/2)/TAU*16)%16)+16)%16,px,py);dot(g,px-Math.cos(a+1.57)*-10,py-Math.sin(a+1.57)*-4,'#9c4270',2,1);}};
+    petalas(false); // as pétalas dão a volta por trás dela
     paint(flash?L.white:L.sheet,n,x,y);
     if(e.chilled>0&&!flash){g.globalAlpha=.13;paint(L.white,n,x,y);g.globalAlpha=1;}
     if(e.state==='sleep'||reduced)return;
     // Em fúria, o pólen em brasa sobe dela; em botão, a seiva verde é puxada para dentro.
     if(f?.fury)for(let i=0;i<12;i++){const k=(time*.8+h(i))%1;dot(g,x-34+h(i*3)*66+Math.sin(time*4+i)*4,y-8-k*78,k<.4?'#ffb8cc':k<.7?'#e07ba4':'#9c4270',i%4?1:2);}
     if(e.state==='bud'||e.state==='cena'&&e.clip[0]==='bud')for(let i=0;i<26;i++){const k=(time*.9+h(i))%1,a=h(i*3)*TAU+k*2,r=(1-k)*58;dot(g,x+Math.cos(a)*r,y-34+Math.sin(a)*r*.6,JADE[k<.4?1:k<.75?2:3],k>.6?2:1);}
-    if(e.state==='cast'||e.state==='casting'||e.state==='cena'&&e.clip[0]==='release'){const grow=e.state==='cast'?clamp((e.t||0)/.7):1;
-      for(let i=0;i<9;i++){const a=time*1.9+i/9*TAU,r=52*grow,px=x-2+Math.cos(a)*r,py=y-46+Math.sin(a)*13*grow+Math.sin(a*2+i)*4;put(g,'glass','petala',((R((a+Math.PI/2)/TAU*16)%16)+16)%16,px,py);dot(g,px-Math.cos(a+1.57)*-10,py-Math.sin(a+1.57)*-4,'#9c4270',2,1);}}
+    petalas(true);
   }
   function light(at,e,b,time){
     const cast=['cast','casting','bud'].includes(e.state)||e.state==='cena',f=b?.boss;

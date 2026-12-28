@@ -53,6 +53,10 @@
     // Dorme entre as orquídeas da rotunda. Ferida, fecha-se em botão para recuperar vida.
     ceifeira:{name:'Orquídea Ceifeira',short:'Ceifeira',hp:640,speed:2,first:2,approach:46,radius:15,height:84,hit:[-10,40],num:66,boss:true,fem:true,material:'ichor',rage:'A Ceifeira floresce em fúria!',
       pattern:['tesoura','salto','florada'],fury:['broto','tesoura','florada','salto'],furyAt:.5},
+    // Guarda a escada da Galeria das Vinhas. Fechado na casca (casca), sente só parte dos golpes.
+    caracol:{name:'Caracol-Vitral',short:'Caracol',hp:680,speed:2,first:2,approach:42,radius:18,height:78,hit:[6,34],num:62,boss:true,material:'stone',rage:'O Caracol-Vitral se enfurece!',
+      pattern:['rolagem','mosto','vitral'],fury:['casca','rolagem','vitral','mosto'],furyAt:.5},
+    caramujo:{name:'Caramujo',short:'Caramujo',hp:66,speed:3,first:2,approach:26,radius:10,height:40,hit:[0,18],material:'stone',pattern:['rolada']},
     espinheiro:{name:'Espinheiro',short:'Espinheiro',hp:62,speed:3,first:2,approach:34,radius:10,height:40,hit:[0,18],material:'ichor',pattern:['estocada']},
     esporeira:{name:'Esporeira',short:'Esporeira',hp:56,speed:3,first:3,approach:26,radius:10,height:40,hit:[0,20],material:'ichor',pattern:['esporo']},
     mariposa:{name:'Mariposa',short:'Mariposa',hp:36,speed:3,first:2,approach:20,radius:9,height:40,material:'ichor',pattern:['rasante']},
@@ -72,6 +76,11 @@
     salto:{name:'Salto da Ceifeira',hits:BossMoves.TIMES.salto.hit,damage:[25],heavy:true},
     florada:{name:'Florada Cortante',cast:2,ranged:true,locks:['brasa','corte','gelo'],furyLocks:['brasa','corte','luz','gelo'],hits:BossMoves.TIMES.florada.hit,damage:[8,8,8,16]},
     broto:{name:'Botão Dormente',cast:2,locks:['corte','brasa','corte'],hold:'bud',hits:[],damage:[]},
+    rolagem:{name:'Rolagem de Vitral',hits:BossMoves.TIMES.rolagem.hit,damage:[10,17],heavy:true},
+    mosto:{name:'Cuspe de Mosto',ranged:true,hits:BossMoves.TIMES.mosto.hit,damage:[8,8,10]},
+    vitral:{name:'Luz do Vitral',cast:2,ranged:true,locks:['gelo','corte','brasa'],furyLocks:['gelo','corte','luz','brasa'],hits:BossMoves.TIMES.vitral.hit,damage:[8,8,8,17]},
+    casca:{name:'Casca Fechada',cast:2,ranged:true,armor:.5,locks:['corte','brasa','corte'],hold:'shut',hits:BossMoves.TIMES.casca.hit,damage:[11,15]},
+    rolada:{name:'Rolada',hits:[.7],damage:[9]},
     estocada:{name:'Estocada de Espinhos',hits:[.6],damage:[9]},
     esporo:{name:'Esporo',ranged:true,hits:BossMoves.TIMES.esporo.hit,damage:[8]},
     clarao:{name:'Clarão do Abismo',cast:2,locks:['corte','gelo','corte'],furyLocks:['corte','gelo','luz','corte'],
@@ -466,6 +475,7 @@
     f.wait=f.def.speed;
     if(Boss.has(move))return Boss.run(move,w,b,f);
     if(move==='estocada')return melee(w,b,f,move,[['windup',.5],['lunge',.22],['recover',.3]],WALK);
+    if(move==='rolada')return melee(w,b,f,move,[['windup',.52],['lunge',.32],['recover',.34]],WALK);
     if(move==='mordida')return melee(w,b,f,move,[['windup',.44],['snap',.24]],WALK);
     if(move==='pinca')return melee(w,b,f,move,[['raise',.5],['snap',.14],['raise',.14],['snap',.3]],SCUTTLE);
     if(move==='pancada')return melee(w,b,f,move,[['heave',.72],['slam',.42]],SCUTTLE);
@@ -519,6 +529,9 @@
   function damageFoe(w,b,f,amount,s,bonus){
     const e=f.e,h=w.hero;
     if(f.dead)return;
+    // Fechado na casca: o golpe entra pela metade, e um aviso explica por quê (um por ação).
+    const armor=f.cast&&MOVES[f.cast.move].armor;
+    if(armor){amount=Math.max(1,Math.round(amount*armor));if(b.act&&!b.act.armored){b.act.armored=true;label(w,above(e,48,f.def.height+30),'Casca fechada!','#e8c8a0');}}
     const dir=unit(e.x-h.x,e.y-h.y);
     if(s.pet&&!s.joint){const p=b.ally.p;Object.assign(dir,unit(e.x-p.x,e.y-p.y));}
     e.hp=Math.max(0,e.hp-amount);e.hitAt=w.time;e.showBar=true;e.chipDelay=T.enemyBar.chipDelay;f.recoil=.18;f.recoilDir=dir;

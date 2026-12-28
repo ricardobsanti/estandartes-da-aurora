@@ -17,7 +17,9 @@ PAL = dict(
     vento=hexa('131828 1d4a48 2f7a6c 56b898 9be8c0 dcffe6 ffffff 4f7a34 9ac252'),
     terra=hexa('131828 2a2a36 454756 666b74 90958f c4c4ac f0e8c8 3c5a30 6f9a44 b2d066 7a4a22 d88a34 ffd274 5a4436 8a6c50 b89a74 8a3440 d0604a f6a878'),
     # Orquídea Ceifeira: pétala (2 a 7) e vidro verde-azulado (8 a 11), nos mesmos índices da lâmina e da faceta
-    vidro=hexa('1a1020 4c1c48 9c4270 e07ba4 ffb8cc ffe4ea ffffff d2fff0 1c6474 3aa2aa 86dcd2'))
+    vidro=hexa('1a1020 4c1c48 9c4270 e07ba4 ffb8cc ffe4ea ffffff d2fff0 1c6474 3aa2aa 86dcd2'),
+    # Caracol-Vitral: vinho (2 a 8), âmbar (9 a 11), lilás (12 a 14) e verde-azulado (15 e 16)
+    vinho=hexa('1a1020 3c0f2e 7c264a b8455e e07a70 f8b8a0 ffe8d8 ffffff 8e4a2a e0a03c ffe08a 582a70 8c50a4 d4a8f0 1e6468 7cd4bc'))
 FOGO, AGUA, VENTO, TERRA = PAL['fogo'], PAL['agua'], PAL['vento'], PAL['terra']
 
 
@@ -685,6 +687,42 @@ def polen(t):
     return [(-9, 2), (-.5 + t * .5, 3), (-.2 + t * .5, 4), (.12 + t * .5, 5), (.42 + t * .5, 6), (.8 + t * .5, 7)]
 
 
+def mosto(t):
+    return [(0., 2), (.16, 3), (.38, 4), (.62, 5), (.84, 7)] if t < .45 else [(0., 2), (.24, 3), (.6, 4)]
+
+
+GOTA = ([[(-10, 0), (-4, -2.2), (2, -4.6), (6.5, -3), (8, 0), (6.5, 3), (2, 4.6), (-4, 2.2)], [(-6, 0), (1, -3.2), (5.6, -2), (6.8, 0), (4, 2)], [(1, -2.6), (4.8, -1.8), (4.4, 0), (1.6, -.6)]], [3, 4, 7])
+
+
+def roda(w, h, fases):
+    """A espiral do vitral deitada no chão, só de luz: o chumbo fica vazio. fases: (raio de 0 a 1, giro, quanto já se desfez)."""
+    out, volta, abre = [], .6, 2.58
+    b = -math.log(volta) / TAU
+    x, y = grade(w, h, w / 2, h / 2)
+    y = y * 2.1
+    R0 = w * .49
+    r, th = np.hypot(x, y) + 1e-6, np.arctan2(y, x)
+    for raio, gira, some in fases:
+        r0 = R0 * raio
+        phi = np.mod(th - gira - abre, TAU)
+        n = np.floor((-np.log(r / r0) / b - phi) / TAU)
+        s = phi + TAU * n
+        fora = r0 * np.exp(-b * s)
+        v = (fora - r) / (fora * (1 - volta))
+        seg = np.choose(np.clip(n, 0, 3).astype(int), (.6, .78, 1.05, 1.57))
+        i = np.floor(s / seg)
+        f = s / seg - i
+        ok = (n >= 0) & (r > r0 * .1) & (np.minimum(f, 1 - f) * seg * r > 1.7) & (v * fora * (1 - volta) > 1.9)
+        k = np.mod(np.sin((i + n * 31) * 127.1 + 74.7) * 43758.5453, 1)
+        q = np.mod(np.sin((i + n * 31) * 311.7 + 19.3) * 43758.5453, 1)
+        claro = (f + v < .8).astype(int) + (r < r0 * .45)
+        t = np.where(k < .42, np.choose(claro, (4, 5, 6)), np.where(k < .74, np.choose(claro, (10, 11, 7)), np.where(k < .92, np.choose(claro, (13, 14, 7)), np.choose(claro, (15, 16, 7))))).astype(np.uint8)
+        t[~ok | (q < some)] = 0
+        t[(r < r0 * .1)] = 8 if some < .5 else 0
+        out.append(t)
+    return out
+
+
 def flor(w, h, n):
     """Flor de vidro que nasce em volta de quem está no centro e se fecha: pétalas em vitral, de trás para a frente."""
     out, cx, chao = [], w / 2, h - 16
@@ -733,7 +771,7 @@ def flor(w, h, n):
 
 # ---------- Atlas ----------
 def folhas():
-    A = dict(fogo={}, agua={}, vento={}, terra={}, vidro={})
+    A = dict(fogo={}, agua={}, vento={}, terra={}, vidro={}, vinho={})
     a = A['fogo']
     a['tufo'] = (puff(26, 9, 60, 3, quente), 13, 13)
     a['orbe'] = (orbe(24, 6), 12, 12)
@@ -780,6 +818,16 @@ def folhas():
     a['caco'] = (giro(15, *CACO, n=12), 7, 7)
     fr, chao = flor(206, 164, 9)
     a['flor'] = (fr + cacos(fr[-1], chao, 10, 97, 1.5), 103, chao)
+    a = A['vinho']
+    a['tufo'] = (puff(28, 8, 530, 3, mosto), 14, 14)
+    a['gota'] = (giro(23, *GOTA), 11, 11)
+    a['coroa'] = ([np.array([0, 1, 2, 2, 3, 4, 4, 5, 6], np.uint8)[f] for f in respingo(84, 66, 9, 14, .9)], 42, 54)
+    for nome, c in (('rubi', [3, 5]), ('ambar', [10, 11]), ('lilas', [13, 14])):
+        a[nome] = (giro(15, CACO[0], c, n=12), 7, 7)
+    a['corte'] = (sum((lamina(196, 168, 8, [(g, 1)], 104, 25, 180 + i, .74) for i, g in enumerate((-.3, .4))), []), 98, 84)
+    n, m = 9, 12
+    a['roda'] = (roda(176, 84, [(.2 + .8 * sai((i + 1) / n), -.09 * (n - i), 0) for i in range(n)] + [(1, i / m * TAU, 0) for i in range(m)]), 88, 42)
+    a['rodaFim'] = (roda(224, 108, [(.8 + .2 * sai((i + 1) / 8), .12 * i, (i / 8) ** .8) for i in range(8)]), 112, 54)
     return A
 
 

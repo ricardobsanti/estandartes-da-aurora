@@ -12,9 +12,9 @@
   const dot=(g,x,y,c,s=1,t=s)=>{g.fillStyle=c;g.fillRect(R(x),R(y),s,t);};
   let sheet=null,moves=null,movesReady=false,ready=false,waiting=null;const vultos={};
   function load(){
-    if(!moves){moves=new Image();moves.onload=()=>{movesReady=true;};moves.src=new URL('assets/companheiros-golpes.png?v=0.53.0',src).href;}
+    if(!moves){moves=new Image();moves.onload=()=>{movesReady=true;};moves.src=new URL('assets/companheiros-golpes.png?v=0.54.0',src).href;}
     return waiting||=new Promise(done=>{sheet=new Image();sheet.onload=()=>{ready=true;done(true);};sheet.onerror=()=>done(false);
-      sheet.src=new URL('assets/companheiros.png?v=0.53.0',src).href;});
+      sheet.src=new URL('assets/companheiros.png?v=0.54.0',src).href;});
   }
   // Voam ou flutuam: a sombra fica no chão, menor, e o corpo balança.
   const FLY={brisa:5,espira:3};
@@ -110,10 +110,11 @@
     }
   }
   // Apoio: sobe em volta de alguém. rx e tall dão o tamanho da coluna.
-  function aura(g,element,x,y,t,rx=16,tall=36,n=16){
+  function aura(g,element,x,y,t,rx=16,tall=36,n=16,frente=null){
     const T=Pets.ELEMENTS[element].tones;
     for(let i=0;i<n;i++){
       const k=(t*1.1+h(i))%1,a=h(i*3.1)*TAU+t*(element==='wind'?6:1.2),r=rx*(.55+.45*h(i*7)),px=x+Math.cos(a)*r,py=y+Math.sin(a)*r*.36-k*tall,c=T[k<.35?5:k<.7?4:3];
+      if(frente!==null&&(Math.sin(a)>=0)!==frente)continue;
       if(element==='water'){dot(g,px,py,c,1,2);if(i%4===0)dot(g,px-1,py+1,T[3],3,1);}
       else if(element==='wind')dot(g,px,py,c,3,1);
       else if(element==='earth'){dot(g,px,py,i%3?T[4]:T[3],2,1);if(i%3===0)dot(g,px,py-1,T[5]);}

@@ -9,7 +9,7 @@
   const hex=c=>{const n=parseInt(c.slice(1),16);return[n>>16,n>>8&255,n&255];};
   const STONE=['#131d1c','#22322e','#354a42','#4f695a','#6f8a74','#98b096','#c8d8bc'],BRICK=['#1a1418','#33252a','#4c363a','#69494a','#8a645c'],MARB=['#16221f','#2a3b36','#43594f','#64806f','#8fab92','#c4d8b8'],ROSE=['#321a2c','#5a2e4a','#8a4a6c','#c07c98'],WATER=['#07161a','#0c242a','#133840','#1f5458','#4a9490','#b8ece0'];
   const S=STONE.map(hex),T=BRICK.map(hex),MB=MARB.map(hex),RO=ROSE.map(hex),G=GOLD.map(hex),grain=(x,y)=>h(F(x/3),F(y/3),9);
-  const sheet=new Image();let ready=false;sheet.onload=()=>{ready=true;};sheet.src=new URL('assets/orquidario.png?v=0.53.0',src).href;
+  const sheet=new Image();let ready=false;sheet.onload=()=>{ready=true;};sheet.src=new URL('assets/orquidario.png?v=0.54.0',src).href;
   function put(g,name,i,x,y){if(!ready)return;const [sx,sy,w,hh,dx,dy]=Atlas[name][i];g.drawImage(sheet,sx,sy,w,hh,R(x)+dx,R(y)+dy,w,hh);}
 
   /* ---------- Piso ---------- */

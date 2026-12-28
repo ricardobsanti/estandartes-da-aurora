@@ -2,7 +2,7 @@
 (function(root){
  'use strict';
  const D=root.AuroraDungeon||require('../masmorra/dungeon.js');
- const groups={archive:[['tide','lantern'],['coral','crypt'],['lantern','coral']],glasshouse:[['briar','nursery'],['vines','spores','antechamber']],forest:[['fernTrail','grove','hollow','oldRuins','riverBend','rootBridge','ferry'],['highCanopy','maze']]};
+ const groups={archive:[['tide','lantern'],['coral','crypt'],['lantern','coral']],glasshouse:[['briar','nursery'],['spores','antechamber']],forest:[['fernTrail','grove','hollow','oldRuins','riverBend','rootBridge','ferry'],['highCanopy','maze']]};
  function arrange(definitions,id,seed){
   const result=Object.fromEntries(Object.entries(definitions).map(([key,d])=>[key,{...d,doors:[...d.doors]}])),random=D.rng((seed>>>0)^Array.from(id).reduce((n,c)=>n*31+c.charCodeAt(0),17));
   for(const keys of groups[id]||[]){

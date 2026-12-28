@@ -51,6 +51,11 @@
       text: 'Trepadeira que aprendeu a correr sobre as próprias raízes.',
       tip: 'A crista clareia antes do bote. Role através da passagem e ataque enquanto ele finca as raízes.',
     },
+    caramujo: {
+      name: 'Caramujo de Vidro', element: 'Vidro / Vinha', pace: 'Lento (rápido ao rolar)', moves: 'Recolhe-se na casca e rola em linha reta',
+      text: 'Come as folhas das parreiras e os cacos dos vitrais. Com o tempo, a casca aprende a guardar luz.',
+      tip: 'Quando ele some dentro da casca, saia da faixa marcada no chão. Depois de rolar, ele demora a pôr a cabeça para fora: é a hora de atacar.',
+    },
     esporeira: {
       name: 'Esporeira', element: 'Veneno / Esporo', pace: 'À distância', moves: 'Disparo de esporo luminoso',
       text: 'Fungo errante que se enraíza para lançar esporos luminosos.',

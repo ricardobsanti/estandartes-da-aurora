@@ -1,6 +1,6 @@
 /* Encenação dos golpes dos mini-chefes e da guarda deles na batalha por turnos (0.53), no mesmo molde de
  * companion-moves.js: cada golpe é uma cena, com preparo, silêncio curto, impacto e volta.
- *  - quem luta aqui usa state 'cena' com clip [nome, 0 a 1] e lift (altura do chão), lidos por ceifeira-art.js;
+ *  - quem luta aqui usa state 'cena' com clip [nome, 0 a 1] e lift (altura do chão), lidos por ceifeira-art.js e caracol-art.js;
  *  - cam diz o ponto do chão que a câmera olha; cine, se as tarjas fecham;
  *  - os efeitos são uma "cena" de strike-fx.js presa ao relógio da ação.
  * Só lógica, sem desenho: turn-battle.js entrega as ferramentas em create(). */
@@ -16,6 +16,11 @@
     florada:{rel:[.74,1.04,1.34],hit:[.95,1.25,1.55,2.3],flor:1.66,cut:2.2,end:3.05},
     broto:{hit:[.5],end:1.5},
     esporo:{rel:[.66],hit:[1.04],end:1.55},
+    // Caracol-Vitral
+    rolagem:{tuck:.4,go:.82,hit:[1.1,1.84],back:2.1,home:2.72,end:3.05},
+    mosto:{rel:[.6,.94,1.28],hit:[1,1.34,1.68],back:1.46,end:2.05},
+    vitral:{beam:[.9,1.24,1.58],hit:[1.06,1.4,1.74,2.72],roda:1.86,end:3.5},
+    casca:{spin:.12,hit:[.78,1.36],open:1.62,end:2.2},
   };
   function create(K){
     const {strike,cue,foeAt,idleFoe,unit,MOVES,heroLabel}=K;
@@ -74,6 +79,59 @@
         const cues=[cue(0,()=>{scene(w,b,f,'ceifeira_broto',X,{c:{...home}});sfx(w,'petals');}),cue(X.hit[0],()=>{const n=Math.min(e.maxHp-e.hp,Math.round(e.maxHp*.13*scale));e.hp+=n;e.chip=Math.max(e.chip,e.hp);if(n>0)w.fx.push({kind:'heal',x:e.x-52,y:e.y-78,value:n,t:0});sfx(w,'bloom');})];
         return{end:X.end,strikes:[],cues,pose(w,t){foeAt(f,home.x,home.y,toward);t<1.1?cena(f,'bloom',t/1.1):idleFoe(w,b,f);},cam:t=>t<1.2?{x:home.x,y:home.y,z:34,zoom:1.26,rate:6}:null};
       },
+      /* ----- Caracol-Vitral ----- */
+      // Rolagem: fecha-se, gira no lugar até soltar fagulhas, atropela, sobe com o baque e cai por cima.
+      rolagem(w,b,f){
+        const X=TIMES.rolagem,home=f.home,h=b.home,dir=unit(home.x-h.x,home.y-h.y),toward=unit(h.x-home.x,h.y-home.y),stop={x:h.x+dir.x*f.def.approach,y:h.y+dir.y*f.def.approach},near={x:h.x+dir.x*30,y:h.y+dir.y*30};
+        const gira=v=>((v%1)+1)%1; // voltas da casca: para a frente ao atacar, para trás ao voltar
+        const cues=[cue(0,()=>{scene(w,b,f,'caracol_rolagem',X,{stop,near,element:'wine'});sfx(w,'shut');}),cue(X.tuck,()=>sfx(w,'rev')),cue(X.go,()=>sfx(w,'roll')),cue(X.hit[0]+.04,()=>sfx(w,'bounce')),cue(X.back,()=>sfx(w,'roll'))];
+        return{end:X.end,strikes:blocks(f,'rolagem'),cues,pose(w,t){
+          if(t<X.tuck){foeAt(f,home.x,home.y,toward);return cena(f,'tuck',t/X.tuck);}
+          if(t<X.go){const k=span(t,X.tuck,X.go),p={x:home.x+dir.x*10*k,y:home.y+dir.y*10*k};foeAt(f,p.x,p.y,toward);return cena(f,'roll',gira(k*k*3.4),Math.abs(Math.sin(k*16))*2*k);}
+          if(t<X.hit[0]){const k=entra(span(t,X.go,X.hit[0]));foeAt(f,lerp(home.x+dir.x*10,stop.x,k),lerp(home.y+dir.y*10,stop.y,k),toward);return cena(f,'roll',gira(.4+span(t,X.go,X.hit[0])*2.6));}
+          if(t<X.hit[1]){const k=span(t,X.hit[0],X.hit[1]);foeAt(f,lerp(stop.x,near.x,smooth(k)),lerp(stop.y,near.y,smooth(k)),toward);return cena(f,'roll',gira(k*3.2),k<.5?96*sai(k*2):96*(1-entra(k*2-1)));}
+          if(t<X.back){foeAt(f,near.x,near.y,toward);const k=span(t,X.hit[1],X.back);return cena(f,'roll',gira(.2+k*.12),arco(k,12));}
+          if(t<X.home){const k=smooth(span(t,X.back,X.home));foeAt(f,lerp(near.x,home.x,k),lerp(near.y,home.y,k),toward);return cena(f,'roll',gira(.32-k*3.32));}
+          foeAt(f,home.x,home.y,toward);if(t<X.end-.04)return cena(f,'unroll',span(t,X.home,X.end-.04));
+          idleFoe(w,b,f);
+        },cam:t=>t<X.go?{x:home.x,y:home.y,z:26,zoom:1.18,rate:5}:t<X.hit[0]?{x:lerp(f.e.x,h.x,.4),y:lerp(f.e.y,h.y,.4),z:22,zoom:1.1,rate:9}:t<X.back?{x:h.x,y:h.y,z:20+(f.e.lift||0)*.3,zoom:1.24,rate:10}:null};
+      },
+      // Mosto: recua o pescoço, incha e cospe três bolas de vinho em arco.
+      mosto(w,b,f){
+        const X=TIMES.mosto,home=f.home,h=b.home,toward=unit(h.x-home.x,h.y-home.y);
+        const cues=[cue(0,()=>{scene(w,b,f,'caracol_mosto',X,{element:'wine'});sfx(w,'gulp');}),...X.rel.map(t=>cue(t,()=>sfx(w,'spit')))];
+        return{end:X.end,strikes:blocks(f,'mosto'),cues,pose(w,t){
+          foeAt(f,home.x,home.y,toward);
+          if(t>=X.back)return t<X.end-.12?cena(f,'back',span(t,X.back,X.end-.12)):idleFoe(w,b,f);
+          const i=X.rel.filter(r=>t>=r-.05).length;if(!i)return cena(f,'rear',t/.48);
+          const u=t-X.rel[i-1]+.05;if(u<.16||i===X.rel.length)return cena(f,'spit',u/.14);
+          return cena(f,'rear',.35+.6*span(u,.16,.29));
+        },cam:t=>t<.5?{x:home.x,y:home.y,z:34,zoom:1.16,rate:5}:t<1.95?{x:lerp(home.x,h.x,.72),y:lerp(home.y,h.y,.72),z:22,zoom:1.12,rate:6}:null};
+      },
+      // Luz do Vitral (golpe em preparo): três feixes de cor varrem o pátio e a espiral se fecha em volta da Aurora.
+      vitral(w,b,f,scale){
+        const X=TIMES.vitral,home=f.home,h=b.home,toward=unit(h.x-home.x,h.y-home.y);
+        const cues=[cue(0,()=>{scene(w,b,f,'caracol_vitral',X,{element:'wine'});sfx(w,'petals');}),...X.beam.map(t=>cue(t-.06,()=>sfx(w,'beam'))),cue(X.roda,()=>sfx(w,'spiral')),cue(X.hit[3],()=>sfx(w,'burst'))];
+        return{end:X.end,strikes:blocks(f,'vitral',scale),cues,pose(w,t){
+          foeAt(f,home.x,home.y,toward);
+          if(t<X.beam[0])return cena(f,'casting',(t*1.1)%1);
+          if(t<X.roda)return cena(f,'release',.36+.3*(((t-X.beam[0])%.34)/.34));
+          if(t<X.hit[3]-.1)return cena(f,'casting',(t*1.4)%1);
+          if(t<X.hit[3]+.5)return cena(f,'release',.4+.58*span(t,X.hit[3]-.1,X.hit[3]+.5));
+          idleFoe(w,b,f);
+        },cam:t=>t<.8?{x:home.x,y:home.y,z:40,zoom:1.24,rate:5}:t<X.roda?{x:lerp(home.x,h.x,.6),y:lerp(home.y,h.y,.6),z:24,zoom:1.08,rate:6}:t<X.hit[3]+.45?{x:h.x,y:h.y,z:22,zoom:t<X.hit[3]?1.34:1.22,rate:t<X.hit[3]?3.5:10}:null,cine:t=>t<X.hit[3]+.3};
+      },
+      // Casca Fechada (golpe em preparo): enquanto está fechado, sente metade; se abrir, a casca gira e solta os cacos.
+      casca(w,b,f,scale){
+        const X=TIMES.casca,home=f.home,h=b.home,toward=unit(h.x-home.x,h.y-home.y);
+        const cues=[cue(0,()=>{scene(w,b,f,'caracol_casca',X,{element:'wine'});sfx(w,'rev');}),cue(X.hit[0]-.2,()=>sfx(w,'volley')),cue(X.hit[1]-.12,()=>sfx(w,'burst'))];
+        return{end:X.end,strikes:blocks(f,'casca',scale),cues,pose(w,t){
+          foeAt(f,home.x,home.y,toward);
+          if(t<X.open)return cena(f,'roll',(t*(1.4+2.6*span(t,X.spin,X.hit[0])))%1,7*smooth(span(t,X.spin,.5))*(1-smooth(span(t,X.hit[1]+.06,X.open))));
+          if(t<X.end-.06)return cena(f,'open',span(t,X.open,X.end-.06));
+          idleFoe(w,b,f);
+        },cam:t=>t<.5?{x:home.x,y:home.y,z:28,zoom:1.18,rate:6}:t<X.open?{x:lerp(home.x,h.x,.6),y:lerp(home.y,h.y,.6),z:22,zoom:1.1,rate:7}:null};
+      },
       // Esporeira da guarda: finca os pés, incha e cospe um esporo em arco.
       esporo(w,b,f){
         const X=TIMES.esporo,home=f.home,h=b.home,toward=unit(h.x-home.x,h.y-home.y);
@@ -82,7 +140,7 @@
       },
     };
     // Fecha-se em botão: dobra as asas e fica assim (hold) até florescer ou ser interrompida.
-    const PREP={broto:t=>t<.7?['fold',t/.7]:['bud',(t*.8)%1]};
+    const PREP={broto:t=>t<.7?['fold',t/.7]:['bud',(t*.8)%1],casca:t=>t<.5?['tuck',t/.5]:['shut',(t*.8)%1]};
     // Câmera de quem não traz a sua: mostra quem ataca e desliza até a Aurora na hora do golpe.
     function camera(b,f,act){
       const h=b.home,s=act.strikes,first=s[0]?.at??9,last=s.at(-1)?.at??0,z=Math.min(44,f.def.height*.45);

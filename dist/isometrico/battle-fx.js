@@ -170,5 +170,18 @@
     for(let i=0;i<16;i++){const k=(t*.55+h(i))%1,a=h(i*3.1)*TAU;g.globalAlpha=1-k;if(i%3)dot(g,q.x+Math.cos(a)*rx*.9,q.y+Math.sin(a)*rx*f*.9-k*62,tones[3],1,3);else rune(g,q.x+Math.cos(a)*rx*.85,q.y+Math.sin(a)*rx*f*.85-k*70,i,tones[3]);}
     g.globalAlpha=1;
   }
-  root.AuroraBattleFx={FX,circle,flame,crystal,page,rune,ring,ray,dot,hash:h,FIRE,ICE,SUN,ARC,WATER,WELL,life:{hit:.42,blaze:.85,ice:1.15,pillar:.55,slam:.8,dust:.6,ward:.45}};
+  // O que gira em volta de alguém: a metade de trás da volta fica escondida pelo corpo, a da frente passa por cima.
+  // draw(g, frente) pinta só a metade pedida; quem é a Aurora, o companheiro ou o inimigo (room-scene.js guarda como desenhá-los).
+  const VW=340,VH=290;let telas=null;
+  function volta(g,quem,cx,cy,draw){
+    telas||=[0,1].map(()=>{const c=document.createElement('canvas');c.width=VW;c.height=VH;return c.getContext('2d');});
+    const [tras,corpo]=telas,x0=R(cx)-VW/2,y0=R(cy)-190,figura=root.AuroraIso?.corpos?.get(quem);
+    for(const k of telas){k.setTransform(1,0,0,1,0,0);k.globalAlpha=1;k.globalCompositeOperation='source-over';k.imageSmoothingEnabled=false;k.clearRect(0,0,VW,VH);k.translate(-x0,-y0);}
+    draw(tras,false);
+    if(figura){corpo.save();figura(corpo);corpo.restore();tras.setTransform(1,0,0,1,0,0);tras.globalAlpha=1;tras.globalCompositeOperation='destination-out';tras.drawImage(corpo.canvas,0,0);}
+    g.drawImage(tras.canvas,x0,y0);draw(g,true);
+  }
+  // Metade de um círculo no chão, para usar dentro de volta().
+  function meia(g,cy,frente,draw){g.save();g.beginPath();g.rect(-2000,frente?R(cy):-2000,6000,frente?4000:2000+R(cy));g.clip();draw();g.restore();}
+  root.AuroraBattleFx={volta,meia,FX,circle,flame,crystal,page,rune,ring,ray,dot,hash:h,FIRE,ICE,SUN,ARC,WATER,WELL,life:{hit:.42,blaze:.85,ice:1.15,pillar:.55,slam:.8,dust:.6,ward:.45}};
 })(window);

@@ -6,14 +6,14 @@
 (function(root){
   'use strict';
   const Atlas=root.AuroraStrikeAtlas,Fx=root.AuroraBattleFx,Pets=root.AuroraPets,src=document.currentScript?.src||location.href;
-  const FILE={fire:'fogo',water:'agua',wind:'vento',earth:'terra',glass:'vidro'},TAU=Math.PI*2,R=Math.round,{dot,ring,ray,hash:h}=Fx;
+  const FILE={fire:'fogo',water:'agua',wind:'vento',earth:'terra',glass:'vidro',wine:'vinho'},TAU=Math.PI*2,R=Math.round,{dot,ring,ray,hash:h}=Fx;
   const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),lerp=(a,b,k)=>a+(b-a)*k,span=(t,a,b)=>clamp((t-a)/(b-a)),sai=k=>1-(1-clamp(k))**3,smooth=k=>{k=clamp(k);return k*k*(3-2*k);};
-  const GLASS=['#4c1c48','#9c4270','#e07ba4','#ffb8cc','#ffe4ea','#ffffff'],tones=el=>el==='glass'?GLASS:Pets.ELEMENTS[el].tones,sheets={}; // vidro e pétala: a Orquídea Ceifeira
+  const GLASS=['#4c1c48','#9c4270','#e07ba4','#ffb8cc','#ffe4ea','#ffffff'],WINE=['#3c0f2e','#7c264a','#b8455e','#f0a080','#ffe8d8','#ffffff'],tones=el=>el==='glass'?GLASS:el==='wine'?WINE:Pets.ELEMENTS[el].tones,sheets={}; // vidro e pétala: a Orquídea Ceifeira; vinho e vitral: o Caracol
   function load(el){
     if(sheets[el])return sheets[el].wait;
     const s=sheets[el]={img:new Image(),ok:false};
     s.wait=new Promise(done=>{s.img.onload=()=>{s.ok=true;done(true);};s.img.onerror=()=>done(false);});
-    s.img.src=new URL('assets/golpes-'+FILE[el]+'.png?v=0.53.0',src).href;
+    s.img.src=new URL('assets/golpes-'+FILE[el]+'.png?v=0.54.0',src).href;
     return s.wait;
   }
   /* ---------- Ferramentas ---------- */
@@ -34,7 +34,7 @@
   // Toca uma vez, a tantos quadros por segundo; from e n recortam a sequência.
   function once(g,el,name,x,y,t,fps,{flip=false,from=0,n=count(el,name)-from}={}){const i=Math.floor(t*fps);if(t>=0&&i<n)put(g,el,name,from+i,x,y,flip);}
   // Tufo (chama, água, neve, poeira): idade de 0 a 1 percorre uma das variantes.
-  const PER={fire:{tufo:[9,3]},water:{tufo:[8,2],neve:[9,2]},earth:{tufo:[9,3]},glass:{tufo:[8,3]}};
+  const PER={fire:{tufo:[9,3]},water:{tufo:[8,2],neve:[9,2]},earth:{tufo:[9,3]},glass:{tufo:[8,3]},wine:{tufo:[8,3]}};
   function tuft(g,el,x,y,k,seed=0,name='tufo'){if(k<0||k>=1)return;const [n,v]=PER[el][name];put(g,el,name,Math.floor(h(seed*1.7)*v)*n+Math.floor(k*n),x,y,h(seed*3.1)>.5);}
   // Punhado que estoura em roda: cada tufo com sua direção, velocidade e atraso.
   function burst(g,el,x,y,t,{n=10,v=60,flat=.5,rise=14,life=.6,seed=1,name='tufo',r0=4,late=.1}={}){
@@ -191,10 +191,10 @@
     // A luz sai do companheiro e cruza até a Aurora.
     if(t>.28&&t<.56){const k=smooth((t-.28)/.26),at=u=>[lerp(o.x,q.x,u),lerp(o.y-18,q.y-20,u)-Math.sin(u*Math.PI)*30];cometa(g,at,k,6,T);}
     if(v<0)return;estrela(g,q.x,q.y-20,v,T,.7);
-    if(f.aid==='warmth'||f.aid==='veil')for(let i=0;i<11;i++){const k=(v-h(i)*.3)/.55,a=i/11*TAU+v*5;tuft(g,'fire',q.x+Math.cos(a)*18,q.y-4+Math.sin(a)*6-34*k,f.aid==='veil'?.62+k*.38:k,i);}
+    if(f.aid==='warmth'||f.aid==='veil')Fx.volta(g,E.hero,q.x,q.y,(c,frente)=>{for(let i=0;i<11;i++){const k=(v-h(i)*.3)/.55,a=i/11*TAU+v*5;if((Math.sin(a)>=0)===frente)tuft(c,'fire',q.x+Math.cos(a)*18,q.y-4+Math.sin(a)*6-34*k,f.aid==='veil'?.62+k*.38:k,i);}});
     if(f.aid==='shield')burst(g,'water',q.x,q.y-4,v,{n:8,v:44,name:'neve',flat:.4,rise:14,life:.7});
     if(f.aid==='tide')sparks(g,q.x,q.y-14,v,{n:18,c:T,v:70});
-    if(f.aid==='tailwind'||f.aid==='lumes'){for(let i=0;i<12;i++){const u=v*1.6-i*.07;if(u<0||u>1)continue;const a=i*1.7+u*7;put(g,'wind','caracol',Math.min(7,Math.floor(u*8)),q.x+Math.cos(a)*20,q.y-4-u*40+Math.sin(a)*7,Math.sin(a)>0);}debris(g,'wind','folha',q.x,q.y-8,v,{n:6,v:50,up:70,grav:70,floor:8});}
+    if(f.aid==='tailwind'||f.aid==='lumes'){Fx.volta(g,E.hero,q.x,q.y,(c,frente)=>{for(let i=0;i<12;i++){const u=v*1.6-i*.07;if(u<0||u>1)continue;const a=i*1.7+u*7;if((Math.sin(a)>=0)===frente)put(c,'wind','caracol',Math.min(7,Math.floor(u*8)),q.x+Math.cos(a)*20,q.y-4-u*40+Math.sin(a)*7,Math.sin(a)>0);}});debris(g,'wind','folha',q.x,q.y-8,v,{n:6,v:50,up:70,grav:70,floor:8});}
     if(f.aid==='shell'){once(g,'earth','lasca',q.x-1,q.y+9,v,11,{from:20,n:10});burst(g,'earth',q.x,q.y+2,v,{n:8,v:44,flat:.4,rise:8,life:.5});}
     if(f.aid==='spores')sparks(g,q.x,q.y-20,v,{n:34,c:VERDE,v:60,grav:-20,up:10,life:.9});
   };
@@ -203,10 +203,12 @@
   // Abertura: o chão solta luz, o companheiro entrega a dele e a Aurora a recebe na lâmina.
   function entrega(g,f,t,E){
     const el=f.element,T=tones(el),a=E.p(f.home),b=E.p(f.pet);if(t>1.1)return;
-    for(const [q,s] of [[a,0],[b,50]])for(let i=0;i<22;i++){const k=(t*1.3+h(i+s))%1,an=h(i*3+s)*TAU,r=16+16*h(i*5+s);if(k<t*3&&t<.95)dot(g,q.x+Math.cos(an)*r,q.y+Math.sin(an)*r*.4-k*k*58,T[k<.3?2:k<.65?4:5],i%4?1:2,el==='water'||el==='wind'?1:i%4?2:2);}
-    if(el==='fire')for(const [q,s] of [[a,0],[b,9]])for(let i=0;i<8;i++){const an=i/8*TAU+t*3;if(t<.95&&t>.1)lingua(g,q.x+Math.cos(an)*21,q.y+4+Math.sin(an)*8,(12+13*h(i+s)+5*Math.sin(t*11+i*2))*smooth(t/.4),3+2.4*h(i*3+s),t+i,i+s);}
-    if(el==='water')for(const [q,s] of [[a,0],[b,9]])if(t<.95){ring(g,q.x,q.y+1,10+30*((t*1.4)%1),4+12*((t*1.4)%1),T[3],(t*1.4)%1*.8,s,1);ring(g,q.x,q.y+1,10+30*((t*1.4+.5)%1),4+12*((t*1.4+.5)%1),T[2],(t*1.4+.5)%1*.8,s,1);}
-    if(el==='wind')for(let i=0;i<8;i++){const u=(t*1.5+i/8)%1,q=i%2?a:b,an=i*2.1+u*6;if(t<.95)put(g,'wind','caracol',Math.min(7,Math.floor(u*8)),q.x+Math.cos(an)*24,q.y-u*44+Math.sin(an)*9,Math.sin(an)>0);}
+    if(t<.95)for(const [q,s,quem] of [[a,0,E.hero],[b,50,E.pet]])Fx.volta(g,quem,q.x,q.y,(g,frente)=>{
+    for(let i=0;i<22;i++){const k=(t*1.3+h(i+s))%1,an=h(i*3+s)*TAU,r=16+16*h(i*5+s);if(k<t*3&&(Math.sin(an)>=0)===frente)dot(g,q.x+Math.cos(an)*r,q.y+Math.sin(an)*r*.4-k*k*58,T[k<.3?2:k<.65?4:5],i%4?1:2,el==='water'||el==='wind'?1:i%4?2:2);}
+    if(el==='fire'&&t>.1)for(let i=0;i<8;i++){const an=i/8*TAU+t*3;if((Math.sin(an)>=0)===frente)lingua(g,q.x+Math.cos(an)*21,q.y+4+Math.sin(an)*8,(12+13*h(i+s)+5*Math.sin(t*11+i*2))*smooth(t/.4),3+2.4*h(i*3+s),t+i,i+s);}
+    if(el==='water')Fx.meia(g,q.y+1,frente,()=>{ring(g,q.x,q.y+1,10+30*((t*1.4)%1),4+12*((t*1.4)%1),T[3],(t*1.4)%1*.8,s,1);ring(g,q.x,q.y+1,10+30*((t*1.4+.5)%1),4+12*((t*1.4+.5)%1),T[2],(t*1.4+.5)%1*.8,s,1);});
+    if(el==='wind')for(let i=s?0:1;i<8;i+=2){const u=(t*1.5+i/8)%1,an=i*2.1+u*6;if((Math.sin(an)>=0)===frente)put(g,'wind','caracol',Math.min(7,Math.floor(u*8)),q.x+Math.cos(an)*24,q.y-u*44+Math.sin(an)*9,Math.sin(an)>0);}
+    });
     if(el==='earth')for(let i=0;i<14;i++){const q=i%2?a:b,s=h(i*3),k=smooth((t-s*.4)/.5),cai=Math.max(0,t-.92);if(k>0&&cai<.18)put(g,'earth','pedra',(i*5+Math.floor(t*7))%12,q.x+(h(i)-.5)*56,q.y+(h(i*7)-.5)*18-k*(14+30*s)-Math.sin(t*5+i)*2+cai*300);}
     if(t>.4&&t<.82){const k=smooth((t-.4)/.38),at=(u,s)=>{const w=Math.sin(u*13+s*Math.PI)*7*Math.sin(Math.PI*u);return[lerp(b.x,a.x,u)+w*.4,lerp(b.y-22,a.y-26,u)-Math.sin(u*Math.PI)*30+w];};
       for(const s of [0,1])cometa(g,u=>at(u,s),k,5,T,.7);}
@@ -265,7 +267,7 @@
   over.joint_wind=(g,f,t,E)=>{
     entrega(g,f,t,E);const X=f.T,T=tones('wind'),q=corpo(E.p(f.foe.home),f.foe),a=E.p(f.home),b=E.p(f.pet),last=X.hit[4];
     for(const o of [a,b])caracois(g,o.x,o.y-14,t-X.ready,8,o===a?3:17,34);
-    if(t>X.ready&&t<2.3)for(let i=0;i<16;i++){const k=(t*2.4+h(i))%1,an=i/16*TAU+t*8,r=64-22*k;dot(g,q.x+Math.cos(an)*r,q.y+18+Math.sin(an)*r*.38-k*46,T[k<.5?4:2],5,1);} // o ar gira em volta do alvo
+    if(t>X.ready&&t<2.3)Fx.volta(g,f.foe.e,q.x,q.y+40,(g,frente)=>{for(let i=0;i<16;i++){const k=(t*2.4+h(i))%1,an=i/16*TAU+t*8,r=64-22*k;if((Math.sin(an)>=0)===frente)dot(g,q.x+Math.cos(an)*r,q.y+18+Math.sin(an)*r*.38-k*46,T[k<.5?4:2],5,1);}}); // o ar gira em volta do alvo
     const V=[[0,0],[1,1],[3,0],[2,1]];
     X.hit.slice(0,4).forEach((hit,i)=>{const v=t-hit+.05;lamina(g,q.x+(i%2?6:-6),q.y+(i<2?0:4),v,V[i][0],!!V[i][1],15);estrela(g,q.x,q.y,v-.03,T,.8);sparks(g,q.x,q.y,v,{n:14,c:T,seed:i*7+1,v:170,grav:110});caracois(g,q.x,q.y,v,4,i*11,52);});
     // Silêncio: só riscos finos sobre o alvo, até o último corte se abrir.
@@ -313,7 +315,7 @@
     f.swims??=f.list?.some(x=>x.def.boss&&x.def.swims)&&!!f.boss;paint(g,f,f.t,env);
   }
   // Cor e lugar da luz da cena: no companheiro enquanto junta força, no alvo depois do impacto.
-  const COR={fire:[255,140,60],water:[110,210,255],wind:[170,255,214],earth:[230,190,120],glass:[255,150,190]};
+  const COR={fire:[255,140,60],water:[110,210,255],wind:[170,255,214],earth:[230,190,120],glass:[255,150,190],wine:[255,168,120]};
   function light(f){const last=f.T.hit.at(-1),big=f.id.startsWith('joint'),near=v=>clamp(1-Math.abs(v)*2.2),k=Math.max(...f.T.hit.map(x=>f.t<x?near((x-f.t)*1.6):clamp(1-(f.t-x)*1.1)));
     const at=f.t<f.T.hit[0]-.12?f.home:(f.foe?f.foe.e:f.c||f.home);return{at,color:COR[f.element],radius:(big?150:104)+(big?90:62)*k+(f.t>last?0:Math.sin(f.t*30)*4)};}
   root.AuroraStrikeFx={load,scene,light,fita,put,tones,kit:{put,brota,once,tuft,burst,sparks,debris,fita,cometa,estrela,lingua,over,under}};

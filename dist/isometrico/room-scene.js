@@ -48,7 +48,7 @@
     });
   }
   I.prepareWorld=w=>{
-    const trial=params.get('prototipo');if(['salao','cisterna','orquidario'].includes(trial))w.prototype=trial; // andares de teste das salas grandes (long-hall.js)
+    const trial=params.get('prototipo');if(['salao','cisterna','orquidario','adega'].includes(trial))w.prototype=trial; // andares de teste das salas grandes (long-hall.js)
     M.prepare(w,chapter);
     if(fromKalandra&&!w.preview&&!w.prototype)Campaign.enterChapter(w);
     // ?pet=nivea nos andares de teste; no capítulo, o companheiro escolhido na Incubadora.
@@ -555,11 +555,12 @@
       if(e.dying>=0)continue;
       const cfg=C.enemyTuning(e);
       // Todo bote corpo a corpo mostra sua faixa no chão (os da Floresta também: Lobo, Javali, Vespa, Louva, Guardião).
-      const lunger=['eco','espinheiro'].includes(e.type)||(w.room.forest&&cfg.lungeSpeed&&!cfg.idle);
+      const lunger=['eco','espinheiro','caramujo'].includes(e.type)||(w.room.forest&&cfg.lungeSpeed&&!cfg.idle);
       if(lunger && e.state==='windup'){
         const k=Math.min(1,e.t/cfg.windup),dm=Math.hypot(e.dir.x,e.dir.y)||1,d={x:e.dir.x/dm,y:e.dir.y/dm};
         // A investida do javali segue até bater: a faixa vai até onde ele vai parar.
-        const reach=cfg.lungeSpeed*cfg.lunge*(cfg.charge?cfg.charge*1.1:1);
+        // Na batalha a faixa termina na Aurora, sem passar por cima da mureta.
+        const reach=w.battle?Math.max(8,Math.hypot(w.battle.home.x-e.x,w.battle.home.y-e.y)-8):cfg.lungeSpeed*cfg.lunge*(cfg.charge?cfg.charge*1.1:1);
         const end=D.sweep(w.room,e.x,e.y,d.x*reach,d.y*reach,e.radius-2,false,false,!!cfg.fly);
         const nx=-d.y*cfg.contactRadius,ny=d.x*cfg.contactRadius;
         const pts=[[e.x+nx,e.y+ny],[end.x+nx,end.y+ny],[end.x-nx,end.y-ny],[e.x-nx,e.y-ny]].map(([x,y])=>[x,y,M.elevation(x,y)+.5]);
@@ -653,6 +654,7 @@
     if(w.hero.state==='skill'&&!w.hero.skillReleased)skillCharge(g,w,o);
     const hero={...w.hero,screen:point(o,w.hero.x,w.hero.y,M.elevation(w.hero.x,w.hero.y)+root.AuroraGardenTraversal.height(w.hero.platform))},list=[];
     const actors=[hero,...w.enemies.filter(e=>e.dying<0).map(e=>({...e,screen:point(o,e.x,e.y,M.elevation(e.x,e.y))}))];
+    const corpos=I.corpos=new Map(); // na luta: como redesenhar cada figura, para o que gira passar por trás dela
     root.AuroraGardenTraversalArt.decks(g,o,w,time,I.reduced,list);
     for(const p of w.room.garden?.plants||[]) {
       list.push({depth:p.x+p.y,draw:()=>root.AuroraGardenFlora.hazard(g,o,p,t)});
@@ -673,17 +675,19 @@
     for(const it of w.loot){const q=point(o,it.x,it.y,M.elevation(it.x,it.y));list.push({depth:it.x+it.y,draw:()=>R.drawLoot(g,{...it,x:q.x,y:q.y},time)});}
     for (const e of w.enemies) {
       const q=point(o,e.x,e.y,M.elevation(e.x,e.y));
-      list.push({depth:e.x+e.y,draw:()=>{
+      const corpo=g=>{
         if(root.AuroraTurnBattleArt?.draw(g,e,q,w,I.reduced))return;
         if(root.AuroraMonsterArt.draw(g,e,q,w,I.reduced)||root.AuroraForestArt.enemy(g,e,q,w,I.reduced)||Gardens.enemy(g,e,q,w,I.reduced))return;
         if(e.boss)Vigia.draw(g,e,q,w,I.reduced);
-      }});
+      };
+      if(w.battle)corpos.set(e,corpo);
+      list.push({depth:e.x+e.y,draw:()=>corpo(g)});
     }
     // O chefe vencido cai e fica um instante no chão antes de se desfazer.
     const downed=root.AuroraBossSheets.corpse(w);
     if(downed){const q=point(o,downed.x,downed.y,M.elevation(downed.x,downed.y));list.push({depth:downed.x+downed.y,draw:()=>root.AuroraBossSheets.drawCorpse(g,q,w,downed,I.reduced)});}
     for(const c of root.AuroraMonsterArt.fallen(w)){const q=point(o,c.x,c.y,M.elevation(c.x,c.y));list.push({depth:c.x+c.y-.4,draw:()=>root.AuroraMonsterArt.drawFallen(g,q,w,c,I.reduced)});}
-    if(w.pet&&(w.pet.room===w.room||w.battle)){const p=w.pet,gone=p.fairy&&['dead','sinking'].includes(w.hero.state);if(!gone){const q=point(o,p.x,p.y,M.elevation(p.x,p.y));list.push({depth:p.x+p.y+(p.fairy&&!p.behind?.6:-.6),draw:()=>root.AuroraCompanionArt?.draw(g,p,p.fairy&&!w.battle?hero.screen.x:q.x,p.fairy&&!w.battle?hero.screen.y:q.y,time,I.reduced,w.battle?(x,y)=>point(o,x,y,M.elevation(x,y)):null)});}}
+    if(w.pet&&(w.pet.room===w.room||w.battle)){const p=w.pet,gone=p.fairy&&['dead','sinking'].includes(w.hero.state);if(!gone){const q=point(o,p.x,p.y,M.elevation(p.x,p.y));const corpo=g=>root.AuroraCompanionArt?.draw(g,p,p.fairy&&!w.battle?hero.screen.x:q.x,p.fairy&&!w.battle?hero.screen.y:q.y,time,I.reduced,w.battle?(x,y)=>point(o,x,y,M.elevation(x,y)):null);if(w.battle)corpos.set(p,corpo);list.push({depth:p.x+p.y+(p.fairy&&!p.behind?.6:-.6),draw:()=>corpo(g)});}}
     if(w.chapterPortal&&w.room.boss)list.push({depth:w.chapterPortal.x+w.chapterPortal.y,draw:()=>CA.portal(g,w,o,t)});
     const scroll=w.progression.scroll;
     if(scroll&&(!scroll.room||scroll.room===w.room))list.push({depth:scroll.x+scroll.y,draw:()=>V.scroll(g,o,scroll,w.time,I.reduced)});
@@ -704,7 +708,7 @@
       if(dawn && dawn.t<.44 && !I.reduced)root.AuroraDawnArt.echoes(g,h,dawn.t,time);
       R.drawHero(g,h,I.reduced?w.time:time,R.runeOf(w));
       g.restore();
-      if(!['dead','sinking'].includes(w.hero.state))lit=h;
+      if(!['dead','sinking'].includes(w.hero.state)){lit=h;if(w.battle)corpos.set(w.hero,g=>R.drawHero(g,{...h,echo:true},I.reduced?w.time:time,R.runeOf(w)));}
     }});
     let lit=null;
     list.sort((a,b)=>a.depth-b.depth);for(const it of list)it.draw();

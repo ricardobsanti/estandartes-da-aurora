@@ -10,6 +10,7 @@
   const T = root.AuroraTuning || require('../masmorra/tuning.js');
   const Items = root.AuroraItems || require('../masmorra/items.js');
   const Palm = root.AuroraPalmRoom || require('./palm-room.js');
+  const Cellar = root.AuroraCellarRoom || require('./cellar-room.js');
   const id = 'glasshouse';
   const title = 'Jardins de Vidro';
   const guardian = 'Regente das Raízes';
@@ -33,6 +34,7 @@
     spectrum: { id: 'glass-spectrum', title: 'As cores do vidro', place: 'Salão do Espectro',
       text: 'O cristal-fonte guarda a luz branca da estufa. O prisma a divide em três cores, e cada flor de vidro só desperta com a sua. Os jardineiros acendiam as três ao mesmo tempo para abrir o caminho até o Regente.',
       tip: 'Golpeie ou toque (F) o prisma e os espelhos para girá-los. O prisma manda uma cor para a esquerda, uma para a frente e uma para a direita. As três flores precisam brilhar juntas.' },
+    cellar: Cellar.record,
     fount: { id: 'glass-fount', title: 'Antes do coração', place: 'Fonte das Raízes',
       text: 'Daqui em diante, as raízes obedecem ao Regente. Bebi da fonte e deixei a lança encostada no vidro. Se alguém ler isto, descanse antes de seguir.',
       tip: 'A fonte restaura toda a vida uma única vez. As salas seguintes misturam ondas de seiva e flores de pólen.' },
@@ -135,15 +137,8 @@
       lights: [{ x: 256, y: 200, z: 18, radius: 120, color: [176, 150, 236] }],
       spawns: [['mariposa', 300, 196], ['mariposa', 214, 220], ['espinheiro', 420, 220], ['espinheiro', 256, 250]],
     },
-    vines: {
-      gx: 5, gy: 0, title: 'Galeria das Vinhas', subtitle: 'As ondas de seiva cruzam a sala nos dois sentidos',
-      doors: ['w', 's'], theme: 'trellis', ambient: '#7a8c9c',
-      garden: { period: 3.3, speed: 128 },
-      props: [['glassstalk', 120, 120, { big: true }], ['glassstalk', 392, 270, { big: true }], ['glassstalk', 420, 110],
-        ['glassstalk', 96, 280], ['brazier', 452, 196], ['brazier', 256, 96], ['urnSmall', 160, 290]],
-      lights: [{ x: 120, y: 118, z: 19, radius: 112, color: [103, 219, 167] }, { x: 392, y: 268, z: 19, radius: 112, color: [236, 131, 178] }],
-      spawns: [['espinheiro', 200, 170], ['espinheiro', 330, 230], ['espinheiro', 300, 140], ['esporeira', 420, 180], ['esporeira', 150, 240]],
-    },
+    // Segunda sala grande (cellar-room.js): a adega do Caracol-Vitral.
+    vines: { ...Cellar.CELLAR, props: Cellar.CELLAR.props.map(([k, x, y, e]) => e?.record ? [k, x, y, { ...e, record: records.cellar }] : [k, x, y, e]) },
     spores: {
       gx: 5, gy: 1, title: 'Estufa das Esporas', subtitle: 'Quatro flores de pólen e as esporeiras na espreita',
       doors: ['n', 'w'], theme: 'nursery', ambient: '#8e8093',
@@ -200,6 +195,12 @@
     windup: .5, lunge: .23, lungeSpeed: 260, recover: .56,
     damage: 18, contactRadius: 11, knockResist: .32, impactZ: 12, material: 'ichor',
   };
+  // Recolhe-se na casca e rola em linha reta: aguenta mais do que o Espinheiro e demora mais a sair dela.
+  T.enemies.caramujo = {
+    hp: 98, radius: 9, speed: 34, sight: 210, attackRange: 78,
+    windup: .62, lunge: .42, lungeSpeed: 236, recover: .86,
+    damage: 17, contactRadius: 10, knockResist: .5, impactZ: 12, material: 'stone',
+  };
   T.enemies.esporeira = {
     hp: 92, radius: 10, idle: 1.35, telegraph: .67, recover: .54,
     projectileSpeed: 146, projectileRadius: 5, damage: 17, range: 285,
@@ -211,7 +212,7 @@
     knockResist: 1, impactZ: 27, material: 'ichor', shot: 'glass',
   };
   (T.bosses || (T.bosses = {})).regente = T.enemies.regente;
-  C.registerEnemy('espinheiro', {
+  for (const type of ['espinheiro', 'caramujo']) C.registerEnemy(type, {
     update(w, e, cfg, dt) {
       const { x, y } = e;
       C.updateEco(w, e, cfg, dt);
@@ -242,6 +243,7 @@
   });
   Object.assign(Items.TABLES, {
     espinheiro: [['coin', 1, 4, 8], ['sap', .65], ['ore', .45]],
+    caramujo: [['coin', 1, 5, 9], ['ore', .5], ['gem', .12]],
     esporeira: [['coin', 1, 5, 9], ['ember', .65], ['tonic', .25], ['dewCharm', .16]],
     regente: [['coin', 1, 18, 26], ['barkMantle', 1], ['gem', 1]],
     dewChest: [['thornSpear', 1], ['dewCharm', 1], ['tonic', 1]],

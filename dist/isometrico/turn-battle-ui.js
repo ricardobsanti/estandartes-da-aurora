@@ -100,7 +100,7 @@
   function renderList(view){
     const html=view.list.map((it,i)=>'<li><button type="button" data-i="'+i+'" class="'+(it.ok?'':'off')+'">'+icon(it.id)+
       '<span>'+it.label+'</span>'+(it.extra?'<small>'+it.extra+'</small>':'')+'</button></li>').join('');
-    if(html!==lastList||view.level!==lastLevel){menu.list.innerHTML=html;lastList=html;lastLevel=view.level;lastIndex=-1;}
+    if(html!==lastList||view.level!==lastLevel){menu.list.innerHTML=html;menu.root.classList.toggle('aim',view.level==='target');lastList=html;lastLevel=view.level;lastIndex=-1;}
     if(view.index!==lastIndex){
       menu.list.querySelectorAll('button').forEach((bt,i)=>bt.classList.toggle('on',i===view.index));
       lastIndex=view.index;

@@ -151,7 +151,7 @@ test('fila de turnos: a ordem prevista é a que acontece, e inimigos iguais têm
 
 /* ---------- Capítulo I: Moreia-Lanterna e a saída trancada ---------- */
 const Room=require('../dist/isometrico/cistern-room.js'),D=require('../dist/masmorra/dungeon.js'),Map2=require('../dist/isometrico/chapter-map.js');
-const HOME={hall:'archive',cistern:'archive',trellis:'glasshouse'};
+const HOME={hall:'archive',cistern:'archive',trellis:'glasshouse',vines:'glasshouse'};
 function chapter(id,dir='s'){const w=C.createWorld(7);M.prepare(w,HOME[id]);const r=[...w.floor.rooms.values()].find(r=>r.id===id);C.enterRoom(w,r,dir);return w;}
 function eelFight(){const w=chapter('cistern');Object.assign(w.hero,{x:300,y:560,state:'move',maxHp:9999,hp:9999});w.events=[];assert.ok(TB.check(w));untilPhase(w,'command');return w;}
 
@@ -175,19 +175,19 @@ test('bote: a Moreia não sai do poço; o corpo passa por cima da mureta e alcan
  const until=steps.slice(0,3).reduce((s,p)=>s+p[1],0);assert.ok(Math.abs(until-hit)<.06,'mordida em '+hit+', desenho em '+until);
 });
 test('saída das salas grandes: trancada até o mini-chefe cair, com aviso perto da porta',()=>{
- for(const [id,gate,dir]of [['hall','e','e'],['cistern','w','s'],['trellis','e','e']]){
-  const w=chapter(id,dir),room=w.room,door=D.DOOR[gate],[dx,dy]={e:[-26,0],w:[26,0]}[gate];
-  assert.equal(room.exitLocks[gate],true);assert.equal(D.blockedLocal(room,door.x-dx*.4,door.y,6,true),true,id+' bloqueada');
+ for(const [id,gate,dir]of [['hall','e','e'],['cistern','w','s'],['trellis','e','e'],['vines','s','e']]){
+  const w=chapter(id,dir),room=w.room,door=D.DOOR[gate],[dx,dy]={e:[-26,0],w:[26,0],s:[0,-26]}[gate];
+  assert.equal(room.exitLocks[gate],true);assert.equal(D.blockedLocal(room,door.x-dx*.4,door.y-dy*.4,6,true),true,id+' bloqueada');
   Object.assign(w.hero,{x:door.x+dx,y:door.y+dy,state:'move'});assert.equal(require('../dist/isometrico/chapter.js').target(w).text,room.miniboss.warn);
   const boss=w.enemies.find(e=>TB.isBoss(e.type));Object.assign(w.hero,{x:boss.x-60,y:boss.y-60,maxHp:9999,hp:9999});w.events=[];assert.ok(TB.check(w));
   untilPhase(w,'command');for(const f of w.battle.foes)f.e.hp=1;
   for(let i=0;i<9000&&w.battle;i++)TB.step(w,attacker()(w),DT);
-  assert.equal(w.battle,null,id+' venceu');assert.equal(room.exitLocks[gate],false);assert.equal(D.blockedLocal(room,door.x-dx*.4,door.y,6,true),false,id+' aberta');
+  assert.equal(w.battle,null,id+' venceu');assert.equal(room.exitLocks[gate],false);assert.equal(D.blockedLocal(room,door.x-dx*.4,door.y-dy*.4,6,true),false,id+' aberta');
   assert.ok(Map2.markers(room).some(m=>m.kind==='boss'&&m.done));
  }
 });
 test('salas grandes: dá para andar da entrada até a saída, o registro, a fonte e o baú',()=>{
- for(const [id,dir,exit]of [['hall','e',[1222,384]],['cistern','s',[58,984]],['trellis','e',[1102,300]],['trellis','e',[560,92]]]){
+ for(const [id,dir,exit]of [['hall','e',[1222,384]],['cistern','s',[58,984]],['trellis','e',[1102,300]],['trellis','e',[560,92]],['vines','e',[896,640]]]){
   const w=chapter(id,dir),from={x:w.hero.x,y:w.hero.y},goals=[exit,...w.room.props.filter(p=>p.record||p.healing||p.chest).map(p=>[p.x,p.y])];
   const seen=new Set([from.x+':'+from.y]),q=[from];for(let i=0;i<q.length;i++)for(const [dx,dy]of [[8,0],[-8,0],[0,8],[0,-8]]){const p={x:q[i].x+dx,y:q[i].y+dy},k=p.x+':'+p.y;if(seen.has(k)||D.blockedLocal(w.room,p.x,p.y,7,false))continue;seen.add(k);q.push(p);}
   for(const [x,y]of goals)assert.ok(q.some(p=>Math.hypot(p.x-x,p.y-y)<32),id+' '+x+','+y);
@@ -224,4 +224,30 @@ test('Botão Dormente: devolve vida, menos a cada trava quebrada; quebrar todas 
  TB.step(w,none,DT);assert.equal(f.cast.move,'broto');assert.equal(f.e.state,'bud','fica fechada em botão');for(const l of f.cast.locks)l.type='corte';
  for(let i=0;i<1200&&f.cast;i++)TB.step(w,attacker('ceifeira')(w),DT);
  assert.equal(f.cast,null);assert.ok(f.e.hp<=300,'não recuperou vida');assert.ok(b.stats.interrupts>=1);
+});
+
+/* ---------- Capítulo II: Caracol-Vitral ---------- */
+function snailFight(){const w=chapter('vines','e'),e=w.enemies.find(e=>e.type==='caracol');Object.assign(w.hero,{x:e.x-90,y:e.y+50,state:'move',maxHp:9999,hp:9999});w.events=[];assert.ok(TB.check(w));untilPhase(w,'command');return w;}
+test('Galeria das Vinhas: o Caracol luta com dois caramujos, todos em lugar livre, e quem ficou de fora não aparece na cena',()=>{
+ const w=snailFight(),b=w.battle,B=w.room.bounds;
+ assert.deepEqual(b.foes.map(f=>f.tag),['Caracol','Caramujo A','Caramujo B']);assert.equal(b.title,'Caracol-Vitral');
+ for(const p of [b.home,b.ally?.home,...b.foes.map(f=>f.home)].filter(Boolean)){assert.ok(p.x>B.x0+20&&p.x<B.x1-20&&p.y>B.y0+20&&p.y<B.y1-20,JSON.stringify(p));assert.equal(D.blockedLocal(w.room,p.x,p.y,8,false),false,'lugar livre '+JSON.stringify(p));}
+ const half=[640/2/1.35,360/2/1.35],cam=[(b.camera.x-b.camera.y)*2/3,(b.camera.x+b.camera.y)/3];
+ for(const e of w.enemies.filter(e=>!b.foes.some(f=>f.e===e))){const dx=Math.abs((e.x-e.y)*2/3-cam[0]),dy=Math.abs((e.x+e.y)/3-cam[1]);assert.ok(dx>half[0]-8||dy>half[1]-8,e.type+' fora do quadro');}
+ for(const s of w.room.spawns)assert.equal(D.blockedLocal(w.room,s.x,s.y,8,false),false,'monstro em lugar livre '+s.type);
+});
+test('Caracol: cada golpe acerta nos instantes marcados, e ele sempre volta ao seu lugar',()=>{
+ const w=snailFight();
+ for(const [move,hits,release] of [['rolagem',2],['mosto',3],['vitral',4,true],['casca',2,true]]){const s=strikeNow(w,move,release);assert.equal(s.hits,hits,move);assert.deepEqual(TB.MOVES[move].hits,BM.TIMES[move].hit);
+  assert.equal(s.far>60,move==='rolagem',move);}
+});
+test('Casca Fechada: os golpes entram pela metade; quebrar as travas vira o Caracol e o golpe não sai',()=>{
+ const hit=shut=>{const w=snailFight(),b=w.battle,f=b.boss;for(const o of b.foes)o.wait=99;f.fury=false;
+  if(shut){f.def={...f.def,pattern:['casca']};f.step=0;f.wait=1;b.phase='act';b.act={hero:true,t:0,end:0,strikes:[],cues:[],pose(){}};TB.step(w,none,DT);untilPhase(w,'command');assert.equal(f.cast.move,'casca');f.cast.turns=9;f.cast.locks=[{type:'luz',broken:false}];}
+  const hp=f.e.hp;for(let i=0;i<200&&b.phase==='command';i++)TB.step(w,attacker('caracol')(w),DT);untilPhase(w,'command');return hp-f.e.hp;};
+ const open=hit(false),closed=hit(true);assert.ok(open>0&&closed>0&&Math.abs(closed/open-.5)<.12,open+' / '+closed);
+ const w=snailFight(),b=w.battle,f=b.boss;for(const o of b.foes)o.wait=99;f.def={...f.def,pattern:['casca']};f.step=0;f.wait=1;
+ b.phase='act';b.act={hero:true,t:0,end:0,strikes:[],cues:[],pose(){}};TB.step(w,none,DT);untilPhase(w,'command');TB.step(w,none,DT);assert.equal(f.e.state,'shut','recolhido na casca');
+ for(const l of f.cast.locks)l.type='corte';for(let i=0;i<1200&&f.cast;i++)TB.step(w,attacker('caracol')(w),DT);
+ assert.equal(f.cast,null);assert.ok(b.stats.interrupts>=1);
 });
