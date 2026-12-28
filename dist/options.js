@@ -6,7 +6,7 @@
 (function (root) {
   'use strict';
   const doc = root.document;
-  const K = () => root.KalandraAudio, T = () => root.AuroraTutorial, G = () => root.AuroraGamepad;
+  const K = () => root.KalandraAudio, G = () => root.AuroraGamepad;
   const PREF_KEY = 'estandartes-opcoes:v1';
   const prefs = (() => { try { return { shake: 'normal', ...JSON.parse(root.localStorage?.getItem(PREF_KEY) || '{}') }; } catch { return { shake: 'normal' }; } })();
   const save = () => { try { root.localStorage?.setItem(PREF_KEY, JSON.stringify(prefs)); } catch { /* sem armazenamento */ } };
@@ -22,8 +22,6 @@
       set: v => { const p = v ? doc.documentElement.requestFullscreen({ navigationUI: 'hide' }) : doc.exitFullscreen?.(); p?.catch?.(() => refresh()); } },
     shake:  { tab: 'jogo', label: 'Tremor de tela', values: ['normal', 'reduced'], text: v => v === 'reduced' ? 'Reduzido' : 'Normal', has: () => true,
       get: () => prefs.shake === 'reduced' ? 'reduced' : 'normal', set: v => { prefs.shake = v; save(); } },
-    tips:   { tab: 'jogo', label: 'Dicas de comandos', values: [true, false], text: v => v ? 'Ligadas' : 'Desligadas', has: () => !!T()?.session,
-      get: () => !!T()?.session.read().enabled, set: v => { const s = T()?.session; if (v) s?.reset(); else s?.disable(); } },
   };
   const TABS = [['som', 'Som'], ['controles', 'Controles'], ['jogo', 'Jogo'], ['cenas', 'Cenas']];
   /* "Cenas" (rever prólogo e capítulos) só existe quando quem abre passa a lista: o menu principal. */

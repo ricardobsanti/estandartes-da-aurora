@@ -138,7 +138,7 @@ test('novos marcos mantêm rotas até as entradas e fontes de cura acessíveis',
   for(const dir of Object.keys(r.doors))assert.ok(D.findPath(r,F.safePoint(r,256,242,6),targets[dir],6).length,r.id+': '+dir);
   for(const p of r.props.filter(p=>p.healing)){
    const at={x:p.x,y:p.y+32};assert.equal(D.blockedLocal(r,at.x,at.y,6,false),false,r.id);assert.ok(D.findPath(r,F.safePoint(r,256,242,6),at,6).length,r.id);
-   C.enterRoom(w,r,null);Object.assign(w.hero,{...at,state:'move',hp:1});assert.equal(Ch.target(w).text,'Beber da fonte');assert.ok(Ch.target(w).act());assert.equal(w.hero.hp,w.hero.maxHp);
+   C.enterRoom(w,r,null);Object.assign(w.hero,{...at,state:'move',hp:1});assert.equal(Ch.target(w).text,'Beber da fonte');assert.ok(Ch.target(w).act());assert.equal(w.hero.hp,1+Math.round(w.hero.maxHp*.55));
   }
  }
 });

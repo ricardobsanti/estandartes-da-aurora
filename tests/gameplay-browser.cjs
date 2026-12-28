@@ -6,7 +6,7 @@ const out='art/gameplay-0251';fs.mkdirSync(out,{recursive:true});
 const server=fork(path.resolve(__dirname,'../tools/serve.cjs'),[],{env:{...process.env,PORT:'4189'},stdio:'pipe'});
 const U='http://127.0.0.1:4189';
 const prep=()=>{localStorage.setItem('estandartes-tutorial:v1',JSON.stringify({version:1,enabled:false,done:[]}));
- localStorage.setItem('estandartes-kalandra:v1',JSON.stringify({version:1,revision:3,prologue:true,mantle:true,completed:[]}));};
+ localStorage.setItem('estandartes-kalandra:v1',JSON.stringify({version:1,revision:3,prologue:true,mantle:true,voice:true,completed:[]}));};
 async function chapter(p){await p.addInitScript(prep);await p.goto(U+'/isometrico/sala.html?jornada=kalandra&entrada=portal&capitulo=archive');await p.waitForFunction(()=>window.auroraDungeon?.running,null,{timeout:20000});
  // vai para a primeira sala com inimigos, com a heroína protegida enquanto o teste prepara as cenas
  const id=await p.evaluate(()=>{const w=auroraDungeon.world;for(const r of w.floor.rooms.values()){AuroraCombat.enterRoom(w,r,null);if(w.enemies.length)return r.id;}return null;});

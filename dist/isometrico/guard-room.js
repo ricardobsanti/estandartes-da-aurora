@@ -55,8 +55,7 @@
     ],
   };
   const record={id:'glass-guard',title:'A guarda que ficou',place:'Antessala do Regente',
-    text:'Quando os jardineiros partiram, os doze da guarda deixaram as armaduras nos pedestais e prometeram voltar. Só as roseiras voltaram. Ontem contei onze de pé.',
-    tip:'O Cavaleiro Roseira pode jurar de novo e levantar os escudeiros caídos. Quebre as travas antes que ele termine o juramento.'};
+    text:'Quando os jardineiros partiram, os doze da guarda deixaram as armaduras nos pedestais e prometeram voltar. Só as roseiras voltaram. Ontem contei onze de pé.'};
   const api={GUARD,RING,CARPET,WINDOW,YARD,record};
   root.AuroraGuardRoom=api;
   if(typeof module!=='undefined')module.exports=api;

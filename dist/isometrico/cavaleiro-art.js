@@ -10,7 +10,7 @@
 
   /* ---------- Corpo ---------- */
   const W=163,H=127,COLS=12,AX=100,AY=105,CLIPS={sleep:[0,6],wake:[6,12],idle:[18,10],fury:[28,8],walk:[36,8],ready:[44,5],charge:[49,6],thrust:[55,3],raise:[58,3],sweep:[61,4],back:[65,4],whip0:[69,4],whip1:[73,3],lift:[76,4],plant:[80,4],casting:[84,8],kneel:[92,5],vow:[97,6],rise:[103,7],stagger:[110,6],hurt:[116,1],dying:[117,8]};
-  Art.register('cavaleiro',{sheet:{w:W,h:H,cols:COLS,ax:AX,ay:AY,clips:CLIPS,src:'assets/cavaleiro.png?v=0.56.0',head:[-2,-100],face:[82,17]},draw,light});
+  Art.register('cavaleiro',{sheet:{w:W,h:H,cols:COLS,ax:AX,ay:AY,clips:CLIPS,src:'assets/cavaleiro.png?v=0.57.0',head:[-2,-100],face:[82,17]},draw,light});
   function pick(e,f,time,reduced){
     const t=e.t||0,at=(id,k)=>CLIPS[id][0]+Math.min(CLIPS[id][1]-1,Math.floor(clamp(k)*CLIPS[id][1])),loop=(id,fps)=>CLIPS[id][0]+(reduced?0:Math.floor(time*fps)%CLIPS[id][1]),st=e.state;
     if(e.dying>=0)return at('dying',e.dying/1.05);

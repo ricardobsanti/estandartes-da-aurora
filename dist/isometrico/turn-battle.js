@@ -38,7 +38,7 @@
   const faceToward=(a,b)=>{const s=toScreen({x:b.x-a.x,y:b.y-a.y});return faceOf(s.x,s.y);};
 
   // Janelas (s) em volta do impacto. "early": quem aperta até esse tanto antes da janela perde a vez.
-  const WINDOW={hit:{before:.13,after:.07},block:{before:.16,after:.05},early:.2};
+  const WINDOW={hit:{before:.1,after:.06},block:{before:.12,after:.05},early:.2};
   const RUN=215,WALK=120,SCUTTLE=135;
   const LUMES={max:5,boost:3};
   const SOME=.4; // quanto da aproximação da câmera quem não luta leva para sumir
@@ -638,8 +638,9 @@
     if(s.energy)Cb().gainEnergy?.(w,5);
   }
   function hurtHero(w,b,s){
-    const h=w.hero,tier=w.floor?.difficulty?.damage||1,def=Cb().heroStats(w).defense||0,from=s.foe.e;
-    let dmg=Math.max(1,Math.round(s.damage*tier*(s.scale||1))-def);
+    const h=w.hero,tier=w.floor?.difficulty?.turn||w.floor?.difficulty?.damage||1,def=Cb().heroStats(w).defense||0,from=s.foe.e;
+    const bruto=Math.round(s.damage*tier*(s.scale||1));
+    let dmg=Math.max(1,bruto-Math.min(def,Math.floor(bruto*.5)));
     if(s.timed)dmg=Math.max(1,Math.round(dmg*.5));
     if(b.guard)dmg=Math.max(1,Math.round(dmg*b.guard.mult));
     if(b.shield>0){const held=Math.min(b.shield,dmg);b.shield-=held;dmg-=held;b.fx.push({kind:'petGuard',element:'water',x:h.x,y:h.y,seed:b.turn,broke:!b.shield,t:0,life:.4});if(!dmg){shielded(w,b,s);return;}}

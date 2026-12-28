@@ -19,7 +19,7 @@
   if(!root.AuroraTurnBattle&&typeof require==='function')require('./turn-battle.js');
   const COOL=[86,176,186];
   const HALL={
-    gx:1,gy:0,title:'Salão das Correntes',subtitle:'Atravesse o salão até o mirante',doors:['w','e'],
+    gx:1,gy:0,title:'Salão das Correntes',subtitle:'Algo dorme no fim',doors:['w','e'],
     bounds:{x0:40,y0:72,x1:1240,y1:504},wallTop:126,doorAt:{w:192,e:384},roam:true,fixed:true,
     ambient:'#8f98b4',theme:'hall',
     pools:[[404,236,600,342]],
@@ -62,7 +62,7 @@
     if(w.prototype==='adega'){Ch.build(w,archive,'glasshouse');w.floor.start=[...w.floor.rooms.values()].find(r=>r.id==='vines');if(w.hero?.learnedSkills)w.hero.learnedSkills=['whirlwind','frost'];return;}
     if(w.prototype==='orquidario'){Ch.build(w,archive,'glasshouse');w.floor.start=[...w.floor.rooms.values()].find(r=>r.id==='trellis');if(w.hero?.learnedSkills)w.hero.learnedSkills=['whirlwind','frost'];return;}
     if(w.prototype==='cisterna'){Ch.build(w,archive,'archive');w.floor.start=[...w.floor.rooms.values()].find(r=>r.id==='cistern');if(w.hero?.learnedSkills)w.hero.learnedSkills=['whirlwind','frost'];return;}
-    Object.assign(archive,{id:'archive',theme:'archive',doors:{e:true},subtitle:'O salão comprido fica a leste',lights:archive.lights||[]});
+    Object.assign(archive,{id:'archive',theme:'archive',doors:{e:true},subtitle:'Sob a maré',lights:archive.lights||[]});
     const hall=Ch.makeRoom('hall',{...HALL,doors:['w'],miniboss:{...HALL.miniboss,gate:null}});
     const rooms=new Map([[D.key(0,0),archive],[D.key(1,0),hall]]);
     w.floor={id:'archive',seed:4801,randomized:false,rooms,start:hall,exit:null,label:'Salão das Correntes · Protótipo',chapter:true,difficulty:Ch.DIFFICULTY.archive,prototype:'salao'};

@@ -315,6 +315,16 @@
     },
     ringWave() { s('selo', .3, { rate: .7 }); thud(65, .2, .5); air(400, 120, .08, .7); },
     summon() { s('eco-ataque', .35, { rate: .8 }); },
+    // Postura partida: a guarda estala e o ar some por um instante.
+    postureBreak(ev) { s('casco-racha', .5, { rate: ev.boss ? .8 : 1.05 }); um('guarda', 2, .4, { rate: .7 }); E.bell(sfx(), 74, now() + .03, .05, 0, 1.2); K.dip(.4, .18); },
+    fuseLit() { s('carga', .36, { rate: 1.3 }); air(600, 3400, .05, .9); },
+    fuseBurst() { s('luz-explode', .5, { rate: .8 }); thud(50, .3, .5); K.dip(.5, .16); },
+    // Emboscada: um sopro grave antes de o chão se abrir.
+    ambush() { s('chamado', .26, { rate: 1.3 }); thud(46, .22, .7); air(260, 90, .08, .8); },
+    markHeal() { s('magia', .2, { rate: .7 }); E.bell(sfx(), 70, now(), .03, 0, .9); },
+    // A sombra de Aurora: a mesma magia, tocada ao contrário do que ela costuma soar.
+    shadowWake() { s('eco-ataque', .4, { rate: .6 }); s('magia', .26, { rate: .5 }); thud(44, .28, .9); },
+    shadowFell() { s('morte-eco', .44, { rate: .8 }); E.bell(sfx(), 69, now() + .15, .035, 0, 2); E.bell(sfx(), 76, now() + .4, .03, 0, 2.2); },
     bossDown(ev) { setMood(null); s('queda-chefe', .7); roar(ev.enemy, .5, .7); setTimeout(() => s('vinheta-eclosao', .5), ev.battle ? 1700 : 1300); },
     eggFound() { setTimeout(() => s('gema', .45), 1400); },
     portalOpen() { s('portal', .45, { rate: 1.1 }); },

@@ -6,7 +6,6 @@
   'use strict';
   const Bag = root.SanctuaryBag;
   const Icons = root.AuroraIcons;
-  const D = root.AuroraDungeon;
   const C = root.AuroraCombat;
   const R = root.AuroraRender;
   const Progression = root.AuroraRoomProgression;
@@ -26,82 +25,63 @@
     { type: 'armor', label: 'Traje' },
     { type: 'charm', label: 'Talismã' },
   ];
-  // Floresta (0.43): cada espécie corpo a corpo tem um jeito próprio de atacar.
-  const FOREST_MOVES = {
-    loboMusgo: ['Contorna você e salta', 'O lobo gira ao seu redor antes do bote: acompanhe o giro e role para o lado de onde ele veio.'],
-    javaliCasca: ['Investida até bater', 'A casca aguenta golpes leves durante o bote. Saia da linha da investida: se ele bater numa parede ou árvore, fica tonto.'],
-    louvaOrquidea: ['Dois cortes seguidos', 'Depois do primeiro corte vem outro logo em seguida. Espere o segundo passar para contra-atacar.'],
-    ourico: ['Rola e dispara folhas', 'Ele reveza dois ataques: rola em linha reta ou, ainda enrolado, dispara um leque de três folhas afiadas. As marcas no chão mostram qual dos dois vem.'],
-    vespaAmbar: ['Sobe e mergulha', 'A vespa sobe antes do mergulho; a faixa no chão mostra onde ela vai descer.'],
-  };
   // Cada criatura da Floresta com elemento e história próprios (antes todas dividiam o mesmo texto).
   const FOREST_LORE = {
     loboMusgo: ['Musgo / Matilha', 'O musgo cobriu o pelo da matilha, que caça em círculos pelas clareiras.'],
-    javaliCasca: ['Madeira / Casca', 'A casca das árvores cresceu sobre o couro. Investe sem freio até topar com alguma coisa.'],
+    javaliCasca: ['Madeira / Casca', 'A casca das árvores cresceu sobre o couro. Ninguém sabe onde termina uma coisa e começa a outra.'],
     sapoRibeiro: ['Água / Ribeiro', 'Vigia as margens dos ribeiros e dispara de longe quando algo se aproxima da água.'],
     vespaAmbar: ['Âmbar / Ferrão', 'Guarda a seiva endurecida das árvores velhas e ataca do alto.'],
     tocoVivo: ['Madeira / Semente', 'Um toco antigo que despertou zangado e arremessa sementes pesadas.'],
     ourico: ['Folha / Espinho', 'Cada outono ele troca os espinhos pelas folhas que caem. Mora nos tocos da clareira, onde o chão ainda cheira a serragem.'],
-    louvaOrquidea: ['Flor / Lâmina', 'Esconde-se entre as orquídeas e corta duas vezes antes de recuar.'],
+    louvaOrquidea: ['Flor / Lâmina', 'Esconde-se entre as orquídeas e espera, às vezes por uma estação inteira.'],
     guardiaoPonte: ['Madeira / Pedra', 'O velho protetor da ponte. Lento, mas cada golpe derruba árvores.'],
     cervalAntigo: ['Chuva / Natureza', 'O espírito das cachoeiras, guardião da última lembrança da chuva.'],
   };
   const BESTIARY = {
-    ...Object.fromEntries(Object.entries(root.AuroraForest?.enemyData||{}).map(([id,e])=>[id,{name:e.label,element:FOREST_LORE[id]?.[0]||'Floresta / Natureza',pace:id==='cervalAntigo'?'Chefe (3 fases)':id==='guardiaoPonte'?'Minichefe':e.idle?'À distância':'Corpo a corpo',moves:FOREST_MOVES[id]?.[0]||(e.idle?'Preparação visível e disparo':'Perseguição, preparação e investida'),text:FOREST_LORE[id]?.[1]||'Uma criatura da Floresta dos Ecos.',tip:FOREST_MOVES[id]?.[1]||'Observe a preparação do ataque e aproveite a recuperação. Troncos e ruínas oferecem cobertura.'}])),
+    ...Object.fromEntries(Object.entries(root.AuroraForest?.enemyData||{}).map(([id,e])=>[id,{name:e.label,element:FOREST_LORE[id]?.[0]||'Floresta / Natureza',pace:id==='cervalAntigo'?'Chefe (3 fases)':id==='guardiaoPonte'?'Minichefe':e.idle?'À distância':'Corpo a corpo',text:FOREST_LORE[id]?.[1]||'Uma criatura da Floresta dos Ecos.'}])),
     espinheiro: {
-      name: 'Espinheiro', element: 'Natureza / Espinho', pace: 'Rápido', moves: 'Bote rápido e salto para trás',
+      name: 'Espinheiro', element: 'Natureza / Espinho', pace: 'Rápido',
       text: 'Trepadeira que aprendeu a correr sobre as próprias raízes.',
-      tip: 'A crista clareia antes do bote. Depois da mordida ele salta para trás: role na direção dele para alcançá-lo antes que se recomponha.',
     },
     caramujo: {
-      name: 'Caramujo de Vidro', element: 'Vidro / Vinha', pace: 'Lento (rápido ao rolar)', moves: 'Rola em linha reta e ricocheteia',
+      name: 'Caramujo de Vidro', element: 'Vidro / Vinha', pace: 'Lento',
       text: 'Come as folhas das parreiras e os cacos dos vitrais. Com o tempo, a casca aprende a guardar luz.',
-      tip: 'Quando ele some dentro da casca, saia da faixa marcada no chão e cuidado com a parede: ele ricocheteia uma vez. Depois de rolar, ele demora a pôr a cabeça para fora: é a hora de atacar.',
     },
     escudeiro: {
-      name: 'Escudeiro Vazio', element: 'Aço / Roseira', pace: 'Médio', moves: 'Firma a postura e avança com a lança',
+      name: 'Escudeiro Vazio', element: 'Aço / Roseira', pace: 'Médio',
       text: 'Armadura da antiga guarda dos jardineiros. Lá dentro não há ninguém: só raízes que decoraram o posto.',
-      tip: 'Com a lança deitada, golpes leves de frente não o abalam. Role para o lado e ataque pelas costas ou enquanto ele a recolhe.',
     },
     esporeira: {
-      name: 'Esporeira', element: 'Veneno / Esporo', pace: 'À distância', moves: 'Disparo de esporo luminoso',
+      name: 'Esporeira', element: 'Veneno / Esporo', pace: 'À distância',
       text: 'Fungo errante que se enraíza para lançar esporos luminosos.',
-      tip: 'O chapéu acende antes do tiro. Aproxime-se pela lateral para forçá-la a se mover.',
     },
     regente: {
-      name: 'Regente das Raízes', element: 'Cristal / Natureza', pace: 'Chefe (3 fases)', moves: 'Salva de vidro, ondas de seiva e invocação',
+      name: 'Regente das Raízes', element: 'Cristal / Natureza', pace: 'Chefe (3 fases)',
       text: 'As sementes da estufa crescem ao redor do seu coração de vidro.',
-      tip: 'Role através dos pulsos e use os intervalos entre os disparos. A coroa muda quando ele chama reforços.',
     },
     eco: {
-      name: 'Eco Errante', element: 'Sombra / Memória', pace: 'Médio', moves: 'Perseguição e bote com recuo',
+      name: 'Eco Errante', element: 'Sombra / Memória', pace: 'Médio',
       text: 'Memória presa nas ruínas do Bastião. Persegue quem carrega luz e não desiste da caçada.',
-      tip: 'Treme e brilha antes do bote. Role para o lado e contra-ataque enquanto ele se recompõe.',
     },
     sentinela: {
-      name: 'Sentinela Rúnica', element: 'Pedra / Arcano', pace: 'Fixa', moves: 'Disparo rúnico telegrafado',
+      name: 'Sentinela Rúnica', element: 'Pedra / Arcano', pace: 'Fixa',
       text: 'Pilar desperto que guarda as passagens. Não se move, mas enxerga longe.',
-      tip: 'A runa acende cada vez mais antes do disparo. Avance entre os tiros ou use os pilares como cobertura.',
     },
     cascudo: {
-      name: 'Cascudo da Maré', element: 'Água / Carapaça', pace: 'Lento (rápido na água)', moves: 'Pinçada frontal e rolada blindada',
-      text: 'Caranguejo de casco grosso que patrulha as galerias alagadas. Na água, corre ainda mais.',
-      tip: 'A frente do casco anula golpes leves: ataque pelos lados ou use o golpe pesado para rachá-lo. Quando ele rola e bate na parede, fica tonto e recebe dano extra.',
+      name: 'Cascudo da Maré', element: 'Água / Carapaça', pace: 'Lento',
+      text: 'Caranguejo de casco grosso que patrulha as galerias alagadas.',
     },
     mariposa: {
-      name: 'Mariposa de Cinza', element: 'Fogo / Cinza', pace: 'Veloz', moves: 'Órbita aérea e mergulho em linha reta',
+      name: 'Mariposa de Cinza', element: 'Fogo / Cinza', pace: 'Veloz',
       text: 'Come luz. Infesta os salões onde os braseiros se apagaram.',
-      tip: 'As asas brilham antes do mergulho em linha reta: role para o lado. Acenda os braseiros, pois as que rondam a chama se queimam.',
     },
     ninho: {
-      name: 'Ninho de Coral', element: 'Coral / Maré', pace: 'Fixo', moves: 'Pulso orgânico e geração de larvas',
+      name: 'Ninho de Coral', element: 'Coral / Maré', pace: 'Fixo',
       text: 'Coral vivo que pulsa e solta larvas famintas pela sala.',
-      tip: 'Ele incha antes de cada cria. Destrua o ninho primeiro: as larvas se desfazem com ele.',
     },
     larva: {
-      name: 'Larva de Coral', element: 'Coral / Maré', pace: 'Muito rápido', moves: 'Bote curto em bando',
+      name: 'Larva de Coral', element: 'Coral / Maré', pace: 'Muito rápido',
       text: 'Pequena, rápida e sempre em bando.',
-      tip: 'Dá botes curtos depois de recuar a cabeça. Um giro da lâmina resolve o bando.',
     },
   };
 
@@ -146,6 +126,7 @@
       state.tab = tab;
       state.focus = 0; state.recycleArmed = null;
     }
+    state.pickBeast = true;
     if(state.tab==='records'){
       const known=(world.recordCatalog||Object.values(root.AuroraRoomRecords?.entries||{})).filter(e=>(world.records||[]).includes(e.id));
       state.focus=Math.max(0,known.findIndex(e=>e.id===world.activeRecord));
@@ -176,7 +157,7 @@
   function setTab(id) {
     if (state.tab === id) return;
     state.tab = id;
-    state.focus = 0; state.recycleArmed = null;
+    state.focus = 0; state.recycleArmed = null; state.pickBeast = true;
     render(true);
   }
 
@@ -364,7 +345,7 @@
     }
     const d = it.def;
     const extra = EQUIPPABLE.includes(d.type) ? bonusText(d) : '';
-    const effect = EQUIPPABLE.includes(d.type) ? [statText(d), extra].filter(Boolean).join(' · ') : d.id === 'tonic' ? 'Recupera 45 de vida' : '';
+    const effect = EQUIPPABLE.includes(d.type) ? [statText(d), extra].filter(Boolean).join(' · ') : d.id === 'tonic' ? 'Recupera 35 de vida' : '';
     const label = actionLabel();
     const stones = it.from === 'slot' ? Bag.recycleValue(it.id) : 0;
     const touch = document.body.classList.contains('touch');
@@ -471,9 +452,10 @@
     for (const [k, v] of Object.entries(state.world.kills || {})) kills[k] = (kills[k] || 0) + v;
     const seen = new Set([...Object.keys(kills), ...state.world.enemies.map((e) => e.type), ...[...state.world.floor.rooms.values()].filter((r) => r.visited).flatMap((r) => r.spawns.map((s) => s.type))]);
     const keys = Object.keys(BESTIARY);
-    if (!seen.has(state.bestiary)) {
-      const firstKnown = keys.find(k => seen.has(k));
-      if (firstKnown) state.bestiary = firstKnown;
+    // Ao abrir a aba, o cursor já está na criatura da página da direita; daí em diante os dois andam juntos.
+    if (state.pickBeast) {
+      if (!seen.has(state.bestiary)) state.bestiary = keys.find(k => seen.has(k)) || state.bestiary;
+      state.focus = Math.max(0, keys.indexOf(state.bestiary)); state.pickBeast = false;
     }
     const prevScroll = left.querySelector('.beasts')?.scrollTop || 0;
     left.innerHTML = `<header><h2>Bestiário</h2><span class="count">${keys.filter((k) => seen.has(k)).length}/${keys.length}</span></header>
@@ -493,8 +475,7 @@
            <div><dt>Elemento</dt><dd>${b.element || '—'}</dd></div>
            <div><dt>Ritmo</dt><dd>${b.pace || '—'}</dd></div>
          </dl>
-         <p class="beast-moves"><b>Golpes</b>${b.moves || '—'}</p>
-         <p class="lore">${b.text}</p><p class="tip"><b>Dica de combate</b>${b.tip}</p>`
+         <p class="lore">${b.text}</p>`
       : `<header><h2>???</h2></header><p class="lore">Ainda não encontrado nesta jornada.</p>`;
     drawPortraits(seen);
     document.querySelectorAll('#menuPages .beast').forEach((el) => {
@@ -543,10 +524,10 @@
     const known=model.explored(w.floor,w.room).sort((a,b)=>a.gy-b.gy||a.gx-b.gx);
     const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const title=r=>r.title||r.short||'Sala explorada';
-    const icon=(kind,done=false)=>'<svg class="map-icon" viewBox="0 0 12 9" aria-hidden="true">'+model.glyphs[kind].flatMap((row,y)=>[...row].map((c,x)=>c==='0'?'':`<rect x="${x}" y="${y}" width="1" height="1" fill="${c==='1'?'#49362f':kind==='destination'?'#3d8190':done?'#587c55':'#d69245'}"/>`)).join('')+'</svg>';
-    const badges=(r,details=false)=>model.markers(r).map(m=>`<span class="map-badge ${m.kind}${m.done?' done':''}" title="${m.label}" aria-label="${m.label}">${icon(m.glyph||m.kind,m.done)}${m.done&&m.kind!=='puzzle'?'<span aria-hidden="true">✓</span>':''}${details&&m.kind==='puzzle'?'<em class="map-status">'+m.label+'</em>':''}</span>`).join('');
+    const icon=(kind,done=false)=>'<svg class="map-icon" viewBox="0 0 12 9" aria-hidden="true">'+model.glyphs[kind].flatMap((row,y)=>[...row].map((c,x)=>c==='0'?'':`<rect x="${x}" y="${y}" width="1" height="1" fill="${c==='1'?'#49362f':done?'#587c55':'#d69245'}"/>`)).join('')+'</svg>';
+    const badges=r=>model.markers(r).map(m=>`<span class="map-badge ${m.kind}${m.done?' done':''}" title="${m.label}" aria-label="${m.label}">${icon(m.glyph||m.kind,m.done)}${m.done?'<span aria-hidden="true">✓</span>':''}</span>`).join('');
     left.innerHTML=`<header><h2>Mapa</h2></header><canvas id="bigMap" width="480" height="350" role="img" aria-label="Trilha explorada; os números correspondem aos nomes na página ao lado"></canvas><div id="mapSelection" aria-live="polite"></div>`;
-    right.innerHTML=`<header><h2>Salas</h2><span class="count">${known.length}</span></header><div id="mapRouteSummary" class="map-route-summary" aria-live="polite"></div><div class="map-room-list">${known.map((r,i)=>`<button class="map-room" data-map-room="${i}" data-i="${i}" aria-pressed="false"><b>${String(i+1).padStart(2,'0')}</b><span>${esc(title(r))}${r===w.room?'<small>Você está aqui</small>':''}</span><span class="map-badges">${badges(r)}</span></button>`).join('')}</div>`;
+    right.innerHTML=`<header><h2>Salas</h2><span class="count">${known.length}</span></header><div class="map-room-list">${known.map((r,i)=>`<button class="map-room" data-map-room="${i}" data-i="${i}" aria-pressed="false"><b>${String(i+1).padStart(2,'0')}</b><span>${esc(title(r))}${r===w.room?'<small>Você está aqui</small>':''}</span><span class="map-badges">${badges(r)}</span></button>`).join('')}</div>`;
     const cv=$('bigMap'),g=cv.getContext('2d'),xs=known.map(r=>r.gx),ys=known.map(r=>r.gy);
     const minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
     const cw=Math.min(74,460/(maxX-minX+1)),ch=Math.min(64,326/(maxY-minY+1));
@@ -555,35 +536,26 @@
     const buttons=[...right.querySelectorAll('[data-map-room]')];
     function select(index,scroll=false){
       const selected=known[index];state.mapRoom=selected;
-      const target=model.destination(w),path=target?model.route(w,target):null;
-      const pathRooms=new Set(path||[]),onPath=(a,b)=>!!path?.some((r,i)=>i>0&&((path[i-1]===a&&r===b)||(path[i-1]===b&&r===a)));
-      const summary=$('mapRouteSummary');summary.dataset.route=!target?'none':!path?'blocked':path.length===1?'arrived':'ready';
-      summary.innerHTML=target?'<strong>Destino: '+esc(title(target))+'</strong><span>'+(!path?'Sem rota liberada entre as salas exploradas.':path.length===1?'Você chegou ao destino.':(path.length===2?'1 passagem':(path.length-1)+' passagens')+' · siga a trilha azul.')+'</span>'+(path&&path.length>1?'<small>'+path.map(r=>String(known.indexOf(r)+1).padStart(2,'0')).join(' → ')+'</small>':''):'';
-g.clearRect(0,0,480,350);g.lineWidth=3;g.strokeStyle='#90704b';
+      g.clearRect(0,0,480,350);g.lineWidth=3;g.strokeStyle='#90704b';
       for(const route of model.connections(w)){
-        const highlighted=onPath(route.a,route.b),blocked=route.blocked&&!highlighted;
+        const blocked=route.blocked;
         const p=at(route.a),q=at(route.b),x=Math.round((p.x+q.x)/2)-6,y=Math.round((p.y+q.y)/2)-4;
-        g.lineWidth=highlighted?6:3;g.strokeStyle=highlighted?'#347d8e':blocked?'#a15d42':'#587754';g.setLineDash(blocked?[3,3]:[]);g.beginPath();g.moveTo(p.x,p.y);g.lineTo(q.x,q.y);g.stroke();g.setLineDash([]);
+        g.lineWidth=3;g.strokeStyle=blocked?'#a15d42':'#587754';g.setLineDash(blocked?[3,3]:[]);g.beginPath();g.moveTo(p.x,p.y);g.lineTo(q.x,q.y);g.stroke();g.setLineDash([]);
         g.fillStyle='#f4dfb0';g.fillRect(x-1,y-1,14,11);
-        model.glyphs[blocked?'passageLocked':'passageOpen'].forEach((row,dy)=>[...row].forEach((c,dx)=>{if(c!=='0'){g.fillStyle=c==='1'?'#49362f':highlighted?'#63a6b1':blocked?'#bd7844':'#75936b';g.fillRect(x+dx,y+dy,1,1);}}));
+        model.glyphs[blocked?'passageLocked':'passageOpen'].forEach((row,dy)=>[...row].forEach((c,dx)=>{if(c!=='0'){g.fillStyle=c==='1'?'#49362f':blocked?'#bd7844':'#75936b';g.fillRect(x+dx,y+dy,1,1);}}));
       }
       known.forEach((r,i)=>{const p=at(r),bw=Math.floor(cw-18),bh=Math.floor(ch-18);
-        g.fillStyle=r===w.room?'#c9733a':pathRooms.has(r)?'#9bbdc0':'#b89a6c';g.fillRect(p.x-bw/2,p.y-bh/2,bw,bh);g.lineWidth=r===selected?3:2;g.strokeStyle=r===target?'#287486':r===selected?'#8c3d31':'#5f4934';g.strokeRect(p.x-bw/2-1,p.y-bh/2-1,bw+2,bh+2);
-        if(r===target){g.fillStyle='#286c7b';g.fillRect(Math.round(p.x+bw/2-7),Math.round(p.y-bh/2+2),2,10);g.fillRect(Math.round(p.x+bw/2-5),Math.round(p.y-bh/2+2),5,5);}
+        g.fillStyle=r===w.room?'#c9733a':'#b89a6c';g.fillRect(p.x-bw/2,p.y-bh/2,bw,bh);g.lineWidth=r===selected?3:2;g.strokeStyle=r===selected?'#8c3d31':'#5f4934';g.strokeRect(p.x-bw/2-1,p.y-bh/2-1,bw+2,bh+2);
         g.font='18px Pixelify,monospace';g.textAlign='center';g.textBaseline='middle';g.fillStyle=r===w.room?'#fff3d4':'#342821';g.fillText(String(i+1).padStart(2,'0'),p.x,p.y-3);
         const marks=model.markers(r),scale=1;marks.forEach((m,j)=>{const x=Math.round(p.x-marks.length*14/2+j*14+1),y=Math.round(p.y+9);model.glyphs[m.glyph||m.kind].forEach((row,dy)=>[...row].forEach((c,dx)=>{if(c!=='0'){g.fillStyle=c==='1'?'#49362f':m.done?'#75936b':'#f3d28a';g.fillRect(x+dx*scale,y+dy*scale,scale,scale);}}));});
       });
       buttons.forEach((b,i)=>{
-        b.setAttribute('aria-pressed',i===index?'true':'false');b.classList.toggle('map-target',known[i]===target);b.classList.toggle('map-on-route',pathRooms.has(known[i]));
-        b.querySelector('.map-destination-label')?.remove();
-        if(known[i]===target)b.querySelector('span').insertAdjacentHTML('beforeend','<small class="map-destination-label">⚑ Destino</small>');
+        b.setAttribute('aria-pressed',i===index?'true':'false');
       });
       const directions={n:'Norte',e:'Leste',s:'Sul',w:'Oeste'};
       const exits=model.passages(w,selected).sort((a,b)=>'nesw'.indexOf(a.dir)-'nesw'.indexOf(b.dir));
       const passageList=!exits.length?'':'<div class="map-passages"><small>Saídas</small>'+('<ul>'+exits.map(exit=>'<li data-passage="'+(exit.blocked?'blocked':'open')+'">'+icon(exit.blocked?'passageLocked':'passageOpen',!exit.blocked)+'<span><b>'+directions[exit.dir]+' → '+String(known.indexOf(exit.to)+1).padStart(2,'0')+'</b><em>'+(exit.blocked?'Bloqueada':'Liberada')+(exit.reason?' · '+esc(exit.reason):'')+'</em></span></li>').join('')+'</ul>')+'</div>';
-      $('mapSelection').innerHTML=`<strong>${String(index+1).padStart(2,'0')} · ${esc(title(selected))}</strong><span>${selected===w.room?'Você está aqui · ':''}${selected.cleared?'Sala livre':'Sala em exploração'}</span><div>${badges(selected,true)}</div><div class="map-route-controls"><button id="mapDestinationSet" aria-pressed="${selected===target}">${icon('destination')}${selected===target?'Destino marcado':'Marcar destino'}</button><button id="mapDestinationClear" ${target?'':'disabled'}>Limpar</button></div>${passageList}`;
-      $('mapDestinationSet').onclick=()=>{w.mapDestinationId=selected.id;select(index);};
-      $('mapDestinationClear').onclick=()=>{delete w.mapDestinationId;select(index);};
+      $('mapSelection').innerHTML=`<strong>${String(index+1).padStart(2,'0')} · ${esc(title(selected))}</strong><span>${selected===w.room?'Você está aqui · ':''}${selected.cleared?'Sala livre':'Sala em exploração'}</span><div>${badges(selected)}</div>${passageList}`;
       if(scroll)buttons[index].scrollIntoView({block:'nearest',inline:'nearest'});
     }
     buttons.forEach((b,i)=>{b.onclick=()=>{state.focus=i;select(i);};b.onfocus=()=>{state.focus=i;select(i,true);};});
@@ -594,7 +566,7 @@ g.clearRect(0,0,480,350);g.lineWidth=3;g.strokeStyle='#90704b';
   // ---------- Opções ----------
 
   /* Os mesmos ajustes do caderno de Opções (../options.js): ←/→ ajustam, Enter avança. */
-  const OPTION_ROWS = ['music', 'sfx', 'sound', 'fullscreen', 'shake', 'tips'];
+  const OPTION_ROWS = ['music', 'sfx', 'sound', 'fullscreen', 'shake'];
   function renderOptions(left, right) {
     const O = root.AuroraOptions;
     left.innerHTML = `<header><h2>Opções</h2></header><div class="options">${O ? O.rowsHtml(OPTION_ROWS, 'opt') : ''}</div>`;
@@ -609,7 +581,7 @@ g.clearRect(0,0,480,350);g.lineWidth=3;g.strokeStyle='#90704b';
     const defs=state.world.recordCatalog||Object.values(root.AuroraRoomRecords?.entries||{}),known=state.world.records||[];
     const entry=defs.find(e=>e.id===state.world.activeRecord&&known.includes(e.id))||defs.find(e=>known.includes(e.id));
     left.innerHTML='<header><h2>Registros</h2><span class="count">'+known.length+'/'+defs.length+'</span></header><div class="record-list">'+defs.map(e=>'<button class="record-entry" data-record="'+e.id+'" '+(known.includes(e.id)?'':'disabled')+'>'+ (known.includes(e.id)?e.title:'???')+'</button>').join('')+'</div>';
-    right.innerHTML=entry?'<header><h2>'+entry.title+'</h2></header><article class="record-text"><small>'+entry.place+'</small><p>'+entry.text+'</p><h3>Nota do vigia</h3><p>'+entry.tip+'</p></article>':'<p class="record-empty">Nenhum registro lido.</p>';
+    right.innerHTML=entry?'<header><h2>'+entry.title+'</h2></header><article class="record-text"><small>'+entry.place+'</small><p>'+entry.text+'</p></article>':'<p class="record-empty">Nenhum registro lido.</p>';
     left.querySelectorAll('.record-entry:not(:disabled)').forEach((b,i)=>b.addEventListener('click',()=>{state.world.activeRecord=b.dataset.record;state.focus=i;render();}));
   }
 
@@ -771,7 +743,6 @@ g.clearRect(0,0,480,350);g.lineWidth=3;g.strokeStyle='#90704b';
       }
       cmds.push([pad ? lbl('x') : 'R', 'Organizar', 'sort']);
     }
-    if(state.tab==='map')cmds.push([pad?lbl('a'):'Enter','Marcar destino','mapSet'],[pad?lbl('x'):'Del','Limpar destino','mapClear']);
     if(!state.mapOnly)cmds.push([pad ? lbl('lb') : 'Q', 'Aba anterior', 'prev'], [pad ? lbl('rb') : 'E', 'Próxima aba', 'next']);
     cmds.push([pad ? lbl('b') : state.mapOnly ? 'Esc' : 'I', state.mapOnly ? 'Voltar à pausa' : 'Fechar', 'close']);
     const bar = $('menuCommands');
@@ -780,9 +751,7 @@ g.clearRect(0,0,480,350);g.lineWidth=3;g.strokeStyle='#90704b';
   }
 
   function command(c) {
-    if(c==='mapSet')$('mapDestinationSet')?.click();
-    else if(c==='mapClear')$('mapDestinationClear')?.click();
-    else if (c === 'act') act();
+    if (c === 'act') act();
     else if (c === 'recycle') recycleFocused();
     else if (c === 'sort') { Bag.sort(state.world.bag); state.focus = 0; flash('Mochila organizada', true); render(); }
     else if (c === 'prev') cycleTab(-1);
@@ -818,10 +787,6 @@ g.clearRect(0,0,480,350);g.lineWidth=3;g.strokeStyle='#90704b';
   function key(code) {
     if (!state.open || state.closing) return false;
     const map = { ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0] };
-    if(state.tab==='map'){
-      if(['KeyJ','Enter','Space'].includes(code)){command(document.activeElement?.id==='mapDestinationClear'?'mapClear':'mapSet');return true;}
-      if(['Delete','Backspace','KeyR'].includes(code)){command('mapClear');return true;}
-    }
     if (state.tab === 'options' && map[code] && map[code][0] && root.AuroraOptions) {
       const row = focusables()[state.focus];
       if (row?.dataset.opt && root.AuroraOptions.step(row.dataset.opt, map[code][0])) { root.AuroraSound?.ui('click'); render(); }

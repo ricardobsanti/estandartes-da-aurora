@@ -18,8 +18,9 @@
       radius: 6,
       speed: 105, // caminhada medida: ~105 px/s, sem aceleração e parada instantânea
       maxHp: 100,
-      potions: 3,
-      potion: { duration: 0.75, healAt: 0.6, heal: 45 },
+      potions: 2,
+      tonicMax: 3, // quantos tônicos cabem no cinto durante um capítulo
+      potion: { duration: 0.75, healAt: 0.6, heal: 35 },
       hurt: { knock: 0.14, knockSpeed: 150, invulnerable: 0.8 },
       // Queda (0.44): cambaleia, apoia a mão, fica de joelhos e se desfaz em luz. Instantes em s desde o golpe.
       fall: { hitstop: 0.14, stagger: 0.26, knockSpeed: 92, kneel: 0.5, dissolve: 0.78, gone: 1.55, summary: 2.3 },
@@ -38,7 +39,7 @@
       lift: 6, // altura do corpo no mergulho (a sombra fica no chão)
       cooldown: 0.04,
       buffer: 0.28, // rolar apertado no começo de um golpe ainda sai no fim dele
-      perfectWindow: 0.18, // "Esquiva!" (energia e câmera lenta) só no começo do rolamento; depois, só evita o dano
+      perfectWindow: 0.15, // "Esquiva!" (energia e câmera lenta) só no começo do rolamento; depois, só evita o dano
     },
 
     // Ritmo medido na referência (~15 quadros/s, golpe final com recuperação longa); poses próprias: corte → estocada → golpe pesado.
@@ -52,7 +53,7 @@
     ],
     // Golpe especial "Alvorada": barra de energia enche ao acertar; câmera lenta, zoom e explosão de luz.
     special: {
-      max: 100, gain: { hit: 10, heavy: 17 },
+      max: 100, gain: { hit: 7, heavy: 12 },
       charge: 0.62, recover: 0.5, slowScale: 0.12, fxLife: .83,
       radius: 150, damage: 40, attackScale: 1.6, knock: 260, // dano = 40 + 1,6 × ataque (82 com o ataque inicial)
     },
@@ -60,7 +61,7 @@
     finishing: { duration:.55, slow:.57 },
     // Defesa: segurando, anda devagar e reduz o dano frontal; erguer a guarda logo antes do golpe apara.
     // Defender reduz o dano (mínimo 1) e acumula carga; acima do limite a guarda quebra e Aurora fica tonta.
-    guard: { speed: 0.45, parryWindow: 0.2, reduce: 0.2, parryEnergy: 20, staggerOnParry: 0.9,
+    guard: { speed: 0.45, parryWindow: 0.17, reduce: 0.2, parryEnergy: 20, staggerOnParry: 0.9,
       defenseDiv: 3, breakAt: 45, breakDecay: 25, breakStun: 0.36 },
     // Mira assistida: o golpe puxa para o inimigo mais próximo dentro do cone e do alcance extra.
     aimAssist: { angle: 35, extra: 24 },

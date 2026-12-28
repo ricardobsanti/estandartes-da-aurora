@@ -38,7 +38,7 @@
   Object.assign(Items.TABLES, {
     cascudo: [['coin', 1, 4, 9], ['ore', 0.55], ['shroud', 0.2], ['bone', 0.25], ['equip', 0.08, { Comum: 4, Incomum: 4, Raro: 2 }]],
     mariposa: [['coin', 1, 2, 5], ['ember', 0.45], ['sap', 0.2]],
-    ninho: [['coin', 1, 8, 14], ['gem', 0.3], ['shroud', 0.45], ['sap', 0.5], ['tonic', 0.25]],
+    ninho: [['coin', 1, 8, 14], ['gem', 0.3], ['shroud', 0.45], ['sap', 0.5], ['tonic', 0.15]],
     larva: [['coin', 0.4, 1, 2]],
   });
 
@@ -153,7 +153,6 @@
         w.fx.push({ kind: 'block', x: e.x + e.face.x * 8, y: e.y - 10 + e.face.y * 5, t: 0 });
         w.events.push({ type: 'shellBlock' });
         if (!reduced) { w.hitstop = Math.max(w.hitstop, 0.05); return null; }
-        if (!e.warned) { e.warned = true; label(w, e, 'Ataque pelas costas!', '#cfe8ff'); }
         return reduced;
       }
       return amount;

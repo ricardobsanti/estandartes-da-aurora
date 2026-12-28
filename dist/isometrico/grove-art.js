@@ -8,7 +8,7 @@
   const {RAVINA,TRONCO,RODA,POLEIRO,LIM,beira,dentro}=Room,{smooth}=Px,src=document.currentScript?.src||location.href,ramp=s=>s.split(' ').map(c=>{const n=parseInt(c,16);return[n>>16,n>>8&255,n&255];});
   const clamp=(v,a,b)=>v<a?a:v>b?b:v,css=c=>'rgb('+c.map(R).join(',')+')';
   const RELVA=ramp('142420 1e362e 2c4c3c 40654c 5c8560 86ab78'),TERRA=ramp('1c1c20 2c2a2a 443c36 60544a 7e705e'),TABUA=ramp('16131a 2a2026 443230 624a3e 84684e a88a64'),PAREDE=ramp('0c1220 151d2c 222c38 323f48 46565a 647672'),VERDE=['#1a322c','#2c4e40','#4a7454','#7ea068'];
-  const sheet=new Image();let ready=false;sheet.onload=()=>{ready=true;};sheet.src=new URL('assets/mata.png?v=0.56.0',src).href;
+  const sheet=new Image();let ready=false;sheet.onload=()=>{ready=true;};sheet.src=new URL('assets/mata.png?v=0.57.0',src).href;
   function put(g,name,i,x,y,a=0,b=1e4){if(!ready)return;const q=Atlas[name][i];if(!q)return;const [sx,sy,w,hh,dx,dy]=q,x1=Math.min(w,b);if(x1>a)g.drawImage(sheet,sx+a,sy,x1-a,hh,R(x)+dx+a,R(y)+dy,x1-a,hh);}
 
   /* ---------- Chão ---------- */

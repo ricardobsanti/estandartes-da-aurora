@@ -149,16 +149,15 @@
   function create(canvas, opts = {}) {
     const g = canvas.getContext('2d');
     const stage = bakeStage(), h = { x: 196, y: 154, walking: 0, face: 'up' };
-    const hooded = new Image(), Sheet = root.AuroraHeroAtlas; hooded.src = 'santuario/assets/aurora.png?v=0.56.0';
+    const hooded = new Image(), Sheet = root.AuroraHeroAtlas; hooded.src = 'santuario/assets/aurora.png?v=0.57.0';
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     const keys = new Set(), vectors = { KeyW: [0, -1], KeyS: [0, 1], KeyA: [-1, 0], KeyD: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
     let wearingMantle = false, conversation = null;
-    let tutorialSuspended=false;
     let path = []; // pontos que faltam no caminho até o alvo
     const away = id => Math.hypot(h.x - stations[id].x, h.y - stations[id].y);
     const go = p => { path = route(h, p); target = path.shift() || null; };
     let active = false, frozen = false, fall = 1, time = 0, last = 0, target = null, arrive = null, near = null, frame = 0, look = 99;
-    let W = 600, H = 365, zoom = 1, back = null, vignette = null, cssW = 0, cssH = 0, listenAt = 0, stepCount = 0, beacon = null, portalFlash = 0;
+    let W = 600, H = 365, zoom = 1, back = null, vignette = null, cssW = 0, cssH = 0, listenAt = 0, stepCount = 0, portalFlash = 0;
     const cam = { x: 0, y: 0, tx: 0, ty: 0 };
     const parts = [], flashes = [], rings = [];
     const LOOK = [[.7, 'down'], [1.35, 'left'], [2, 'right'], [2.7, 'down']];
@@ -389,17 +388,8 @@
         g.fillRect(x + 9, y - 56 + bob, 5, 1); g.fillRect(x + 13, y - 55 + bob, 1, 2); g.fillRect(x + 11, y - 53 + bob, 2, 2); g.fillRect(x + 11, y - 50 + bob, 2, 1);
       }
     }
-    function beam(id) { // coluna de luz sobre a estação do objetivo atual
-      const s = stations[id], [x, y] = point(s.x, s.y, 0), a = .22 + Math.sin(time * 2.2) * .06;
-      const grad = g.createLinearGradient(0, y - 150, 0, y);
-      grad.addColorStop(0, '#ffe7a000'); grad.addColorStop(.7, '#ffe7a0'); grad.addColorStop(1, '#ffe7a000');
-      g.save(); g.globalCompositeOperation = 'screen'; g.globalAlpha = a; g.fillStyle = grad;
-      g.fillRect(x - 9, y - 150, 18, 150); g.globalAlpha = a * .6; g.fillRect(x - 3, y - 150, 6, 150); g.restore();
-    }
-
     let lastDt = 0;
     function tick(now) {
-      if(tutorialSuspended){last=now;if(active)frame=requestAnimationFrame(tick);return;}
       if (!active) return;
       resize();
       const dt = Math.min(.04, (now - last) / 1000 || 0); last = now; time += dt; fall += dt; lastDt = dt;
@@ -432,7 +422,6 @@
       g.setTransform(1, 0, 0, 1, ox, oy);
       g.drawImage(stage, 0, 0);
       if (time < 3.2 && !motion.matches) { const q = point(196, 151); L.glow(g, q[0], q[1], 70, '#9ff3ff', .55 * (1 - time / 3.2)); }
-      if (beacon && !motion.matches) beam(beacon);
       if (near && !conversation) isoRing(stations[near].x, stations[near].y, stations[near].radius + 7, '#ffd98a', .75 + Math.sin(time * 4) * .2, time * .8, true);
       if (target) isoRing(target.x, target.y, 5 + Math.sin(time * 8), '#f5e7ca', .8, 0);
       const mentor=stations.mentor;
@@ -514,7 +503,6 @@
         if (!active) { active = true; last = performance.now(); frame = requestAnimationFrame(tick); }
       },
       stop() { active = false; keys.clear(); cancelAnimationFrame(frame); },
-      suspendTutorial(on){tutorialSuspended=!!on;keys.clear();},
       freeze(on) { frozen = !!on; if (on) { keys.clear(); path = []; target = null; arrive = null; } },
       walkTo(id, fn) {
         if (!stations[id]) return;
@@ -538,7 +526,6 @@
         if (focusId && (right || bottom)) { const [sx, sy] = point(stations[focusId].x, stations[focusId].y, 20); fx = (FOCUS.x - sx) * .18; fy = (FOCUS.y - sy) * .12; }
         cam.tx = -right / 2 * W / (cssW || 1) + fx; cam.ty = (top - bottom) / 2 * H / (cssH || 1) + fy;
       },
-      highlight(id) { beacon = stations[id] ? id : null; },
       setMantle(on, show = false) {
         wearingMantle = on;
         if (!show) return;

@@ -631,7 +631,7 @@
   function draw(g,w,view,time){
     g.imageSmoothingEnabled=false;g.filter='none';
     M.setRoom(w.room);
-    const o=origin(view,w,time);I.lastOrigin=o;w.studyLights=Ch.lights(w);if(root.AuroraHall?.plan(w.room)?.calm&&!w.room.dark&&!w.battle&&w.hero.state!=='dead')w.studyLights=[...w.studyLights,{x:w.hero.x,y:w.hero.y,z:18,radius:78,color:[118,94,62],soft:true}];if(w.room.miniboss&&!w.room.minibossDone)w.studyLights=[...w.studyLights,...(root.AuroraTurnBattleArt?.lights(w)||[])];root.AuroraLightPuzzleArt?.frame(w,I.reduced);if(w.room.boss)w.studyLights=[...w.studyLights,...root.AuroraBossSheets.light(w)];
+    const o=origin(view,w,time);I.lastOrigin=o;w.studyLights=[...Ch.lights(w),...(root.AuroraDesafioArt?.luzes(w)||[])];if(root.AuroraHall?.plan(w.room)?.calm&&!w.room.dark&&!w.battle&&w.hero.state!=='dead')w.studyLights=[...w.studyLights,{x:w.hero.x,y:w.hero.y,z:18,radius:78,color:[118,94,62],soft:true}];if(w.room.miniboss&&!w.room.minibossDone)w.studyLights=[...w.studyLights,...(root.AuroraTurnBattleArt?.lights(w)||[])];root.AuroraLightPuzzleArt?.frame(w,I.reduced);if(w.room.boss)w.studyLights=[...w.studyLights,...root.AuroraBossSheets.light(w)];
     const archive=w.room.id==='archive',t=I.reduced?0:time;
     const forest=!!w.room.forest;
     const mata=!!w.room.mata; // sala grande da Floresta: o fundo é o do capítulo, o resto segue as salas grandes
@@ -659,6 +659,7 @@
     // Capítulo I: o cenário recua para a sombra e os seres e objetos ficam mais claros que ele.
     const calm=!!(forest||root.AuroraHall?.plan(w.room)?.calm)&&!w.room.dark;w.room.recede=calm;
     if(calm&&!w.battle){g.fillStyle=forest?'rgba(6,9,26,.16)':'rgba(6,9,26,.3)';g.fillRect(-20,-20,view.w+40,view.h+40);}
+    root.AuroraDesafioArt?.chao(g,w,o,t,I.reduced);
     root.AuroraTurnBattleArt?.under(g,w,o,view,I.reduced);
     if(w.hero.state==='skill'&&!w.hero.skillReleased&&!w.battle?.act?.cena)skillCharge(g,w,o);
     const hero={...w.hero,screen:point(o,w.hero.x,w.hero.y,M.elevation(w.hero.x,w.hero.y)+root.AuroraGardenTraversal.height(w.hero.platform))},list=[];
@@ -687,12 +688,13 @@
       const some=w.battle&&!e.battle?1-Math.min(1,w.battle.zoom/root.AuroraTurnBattle.SOME):1;if(some<.04)continue;
       const q=point(o,e.x,e.y,M.elevation(e.x,e.y));
       const corpo=g=>{
+        if(e.type==='sombra')return root.AuroraDesafioArt.sombra(g,e,q,w,t,I.reduced);
         if(root.AuroraTurnBattleArt?.draw(g,e,q,w,I.reduced))return;
         if(root.AuroraMonsterArt.draw(g,e,q,w,I.reduced)||root.AuroraForestArt.enemy(g,e,q,w,I.reduced)||Gardens.enemy(g,e,q,w,I.reduced))return;
         if(e.boss)Vigia.draw(g,e,q,w,I.reduced);
       };
       if(w.battle)corpos.set(e,corpo);
-      list.push({depth:e.x+e.y,draw:()=>{if(some===1)return corpo(g);g.save();g.globalAlpha=some;corpo(g);g.restore();}});
+      list.push({depth:e.x+e.y,draw:()=>{if(e.marca||e.aberto>0){root.AuroraDesafioArt.tras(g,q,e,w,t);corpo(g);root.AuroraDesafioArt.frente(g,q,e,w,t);return;}if(some===1)return corpo(g);g.save();g.globalAlpha=some;corpo(g);g.restore();}});
     }
     // O chefe vencido cai e fica um instante no chão antes de se desfazer.
     const downed=root.AuroraBossSheets.corpse(w);
@@ -735,6 +737,7 @@
     V.blade(g,w,o,I.reduced);
     root.AuroraDawnArt.charge(g,o,w.hero,I.reduced);
     V.effects(g,w,o,I.reduced,'air');
+    root.AuroraDesafioArt?.cima(g,w,o,t,I.reduced);
     root.AuroraGardenTraversalArt.life(g,o,w,time,I.reduced);
     root.AuroraDressing?.live(g,w,o,view,time,I.reduced);
     for(const p of w.projectiles)if(!(forest||mata)||!root.AuroraForestArt.projectile(g,o,p))V.projectile(g,o,p,I.reduced);
@@ -765,25 +768,16 @@
       if(bossBar.dataset.seal!==p.light){bossBar.dataset.seal=p.light;bossBar.style.setProperty('--boss-seal',p.light);}
       if(bossMeter.max!==boss.maxHp)bossMeter.max=boss.maxHp;
       if(bossMeter.value!==boss.hp)bossMeter.value=boss.hp;
+      // Postura: enche a cada acerto; cheia, o chefe fica um instante de guarda aberta.
+      const open=boss.aberto>0,fill=Math.round(100*(open?boss.aberto/(boss.abertoTotal||1):Math.min(1,(boss.poise||0)/(root.AuroraDesafio.limite(boss)||1))))+'%';
+      if(bossPoise.firstChild.style.width!==fill)bossPoise.firstChild.style.width=fill;
+      if(bossPoise.classList.contains('open')!==open)bossPoise.classList.toggle('open',open);
     }
-    const phase=w.progression.phase,count=actors.length-1,room=w.room;
+    const phase=w.progression.phase,room=w.room;
     // Na sala do chefe, baixa em segundo plano o filme de encerramento (só na primeira conclusão).
     if(room.boss&&w.campaignRun?.id&&cinePrefetched!==w.campaignRun.id){cinePrefetched=w.campaignRun.id;if(!Campaign.read().completed.includes(cinePrefetched))root.AuroraChapterCine?.prefetch?.(cinePrefetched);}
-    let text;
-    if(w.campaignRun?.conflict)text='O progresso mudou em outra aba';
-    else if(phase==='reward')text='Recolha o pergaminho';
-    else if(phase==='mastered'&&room.boss)text='Capítulo concluído · entre no portal';
-    else if(room.forest?.puzzle&&room.forest.solved&&room.forest.level>.13)text='Comporta em movimento · a água está baixando';
-    else if(room.forest?.puzzle&&!room.forest.solved)text='Totens da floresta · '+room.forest.step+'/'+room.forest.puzzle.length+' · leia o registro';
-    else if(room.light&&!room.light.solved)text=count?(count===1?'1 inimigo':count+' inimigos')+' · '+(room.light.mode==='flowers'?'acenda as três flores':'leve a luz até o selo'):root.AuroraLightPuzzle.status(room);
-    else if(room.sealed&&!count)text=room.garden?.plates.length?
-      'Salte sobre as placas · '+room.garden.plates.filter(p=>p.lit).length+'/'+room.garden.plates.length:
-      'Acenda os braseiros para abrir o selo';
-    else if(count&&room.boss)text='Derrote o '+(w.floor.encounter?.title||P.TITLE);
-    else if(count)text=count===1?'1 inimigo na sala':count+' inimigos na sala';
-    else if(room.gap)text=w.hero.platform?'Salte do deque quando chegar à margem':
-      w.hero.y>=room.gap.far?'Siga pela saída ao sul':'Embarque no deque móvel com um salto';
-    else text=room.dark&&!room.sealed?'O selo cedeu: o caminho está livre':room.subtitle||'Explore';
+    // Só a frase da sala: o que fazer nela, quem joga descobre.
+    const text=w.campaignRun?.conflict?'O progresso mudou em outra aba':phase==='mastered'&&room.boss?'Capítulo concluído':room.subtitle||'';
     if(statusLine.textContent!==text)statusLine.textContent=text;
     if(roomTitle.textContent!==room.title)roomTitle.textContent=room.title;
     const back=Campaign.canReturn(w);
@@ -798,9 +792,9 @@
   const bossBar=document.createElement('div');
   bossBar.id='roomBossBar';
   bossBar.hidden=true;
-  bossBar.innerHTML=`<span id="roomBossTitle">${P.TITLE}</span><small id="roomBossPhase"></small><meter aria-labelledby="roomBossTitle" min="0"></meter>`;
+  bossBar.innerHTML=`<span id="roomBossTitle">${P.TITLE}</span><small id="roomBossPhase"></small><meter aria-labelledby="roomBossTitle" min="0"></meter><i id="roomBossPoise" aria-hidden="true"><b></b></i>`;
   document.getElementById('stage').append(bossBar);
-  const bossMeter=bossBar.querySelector('meter'),bossPhase=bossBar.querySelector('#roomBossPhase'),bossTitle=bossBar.querySelector('#roomBossTitle');
+  const bossMeter=bossBar.querySelector('meter'),bossPhase=bossBar.querySelector('#roomBossPhase'),bossTitle=bossBar.querySelector('#roomBossTitle'),bossPoise=bossBar.querySelector('#roomBossPoise');
   // Itens ainda no chão (inclusive o ovo) vão para a mochila antes do retorno.
   function goHome(w){
     // Com a mochila cheia, materiais e ovos ainda chegam ao Pátio (viram estoque) em vez de sumir.

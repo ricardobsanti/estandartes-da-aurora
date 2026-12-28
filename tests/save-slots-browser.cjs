@@ -49,7 +49,7 @@ const game=over=>JSON.stringify({version:1,revision:3,prologue:true,mantle:true,
   await t.key('Escape');assert.equal(await t.at(),'new-game','fechar devolve o cursor');
   await t.key('Enter','Enter');await t.p.waitForFunction(()=>document.querySelector('#main-menu').hidden);
   assert.equal(await t.has(2),false,'só ocupa o espaço depois do prólogo');
-  assert.deepEqual(await t.p.evaluate(()=>JSON.parse(localStorage.getItem('estandartes-tutorial:v1')).done),[],'dicas recomeçam');
+  assert.equal(await t.p.evaluate(()=>AuroraCampaign.read().voice),false,'num jogo novo a Iara ainda vai falar');
   await t.p.waitForTimeout(500);
   for(let i=0;i<60&&!await t.has(2);i++){await t.p.keyboard.press('Escape');await t.p.waitForTimeout(500);}
   assert.ok(await t.has(2),'o prólogo grava o jogo novo');

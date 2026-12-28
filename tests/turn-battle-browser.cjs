@@ -49,7 +49,8 @@ const U='http://127.0.0.1:'+PORT;
   console.log('OK setas, Enter e Backspace navegam pelos comandos');
   // Robô dentro da página: escolhe Atacar no mini-chefe e aperta Enter perto de cada impacto (teclas reais).
   // O chefe começa ferido para a luta caber em meio minuto, ainda com o golpe em preparo e as travas.
-  await p.evaluate(()=>{for(const f of auroraDungeon.world.battle.foes)f.e.hp=Math.round(f.e.hp*(f.def.boss?.42:.6));
+  // O robô só ataca (não bebe tônico nem usa técnica): ganha vida de sobra, porque aqui se testa o percurso da luta.
+  await p.evaluate(()=>{const h=auroraDungeon.world.hero;h.hp=h.maxHp=400;for(const f of auroraDungeon.world.battle.foes)f.e.hp=Math.round(f.e.hp*(f.def.boss?.42:.6));
    const key=(code,type)=>window.dispatchEvent(new KeyboardEvent(type,{code,bubbles:true}));
    const tap=code=>{key(code,'keydown');setTimeout(()=>key(code,'keyup'),30);};
    window.__frames=[];let last=performance.now(),cool=0;
@@ -69,6 +70,7 @@ const U='http://127.0.0.1:'+PORT;
    await p.waitForTimeout(250);
    const st=await p.evaluate(()=>{const b=auroraDungeon.world.battle;return b?{phase:b.phase,cast:!!b.boss.cast}:null;});
    if(!st)break;
+   assert.notEqual(st.phase,'defeat','a Aurora caiu na luta');
    if(st.cast&&!shot){shot=true;await p.screenshot({path:out+'/02-travas.png'});}
    if(st.phase==='victory'){await p.waitForTimeout(400);await p.screenshot({path:out+'/03-vitoria.png'});await p.waitForTimeout(1500);}
   }

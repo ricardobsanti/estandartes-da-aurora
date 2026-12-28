@@ -19,7 +19,7 @@
   const husk=(x,y,v=0)=>['hallHusk',x,y,{v,r:9,height:20}];
   const leaf=(x,y,v)=>['hallVineLeaf',x,y,{v,r:0,blockers:[],height:0}];
   const CELLAR={
-    gx:5,gy:0,title:'Galeria das Vinhas',subtitle:'Siga o brilho no chão',doors:['w','s'],
+    gx:5,gy:0,title:'Galeria das Vinhas',subtitle:'Alguém passou por aqui, bem devagar',doors:['w','s'],
     bounds:{x0:40,y0:72,x1:960,y1:660},wallTop:126,doorAt:{w:250,s:896},roam:true,fixed:true,
     ambient:'#94808c',theme:'cellar',
     props:[
@@ -49,8 +49,7 @@
     ],
   };
   const record={id:'glass-cellar',title:'Quem comeu a janela',place:'Galeria das Vinhas',
-    text:'Primeiro sumiram as folhas das parreiras, depois os cachos. Achei que era praga pequena. Hoje cedo faltava o vitral inteiro da parede, e o rastro no chão brilhava em três cores.',
-    tip:'Fechado na casca, o Caracol-Vitral sente só metade dos golpes. Quebre as travas para virá-lo antes que ele se abra em cacos.'};
+    text:'Primeiro sumiram as folhas das parreiras, depois os cachos. Achei que era praga pequena. Hoje cedo faltava o vitral inteiro da parede, e o rastro no chão brilhava em três cores.'};
   const api={CELLAR,VAT,LID,WINDOW,TRAIL,BEDS,record};
   root.AuroraCellarRoom=api;
   if(typeof module!=='undefined')module.exports=api;

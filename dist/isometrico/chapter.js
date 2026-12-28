@@ -22,6 +22,8 @@
   const C = root.AuroraCombat || require('../masmorra/combat.js');
   const T = root.AuroraTuning || require('../masmorra/tuning.js');
   if (!root.AuroraBestiary && typeof require === 'function') require('../masmorra/bestiary.js');
+  const Desafio = root.AuroraDesafio || require('../masmorra/desafio.js');
+  if (!root.AuroraSombra && typeof require === 'function') require('../masmorra/sombra.js');
   const M = () => root.AuroraRoomModel;
   const gardens = () => root.AuroraGardens || require('./chapter-gardens.js');
 
@@ -34,17 +36,17 @@
 
   const FIRE = [243, 169, 88];
   const records = {
-    vault: { id: 'vault', title: 'Inventário da maré', place: 'Cofre da Maré', text: 'Guardamos aqui o que a água devolveu: moedas, um baú de ferro e a fonte que ainda cura. Bebam dela uma vez só. A maré cobra o resto.', tip: 'A fonte restaura toda a vida uma única vez. O baú abre com um golpe.' },
-    lantern: { id: 'lantern', title: 'Sobre as mariposas de cinza', place: 'Salão das Lanternas', text: 'Elas comem luz. Quando apagamos os braseiros para economizar óleo, o salão virou ninho. Quem acender as quatro chamas verá o selo da porta ceder.', tip: 'Golpeie ou toque (F) os braseiros para acendê-los. Mariposas que rondam a chama se queimam.' },
-    mirror: { id: 'mirror', title: 'Os espelhos do farol', place: 'Galeria dos Espelhos', text: 'O farol do Arquivo guiava os barcos de volta para casa. Quando a maré tomou o porto, trouxemos sua luz para cá. Os espelhos levam o feixe até o selo da porta sul, mas as mariposas não deixam a luz em paz.', tip: 'Golpeie ou toque (F) um espelho para girá-lo. Os sulcos no chão mostram por onde a luz entra e por onde sai. Mantenha a luz sobre o selo por um instante.' },
-    hall: { id: 'hall', title: 'O Ermitão do Arquivo', place: 'Salão das Correntes', text: 'A maré trouxe um caranguejo, e ele fez da nossa torre de livros a sua casa. Dorme no fim do salão. Ninguém passa sem acordá-lo.', tip: 'Aperte a ação no instante do golpe: ao atacar, você fere mais; ao defender, sofre menos.' },
-    cistern: { id: 'cistern', title: 'A luz no poço', place: 'Cisterna Funda', text: 'O faroleiro desceu para fechar a comporta e não voltou. O lampião dele ainda acende, no fundo do poço, e se mexe.', tip: 'As travas mostram que golpes interrompem o Clarão da Moreia. Os lumes quebram as de luz.' },
-    sanctum: { id: 'sanctum', title: 'O Vigia do Selo', place: 'Santuário do Selo', text: 'O Vigia não dorme: ele espera. Quando fere o chão, a pedra devolve ondas de luz. Quem tentar correr delas cai; quem rolar através delas passa ileso.', tip: 'Role através das ondas do selo. Com metade da vida o Vigia chama ajuda; com um terço, dispara em leque.' },
+    vault: { id: 'vault', title: 'Inventário da maré', place: 'Cofre da Maré', text: 'Guardamos aqui o que a água devolveu: moedas, um baú de ferro e a fonte que ainda cura. Bebam dela uma vez só. A maré cobra o resto.' },
+    lantern: { id: 'lantern', title: 'Sobre as mariposas de cinza', place: 'Salão das Lanternas', text: 'Elas comem luz. Quando apagamos os braseiros para economizar óleo, o salão virou ninho. Desde então, o selo da porta também dorme.' },
+    mirror: { id: 'mirror', title: 'Os espelhos do farol', place: 'Galeria dos Espelhos', text: 'O farol do Arquivo guiava os barcos de volta para casa. Quando a maré tomou o porto, trouxemos a luz dele para cá. Ela ainda procura uma porta.' },
+    hall: { id: 'hall', title: 'O Ermitão do Arquivo', place: 'Salão das Correntes', text: 'A maré trouxe um caranguejo, e ele fez da nossa torre de livros a sua casa. Dorme no fim do salão. Ninguém passa sem acordá-lo.' },
+    cistern: { id: 'cistern', title: 'A luz no poço', place: 'Cisterna Funda', text: 'O faroleiro desceu para fechar a comporta e não voltou. O lampião dele ainda acende, no fundo do poço, e se mexe.' },
+    sanctum: { id: 'sanctum', title: 'O Vigia do Selo', place: 'Santuário do Selo', text: 'O Vigia não dorme: ele espera. Quando ele fere o chão, a pedra responde. Nenhum de nós que recuou voltou para contar.' },
   };
 
   const ROOMS = {
     tide: {
-      gx: 1, gy: 0, title: 'Galeria Alagada', subtitle: 'A maré sobe e desce: a água atrasa seus passos', doors: ['w', 'n', 's'],
+      gx: 1, gy: 0, title: 'Galeria Alagada', subtitle: 'A água respira', doors: ['w', 'n', 's'],
       ambient: '#7489a6', theme: 'tide',
       pools: [[100, 104, 196, 150], [312, 96, 440, 138], [296, 226, 432, 284]],
       props: [['column', 152, 236, { height: 68 }], ['column', 372, 186, { height: 68 }], ['urn', 70, 108], ['urnSmall', 86, 124], ['urn', 452, 252],
@@ -53,7 +55,7 @@
       spawns: [['cascudo', 330, 160], ['cascudo', 214, 196], ['eco', 392, 252], ['eco', 300, 116]],
     },
     lantern: {
-      gx: 1, gy: -1, title: 'Salão das Lanternas', subtitle: 'Acenda os quatro braseiros para romper o selo', doors: ['s', 'e'],
+      gx: 1, gy: -1, title: 'Salão das Lanternas', subtitle: 'Aqui o escuro tem fome', doors: ['s', 'e'],
       ambient: '#35405e', theme: 'lantern', dark: true, sealed: true,
       props: [['brazier', 110, 112, { lit: false }], ['brazier', 402, 112, { lit: false }], ['brazier', 112, 282, { lit: false }], ['brazier', 402, 284, { lit: false }],
         ['sarc', 256, 128, { height: 22 }], ['column', 186, 196, { height: 68 }], ['column', 326, 196, { height: 68 }], ['urn', 64, 210], ['urnSmall', 70, 234],
@@ -62,7 +64,7 @@
       spawns: [['mariposa', 180, 150], ['mariposa', 330, 150], ['mariposa', 186, 262], ['mariposa', 330, 262], ['eco', 380, 214]],
     },
     coral: {
-      gx: 3, gy: 0, title: 'Viveiro de Coral', subtitle: 'Destrua os ninhos antes que as larvas tomem a sala', doors: ['n', 'e'],
+      gx: 3, gy: 0, title: 'Viveiro de Coral', subtitle: 'Alguma coisa pulsa', doors: ['n', 'e'],
       ambient: '#7d85a4', theme: 'coral',
       props: [['coral', 100, 286], ['coral', 300, 178, { big: true }], ['coral', 446, 296], ['coral', 160, 214], ['urn', 448, 196], ['rubble', 116, 100], ['brazier', 214, 92], ['brazier', 452, 92]],
       lights: [{ x: 300, y: 178, z: 10, radius: 100, color: [96, 58, 92] }, { x: 100, y: 286, z: 6, radius: 70, color: [90, 200, 190] }],
@@ -71,7 +73,7 @@
     // Sala grande: do canto oeste, atravessa o salão comprido até a passagem dos espelhos, a leste.
     hall: { ...Hall.HALL, gx: 2, gy: -1 },
     mirror: {
-      gx: 3, gy: -1, title: 'Galeria dos Espelhos', subtitle: 'Gire os espelhos e leve a luz até o selo da porta', doors: ['w', 's'],
+      gx: 3, gy: -1, title: 'Galeria dos Espelhos', subtitle: 'A luz do farol ainda procura uma porta', doors: ['w', 's'],
       ambient: '#3a3f58', theme: 'mirror', dark: true, sealed: true,
       light: { mode: 'seal', emitters: [[136, 84, 's', 'luz']],
         pieces: [['mirror', 136, 248, 2], ['mirror', 376, 248, 1], ['mirror', 376, 136, 0], ['mirror', 256, 136, 3], ['mirror', 76, 248, 0]],
@@ -82,7 +84,7 @@
       spawns: [['mariposa', 196, 150], ['mariposa', 316, 236], ['mariposa', 430, 200], ['eco', 316, 100]],
     },
     crypt: {
-      gx: 4, gy: 0, title: 'Cripta dos Vigias', subtitle: 'Use os sarcófagos para cortar a linha de tiro', doors: ['w', 's'],
+      gx: 4, gy: 0, title: 'Cripta dos Vigias', subtitle: 'Ninguém descansa aqui', doors: ['w', 's'],
       ambient: '#747c9e', theme: 'crypt',
       props: [['sarc', 160, 132, { height: 22 }], ['sarc', 352, 132, { height: 22 }], ['sarc', 160, 252, { height: 22 }], ['sarc', 352, 252, { height: 22 }],
         ['column', 256, 144, { height: 68 }], ['column', 256, 240, { height: 68 }], ['brazier', 70, 100], ['brazier', 446, 100], ['brazier', 446, 290],
@@ -92,7 +94,7 @@
     },
     cistern: Cistern.DEEP,
     vault: {
-      gx: 1, gy: 1, title: 'Cofre da Maré', subtitle: 'Um refúgio: a fonte cura uma vez', doors: ['n'],
+      gx: 1, gy: 1, title: 'Cofre da Maré', subtitle: 'Um lugar quieto', doors: ['n'],
       ambient: '#828ca6', theme: 'vault', calm: true,
       props: [['chest', 392, 110], ['fountain', 76, 192, { healing: true, r: 14 }], ['pedestal', 152, 116, { record: records.vault }],
         ['brazier', 72, 102], ['brazier', 446, 102], ['brazier', 72, 286], ['brazier', 446, 286],
@@ -110,8 +112,13 @@
     },
   };
   const ORDER = ['archive', 'tide', 'lantern', 'hall', 'mirror', 'coral', 'crypt', 'cistern', 'sanctum', 'vault'];
-  /* Vida e dano das criaturas sobem a cada capítulo; chefes e minichefes ganham 25% de vida. */
-  const DIFFICULTY = { archive: { hp: 1.1, damage: 1.1, boss: 1.25 }, glasshouse: { hp: 1.2, damage: 1.2, boss: 1.25 }, forest: { hp: 1.3, damage: 1.3, boss: 1.25 } };
+  /* Vida e dano das criaturas sobem a cada capítulo, e elas ficam mais rápidas para preparar e se recompor (pace).
+     marks e wave: chance de a sala ter uma criatura marcada e uma segunda leva (masmorra/desafio.js). */
+  const DIFFICULTY = {
+    archive: { hp: 1.2, damage: 1.5, boss: 1.5, pace: 1.08, marks: .35, wave: .4 },
+    glasshouse: { hp: 1.45, damage: 1.8, turn: 2.15, boss: 1.7, pace: 1.16, marks: .55, wave: .55 },
+    forest: { hp: 1.6, damage: 2, turn: 2.1, boss: 1.85, pace: 1.2, marks: .7, wave: .6 },
+  };
   function toughen(w) {
     const tier = w.floor?.difficulty;
     if (!tier) return;
@@ -169,7 +176,7 @@
     const rooms = new Map(),seed=w.expeditionSeed??w.floor.seed;
     const definitions=(root.AuroraExpeditionLayout||require('./expedition-layout.js')).arrange(second?.rooms||ROOMS,second?.id||'archive',seed);
     if (!second) {
-      Object.assign(archive, { id: 'archive', theme: 'archive', doors: { e: true }, subtitle: 'Leia o registro dos vigias e siga a passagem a leste', lights: archive.lights || [] });
+      Object.assign(archive, { id: 'archive', theme: 'archive', doors: { e: true }, subtitle: 'Sob a maré', lights: archive.lights || [] });
       rooms.set(D.key(0, 0), archive);
     }
     for (const [id, def] of Object.entries(definitions)) rooms.set(D.key(def.gx, def.gy), makeRoom(id, def));
@@ -210,7 +217,9 @@
     Trials.enter(room);
     if (w.tide) Object.assign(w.tide, { level: 0, phase: 'low', t: 0 });
     w.roomBanner = { room, t: 0 };
+    root.AuroraSombra?.entra(w, room);
     toughen(w);
+    Desafio.entra(w, room);
     w.events.push({ type: 'roomEnter', room, first });
     if (room.boss && !room.cleared) {
       w.bossState = { phase: 1, cast: null, next: 3.2, summoned: 0 };
@@ -231,7 +240,6 @@
       tide.t = 0; tide.phase = next[tide.phase];
       if (tide.phase === 'rise') w.events.push({ type: 'tideRise' });
       if (tide.phase === 'fall') w.events.push({ type: 'tideFall' });
-      if (tide.phase === 'rise' && !w.tideWarned) { w.tideWarned = true; w.fx.push({ kind: 'label', x: w.hero.x, y: w.hero.y - 44, text: 'A maré está subindo!', color: '#bfeaf0', t: 0 }); }
     }
     const k = tide.t / TIDE[tide.phase];
     tide.level = { low: 0, rise: k, high: 1, fall: 1 - k }[tide.phase];
@@ -293,8 +301,7 @@
     w.fx.push({ kind: 'chestOpen', x: p.x, y: p.y - 30, t: 0 });
     w.events.push({ type: 'brazierLit' });
     const left = w.room.props.filter(q => q.kind === 'brazier' && q.lit === false).length;
-    if (left) w.fx.push({ kind: 'label', x: p.x, y: p.y - 52, text: `Faltam ${left}`, color: '#ffd28a', t: 0 });
-    else if (w.room.sealed) {
+    if (!left && w.room.sealed) {
       w.room.sealed = false;
       w.events.push({ type: 'sealOpen' });
       w.fx.push({ kind: 'label', x: w.hero.x, y: w.hero.y - 50, text: 'O selo cedeu!', color: '#ffe08a', t: 0 });
@@ -419,9 +426,9 @@
     const h = w.hero;
     p.used = true;
     const before = h.hp;
-    h.hp = h.chipHp = h.maxHp;
-    w.fx.push({ kind: 'heal', x: h.x, y: h.y - 26, value: h.maxHp - before, t: 0 });
-    w.fx.push({ kind: 'label', x: h.x, y: h.y - 52, text: 'Vida restaurada', color: '#9ff0e0', t: 0 });
+    // A água devolve pouco mais da metade: a fonte ajuda, mas não apaga os erros.
+    h.hp = h.chipHp = Math.min(h.maxHp, before + Math.round(h.maxHp * .55));
+    w.fx.push({ kind: 'heal', x: h.x, y: h.y - 26, value: h.hp - before, t: 0 });
     w.events.push({ type: 'fountain' });
     return true;
   }

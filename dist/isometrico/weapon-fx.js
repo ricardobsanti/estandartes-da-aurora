@@ -1,13 +1,11 @@
-/* Efeitos de cada arma (0.56): cor do rastro, o que se solta da lâmina no corte e o que estoura no acerto.
- * As peças são as mesmas folhas dos golpes (assets/golpes-*.png, via strike-fx.js); aqui só se escolhe,
- * para cada arma, quais usar e quantas. combat.js e turn-battle.js avisam por w.fx:
+/* Efeitos de cada arma: cor do rastro, o que se solta da lâmina no corte e o que estoura no acerto.
+ * Desde a 0.57 todas seguem o molde da Lâmina Rúnica: peças miúdas que nascem, flutuam, escurecem e encolhem. combat.js e turn-battle.js avisam por w.fx:
  *  - 'armaCorte': a lâmina passou (arco, estocada ou golpe de cima);
  *  - 'arma': acertou alguém (heavy = golpe final, crit = crítico ou em cheio, volta = pétala que retorna). */
 (function(root){
   'use strict';
-  const Fx=root.AuroraBattleFx,M=root.AuroraRoomModel,{put,burst,sparks,debris,estrela}=root.AuroraStrikeFx.kit,{dot,hash:h}=Fx;
-  const TAU=Math.PI*2,R=Math.round,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mod=(v,n)=>((v%n)+n)%n;
-  const Atlas=root.AuroraStrikeAtlas,ARQ={water:'agua',earth:'terra',glass:'vidro',wine:'vinho',rose:'rosa',moon:'lua',wild:'mato'};
+  const Fx=root.AuroraBattleFx,M=root.AuroraRoomModel,{sparks,estrela}=root.AuroraStrikeFx.kit,{dot,hash:h}=Fx;
+  const TAU=Math.PI*2,R=Math.round,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
   // Rampa de cada arma: contorno, escuro, corpo, claro, quase branco, branco.
   const TOM={
     blade:['#2a0e0a','#7c2f16','#c8662c','#f2a260','#ffe2bc','#ffffff'],
@@ -22,67 +20,98 @@
     lancaRoseira:['#30081a','#7c1830','#c43a48','#f47c68','#ffd4bc','#ffffff'],
     penaLua:['#1e1a3c','#4c4a84','#8c90c4','#d8d4e4','#fff8dc','#ffffff'],
   };
-  // Peça girando no ar: el = folha, nome = tira; o quadro anda com o tempo.
-  const gira=(el,nome,vel=14)=>(g,x,y,t,i)=>put(g,el,nome,mod(R(t*vel*(.7+.6*h(i)))+i*5,Atlas[ARQ[el]][nome].length),x,y);
-  const faisca=id=>(g,x,y,t,i,k)=>{const c=TOM[id],m=k<.3?2:1;dot(g,x,y,c[k<.35?4:k<.7?3:2],m,m);if(k<.5)dot(g,x-m,y,c[2]);};
-  const gota=id=>(g,x,y,t,i,k)=>{const c=TOM[id],m=i%3?2:3;dot(g,x-1,y,c[1],m+1,m+1);dot(g,x,y,c[3],m-1,m);dot(g,x,y,c[5]);};
+  /* Peças pequenas, sem contorno pesado, no molde das runas: nascem miúdas, abrem, escurecem, encolhem e viram um
+   * ponto antes de sumir. Cada desenho tem dois tamanhos; os números são tons da rampa (1 escuro … 5 branco). */
+  const PECA={
+    petala:[['..34.','.3454','.234.'],['.34','23.']],
+    petala2:[['.33..','3443.','.2332'],['34.','.23']],
+    folha:[['...4','.34.','342.','2...'],['.4','32']],
+    brasa:[['..4.','.45.','3554','.34.'],['.4','45','3.']],
+    lasca:[['..5..','.454.','..4..','..3..'],['.5.','.4.']],
+    pedra:[['.44.','4332','.221'],['43','32']],
+    caco:[['..5','.44','443','.3.'],['.5','43']],
+    caco2:[['4..','544','.43','..3'],['5.','34']],
+    pena:[['....5','..444','.4343','43..','2...'],['..5','.43','2..']],
+    estrela:[['..4..','.454.','45554','.454.','..4..'],['.4.','454','.4.']],
+    espinho:[['..5','.44','.33','22.'],['.4','3.']],
+    rosa:[['.343.','34543','.4354','.232.'],['.43','34.']],
+  };
+  // k: idade de 0 a 1. A cor desce a rampa junto com o tamanho, então nenhuma peça some acesa.
+  function peca(g,nome,c,x,y,k,vira=0){
+    if(k<0||k>=1)return;const [grande,pequena]=PECA[nome],cai=k<.42?0:k<.6?1:k<.78?2:3;
+    if(k>=.88){dot(g,x,y,c[k<.94?2:1]);return;}
+    const d=k<.07||k>=.68?pequena:grande,H=d.length,W=d[0].length;
+    for(let j=0;j<H;j++)for(let i=0;i<W;i++){const v=d[j][i];if(v==='.')continue;const ii=vira&1?W-1-i:i,jj=vira&2?H-1-j:j;dot(g,x-(W>>1)+ii,y-(H>>1)+jj,c[Math.max(1,+v-cai)]);}
+  }
+  const vira=(t,i,vel=7)=>Math.floor(t*vel*(.6+.5*h(i))+i)&3;
   // Runas soltas: sinais de 3×5 que sobem e se apagam.
   const SINAIS=['#.####.##.#.##.','.#.###.#.#.#.#.','##.#.#####..#..','#.#.#.#.###..#.'];
   const sinal=(g,x,y,t,i,k)=>{const c=TOM.runeblade,s=SINAIS[i%4];for(const [dx,dy,cor]of[[1,1,c[0]],[0,0,k<.4?c[4]:k<.75?c[3]:c[2]]])for(let j=0;j<15;j++)if(s[j]==='#')dot(g,x-1+j%3+dx,y-2+Math.floor(j/3)+dy,cor);};
-  const vitral=(g,x,y,t,i)=>gira('wine',['rubi','ambar','lilas'][i%3],15)(g,x,y,t,i);
+  const uma=(id,nomes,vel)=>(g,x,y,t,i,k)=>peca(g,nomes[i%nomes.length],TOM[id],x,y,k,vira(t,i,vel));
+  // Gota: cabeça clara e rastro que afina, sempre apontado para onde ela vai.
+  const gota=id=>(g,x,y,t,i,k,vx=0,vy=1)=>{const c=TOM[id],m=Math.hypot(vx,vy)||1,L=k<.5?4:k<.8?3:1;for(let j=L;j>=0;j--)dot(g,x-vx/m*j*1.3,y-vy/m*j*1.3,c[Math.max(1,(j?3:5)-(k<.45?0:k<.7?1:2)-(j>2?1:0))],j<2&&k<.6?2:1);};
+  // Vitral: três cores, cada caco com a sua.
+  const VIDRO=[['#3a0a1c','#8c1c34','#d8384c','#ff8a80','#ffd8c8','#ffffff'],['#3a2008','#8c5414','#e0962c','#ffd068','#fff2c0','#ffffff'],['#200e44','#5a2c94','#9a5ce0','#d0a4ff','#f0e0ff','#ffffff']];
+  const vidro=(g,x,y,t,i,k)=>{peca(g,i&1?'caco':'caco2',VIDRO[i%3],x,y,k,vira(t,i,5));if(k<.6&&Math.floor(t*11+i*1.7)%5===0)dot(g,x+1,y-1,'#ffffff');};
 
-  /* solta: o que sai da lâmina no corte (n peças, z0 subida, g peso) · bate: o estouro no alvo. */
-  const ESTILO={
-    blade:{luz:'#f2a260',solta:faisca('blade'),n:8,bate(g,q,v,f){sparks(g,q.x,q.y,v,{n:f.heavy?20:11,c:TOM.blade,v:100,seed:f.seed,up:46,life:.55});}},
-    ironsword:{luz:'#c4d0d8',solta:faisca('ironsword'),n:5,bate(g,q,v,f){sparks(g,q.x,q.y,v,{n:f.heavy?22:10,c:TOM.ironsword,v:130,seed:f.seed,up:30,life:.42});if(f.heavy)burst(g,'earth',q.x,q.pe+2,v,{n:6,v:42,flat:.4,rise:9,life:.5,seed:f.seed});}},
-    runeblade:{luz:'#7ff0e4',solta:sinal,n:5,sobe:18,peso:-20,vida:.6,bate(g,q,v,f){sparks(g,q.x,q.y,v,{n:9,c:TOM.runeblade,v:80,seed:f.seed,up:24,grav:40,life:.6});const n=f.heavy?7:4,k=v/.62;if(k<1)for(let i=0;i<n;i++){const a=i/n*TAU+f.seed,r=8+22*(1-(1-k)**3);sinal(g,q.x+Math.cos(a)*r,q.y+Math.sin(a)*r*.55-15*k,v,i+f.seed,k);}}},
-    thornSpear:{el:'rose',luz:'#a8dc84',solta:gira('rose','folha'),n:5,bate(g,q,v,f){sparks(g,q.x,q.y,v,{n:10,c:TOM.thornSpear,v:95,seed:f.seed,life:.5});solto(g,q,v,{n:f.heavy?8:4,seed:f.seed,p:gira('rose','folha'),v:62,up:70});}},
-    forestSpear:{el:'water',luz:'#8ad8f0',solta:gota('forestSpear'),n:9,peso:190,bate(g,q,v,f){coroa(g,q,v,TOM.forestSpear,f.heavy?1.25:.85,f.seed);sparks(g,q.x,q.y,v,{n:f.heavy?20:11,c:TOM.forestSpear,v:90,seed:f.seed,up:74,life:.6});}},
-    quebraCasco:{el:'earth',luz:'#dcae6c',solta:faisca('quebraCasco'),n:7,bate(g,q,v,f){debris(g,'earth','pedra',q.x,q.y+4,v,{n:f.heavy?8:4,v:f.heavy?84:56,up:110,seed:f.seed,life:.75,floor:q.pe-q.y});burst(g,'earth',q.x,q.pe+2,v,{n:f.heavy?6:2,v:f.heavy?58:26,flat:.42,rise:8,life:.45,seed:f.seed});if(f.heavy)trinca(g,q,v,f.seed);sparks(g,q.x,q.y,v,{n:f.heavy?16:9,c:TOM.quebraCasco,v:110,seed:f.seed,life:.45});}},
-    sabreMare:{el:'water',luz:'#62e0d0',solta:gota('sabreMare'),n:11,peso:190,bate(g,q,v,f){coroa(g,q,v,TOM.sabreMare,f.heavy?1.5:.95,f.seed);if(f.heavy)burst(g,'water',q.x,q.pe,v,{n:5,v:44,flat:.4,rise:10,life:.42,seed:f.seed});solto(g,q,v,{n:f.heavy?9:4,seed:f.seed,p:gota('sabreMare'),v:58,up:78,grav:280,life:.6});sparks(g,q.x,q.y,v,{n:12,c:TOM.sabreMare,v:92,seed:f.seed,up:66,life:.6});}},
-    laminaPetala:{el:'glass',luz:'#ffa8c4',solta:gira('glass','petala'),n:3,peso:26,vida:.7,bate(g,q,v,f){solto(g,q,v,{n:f.heavy?7:f.volta?1:3,seed:f.seed,p:gira('glass','petala'),v:f.heavy?92:66,up:44,grav:60,life:.95});if(f.volta)risco(g,q,v,TOM.laminaPetala,f);else sparks(g,q.x,q.y,v,{n:8,c:TOM.laminaPetala,v:80,seed:f.seed,life:.45});}},
-    espadaVitral:{el:'wine',luz:'#ffc870',solta:vitral,n:5,bate(g,q,v,f){solto(g,q,v,{n:f.crit?12:f.heavy?8:4,seed:f.seed,p:vitral,v:f.crit?112:72,up:96,grav:300,life:.8});sparks(g,q.x,q.y,v,{n:f.crit?20:9,c:TOM.espadaVitral,v:110,seed:f.seed,life:.5});}},
-    lancaRoseira:{el:'rose',luz:'#f47c68',solta:gira('rose','petala'),n:4,peso:34,vida:.65,bate(g,q,v,f){if(f.heavy)espinhos(g,q,v,f.seed);solto(g,q,v,{n:f.heavy?7:3,seed:f.seed,p:gira('rose','petala'),v:70,up:62,grav:110,life:.85});sparks(g,q.x,q.y,v,{n:8,c:TOM.lancaRoseira,v:100,seed:f.seed,life:.42});}},
-    penaLua:{el:'moon',luz:'#fff2c4',solta:gira('moon','pluma',8),n:3,peso:14,vida:.8,bate(g,q,v,f){if(f.heavy)crescente(g,q,v,TOM.penaLua);solto(g,q,v,{n:f.heavy?6:3,seed:f.seed,p:gira('moon','pluma',8),v:46,up:34,grav:34,life:1});sparks(g,q.x,q.y,v,{n:9,c:TOM.penaLua,v:74,seed:f.seed,up:20,grav:60,life:.6});}},
-  };
-  // Punhado de peças que se abre em roda, sobe e cai.
-  function solto(g,q,t,{n,seed,p,v,up,grav=210,life=.8}){
-    for(let i=0;i<n;i++){const l=life*(.65+.35*h(i*7+seed));if(t>=l)continue;const a=(i+h(i+seed)*.7)/n*TAU,s=v*(.5+.6*h(i*3+seed)),d=s*(1-Math.exp(-3.4*t))/2.6;
-      p(g,R(q.x+Math.cos(a)*d+Math.sin(t*7+i)*2),R(Math.min(q.pe+3+Math.sin(a)*8,q.y+Math.sin(a)*d*.55-up*(.5+.6*h(i*5+seed))*t+grav*t*t*.5)),t,i+seed,t/l);}
-  }
-  // Coroa de água pequena: pontas que sobem numa roda e tombam para fora.
-  function coroa(g,q,v,c,big,seed){
-    const k=v/.36;if(k<0||k>=1)return;const rx=R((7+14*(1-(1-k)**2))*big),H=15*big*Math.sin(Math.PI*Math.min(1,k*1.1+.14)),y0=q.y+6,abre=1+.22*k;
-    // Parede inteira, coluna a coluna, com cinco pontas que ondulam; a de trás é mais escura que a da frente.
-    for(const frente of[false,true])for(let x=-rx;x<=rx;x++){
-      const c0=Math.sqrt(Math.max(0,1-(x/rx)**2)),ang=Math.atan2(frente?c0:-c0,x/rx),pico=Math.abs(Math.sin(ang*2.5+seed*.7+k*.6))**1.6,alto=R(H*(.42+.72*pico)*(frente?.72:1)),y=R(y0+(frente?1:-1)*c0*rx*.4);
-      if(alto<1)continue;const px=R(q.x+x*abre),fura=k>.55&&h(x*3+seed)<(k-.55)*2;if(fura)continue;
-      dot(g,px,y-alto,c[frente?2:1],2,alto);dot(g,px,y-alto-1,c[1],2,1);dot(g,px,y-alto,k<.7?c[5]:c[4],2,frente?2:1);
-      if(mod(x+seed*3,6)===0)dot(g,px,y-R(alto*.8),c[3],1,Math.max(1,R(alto*.5)));if(frente)dot(g,px,y-1,c[3],2,1);
+  const sai=k=>1-(1-clamp(k))**3;
+  /* Roda de peças em volta do alvo, cada uma com o próprio fôlego (vida .7 a 1,1 s).
+   * r: raio final · gira: voltas · sobe: quanto flutua · peso: quanto cai · balanca: vaivém de folha. */
+  function roda(g,q,t,seed,p,{n,r,gira=0,sobe=0,peso=0,balanca=0,vida=.95,achata=.55,r0=6}){
+    for(let i=0;i<n;i++){
+      const l=vida*(.74+.42*h(i*7+seed)),k=(t-h(i*3+seed)*.05)/l;if(k<0||k>=1)continue;
+      const em=u=>{const a=(i+.35*h(i+seed))/n*TAU+seed+gira*TAU*sai(u*.8),R0=r0+(r-r0)*sai(u*1.25)*(.75+.4*h(i*5+seed)),s=u*l;
+        return[q.x+Math.cos(a)*R0+Math.sin(s*6+i*2)*balanca*u,Math.min(q.pe+3+Math.sin(a)*6,q.y+Math.sin(a)*R0*achata-sobe*sai(u*.9)*(.6+.6*h(i*9+seed))+peso*s*s)];};
+      const [x,y]=em(k),[ax,ay]=em(Math.max(0,k-.04));
+      p(g,R(x),R(y),t,i+seed,k,x-ax,y-ay);
     }
   }
-  // Rachadura curta no piso, sob o golpe final do Quebra-Casco.
-  function trinca(g,q,v,seed){if(v>.6)return;const k=clamp(v/.09);g.save();g.globalAlpha=clamp((.6-v)/.25);
-    for(let r=0;r<6;r++){const a=r/6*TAU+h(seed+r)*.7;let x=q.x,y=q.pe;for(let i=0;i<R(15*k);i++){x+=Math.cos(a)*1.7+(h(i*3+r+seed)-.5)*1.6;y+=Math.sin(a)*.8+(h(i*5+r+seed)-.5)*.9;dot(g,x,y+1,'#120c14',i<8?3:2,1);dot(g,x,y,v<.16?TOM.quebraCasco[4]:TOM.quebraCasco[1],i<6?2:1,1);}}g.restore();}
-  // Espinhos baixos que rompem o piso em volta de quem apanhou.
-  function espinhos(g,q,v,seed){if(v>.55)return;const c=TOM.lancaRoseira;
-    for(let i=0;i<7;i++){const a=i/7*TAU+.2,d=h(i+seed)*.05,k=clamp((v-d)/.08)*clamp((.55-v)/.14),H=R((10+8*h(i*3+seed))*k);if(H<1)continue;const x=R(q.x+Math.cos(a)*19),y=R(q.pe+1+Math.sin(a)*8),cai=Math.cos(a)*.28;
-      for(let j=0;j<H;j++){const w=j<H*.3?4:j<H*.55?3:j<H*.8?2:1,xx=x+R(cai*j);dot(g,xx-1,y-j,'#1c0c14',w+2,1);dot(g,xx,y-j,j>H*.62?c[3]:'#7a5234',w,1);if(w>1)dot(g,xx,y-j,j>H*.62?c[4]:'#b08050');}}}
-  // Lua crescente que abre atrás do golpe final da Pena da Lua.
-  function crescente(g,q,v,c){const k=v/.42;if(k>=1)return;const r=R(20*(1-(1-Math.min(1,k*2.2))**3)),fim=clamp((k-.45)/.55);for(let y=-r;y<=r;y++){const x0=-Math.sqrt(r*r-y*y),ry=(y+r*.3)/(r*.88),x1=Math.abs(ry)<1?x0*0+(-Math.sqrt(1-ry*ry)*r*.62+r*.34):-x0*.2;
-      const a=R(x0+(x1-x0)*fim*.5),b=R(Math.max(x0,x1)-(x1-x0)*fim*.5);if(b<=a)continue;dot(g,q.x+a-1,q.y+y,c[1],b-a+2,1);dot(g,q.x+a,q.y+y,c[4],b-a,1);if(b-a>3)dot(g,q.x+b-2,q.y+y,c[3],2,1);}}
+  // Anel de água no chão: abre devagar, quebra em arcos e escurece.
+  function onda(g,q,t,c,r,seed,atraso=0){
+    const k=(t-atraso)/.75;if(k<0||k>=1)return;const rx=5+r*sai(k),n=R(rx*4);
+    for(let i=0;i<n;i++){const u=i/n,falha=.5+.5*Math.sin(u*TAU*3+seed);if(falha<k*1.15-.12)continue;const a=u*TAU;dot(g,q.x+Math.cos(a)*rx,q.pe+1+Math.sin(a)*rx*.42,c[k<.3?4:k<.6?3:k<.82?2:1],k<.4?2:1,1);}
+  }
+  // Rachadura curta no piso: acende, esfria pela rampa e se fecha das pontas para o meio.
+  function trinca(g,q,t,seed){const k=t/.95;if(k>=1)return;const c=TOM.quebraCasco,abre=sai(k*7),fecha=clamp((k-.5)/.5);
+    for(let r=0;r<6;r++){const a=r/6*TAU+h(seed+r)*.7,L=R((11+6*h(r+seed))*abre*(1-fecha));let x=q.x,y=q.pe;for(let i=0;i<L;i++){x+=Math.cos(a)*1.7+(h(i*3+r+seed)-.5)*1.6;y+=Math.sin(a)*.8+(h(i*5+r+seed)-.5)*.9;dot(g,x,y+1,'#120c14',i<7?3:2,1);dot(g,x,y,c[k<.12?5:k<.25?4:k<.42?3:k<.62?2:1],i<5?2:1,1);}}}
+  // Ramos de espinho que sobem do chão, param e murcham de cima para baixo.
+  function espinhos(g,q,t,seed){const c=TOM.lancaRoseira;
+    for(let i=0;i<6;i++){const a=i/6*TAU+.3,s=(t-h(i+seed)*.07)/(.8+.2*h(i*3+seed));if(s<0||s>=1)continue;const H=R((9+7*h(i*5+seed))*sai(s*5)*(1-clamp((s-.5)/.5)**1.5));if(H<1)continue;
+      const x=q.x+Math.cos(a)*18,y=q.pe+1+Math.sin(a)*8,cai=Math.cos(a)*.3,f=s<.45?0:s<.7?1:2;
+      for(let j=0;j<H;j++){const xx=R(x+cai*j+Math.sin(j*.5+i)*.8);dot(g,xx-1,y-j,'#1c0c14',j<H*.5?4:3,1);dot(g,xx,y-j,f===2?'#3c2620':j>H*.6?c[3-f]:f?'#5c3c2a':'#8a5c3a',j<H*.4?2:1,1);if(j%4===2&&f<2)dot(g,xx+(j%8<4?2:-1),y-j,c[3-f]);}}}
+  // Lua fina atrás do golpe final: cresce, mingua e se apaga.
+  function crescente(g,q,t,c){const k=t/.8;if(k>=1)return;const r=R(19*sai(k*2.6)),mingua=clamp((k-.35)/.65),cor=k<.3?[2,4,5]:k<.55?[2,3,4]:k<.78?[1,2,3]:[1,1,2];
+    for(let y=-r;y<=r;y++){const b=Math.sqrt(r*r-y*y),larg=(1-(y/r)**2)*r*.34*(1-mingua),L=R(larg);if(L<1)continue;const x=q.x-b,yy=q.y+y-4*k;dot(g,x-1,yy,c[cor[0]],1,1);dot(g,x,yy,c[cor[2]],Math.max(1,R(L*.45)),1);dot(g,x+R(L*.45),yy,c[cor[1]],Math.max(1,L-R(L*.45)),1);}}
   // Corte fino da pétala que volta.
-  function risco(g,q,v,c,f){const k=clamp(v/.2);if(k>=1)return;const s=f.seed%2?1:-1;for(let i=-13;i<=13;i++){const u=(i+13)/26;if(u>k*2.2||u<k*1.6-.6)continue;const y=R(-i*.62*s-Math.cos(i/13*1.5)*4),m=Math.abs(i)<7?2:1;dot(g,q.x+i,q.y+y+m,c[2]);dot(g,q.x+i,q.y+y,c[Math.abs(i)<9?5:4],1,m);}}
+  function risco(g,q,t,c,f){const k=t/.42;if(k>=1)return;const s=f.seed%2?1:-1;for(let i=-13;i<=13;i++){const u=(i+13)/26;if(u>k*3.4||u<k*1.7-.7)continue;const y=R(-i*.62*s-Math.cos(i/13*1.5)*4),m=Math.abs(i)<7&&k<.5?2:1;dot(g,q.x+i,q.y+y+m,c[k<.5?2:1]);dot(g,q.x+i,q.y+y,c[k<.35?5:k<.6?4:3],1,m);}}
+  const fagulhas=(g,q,t,f,id,n,more)=>sparks(g,q.x,q.y,t,{n,c:TOM[id],v:80,seed:f.seed,up:24,grav:40,life:.6,...more});
 
-  const carrega=id=>{const el=ESTILO[id]?.el;if(el)root.AuroraStrikeFx.load(el);};
+  /* solta: o que sai da lâmina no corte (n peças, sobe, peso) · bate: o estouro no alvo. */
+  const ESTILO={
+    blade:{luz:'#f2a260',solta:uma('blade',['brasa'],9),n:5,sobe:24,peso:-14,vida:.62,bate(g,q,t,f){fagulhas(g,q,t,f,'blade',9);roda(g,q,t,f.seed,uma('blade',['brasa'],9),{n:f.heavy?8:4,r:f.heavy?27:19,sobe:22,balanca:2,vida:.85});}},
+    ironsword:{luz:'#c4d0d8',solta:uma('ironsword',['lasca','estrela'],5),n:4,sobe:12,peso:10,vida:.55,bate(g,q,t,f){fagulhas(g,q,t,f,'ironsword',11,{v:105,grav:90});roda(g,q,t,f.seed,uma('ironsword',['estrela','lasca'],4),{n:f.heavy?8:4,r:f.heavy?31:21,sobe:6,vida:.7});}},
+    runeblade:{luz:'#7ff0e4',solta:sinal,n:5,sobe:18,peso:-20,vida:.6,bate(g,q,v,f){sparks(g,q.x,q.y,v,{n:9,c:TOM.runeblade,v:80,seed:f.seed,up:24,grav:40,life:.6});const n=f.heavy?7:4,k=v/.62;if(k<1)for(let i=0;i<n;i++){const a=i/n*TAU+f.seed,r=8+22*(1-(1-k)**3);sinal(g,q.x+Math.cos(a)*r,q.y+Math.sin(a)*r*.55-15*k,v,i+f.seed,k);}}},
+    thornSpear:{luz:'#a8dc84',solta:uma('thornSpear',['folha','espinho']),n:5,sobe:20,peso:8,vida:.7,bate(g,q,t,f){fagulhas(g,q,t,f,'thornSpear',8);roda(g,q,t,f.seed,uma('thornSpear',['folha','espinho','folha']),{n:f.heavy?9:5,r:f.heavy?28:20,gira:.22,sobe:10,peso:14,balanca:4,vida:1});}},
+    forestSpear:{luz:'#8ad8f0',solta:gota('forestSpear'),n:6,sobe:34,peso:120,vida:.6,bate(g,q,t,f){fagulhas(g,q,t,f,'forestSpear',7);onda(g,q,t,TOM.forestSpear,f.heavy?26:17,f.seed);roda(g,q,t,f.seed,gota('forestSpear'),{n:f.heavy?11:6,r:f.heavy?26:18,sobe:34,peso:88,vida:.8,achata:.4});}},
+    quebraCasco:{luz:'#dcae6c',solta:uma('quebraCasco',['pedra']),n:5,sobe:30,peso:110,vida:.6,bate(g,q,t,f){fagulhas(g,q,t,f,'quebraCasco',9,{v:95,grav:120});if(f.heavy)trinca(g,q,t,f.seed);roda(g,q,t,f.seed,uma('quebraCasco',['pedra'],6),{n:f.heavy?10:5,r:f.heavy?33:22,sobe:38,peso:104,vida:.95});}},
+    sabreMare:{luz:'#62e0d0',solta:gota('sabreMare'),n:7,sobe:36,peso:130,vida:.6,bate(g,q,t,f){fagulhas(g,q,t,f,'sabreMare',7);onda(g,q,t,TOM.sabreMare,f.heavy?32:20,f.seed);if(f.heavy)onda(g,q,t,TOM.sabreMare,22,f.seed+2,.16);roda(g,q,t,f.seed,gota('sabreMare'),{n:f.heavy?14:7,r:f.heavy?31:21,gira:.12,sobe:40,peso:92,vida:.85,achata:.4});}},
+    laminaPetala:{luz:'#ffa8c4',solta:uma('laminaPetala',['petala','petala2'],5),n:4,sobe:16,peso:-6,vida:.8,bate(g,q,t,f){if(f.volta){risco(g,q,t,TOM.laminaPetala,f);roda(g,q,t,f.seed,uma('laminaPetala',['petala2'],5),{n:2,r:14,gira:.3,sobe:12,balanca:3,vida:.8});return;}
+      fagulhas(g,q,t,f,'laminaPetala',7);roda(g,q,t,f.seed,uma('laminaPetala',['petala','petala2'],5),{n:f.heavy?9:5,r:f.heavy?29:20,gira:.45,sobe:20,balanca:5,vida:1.05});}},
+    espadaVitral:{luz:'#ffc870',solta:vidro,n:5,sobe:16,peso:20,vida:.65,bate(g,q,t,f){fagulhas(g,q,t,f,'espadaVitral',f.crit?14:8);roda(g,q,t,f.seed,vidro,{n:f.crit?12:f.heavy?9:5,r:f.crit?36:f.heavy?29:20,gira:-.18,sobe:14,peso:16,vida:.95});}},
+    lancaRoseira:{luz:'#f47c68',solta:uma('lancaRoseira',['petala','espinho'],5),n:4,sobe:16,peso:4,vida:.75,bate(g,q,t,f){fagulhas(g,q,t,f,'lancaRoseira',8);if(f.heavy)espinhos(g,q,t,f.seed);roda(g,q,t,f.seed,uma('lancaRoseira',['rosa','petala','petala2'],3),{n:f.heavy?7:4,r:f.heavy?26:19,gira:-.25,sobe:24,balanca:4,vida:1.05});}},
+    penaLua:{luz:'#fff2c4',solta:uma('penaLua',['pena','estrela'],3),n:4,sobe:14,peso:4,vida:.85,bate(g,q,t,f){fagulhas(g,q,t,f,'penaLua',7,{v:60});if(f.heavy)crescente(g,q,t,TOM.penaLua);roda(g,q,t,f.seed,uma('penaLua',['pena','estrela','pena'],2),{n:f.heavy?8:4,r:f.heavy?28:20,gira:.1,sobe:22,peso:12,balanca:6,vida:1.15});}},
+  };
+
+  const carrega=()=>{}; // as peças são pintadas aqui: não há folha para esperar
   function corte(g,f,o,E){
-    const t=f.t,ang=Math.atan2(f.dir.y,f.dir.x),vida=E.vida||.45,n=E.n+(f.heavy?3:0),peso=E.peso??120,sobe=E.sobe??26,wide=f.arc*Math.PI/180;
+    const t=f.t,ang=Math.atan2(f.dir.y,f.dir.x),vida=E.vida||.6,n=E.n+(f.heavy?2:0),peso=E.peso??0,sobe=E.sobe??20,wide=f.arc*Math.PI/180;
     for(let i=0;i<n;i++){
-      const u=(i+.5)/n,nasce=u*f.active,a0=t-nasce,l=vida*(.7+.5*h(i*3+f.seed));if(a0<0||a0>=l)continue;
+      const u=(i+.5)/n,nasce=u*f.active,a0=t-nasce,l=vida*(.75+.5*h(i*3+f.seed));if(a0<0||a0>=l)continue;
       const aberto=f.thrust||f.heavy,a=aberto?ang+(h(i+f.seed)-.5)*.3:ang+f.lado*(u-.48)*wide,r=f.reach*(aberto?.35+.6*u:.7+.25*h(i*5+f.seed)),z=f.heavy?32-26*u:13;
-      const ta=aberto?ang+(h(i*7+f.seed)-.5)*(f.heavy?3.6:1):a+f.lado*1.2,d=34*(1-Math.exp(-3*a0))/3*2,x=f.x+Math.cos(a)*r+Math.cos(ta)*d,y=f.y+Math.sin(a)*r+Math.sin(ta)*d;
-      const zz=Math.max(1,z+sobe*(.5+h(i*9+f.seed))*a0-peso*a0*a0*.5),p=M.project(x,y,M.elevation(x,y)+zz);
-      E.solta(g,R(o.x+p.x),R(o.y+p.y),a0,i+f.seed,a0/l,x+y>=f.x+f.y);
+      const ta=aberto?ang+(h(i*7+f.seed)-.5)*(f.heavy?3.6:1):a+f.lado*1.2;
+      const em=s=>{const d=20*(1-Math.exp(-2.6*s)),x=f.x+Math.cos(a)*r+Math.cos(ta)*d,y=f.y+Math.sin(a)*r+Math.sin(ta)*d,zz=Math.max(1,z+sobe*(.5+h(i*9+f.seed))*(1-Math.exp(-2.4*s))/1.2-peso*s*s*.5),p=M.project(x,y,M.elevation(x,y)+zz);return[o.x+p.x,o.y+p.y,x+y];};
+      const [x,y,fundo]=em(a0),[ax,ay]=em(Math.max(0,a0-.03));
+      E.solta(g,R(x),R(y),a0,i+f.seed,a0/l,x-ax,y-ay,fundo>=f.x+f.y);
     }
   }
   function draw(g,w,o,reduced){
@@ -90,7 +119,7 @@
       const E=f.kind==='arma'||f.kind==='armaCorte'?ESTILO[f.arma]:null;if(!E)continue;carrega(f.arma);
       if(f.kind==='armaCorte'){if(reduced)continue;const p=M.project(f.x,f.y,M.elevation(f.x,f.y));
         // O que sai da lâmina atrás da Aurora passa por trás dela.
-        Fx.volta(g,w.hero,o.x+p.x,o.y+p.y,(g,frente)=>corte(g,f,o,{...E,solta:(...a)=>{if(a[6]===frente)E.solta(...a);}}));continue;}
+        Fx.volta(g,w.hero,o.x+p.x,o.y+p.y,(g,frente)=>corte(g,f,o,{...E,solta:(...a)=>{if(a[8]===frente)E.solta(...a);}}));continue;}
       const z=M.elevation(f.x,f.y),pe=M.project(f.x,f.y,z),q={x:R(o.x+pe.x+(f.dx||0)),y:R(o.y+pe.y-f.z),pe:R(o.y+pe.y)};
       const pinta=g=>{
       if(f.t<.24)root.AuroraLumen?.glow(g,q.x,q.y,f.heavy?34:24,E.luz,.3*(1-f.t/.24));

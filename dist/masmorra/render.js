@@ -73,8 +73,8 @@
       Promise.all(Array.from({ length: 16 }, (_, i) => img('tile-' + i + '.png'))).then((a) => (assets.tiles = a)),
       img('idle.png').then((a) => (assets.idle = a)),
       // 0.53: corpo e rastros num par de folhas (tools/hero-frames/aurora.py); medidas em hero-atlas.js
-      img('aurora.png?v=0.56.0').then((a) => (assets.aurora = a)),
-      img('aurora-fx.png?v=0.56.0').then((a) => (assets.auroraFx = a)),
+      img('aurora.png?v=0.57.0').then((a) => (assets.aurora = a)),
+      img('aurora-fx.png?v=0.57.0').then((a) => (assets.auroraFx = a)),
       img('echo.png').then((a) => (assets.echo = a)),
       img('fire.png').then((a) => (assets.fire = a)),
     ]);
@@ -739,6 +739,12 @@
     g.fillStyle = '#3a2430'; g.fillRect(x, y, w, 3);
     g.fillStyle = '#f4efe6'; g.fillRect(x, y, Math.round((w * e.chip) / e.maxHp), 3);
     g.fillStyle = '#e0484a'; g.fillRect(x, y, Math.round((w * e.hp) / e.maxHp), 3);
+    // Postura (desafio.js): a linha fina embaixo da vida enche a cada acerto; cheia, a guarda se abre.
+    const limit = root.AuroraDesafio?.limite(e);
+    if (!limit || !(e.poise > 0 || e.aberto > 0)) return;
+    const k = e.aberto > 0 ? e.aberto / (e.abertoTotal || 1) : Math.min(1, e.poise / limit);
+    g.fillStyle = PALETTE.ink; g.fillRect(x - 1, y + 4, w + 2, 3);
+    g.fillStyle = e.aberto > 0 ? '#fff6d0' : '#f0b64a'; g.fillRect(x, y + 4, Math.max(1, Math.round(w * k)), 2);
   }
 
   // ---------- Itens e efeitos ----------

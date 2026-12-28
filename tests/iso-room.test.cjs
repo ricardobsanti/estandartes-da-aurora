@@ -82,9 +82,9 @@ test('salão escuro: o selo só cede com os quatro braseiros acesos',()=>{
  for(const p of braziers){Object.assign(w.hero,{x:p.x+20,y:p.y+12});const t=Ch.target(w);assert.ok(t,'alvo');assert.equal(Ch.interact(w),true);}
  assert.equal(w.room.sealed,false);tick(w,{},30);assert.equal(w.room.cleared,true);assert.equal(Ch.lights(w).filter(l=>l.fire).length,4);
 });
-test('cofre: a fonte cura uma única vez',()=>{
+test('cofre: a fonte devolve parte da vida, uma única vez',()=>{
  const w=world();go(w,'vault');const f=w.room.props.find(p=>p.healing);w.hero.hp=20;Object.assign(w.hero,{x:f.x+26,y:f.y});
- assert.equal(Ch.interact(w),true);assert.equal(w.hero.hp,w.hero.maxHp);w.hero.hp=20;assert.equal(Ch.interact(w),false);
+ assert.equal(Ch.interact(w),true);assert.equal(w.hero.hp,20+Math.round(w.hero.maxHp*.55));w.hero.hp=20;assert.equal(Ch.interact(w),false);
 });
 test('livro da sala abre um registro próprio, com catálogo do capítulo',()=>{
  const w=world();Object.assign(w.hero,{x:146,y:137});const r=Records.read(w);assert.equal(r.entry.id,'archive');assert.equal(w.recordCatalog.length,7);assert.equal(w.recordCatalog[0].id,w.records[0]);

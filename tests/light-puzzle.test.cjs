@@ -23,7 +23,7 @@ test('espelhos do Capítulo I: começam apagados, têm uma única rota até o se
  w.enemies=[];solve(w,room,found[0].st);
  tick(w,.5);assert.equal(room.light.solved,false,'a luz precisa se manter um instante');
  tick(w,1);assert.equal(room.light.solved,true);assert.equal(room.sealed,false);
- assert.ok(Map_.markers({...room,visited:true}).some(m=>m.kind==='puzzle'&&m.done));
+ assert.ok(!Map_.markers({...room,visited:true}).some(m=>m.kind==='puzzle'),'o mapa não aponta enigmas');
  const before=room.light.pieces.map(p=>p.state);Object.assign(w.hero,{x:room.light.pieces[0].x,y:room.light.pieces[0].y+20,state:'move'});
  assert.equal(L.target(w),null,'resolvido, o enigma não gira mais');assert.deepEqual(room.light.pieces.map(p=>p.state),before);
 });
@@ -57,14 +57,14 @@ test('prismas do Capítulo II: cada flor só desperta com a sua cor e as três p
  solve(w,room,found[0].st);tick(w,1.3);assert.equal(light.solved,true);assert.equal(room.sealed,false);
 });
 
-test('dificuldade sobe por capítulo: vida e dano das criaturas, chefes com 25% a mais, perigos do cenário iguais',()=>{
- for(const [id,k] of [['archive',1.1],['glasshouse',1.2],['forest',1.3]]){
+test('dificuldade sobe por capítulo: vida e dano das criaturas, chefes ainda mais, perigos do cenário iguais',()=>{
+ for(const [id,hp,damage,boss_] of [['archive',1.2,1.5,1.5],['glasshouse',1.45,1.8,1.7],['forest',1.6,2,1.85]]){
   const w=world(id),room=[...w.floor.rooms.values()].find(r=>!r.calm&&!r.boss&&r.spawns.length&&!r.forest?.miniboss);C.enterRoom(w,room,Object.keys(room.doors)[0]);
-  assert.equal(w.floor.difficulty.hp,k);
-  for(const e of w.enemies)assert.equal(e.maxHp,Math.round(C.enemyTuning(e).hp*k),id+' '+e.type);
+  assert.equal(w.floor.difficulty.hp,hp);
+  for(const e of w.enemies)assert.equal(e.maxHp,Math.round(Math.round(C.enemyTuning(e).hp*hp)*(e.marca?1.35:1)),id+' '+e.type);
   const boss=w.floor.exit;C.enterRoom(w,boss,Object.keys(boss.doors)[0]);const b=w.enemies.find(e=>e.boss);
-  assert.equal(b.maxHp,Math.round(C.enemyTuning(b).hp*1.25),id+' chefe');assert.equal(b.hp,b.maxHp);
-  Object.assign(w.hero,{hp:100,invul:0,state:'move'});C.hurtHero(w,20,w.hero.x+10,w.hero.y,b);assert.equal(100-w.hero.hp,Math.max(1,Math.round(20*k)-C.heroStats(w).defense));
+  assert.equal(b.maxHp,Math.round(C.enemyTuning(b).hp*boss_),id+' chefe');assert.equal(b.hp,b.maxHp);
+  Object.assign(w.hero,{hp:100,invul:0,state:'move'});C.hurtHero(w,20,w.hero.x+10,w.hero.y,b);assert.equal(100-w.hero.hp,Math.max(Math.ceil(20*damage/2),Math.round(20*damage)-C.heroStats(w).defense));
   Object.assign(w.hero,{hp:100,invul:0,state:'move'});C.hurtHero(w,20,w.hero.x+10,w.hero.y,null);assert.equal(100-w.hero.hp,Math.max(1,20-C.heroStats(w).defense),'perigo do cenário');
  }
 });

@@ -15,8 +15,9 @@
   const $ = (id) => document.getElementById(id);
 
   const stage = $('stage');
-  const guide = window.AuroraTutorial?.mount(stage,{onBlock:on=>{resetInput();window.AuroraSound?.pause(on||paused);}});
-  let guideInput = null;
+  // A única fala da Iara dentro das masmorras (voz.js): na primeira entrada de cada jogo.
+  const voz = window.AuroraVoz?.mount(stage,{onBlock:on=>{resetInput();window.AuroraSound?.pause(on||paused);},onEnd:()=>window.AuroraCampaign?.hearVoice(world)});
+  let vozFeita = false;
   const canvas = $('game');
   const g = canvas.getContext('2d');
   // Camada do HUD em alta resolução (desenho cartoon liso, acima do pixel art).
@@ -114,7 +115,7 @@
     Enter: 'confirm', NumpadEnter: 'confirm', Backspace: 'back', KeyX: 'back',
   };
   addEventListener('keydown', (e) => {
-    if(guide?.blocking)return;
+    if(voz?.blocking)return;
     if (e.code === 'Escape' && window.AuroraGameMenu?.sheetOpen) { e.preventDefault(); window.AuroraGameMenu.closeSheet(); return; }
     if (paused && Menu.isOpen) { e.preventDefault(); Menu.key(e.code); return; }
     if (e.code === 'Escape' && running && (paused || !Menu.state.open)) { e.preventDefault(); if (!e.repeat) setPaused(!paused); return; }
@@ -169,7 +170,6 @@
     pausePanel.hidden = !paused; document.body.classList.toggle('game-paused', paused);
     if (was !== paused) { window.AuroraSound?.pause(paused); window.AuroraSound?.ui(paused ? 'open' : 'close'); }
     if (!paused) window.AuroraGameMenu?.closeSheet();
-    if(paused){window.AuroraTutorial?.session.complete('pause');guide?.hide();}
     if (paused) $('resumeGame').focus();
     else canvas.focus({preventScroll:true});
   }
@@ -278,7 +278,7 @@
     const { held: buttons, tap, nav } = padFrame;
     document.documentElement.classList.toggle('using-gamepad', Gamepad.active);
     window.AuroraGameMenu?.controllerStatus();
-    if(guide?.pad(padFrame)){held.padBlock=false;held.padRoll=false;padFrame={...padFrame,stick:{x:0,y:0},move:{x:0,y:0},held:{},tap:{}};return;}
+    if(voz?.pad(padFrame)){held.padBlock=false;held.padRoll=false;padFrame={...padFrame,stick:{x:0,y:0},move:{x:0,y:0},held:{},tap:{}};return;}
     if (document.hidden) { held.padBlock = false; held.padRoll = false; return; }
     if (window.AuroraOptions?.isOpen) {
       held.padBlock = false; held.padRoll = false;
@@ -381,9 +381,6 @@
     if (!running || world.hero.state === 'dead') return;
     resetInput();
     Menu.open(world, tab);
-    window.AuroraTutorial?.session.complete('journal');
-    if(tab==='records')window.AuroraTutorial?.session.complete('interact');
-    guide?.hide();
   }
   Menu.onUse = (id) => { if (id === 'tonic') { menuPotion = true; Menu.close(); } };
   Menu.onRestart = () => start();
@@ -405,27 +402,26 @@
 
   function handleEvents(events) {
     for (const ev of events) {
-      if (ev.type === 'bossChallenge') toast('O selo se abriu. Desafie o Vigia.');
-      else if (ev.type === 'bossScroll') toast((world.floor.encounter?.scroll || 'Pergaminho do Selo') + ' · Aproxime-se para recolher');
+      if (ev.type === 'bossChallenge') toast('O selo se abriu.');
+      else if (ev.type === 'bossScroll') toast(world.floor.encounter?.scroll || 'Pergaminho do Selo');
       else if (ev.type === 'gardenSecret') toast('Passagem secreta descoberta');
       else if (ev.type === 'gardenRescue') toast('A corrente devolveu Aurora à margem.');
-      else if (ev.type === 'eggFound') toast('Um ovo adormecido!  Leve-o à Incubadora');
+      else if (ev.type === 'eggFound') toast('Um ovo adormecido');
       else if (ev.type === 'pickup') toast(ev.name, ev.id, ev.rarity);
       else if (ev.type === 'coin') coinToast(ev.qty);
-      else if (ev.type === 'chestAppeared') toast('Um baú surgiu!  Golpeie para abrir');
       else if (ev.type === 'chestOpened') kickShake(0.12, 1.8);
       else if (ev.type === 'denied') { if (ev.battle) window.AuroraSound?.ui('deny'); else toast(ev.reason); }
       else if (ev.type === 'battleCursor') window.AuroraSound?.ui('hover');
       else if (ev.type === 'battleConfirm' || ev.type === 'battleBoost') window.AuroraSound?.ui('click');
       else if (ev.type === 'battleBack') window.AuroraSound?.ui('close');
-      else if (ev.type === 'battleStart') { resetInput(); guide?.hide(); kickShake(0.18, 2.4); }
+      else if (ev.type === 'battleStart') { resetInput(); kickShake(0.18, 2.4); }
       else if (ev.type === 'skillSwap') toast('Técnica ativa: ' + TUNING.skills[ev.skill].name);
       else if (ev.type === 'roomCleared') {
         if (!['challenge','reward'].includes(world.progression?.phase)) {
-          toast(world.room.type === 'exit' ? 'O altar despertou. Atravesse a luz.' : 'Sala liberada');
+          if (world.room.type === 'exit') toast('O altar despertou.');
         }
       }
-      else if (ev.type === 'heroHurt') { lastHurtAt = world.time; kickShake(0.22, 3.8); post.hurt = 0.45; post.blur = Math.max(post.blur, 0.45); }
+      else if (ev.type === 'heroHurt') { kickShake(0.22, 3.8); post.hurt = 0.45; post.blur = Math.max(post.blur, 0.45); }
       else if (ev.type === 'enemyHit' && ev.ambient) { /* armadilha ou projétil devolvido: sem coice nem tremor */ }
       else if (ev.type === 'enemyHit') {
         // Coice de câmera na direção do golpe (mais forte no golpe pesado).
@@ -436,8 +432,11 @@
         else kickShake(0.08, 1.2);
       }
       else if (ev.type === 'enemyDied') { if (!ev.ambient) kickShake(0.14, 2.2); }
-      else if (ev.type === 'guardBreak') { lastHurtAt = world.time; kickShake(0.2, 3.2); post.flash = Math.max(post.flash, 0.3); post.blur = Math.max(post.blur, 0.3); }
+      else if (ev.type === 'guardBreak') { kickShake(0.2, 3.2); post.flash = Math.max(post.flash, 0.3); post.blur = Math.max(post.blur, 0.3); }
       else if (ev.type === 'wallSlam') kickShake(0.14, 2.4);
+      else if (ev.type === 'postureBreak') { kickShake(ev.boss ? .34 : .18, ev.boss ? 4.2 : 2.6); post.flash = Math.max(post.flash, reduced ? .15 : .34); }
+      else if (ev.type === 'fuseBurst') { kickShake(.26, 3.6); post.flash = Math.max(post.flash, reduced ? .12 : .3); }
+      else if (ev.type === 'ambush') kickShake(.4, 1.6);
       else if (ev.type === 'interrupt') { kickShake(0.16, 2.6); post.flash = Math.max(post.flash, 0.42); }
       else if (ev.type === 'heavy') kickShake(0.18, 2.8);
       else if (ev.type === 'strikeBurst') { if (ev.joint) { kickShake(0.5, 5); post.flash = Math.max(post.flash, reduced ? .2 : .55); post.chroma = Math.max(post.chroma, .7); post.blur = Math.max(post.blur, .35); } else kickShake(ev.big ? .22 : .12, ev.big ? 3 : 1.8); }
@@ -446,10 +445,10 @@
       else if (ev.type === 'parry') { post.flash = Math.max(post.flash, 0.48); kickShake(0.15, 2.6); }
       else if (ev.type === 'perfectDodge') { post.flash = Math.max(post.flash, 0.32); post.chroma = Math.max(post.chroma, 0.45); kickShake(0.11, 1.9); }
       else if (ev.type === 'block') kickShake(0.07, 1.2);
-      else if (ev.type === 'specialReady' && !world.battle) toast('Alvorada pronta!  ' + (touch ? 'Toque na estrela' : Gamepad.active ? 'Aperte RB' : 'Aperte K'));
       else if (ev.type === 'specialRelease') { post.flash = Iso?.isSaga ? (reduced?.28:.68) : 0.9; post.blur = 0.9; post.chroma = 1; post.title = 1; kickShake(0.36, 4.8); }
       else if (ev.type === 'potBroken') kickShake(0.06, 1.0);
       else if (ev.type === 'heroDied') {
+        window.AuroraCampaign?.fall(world); // o que ela juntou fica com a sombra
         Menu.close(); kickShake(0.3, 4.4); post.flash = Math.max(post.flash, 0.5); post.blur = Math.max(post.blur, 0.5); post.hurt = 0.6;
         const deadWorld=world, F=TUNING.hero.fall; clearTimeout(deathTimer);
         deathTimer=setTimeout(() => { if(world===deadWorld && world.hero.state==='dead')finish(false); }, (F.summary + F.hitstop + 1.5) * 1000);
@@ -464,41 +463,31 @@
     requestAnimationFrame(frame);
     const dt = Math.min(0.05, (now - last) / 1000 || 0);
     last = now;
-    if(window.AuroraChapterCine?.running){resetInput();guide?.hide();return;}
-    if (!paused && !Menu.state.open && !guide?.blocking) time += dt;
+    if(window.AuroraChapterCine?.running){resetInput();return;}
+    if (!paused && !Menu.state.open && !voz?.blocking) time += dt;
     try {
       pollPad(now);
       if (running) update(dt);
-      if(!guide?.blocking){render();updateButtons();}
+      if(!voz?.blocking){render();updateButtons();}
       Menu.tick();
-      if(guide){
-        const blocked=!running||paused||document.hidden||Menu.state.open||!!transition||world?.hero.hp<=0;
-        if(blocked)guide.hide();
-        else guide.update({scene:'dungeon',roomId:world.room.id,chapter:world.floor.id,
-          hero:world.hero,input:guideInput,events:world.events,
-          enemies:world.enemies.filter(e=>e.dying<0).length,
-          threat:world.enemies.some(e=>e.dying<0&&['windup','telegraph','lunge'].includes(e.state)),
-          calm:calmMoment(world),techniqueCost:TUNING.skills[C.selectedSkill(world.hero)]?.cost,
-          canInteract:!!interaction(world),tonics:Bag.count(world.bag,'tonic'),
-          points:world.progression?.points,learned:world.hero.learnedSkills},dt);
-      }
+      voz?.tick(dt);
+      if(vozNaHora())voz.start();
     } catch (err) {
       console.error(err);
     }
   }
 
-  // Momento calmo para Iara falar: ninguém perto ou preparando golpe, nada voando e sem dano recente.
-  let lastHurtAt = -9;
-  function calmMoment(w) {
-    const h = w.hero;
-    if (h.state !== 'move' || w.hitstop > 0 || w.time - lastHurtAt < 1.6) return false;
-    if ((w.projectiles || []).length) return false;
-    return !w.enemies.some(e => e.dying < 0 && (['windup','telegraph','lunge','attack','dive','charge'].includes(e.state) ||
-      Math.hypot(e.x - h.x, e.y - h.y) < 115));
+  // A Iara fala uma vez só, assim que a Aurora pisa na primeira masmorra e a sala termina de se apresentar.
+  function vozNaHora() {
+    if (vozFeita || !voz || voz.blocking || !running || paused || document.hidden || transition || Menu.state.open || world?.hero.state !== 'move') return false;
+    if (!world.campaignRun || world.floor.id !== 'archive') return false;
+    if (world.time < .35 || world.roomBanner) return false;
+    vozFeita = true;
+    return !window.AuroraCampaign.read().voice;
   }
 
   function update(dt) {
-    if (paused || document.hidden || guide?.blocking) return;
+    if (paused || document.hidden || voz?.blocking) return;
     if (Menu.state.open) { pressed.clear(); return; }
     shake = Math.max(0, shake - dt);
     if (shake <= 0) shakeMag = 0;
@@ -544,7 +533,6 @@
       return;
     }
     let input=readInput();
-    guideInput=input;
     if(Menu.state.open)return;
     if (input.interact && Iso?.collect?.(world)) {
       openMenu('techniques');
@@ -555,7 +543,8 @@
       if(result.entry){openMenu('records');return;}
     }
     if(input.interact && !Iso?.interact?.(world) && window.AuroraRoomRecords){
-      toast(AuroraRoomRecords.read(world).reason);
+      const reason=AuroraRoomRecords.read(world).reason;
+      if(reason)toast(reason);
     }
     const exit = C.step(world, input, dt);
     Iso?.afterStep?.(world, dt);
@@ -910,7 +899,7 @@
     clearTimeout(deathTimer); deathTimer=null; resetInput(); Menu.close(); menuPotion=false;
     paused=false; pausePanel.hidden=true; document.body.classList.remove('game-paused');
     toasts.length=0; shake=0; shakeMag=0; Object.assign(post,{blur:0,flash:0,hurt:0,chroma:0,title:0,punch:{x:0,y:0}});
-    preview = null;guideInput=null;
+    preview = null;vozFeita=false;
     world = C.createWorld(Math.floor(Math.random() * 1e6));
     if (Iso) { world.dirToWorld = Iso.screenToWorld; Iso.cache.clear(); if(Iso.prepareWorld)Iso.prepareWorld(world); }
     window.auroraDungeon.world = world;

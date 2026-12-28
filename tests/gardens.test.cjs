@@ -80,8 +80,9 @@ test('Espinheiro prepara um bote e Esporeira carrega e lança um projétil próp
   w.enemies = [spore];
   spore.t = .6;
   Object.assign(w.hero, { x: 425, y: 234, invuln: 20 });
-  tick(w, 120);
-  assert.ok(w.projectiles.some(p => p.skin === 'spore') || spore.state === 'recover');
+  let shot = false;
+  for (let i = 0; i < 180 && !shot; i++) { tick(w, 1); shot = w.projectiles.some(p => p.skin === 'spore'); }
+  assert.ok(shot);
 });
 
 test('Espinheiro atordoado não tem o atordoamento reiniciado por um golpe novo', () => {
@@ -368,8 +369,8 @@ test('Caramujo ricocheteia uma única vez na parede', () => {
   for (let i = 0; i < 80 && e.state === 'lunge'; i++) { tick(w, 1); if (Math.sign(e.dir.x) !== antes) { quiques++; antes = Math.sign(e.dir.x); } }
   assert.equal(quiques, 1); assert.equal(e.dir.x, 1); assert.equal(e.state, 'recover');
 });
-test('Escudeiro com a lança erguida só ignora golpe leve de frente', () => {
-  for (const [dir, knock, fim] of [[-1, 60, 'windup'], [1, 60, 'stagger'], [-1, 200, 'stagger']]) {
+test('Escudeiro com a lança erguida não se abala com golpe leve; o pesado corta o ataque', () => {
+  for (const [dir, knock, fim] of [[-1, 60, 'windup'], [1, 60, 'windup'], [-1, 200, 'stagger']]) {
     const { w, e } = sozinho('escudeiro', 220, 190);
     Object.assign(e, { state: 'windup', t: .1, dir: { x: 1, y: 0 } });
     C.damageEnemy(w, e, 5, knock, { x: dir, y: 0 });

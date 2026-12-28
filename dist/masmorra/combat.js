@@ -8,6 +8,7 @@
   const D = root.AuroraDungeon || require('./dungeon.js');
   const Bag = root.SanctuaryBag || require('../santuario/bag.js');
   const Items = root.AuroraItems || require('./items.js');
+  const Desafio = () => root.AuroraDesafio || require('./desafio.js'); // postura, marcados e emboscada (capítulos)
 
   const FACE_VEC = { down: { x: 0, y: 1 }, up: { x: 0, y: -1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 } };
   const faceOf = (x, y) => (Math.abs(x) > Math.abs(y) ? (x < 0 ? 'left' : 'right') : y < 0 ? 'up' : 'down');
@@ -338,6 +339,7 @@
           }
           if (source && source.type === 'eco') { source.state = 'stagger'; source.t = -G.staggerOnParry; source.vx = (vx / vm) * 120; source.vy = (vy / vm) * 120; }
           else if (source && AI[source.type]?.parried) AI[source.type].parried(world, source, { x: -vx / vm, y: -vy / vm });
+          if (source?.type) Desafio().aparado(world, source);
           h.invul = 0.2;
           return 'parried';
         }
@@ -364,7 +366,8 @@
         return 'blocked';
       }
     }
-    damage = Math.max(1, damage - heroStats(world).defense);
+    // Nos capítulos o traje corta no máximo metade do golpe.
+    damage = Math.max(1, world.floor?.difficulty ? Math.ceil(damage / 2) : 1, damage - heroStats(world).defense);
     h.hp = Math.max(0, h.hp - damage);
     h.chipDelay = 0.35;
     const dx = h.x - fromX, dy = h.y - fromY, m = Math.hypot(dx, dy) || 1;
@@ -740,7 +743,7 @@
     const power = TUNING.weapons[step.arma] || {}, tip = power.tip && dist > step.reach * .6;
     const baseDmg = Math.round((step.attack ?? stats.attack) * step.mult * (tip ? power.tip : 1));
     const finalDmg = crit ? Math.round(baseDmg * (power.crit || 1.75)) : baseDmg;
-    const landed = damageEnemy(world, e, finalDmg, step.knock, h.attackDir, { crit, arma: step.arma, weight: step.heavy ? 1.4 : h.combo === 1 ? 1.05 : .85,
+    const landed = damageEnemy(world, e, finalDmg, step.knock, h.attackDir, { crit, arma: step.arma, peso: Desafio().PESO[step.heavy ? 'pesado' : step.dash ? 'arranque' : 'leve'], weight: step.heavy ? 1.4 : h.combo === 1 ? 1.05 : .85,
       hitstop: step.heavy ? .095 : h.combo === 1 ? .07 : .064 });
     if (landed === false) return; // casco anulou o golpe: sem runa nem energia
     enchantHit(world, e);
@@ -958,7 +961,8 @@
     if (e.dying >= 0) return;
     const cfg = enemyTuning(e);
     const ai = AI[e.type];
-    if (ai?.hit) {
+    amount = Desafio().dano(world, e, amount);
+    if (ai?.hit && !(e.aberto > 0)) {
       // A criatura pode reduzir (casco) ou anular o golpe; devolve o dano final ou null.
       const final = ai.hit(world, e, amount, knock, dir);
       if (final === null) return false;
@@ -984,11 +988,12 @@
       if (!ambient) world.hitstop = Math.max(world.hitstop, 0.092);
       world.kills[e.type] = (world.kills[e.type] || 0) + 1;
       world.events.push({ type: 'enemyDied', enemy: e.type, ambient });
-      if (world.floor.chapter && !world.room.cleared && world.enemies.every(other=>other.dying>=0 || other.parent===e)) {
+      if (world.floor.chapter && !world.room.cleared && world.enemies.every(other=>other.dying>=0 || other.parent===e) && !Desafio().temOnda(world)) {
         world.finishBeat={x:e.x,y:e.y,t:0};
         world.projectiles.length=0;
       }
-    } else if (ai?.hurt) ai.hurt(world, e, knock, dir);
+    } else if (Desafio().ativo(world) && Desafio().golpe(world, e, knock, dir, opts)) { /* aguentou firme ou abriu a guarda */ }
+    else if (ai?.hurt) ai.hurt(world, e, knock, dir);
     else if (e.type === 'eco') {
       if (e.state === 'windup' || e.state === 'lunge') {
         if (!ambient) {
@@ -1021,6 +1026,7 @@
           e.burst = true;
           world.fx.push({ kind: 'puff', x: e.x, y: e.y - 10, t: 0 });
           dropLoot(world, e);
+          Desafio().morte(world, e);
         }
         continue;
       }
@@ -1034,9 +1040,11 @@
         if (Math.hypot(h.x - e.x, h.y - e.y) > e.wake && e.hp >= e.maxHp) continue;
         for (const o of world.enemies) if (o === e || (e.group && o.group === e.group)) o.awake = true;
       }
-      e.t += edt;
-      if (AI[e.type]) AI[e.type].update(world, e, cfg, edt);
-      else if (e.type === 'eco') updateEco(world, e, cfg, edt);
+      const passo = edt * Desafio().ritmo(world, e, dt);
+      if (!passo) continue; // de guarda aberta
+      e.t += passo;
+      if (AI[e.type]) AI[e.type].update(world, e, cfg, passo);
+      else if (e.type === 'eco') updateEco(world, e, cfg, passo);
       else updateSentinela(world, e, cfg, dt);
     }
     world.enemies = world.enemies.filter((e) => !(e.dying >= TUNING.death.pale + 0.05));
@@ -1188,8 +1196,9 @@
   // ---------- Loot ----------
 
   function dropLoot(world, e) {
+    if (e.type === 'sombra') { root.AuroraSombra?.larga(world, e); return; }
     if (e.noLoot) return;
-    spawnLoot(world, e.x, e.y, Items.roll(e.type), 1);
+    spawnLoot(world, e.x, e.y, [...Items.roll(e.type), ...(e.marca ? Items.roll('marcado') : [])], 1);
   }
 
   function updateLoot(world, dt) {
@@ -1222,6 +1231,8 @@
           world.bag.gold += it.qty;
           world.coinsRun = (world.coinsRun || 0) + it.qty;
           world.events.push({ type: 'coin', qty: it.qty });
+        } else if (it.id === 'tonic' && world.floor.difficulty && Bag.count(world.bag, 'tonic') >= TUNING.hero.tonicMax) {
+          if (!it.warned) { it.warned = true; world.events.push({ type: 'denied', reason: 'O cinto só leva ' + TUNING.hero.tonicMax + ' tônicos' }); }
         } else if (Bag.add(world.bag, it.id, it.qty || 1)) {
           it.taken = true;
           world.events.push({ type: 'pickup', id: it.id, name: Bag.items[it.id].name, rarity: it.rarity });
@@ -1238,7 +1249,7 @@
 
   function updateRoom(world, dt) {
     if (world.grace > 0) world.grace -= dt;
-    if (!world.room.cleared && world.enemies.length === 0 && !world.room.sealed) {
+    if (!world.room.cleared && world.enemies.length === 0 && !world.room.sealed && !Desafio().onda(world, dt)) {
       world.room.cleared = true;
       world.doorsOpen = true;
       world.events.push({ type: 'roomCleared' });
@@ -1255,7 +1266,7 @@
       f.cast===world.hero.skillSerial && world.hero.state==='skill' && world.hero.skill==='whirlwind') {
       f.x=world.hero.x;f.y=world.hero.y-8;
     }
-    world.fx = world.fx.filter((f) => f.t < ({ emberTrail: .5, skillBurst: .78, number: TUNING.numbers.life, heal: 0.9, impact: 0.18, puff: TUNING.death.puff + TUNING.death.dust, dust: 0.4, pop: 0.25, shards: 0.7, shock: 0.4, splash: 0.5, step: 0.35, nova: 0.55, dawn: TUNING.special.fxLife, cross: 0.5, chestOpen: 0.7, chestAppear: 0.8, parry: 0.45, block: 0.25, label: 0.9 }[f.kind] || 1));
+    world.fx = world.fx.filter((f) => f.t < ({ emberTrail: .5, skillBurst: .78, number: TUNING.numbers.life, heal: 0.9, impact: 0.18, puff: TUNING.death.puff + TUNING.death.dust, dust: 0.4, pop: 0.25, shards: 0.7, shock: 0.4, splash: 0.5, step: 0.35, nova: 0.55, dawn: TUNING.special.fxLife, cross: 0.5, chestOpen: 0.7, chestAppear: 0.8, parry: 0.45, block: 0.25, label: 0.9, postura: .74, estopim: .9, arma: 1.45, armaCorte: 1.3 }[f.kind] || 1));
   }
 
   // Retorna a direção de saída quando o herói atravessa uma porta aberta.
@@ -1291,6 +1302,7 @@
     world.time += sdt;
     updateEchoes(world, sdt);
     updateEnemies(world, sdt);
+    Desafio().passo(world, sdt);
     updateProjectiles(world, sdt);
     updateLoot(world, sdt);
     updateRoom(world, sdt);

@@ -3,11 +3,11 @@
  'use strict';
  const C=root.AuroraCombat||require('../masmorra/combat.js'),D=root.AuroraDungeon||require('../masmorra/dungeon.js'),T=root.AuroraTuning||require('../masmorra/tuning.js'),Items=root.AuroraItems||require('../masmorra/items.js');
  const records={
-  trail:{id:'forest-trail',title:'A floresta que esqueceu a chuva',place:'Limiar dos Ecos',text:'A água ainda corre, mas a mata perdeu a lembrança das estações. Alguém retirou o nome de cada nascente. Os animais guardam caminhos que antes dividiam conosco.',tip:'Siga as lanternas. Árvores e troncos cortam a linha de tiro; as clareiras dão espaço para desviar.'},
-  altar:{id:'forest-altar',title:'A canção da nascente',place:'Círculo das Sementes',text:'Primeiro a água acorda. Depois nasce a folha, e a água volta para regá-la. Por último, a raiz se lembra. A mata escuta os quatro sinais, nessa ordem.',tip:'Água → Folha → Água → Raiz. Os totens destravam a comporta da Nascente. Quando a água baixar, uma escada nas raízes da Toca dos Espinheiros ficará acessível.'},
-  bridge:{id:'forest-bridge',title:'O velho guardião',place:'Ponte das Raízes',text:'A ponte não cai pelo peso. Cai quando a corrente perde o compasso. Adiante, o velho guardião ainda cobra a travessia.',tip:'Use as pontes. A corrente fora delas reduz seus passos. O Guardião se expõe após a pancada do tronco.'},
-  shrine:{id:'forest-shrine',title:'A ordem do ano',place:'Santuário das Estações',text:'Da raiz à água, da água à folha, e da folha de volta à água. O caminho inverso devolve à floresta uma estação que lhe foi roubada.',tip:'Raiz → Água → Folha → Água. A comporta das Estações baixa o lago e o Véu das Cachoeiras, revelando a gruta e o Poço do Luar.'},
-  elder:{id:'forest-elder',title:'A memória das quedas',place:'Coroa das Cachoeiras',text:'O Cerval não protege um tesouro: protege a última lembrança da chuva. Orven chamou isso de descanso. Iara chamaria de esquecimento.',tip:'Observe a preparação dos chifres. Saia das áreas marcadas e ataque durante a recuperação. Reserve espaço para os reforços.'}
+  trail:{id:'forest-trail',title:'A floresta que esqueceu a chuva',place:'Limiar dos Ecos',text:'A água ainda corre, mas a mata perdeu a lembrança das estações. Alguém retirou o nome de cada nascente. Os animais guardam caminhos que antes dividiam conosco.'},
+  altar:{id:'forest-altar',title:'A canção da nascente',place:'Círculo das Sementes',text:'A sede veio antes do verde. O verde, por sua vez, também teve sede. O que sustenta tudo foi o último a acordar.'},
+  bridge:{id:'forest-bridge',title:'O velho guardião',place:'Ponte das Raízes',text:'A ponte não cai pelo peso. Cai quando a corrente perde o compasso. Adiante, o velho guardião ainda cobra a travessia.'},
+  shrine:{id:'forest-shrine',title:'A ordem do ano',place:'Santuário das Estações',text:'O ano começou no escuro, correu, abriu-se ao sol e, por fim, choveu. Desde então a floresta espera que alguém se lembre disso.'},
+  elder:{id:'forest-elder',title:'A memória das quedas',place:'Coroa das Cachoeiras',text:'O Cerval não protege um tesouro: protege a última lembrança da chuva. Orven chamou isso de descanso. Iara chamaria de esquecimento.'}
  };
  const Layout=root.AuroraForestLayout||require('./forest-layout.js'),Grove=root.AuroraGroveRoom||require('./grove-room.js');records.grove=Grove.record;
  const rooms={};
@@ -48,7 +48,7 @@
   if(extra.chest)props.push(['chest',369,227,{lootTable:extra.secret?'forestSecret':'forestChest'}]);
   if(extra.puzzle)props.push(['forestSluice',363,113,{height:48,r:15,circuit:circuitFor(key)}]);
   if(extra.puzzle)for(const [n,[x,y]]of [[151,150],[258,190],[359,244]].entries())props.push(['forestTotem',x,y,{variant:11,symbol:n,height:36}]);
-  rooms[key]={gx,gy,title,subtitle:extra.puzzle?'Escute o registro e faça os totens ressoarem':extra.miniboss?'Minichefe · o Velho Guardião protege a travessia':extra.secret?'Um caminho escondido entre as raízes':'Siga as lanternas entre a mata e o rio',doors:[],theme:'forest-'+biome,ambient:'#b7cc9b',calm:!!extra.calm,sealed:!!extra.puzzle,boss:!!extra.boss,secret:!!extra.secret,props,lights:[{x:444,y:251,z:26,radius:100,color:[240,191,111]}],spawns:types.map((type,n)=>[type,...(extra.boss?[282,176]:extra.miniboss?[285,178]:spots[n]),...(extra.boss?[{boss:true}]:[])]),forest:{circuit:circuitFor(key),water:!!extra.puzzle||['den','lastGate'].includes(key)||['river','bridge','falls'].includes(biome),biome,riverAxis:(gx+gy)%2?'x':'y',puzzle:extra.puzzle||null,miniboss:!!extra.miniboss}};
+  rooms[key]={gx,gy,title,subtitle:extra.puzzle?'A mata está ouvindo':extra.miniboss?'O velho ainda cobra a travessia':extra.secret?'Um caminho escondido entre as raízes':'Só a água responde',doors:[],theme:'forest-'+biome,ambient:'#b7cc9b',calm:!!extra.calm,sealed:!!extra.puzzle,boss:!!extra.boss,secret:!!extra.secret,props,lights:[{x:444,y:251,z:26,radius:100,color:[240,191,111]}],spawns:types.map((type,n)=>[type,...(extra.boss?[282,176]:extra.miniboss?[285,178]:spots[n]),...(extra.boss?[{boss:true}]:[])]),forest:{circuit:circuitFor(key),water:!!extra.puzzle||['den','lastGate'].includes(key)||['river','bridge','falls'].includes(biome),biome,riverAxis:(gx+gy)%2?'x':'y',puzzle:extra.puzzle||null,miniboss:!!extra.miniboss}};
  }
  // Sala grande (grove-room.js): traz os próprios limites, objetos e a Mãe-da-Lua, que guarda a saída leste.
  rooms.grove={...Grove.GROVE,doors:[],props:Grove.GROVE.props.map(([k,x,y,e])=>e?.record?[k,x,y,{...e,record:records.grove}]:[k,x,y,e])};
@@ -150,7 +150,7 @@
     e.state='stagger';e.t=0;e.flank=null;e.secondCut=false;},
    parried(w,e,away){if(e.boss)return;e.state='stagger';e.t=-.6;e.vx=-away.x*130;e.vy=-away.y*130;}
   });
-  Items.TABLES[type]=[['coin',1,4,11],['sap',.5],['ore',.35],['tonic',type==='guardiaoPonte'?1:.18]];
+  Items.TABLES[type]=[['coin',1,4,11],['sap',.5],['ore',.35],['tonic',type==='guardiaoPonte'?1:.08]];
  }
  Items.TABLES.forestChest=[['coin',1,14,23],['tonic',1],['ore',1]];Items.TABLES.forestSecret=[['coin',1,24,35],['gem',1],['tonic',1]];
  Items.TABLES.forestSecret.push(['forestCharm',.55]);Items.TABLES.guardiaoPonte.push(['forestSpear',1]);Items.TABLES.cervalAntigo.push(['forestMantle',1]);
@@ -241,15 +241,15 @@
  function target(w){
   const f=w.room.forest;if(!f)return null;
   if(f.puzzle&&!f.solved){const p=w.room.props.find(p=>p.kind==='forestTotem'&&Math.hypot(p.x-w.hero.x,p.y-w.hero.y)<35);
-   if(p)return{text:'Ressoar '+['Raiz','Água','Folha'][p.symbol],act(){
+   if(p)return{text:'Tocar o totem',act(){
     if(f.puzzle[f.step]===p.symbol){p.totemPulse={at:w.time,success:true};p.lit=true;f.step++;w.events.push({type:'gardenPlate'});
      if(f.step===f.puzzle.length){f.solved=true;w.room.sealed=false;activate(w,f.circuit);}}
-    else{f.step=0;for(const q of w.room.props)if(q.kind==='forestTotem'){q.lit=false;q.totemPulse={at:w.time,success:false};}w.fx.push({kind:'label',x:p.x,y:p.y-40,text:'A mata pede outra ordem...',color:'#ffcf8c',t:0});}return true;
+    else{f.step=0;for(const q of w.room.props)if(q.kind==='forestTotem'){q.lit=false;q.totemPulse={at:w.time,success:false};}w.fx.push({kind:'label',x:p.x,y:p.y-40,text:'A mata se cala.',color:'#ffcf8c',t:0});}return true;
    }};
   }
   const valve=w.room.props.find(p=>p.kind==='forestSluice'&&Math.hypot(p.x-w.hero.x,p.y-w.hero.y)<40);
-  if(valve)return{text:f.solved?'Comporta liberada':'Examinar a comporta',act(){w.fx.push({kind:'label',x:valve.x,y:valve.y-40,text:f.solved?(f.level>.13?'A corrente está baixando...':'A passagem já está livre'):'Os três totens controlam esta roda',color:'#c6e5d7',t:0});return true;}};
-  for(const [dir,locked]of Object.entries(w.room.exitLocks||{}))if(locked){const p=D.DOOR[dir];if(Math.hypot(p.x-w.hero.x,p.y-w.hero.y)<45)return{text:'Passagem submersa',act(){w.fx.push({kind:'label',x:w.hero.x,y:w.hero.y-34,text:'Procure a comporta nos totens',color:'#a6d7dc',t:0});return true;}};}
+  if(valve)return{text:f.solved?'Comporta liberada':'Examinar a comporta',act(){w.fx.push({kind:'label',x:valve.x,y:valve.y-40,text:f.solved?(f.level>.13?'A corrente está baixando...':'A passagem já está livre'):'A roda não se move',color:'#c6e5d7',t:0});return true;}};
+  for(const [dir,locked]of Object.entries(w.room.exitLocks||{}))if(locked){const p=D.DOOR[dir];if(Math.hypot(p.x-w.hero.x,p.y-w.hero.y)<45)return{text:'Passagem submersa',act(){w.fx.push({kind:'label',x:w.hero.x,y:w.hero.y-34,text:'A água cobre o caminho',color:'#a6d7dc',t:0});return true;}};}
   return null;
  }
  function update(w,dt){

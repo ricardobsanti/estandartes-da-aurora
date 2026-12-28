@@ -54,8 +54,7 @@
     ],
   };
   const record={id:'forest-grove',title:'O que canta no toco',place:'Clareira dos Carvalhos',
-    text:'Vieram cortar os carvalhos e pararam no décimo primeiro. À noite, um toco cantava, e o canto voltava da mata com a voz de quem já tinha ido embora. Ninguém mais quis segurar o machado.',
-    tip:'O canto da Mãe-da-Lua vai e volta: defenda-se também do eco. Quando ela virar toco, quebre as travas; o que ela sentir ali, devolve.'};
+    text:'Vieram cortar os carvalhos e pararam no décimo primeiro. À noite, um toco cantava, e o canto voltava da mata com a voz de quem já tinha ido embora. Ninguém mais quis segurar o machado.'};
   // Beira da ravina: sinuosa, para não parecer cavada com régua. lado 0 é a margem oeste, 1 a leste.
   const beira=(lado,y)=>lado?RAVINA.x1-3+5*Math.sin(y*.034+2)+3*Math.sin(y*.091):RAVINA.x0+3-5*Math.sin(y*.029)-3*Math.sin(y*.083+1);
   const dentro=(x,y)=>Math.abs(y-TRONCO.y)<TRONCO.half&&x>TRONCO.x0&&x<TRONCO.x1;

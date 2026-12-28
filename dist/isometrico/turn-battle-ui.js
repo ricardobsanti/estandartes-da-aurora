@@ -54,7 +54,7 @@
   const PET={veil:'Véu de Fuligem',shell:'Carapaça',quake:'Abalo'};
   const icon=id=>'<svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path d="'+(ICONS[id]||ICONS.target)+'" fill="currentColor" fill-rule="evenodd"/></svg>';
   let lastOrder='';
-  let world=null,lastList='',lastLevel='',lastIndex=-1,lastKeys='',seen={act:0,enemy:0};
+  let world=null,lastList='',lastLevel='',lastIndex=-1,lastKeys='';
   const set=(node,key,value)=>{if(node[key]!==value)node[key]=value;};
   const style=(node,key,value)=>{if(node.style[key]!==value)node.style[key]=value;};
   const pct=v=>(Math.round(v*1e4)/100)+'%';
@@ -123,7 +123,7 @@
     if(!warmed)warm(w,ctx.view);
     const b=w?.battle;
     document.body.classList.toggle('in-battle',!!b);
-    if(!b){if(!el.classList.contains('warming'))set(el,'hidden',true);seen={act:0,enemy:0};lastOrder='';return;}
+    if(!b){if(!el.classList.contains('warming'))set(el,'hidden',true);lastOrder='';return;}
     set(el,'hidden',false);
     const shown=b.zoom>.5&&!['outro'].includes(b.phase);
     el.classList.toggle('shown',shown);
@@ -169,11 +169,8 @@
     if(a){style(bondRow.fill,'width',pct(b.bond/TB.BOND.max));set(bondRow.num,'textContent',b.bond>=TB.BOND.max?'Pronto':Math.floor(b.bond)+'%');party.classList.toggle('bonded',b.bond>=TB.BOND.max);}
     if(a)set(allyLine,'textContent',b.shield?'Escudo de Geada: segura '+b.shield:b.guard?PET[b.guard.kind]+': '+b.guard.uses+(b.guard.uses===1?' ataque':' ataques'):b.tide?'Maré Mansa: '+b.tide+(b.tide===1?' turno':' turnos'):
       a.def.pet+': '+(a.rest&&!(a.rest===1&&b.who==='hero')?'apoio em descanso':'apoio pronto'));
-    // Dica de tempo nas primeiras ações de cada lado (some depois).
-    const P=root.AuroraGamepad,key=ctx.pad?P.label('a'):'Enter';
-    if(b.act&&b.act.t<.05){if(b.phase==='act')seen.act++;else if(b.phase==='enemy')seen.enemy++;}
-    const text=b.denied?b.denied.text:b.phase==='act'&&seen.act<=2&&b.act?.strikes.length?'Aperte '+key+' no instante do golpe: acerta em cheio':
-      b.phase==='enemy'&&seen.enemy<=2?'Aperte '+key+' quando o golpe chegar: defende metade do dano':'';
+    // Só o motivo de um comando recusado: o tempo dos golpes, quem joga descobre.
+    const text=b.denied?b.denied.text:'';
     set(tip,'hidden',!text||!shown);
     if(text)set(tip,'textContent',text);
     tip.classList.toggle('deny',!!b.denied);
@@ -188,7 +185,7 @@
     menu.list.innerHTML=Object.keys(ICONS).map(id=>'<li><button type="button">'+icon(id)+'<span>Aurora 0123456789</span><small>×3</small></button></li>').join('');
     set(menu.title,'textContent','Vez da Aurora');set(menu.info,'textContent','Dois golpes de corte');
     menu.keys.innerHTML='<span><kbd>Enter</kbd> Escolher</span>';set(banner.root,'hidden',false);set(banner.text,'textContent','Ermitão do Arquivo');
-    set(tip,'hidden',false);set(tip,'textContent','Aperte Enter no instante do golpe');
+    set(tip,'hidden',false);set(tip,'textContent','Energia incompleta');
     void el.offsetWidth;
     root.AuroraCompanionArt?.load();const mate=w.campaignRun?.companion||w.pet?.id;if(mate)root.AuroraStrikeFx?.load(root.AuroraPets.PETS[mate]?.element);root.AuroraTurnBattleArt?.warm(view,w.enemies.find(e=>root.AuroraTurnBattle.isBoss(e.type))?.type);
     let frames=4;const done=()=>{if(--frames>0)return requestAnimationFrame(done);

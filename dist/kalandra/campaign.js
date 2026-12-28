@@ -41,10 +41,12 @@
   const fresh = () => ({
     version: 1, revision: 0, created: 0, savedAt: 0, prologue: false, mantle: false, completed: [], bag: null,
     supplies: { ore: 0, ember: 0 }, gear: {}, skills: [], points: 0,
-    eggs: 0, incubating: null, pets: [], companion: null, bestiaryKills: {},
+    eggs: 0, incubating: null, pets: [], companion: null, bestiaryKills: {}, shadow: null, voice: false,
   });
   const copy = value => JSON.parse(JSON.stringify(value));
   const count = n => Number.isSafeInteger(n) && n >= 0 ? n : 0;
+  /* O que a Aurora carrega de um item, na mochila ou vestido. */
+  const carried = bag => { const out = {}; for (const s of bag?.slots || []) if (s) out[s.id] = (out[s.id] || 0) + count(s.qty); for (const id of Object.values(bag?.equipment || {})) if (id) out[id] = (out[id] || 0) + 1; return out; };
   const runeIds = Object.values(RUNES).flatMap(r => Object.keys(r));
 
   function normalize(value) {
@@ -77,6 +79,13 @@
     }
     state.companion = state.pets.includes(value.companion) ? value.companion : null;
     state.eggs = eggsOf(state);
+    state.voice = value.voice === true || state.completed.length > 0; // a voz da Iara, na primeira masmorra
+    // A sombra que ficou onde a Aurora caiu, com o que ela tinha juntado (masmorra/sombra.js).
+    const s = value.shadow;
+    if (s && Object.hasOwn(CHAPTERS, s.chapter || '') && /^[a-z]+$/i.test(s.room || '')) {
+      const items = (Array.isArray(s.items) ? s.items : []).filter(i => typeof i?.id === 'string' && count(i.qty) > 0).map(i => ({ id: i.id, qty: count(i.qty) }));
+      if (items.length || count(s.gold)) state.shadow = { chapter: s.chapter, room: s.room, gold: count(s.gold), items };
+    }
     return state;
   }
   /* O companheiro já nasceu ou está chocando? */
@@ -87,6 +96,7 @@
     let memory = fresh(), slot = 1;
     // Itens que não existem mais (ou um save editado) não podem quebrar a mochila, o diário ou o resumo.
     function sanitize(state) {
+      if (state.shadow && Bag?.items) state.shadow.items = state.shadow.items.filter(i => Object.hasOwn(Bag.items, i.id));
       const bag = state.bag;
       if (!bag || !Bag?.items) return state;
       bag.slots = bag.slots.map(x => x && Bag.items[x.id] && count(x.qty) > 0 ? { id: x.id, qty: count(x.qty) } : null);
@@ -175,9 +185,13 @@
       world.campaignRun = { id, revision: state.revision, created: state.created, eggOwned: state.completed.includes(id), companion: state.companion };
       if (state.bag) {
         world.bag = copy(state.bag);
-        const missing = 3 - Bag.count(world.bag, 'tonic');
-        if (missing > 0) Bag.add(world.bag, 'tonic', missing);
+        // Cada expedição começa com dois tônicos (três, se ela já guardava mais); o resto espera no Pátio.
+        const had = Bag.count(world.bag, 'tonic');
+        if (had < 2) Bag.add(world.bag, 'tonic', 2 - had);
+        else if (had > 3) { Bag.remove(world.bag, 'tonic', had - 3); world.campaignRun.tonicsKept = had - 3; }
       } else world.bag.equipment.armor = MANTLE;
+      world.campaignRun.start = { items: carried(world.bag), gold: count(world.bag.gold) };
+      if (state.shadow?.chapter === id) world.sombra = copy(state.shadow);
       world.gear = copy(state.gear);
       // A resistência do traje forjado aumenta a vida máxima de Aurora.
       const vitality = armorRank(state, world.bag) * FORGE.armor.vitality;
@@ -191,6 +205,31 @@
       world.progression.received = state.completed.includes(id);
       return true;
     }
+    /* A Aurora caiu: o que ela juntou nesta expedição fica com a sombra, na última sala de combate. */
+    function fall(world) {
+      const run = world?.campaignRun, state = read();
+      if (!run?.start || run.fallen || run.revision !== state.revision || run.created !== state.created) return false;
+      run.fallen = true;
+      const now = carried(world.bag), items = [];
+      for (const [id, qty] of Object.entries(now)) {
+        const more = qty - (run.start.items[id] || 0);
+        if (more > 0 && id !== 'tonic' && !Bag.items[id]?.quest) items.push({ id, qty: more });
+      }
+      const gold = Math.max(0, count(world.bag.gold) - run.start.gold);
+      if (!world.ultimaSala || !gold && !items.length) return false;
+      state.shadow = { chapter: run.id, room: world.ultimaSala, gold, items };
+      save(state);
+      return true;
+    }
+    function hearVoice(world = null) {
+      const state = read();
+      if (state.voice) return false;
+      state.voice = true;
+      const run = world?.campaignRun, same = run && run.revision === state.revision && run.created === state.created;
+      save(state);
+      if (same) run.revision = state.revision; // a expedição em andamento continua valendo
+      return true;
+    }
     function canReturn(world) {
       return !!world?.campaignRun && world.room.cleared && world.hero.hp > 0 && world.progression.phase === 'mastered';
     }
@@ -200,6 +239,8 @@
       // Outra aba salvou por cima, ou excluiu este jogo e começou outro no mesmo espaço.
       if (world.campaignRun.revision !== state.revision || world.campaignRun.created !== state.created) return false;
       state.bag = copy(world.bag);
+      if (world.campaignRun.tonicsKept) Bag.add(state.bag, 'tonic', world.campaignRun.tonicsKept);
+      if (world.campaignRun.shadowDone) state.shadow = null;
       for (const material of ['ore', 'ember']) {
         const recovered = Bag.count(state.bag, material);
         if (recovered) Bag.remove(state.bag, material, recovered);
@@ -283,7 +324,7 @@
       let n = 0; try { n = Number(s?.getItem(SLOT_KEY)); } catch { /* sem armazenamento */ }
       if (Number.isInteger(n) && n >= 1 && n <= SLOTS_MAX) { slot = n; break; }
     }
-    return { get slot() { return slot; }, slots, select, settle, remove, read, finishPrologue, acceptMantle, enterChapter, canReturn, returnFromChapter, equipment, improve, incubate, hatch, setCompanion,
+    return { get slot() { return slot; }, slots, select, settle, remove, read, finishPrologue, acceptMantle, enterChapter, fall, hearVoice, canReturn, returnFromChapter, equipment, improve, incubate, hatch, setCompanion,
       PETS, RUNES, FORGE, MAX_RANK, INCUBATION_MS, CHAPTERS, unlocked, owns };
   }
 

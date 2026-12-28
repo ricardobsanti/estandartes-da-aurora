@@ -72,7 +72,7 @@ const server=fork(path.resolve(__dirname,'../tools/serve.cjs'),[],{env:{...proce
   // Diário: a página Opções usa os mesmos ajustes.
   await page.locator('#resumeGame').click();await page.evaluate(()=>auroraDungeon.openMenu('options'));await page.waitForTimeout(300);
   const rows=await page.locator('#menuPages .opt').evaluateAll(r=>r.map(e=>e.dataset.opt));
-  assert.deepEqual(rows,['music','sfx','sound','fullscreen','shake','tips']);
+  assert.deepEqual(rows,['music','sfx','sound','fullscreen','shake']);
   const sfx=await level('sfx');await page.evaluate(()=>{AuroraMenu.state.focus=1;});await page.keyboard.press('ArrowLeft');
   assert.equal(await level('sfx'),sfx-1);assert.match(await page.locator('#menuPages [data-opt="sfx"]').innerText(),new RegExp(`${(sfx-1)*10}%`));
   console.log('OK diário: mesmos ajustes, ←/→ mudam o valor');

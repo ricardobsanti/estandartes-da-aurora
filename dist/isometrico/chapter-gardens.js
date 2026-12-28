@@ -17,37 +17,29 @@
   const guardian = 'Regente das Raízes';
   const records = {
     border: { id: 'glass-border', title: 'Plantas voltadas para a luz', place: 'Limiar da Estufa',
-      text: 'Quando o selo se abriu, todas as folhas se voltaram para leste. No vidro, por um instante, vi a janela de uma cidade que nunca visitei.',
-      tip: 'A Esporeira finca os pés antes de disparar. Use os canteiros para cortar a linha de tiro.' },
+      text: 'Quando o selo se abriu, todas as folhas se voltaram para leste. No vidro, por um instante, vi a janela de uma cidade que nunca visitei.' },
     orchids: Palm.record,
     refuge: { id: 'glass-refuge', title: 'A última colheita', place: 'Horto do Orvalho',
-      text: 'Deixei minha lança no horto. Costumava podar as trepadeiras com ela. Hoje elas se esticam na direção de quem passa.',
-      tip: 'A fonte restaura toda a vida uma vez. No lado oeste, a luz por trás do musgo só aparece quando vista do alto.' },
+      text: 'Deixei minha lança no horto. Costumava podar as trepadeiras com ela. Hoje elas se esticam na direção de quem passa.' },
     prism: { id: 'glass-prism', title: 'O vidro escuta', place: 'Câmara dos Prismas',
-      text: 'As três placas da câmara respondem ao pulso da terra. Caminhar sobre elas não basta. Os jardineiros costumavam saltar e bater os pés para abrir a passagem.',
-      tip: 'Salte sobre os três losangos. Com o selo aberto, repare no brilho acima do deque móvel.' },
+      text: 'As três placas da câmara respondem ao pulso da terra, e não aos passos de quem tem pressa.' },
     dewSecret: { id:'dew-secret', title:'O caderno dos enxertos', place:'Relicário do Orvalho',
-      text:'As sementes mais frágeis foram trazidas em frascos de vidro. Os vigias não sabiam procurar atrás do musgo.',
-      tip:'Na Passarela, espere o deque se aproximar da margem antes de saltar. A corrente devolve Aurora se ela errar.' },
+      text:'As sementes mais frágeis foram trazidas em frascos de vidro. Nem todos os frascos voltaram para a prateleira.' },
     prismSecret: { id:'prism-secret', title:'Ventos de Kalandra', place:'Varanda das Estrelas',
-      text:'As folhas se abrem quando os cristais da escarpa acendem. Da varanda, as luzes da estufa parecem constelações plantadas à mão.',
-      tip:'A plataforma baixa permite começar o segundo salto já acima do piso.' },
+      text:'Da varanda, as luzes da estufa parecem constelações plantadas à mão. Passei noites inteiras sem descer.' },
     spectrum: { id: 'glass-spectrum', title: 'As cores do vidro', place: 'Salão do Espectro',
-      text: 'O cristal-fonte guarda a luz branca da estufa. O prisma a divide em três cores, e cada flor de vidro só desperta com a sua. Os jardineiros acendiam as três ao mesmo tempo para abrir o caminho até o Regente.',
-      tip: 'Golpeie ou toque (F) o prisma e os espelhos para girá-los. O prisma manda uma cor para a esquerda, uma para a frente e uma para a direita. As três flores precisam brilhar juntas.' },
+      text: 'O cristal-fonte guarda a luz branca da estufa. Nenhuma flor de vidro jamais gostou de branco.' },
     cellar: Cellar.record,
     guard: Guard.record,
     fount: { id: 'glass-fount', title: 'Antes do coração', place: 'Fonte das Raízes',
-      text: 'Daqui em diante, as raízes obedecem ao Regente. Bebi da fonte e deixei a lança encostada no vidro. Se alguém ler isto, descanse antes de seguir.',
-      tip: 'A fonte restaura toda a vida uma única vez. As salas seguintes misturam ondas de seiva e flores de pólen.' },
+      text: 'Daqui em diante, as raízes obedecem ao Regente. Bebi da fonte e deixei a lança encostada no vidro. Se alguém ler isto, descanse antes de seguir.' },
     heart: { id: 'glass-heart', title: 'O coração da estufa', place: 'Coração da Estufa',
-      text: 'O Regente devia proteger as sementes. Agora, até as raízes se curvam quando ele chama. Ainda ouço as placas de vidro batendo no escuro.',
-      tip: 'Salte por cima da seiva luminosa. Na última forma, o Regente marca outra faixa sob seus pés enquanto dispara.' },
+      text: 'O Regente devia proteger as sementes. Agora, até as raízes se curvam quando ele chama. Ainda ouço as placas de vidro batendo no escuro.' },
   };
 
   const rooms = {
     threshold: {
-      gx: 0, gy: 0, title: 'Limiar da Estufa', subtitle: 'Siga as luzes do jardim a leste',
+      gx: 0, gy: 0, title: 'Limiar da Estufa', subtitle: 'O vidro guarda o calor',
       doors: ['e'], calm: true, theme: 'glass', ambient: '#829899',
       props: [['pedestal', 124, 126, { record: records.border }], ['glassstalk', 208, 112, { big: true }],
         ['glassstalk', 378, 134], ['glassstalk', 106, 263], ['urn', 359, 257], ['brazier', 438, 265], ['brazier', 84, 94]],
@@ -57,7 +49,7 @@
     // Primeira sala grande do capítulo (palm-room.js): câmera que acompanha e mini-chefe por turnos.
     trellis: { ...Palm.PALM, props: Palm.PALM.props.map(([k, x, y, e]) => e?.record ? [k, x, y, { ...e, record: records.orchids }] : [k, x, y, e]) },
     dew: {
-      gx: 1, gy: -1, title: 'Horto do Orvalho', subtitle: 'Refúgio · a fonte cura uma vez',
+      gx: 1, gy: -1, title: 'Horto do Orvalho', subtitle: 'Um lugar quieto',
             doors: ['s'], calm: true, theme: 'dew', ambient: '#87969b',
       traversal: { returnFrom:{dir:'e',x:106,y:191}, platforms:[
         {from:[69,192],w:34,d:36,z:16,secret:'w'},
@@ -69,7 +61,7 @@
       spawns: [],
     },
     briar: {
-      gx: 2, gy: 0, title: 'Canal da Seiva', subtitle: 'Salte por cima da onda luminosa',
+      gx: 2, gy: 0, title: 'Canal da Seiva', subtitle: 'A seiva tem pressa',
       doors: ['w', 'n'], theme: 'briar', ambient: '#799098',
       garden: { period:3.8, axis:'x', speed:116 },
       props: [['glassstalk', 80, 112], ['glassstalk', 420, 106, { big: true }], ['glassstalk', 444, 281],
@@ -78,7 +70,7 @@
       spawns: [['espinheiro', 189, 264], ['esporeira', 401, 246], ['esporeira', 379, 110], ['mariposa', 316, 173]],
     },
     nursery: {
-      gx: 2, gy: -1, title: 'Estufa do Pólen', subtitle: 'Afaste-se das flores quando elas acenderem',
+      gx: 2, gy: -1, title: 'Estufa do Pólen', subtitle: 'As flores estão acordadas',
       doors: ['s','e'], theme: 'nursery', ambient: '#908194',
       garden: { plants:[[153,146,0],[338,143,1.3],[261,241,2.7]] },
       props: [['glassstalk',82,122,{big:true}],['glassstalk',426,121,{big:true}],['glassstalk',433,279],
@@ -87,7 +79,7 @@
       spawns:[['espinheiro',206,209],['esporeira',398,202],['esporeira',280,117]],
     },
     prism: {
-      gx: 3, gy: -1, title: 'Câmara dos Prismas', subtitle: 'Aterrisse sobre as três placas para abrir a passagem',
+      gx: 3, gy: -1, title: 'Câmara dos Prismas', subtitle: 'A terra escuta',
       doors: ['w','e'], theme:'prism', ambient: '#7e85a9', sealed:true,
       garden:{ plates:[[147,191],[250,154],[354,232]] },
       traversal: { returnFrom:{dir:'s',x:271,y:144}, platforms:[
@@ -100,7 +92,7 @@
       spawns:[],
     },
     canopy: {
-      gx: 4, gy: -1, title: 'Passarela dos Vitreais', subtitle: 'Salte para o deque móvel e depois para a outra margem',
+      gx: 4, gy: -1, title: 'Passarela dos Vitrais', subtitle: 'Nada fica parado sobre a água',
       doors:['w','s'], theme:'canopy', ambient: '#708ea8',
       garden:{period:4.15,speed:136,axis:'x'},
       traversal: { gap:{near:201,far:283,dockX:256}, platforms:[
@@ -129,7 +121,7 @@
       spawns:[],
     },
     spectrum: {
-      gx: 4, gy: 0, title: 'Salão do Espectro', subtitle: 'Acenda as três flores, cada uma com a sua cor',
+      gx: 4, gy: 0, title: 'Salão do Espectro', subtitle: 'Três flores de vidro, apagadas',
       doors: ['n', 'e'], theme: 'spectrum', ambient: '#69709c', sealed: true,
       light: { mode: 'flowers', style: 'glass', emitters: [[52, 136, 'e', 'branca']],
         pieces: [['prism', 160, 136, 0], ['mirror', 160, 96, 3], ['mirror', 352, 136, 0], ['mirror', 352, 264, 2], ['mirror', 160, 264, 1]],
@@ -142,7 +134,7 @@
     // Segunda sala grande (cellar-room.js): a adega do Caracol-Vitral.
     vines: { ...Cellar.CELLAR, props: Cellar.CELLAR.props.map(([k, x, y, e]) => e?.record ? [k, x, y, { ...e, record: records.cellar }] : [k, x, y, e]) },
     spores: {
-      gx: 5, gy: 1, title: 'Estufa das Esporas', subtitle: 'Quatro flores de pólen e as esporeiras na espreita',
+      gx: 5, gy: 1, title: 'Estufa das Esporas', subtitle: 'Há quem espreite',
       doors: ['n', 'w'], theme: 'nursery', ambient: '#8e8093',
       garden: { plants: [[150, 142, 0], [362, 142, 1.1], [150, 252, 2.2], [362, 252, 3.3]] },
       props: [['glassstalk', 80, 110, { big: true }], ['glassstalk', 440, 290, { big: true }], ['glassstalk', 256, 300],
@@ -151,7 +143,7 @@
       spawns: [['esporeira', 256, 120], ['esporeira', 410, 196], ['espinheiro', 256, 200], ['espinheiro', 200, 280], ['espinheiro', 330, 196]],
     },
     fount: {
-      gx: 4, gy: 1, title: 'Fonte das Raízes', subtitle: 'Refúgio · a fonte cura uma vez',
+      gx: 4, gy: 1, title: 'Fonte das Raízes', subtitle: 'Um lugar quieto',
       doors: ['e', 'w'], calm: true, theme: 'dew', ambient: '#86979b',
       props: [['fountain', 256, 104, { healing: true }], ['pedestal', 150, 132, { record: records.fount }],
         ['glassstalk', 96, 120, { big: true }], ['glassstalk', 420, 120], ['glassstalk', 410, 280, { big: true }],
@@ -213,7 +205,7 @@
     knockResist: 1, impactZ: 27, material: 'ichor', shot: 'glass',
   };
   (T.bosses || (T.bosses = {})).regente = T.enemies.regente;
-  /* Cada um ataca do próprio jeito (0.56.0): o espinheiro morde e salta para trás, o caramujo ricocheteia
+  /* Cada um ataca do próprio jeito (0.57.0): o espinheiro morde e salta para trás, o caramujo ricocheteia
    * uma vez na parede e o escudeiro não cambaleia com golpe leve de frente enquanto prepara a lança. */
   const JEITO = {
     espinheiro(w, e, cfg, dt) {
@@ -267,7 +259,7 @@
     espinheiro: [['coin', 1, 4, 8], ['sap', .65], ['ore', .45]],
     caramujo: [['coin', 1, 5, 9], ['ore', .5], ['gem', .12]],
     escudeiro: [['coin', 1, 5, 10], ['ore', .6], ['ember', .2]],
-    esporeira: [['coin', 1, 5, 9], ['ember', .65], ['tonic', .25], ['dewCharm', .16]],
+    esporeira: [['coin', 1, 5, 9], ['ember', .65], ['tonic', .1], ['dewCharm', .16]],
     regente: [['coin', 1, 18, 26], ['barkMantle', 1], ['gem', 1]],
     dewChest: [['thornSpear', 1], ['dewCharm', 1], ['tonic', 1]],
     reliquaryChest: [['gem',1],['ore',1],['tonic',1],['coin',1,14,22]],

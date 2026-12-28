@@ -116,7 +116,11 @@ test('comandos: técnicas, itens e Alvorada só quando dá; o não vem com o mot
 
 test('vitória: jogando no tempo a Aurora vence; o Ermitão some e a sala lembra',()=>{
  const w=battle(),room=w.room;
- const play=attacker('ermitao');let guard=0;
+ // Só atacar já não basta (0.57): é preciso beber o tônico na hora certa e gastar a Alvorada.
+ const strike=attacker(),play=w=>{const b=w.battle;
+  if(b?.phase==='command'&&b.menu.level==='root'){const root=TB.commands(w).root,want=w.hero.energy>=T.special.max?'dawn':w.hero.hp<w.hero.maxHp*.5&&Bag.count(w.bag,'tonic')?'items':'attack';
+   b.menu.index=root.findIndex(r=>r.id===want);return{confirm:true};}
+  return b?.menu.level==='items'?{confirm:true}:strike(w);};let guard=0;
  while(w.battle&&guard++<60*240)TB.step(w,play(w),DT);
  assert.equal(w.battle,null,'batalha terminou');assert.ok(w.hero.hp>0,'Aurora viva');
  assert.ok(room.minibossDone);assert.ok(!room.spawns.some(s=>s.type==='ermitao'));

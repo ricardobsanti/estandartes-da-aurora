@@ -47,8 +47,7 @@
     ],
   };
   const record={id:'glass-orchids',title:'Vinte e três orquídeas',place:'Grande Orquidário',
-    text:'Contei as orquídeas da rotunda todas as noites, durante anos. Eram vinte e duas. Hoje contei vinte e três, e a mais bonita virou a cabeça quando eu passei.',
-    tip:'Quando a Ceifeira se fecha em botão, ela recupera vida. Quebre as travas antes que a flor se abra.'};
+    text:'Contei as orquídeas da rotunda todas as noites, durante anos. Eram vinte e duas. Hoje contei vinte e três, e a mais bonita virou a cabeça quando eu passei.'};
   const api={PALM,PONDS,RING,MOON:MOON_AT,record};
   root.AuroraPalmRoom=api;
   if(typeof module!=='undefined')module.exports=api;

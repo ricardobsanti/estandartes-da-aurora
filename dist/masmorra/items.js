@@ -98,8 +98,9 @@
   const TABLES = {
     eco: [['coin', 1, 3, 7], ['ember', 0.5], ['bone', 0.35], ['sap', 0.2], ['equip', 0.06, { Comum: 6, Incomum: 3, Raro: 1 }]],
     sentinela: [['coin', 1, 6, 12], ['ore', 0.7], ['shroud', 0.25], ['ember', 0.3], ['equip', 0.12, { Comum: 4, Incomum: 4, Raro: 2 }]],
-    pot: [['coin', 0.55, 1, 4], ['sap', 0.2], ['bone', 0.15], ['tonic', 0.08]],
-    chest: [['coin', 1, 16, 32], ['equip', 1, { Comum: 2, Incomum: 5, Raro: 3 }], ['tonic', 0.35], ['gem', 0.25], ['shroud', 0.5], ['ember', 0.6], ['ore', 0.5]],
+    pot: [['coin', 0.55, 1, 4], ['sap', 0.2], ['bone', 0.15], ['tonic', 0.05]],
+    chest: [['coin', 1, 16, 32], ['equip', 1, { Comum: 2, Incomum: 5, Raro: 3 }], ['tonic', 0.25], ['gem', 0.25], ['shroud', 0.5], ['ember', 0.6], ['ore', 0.5]],
+    marcado: [['coin', 1, 6, 12], ['ore', 0.5], ['ember', 0.5], ['gem', 0.12], ['tonic', 0.3]], // o que uma criatura marcada deixa a mais
   };
 
   // Baús das salas grandes: o sorteio de sempre e mais uma peça que só existe ali.

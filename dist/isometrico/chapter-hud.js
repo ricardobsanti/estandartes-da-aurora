@@ -82,7 +82,7 @@
       }
       if (here) { g.strokeStyle = '#fff3d6'; g.lineWidth = 1.5 * u; g.strokeRect(p.x - 3 * u, p.y - 3 * u, cell + 6 * u, cell + 6 * u); }
       g.font = `${Math.round(12 * u)}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-      const icon = r.boss ? '♛' : r.secret ? '✧' : ['vault', 'dew'].includes(r.theme) ? '◆' : r.sealed && r.visited ? '✦' : '';
+      const icon = r.boss ? '♛' : r.secret ? '✧' : ['vault', 'dew'].includes(r.theme) ? '◆' : '';
       if (icon && (r.visited || r.boss)) outline(g, icon, p.x + cell / 2, p.y + cell / 2 + 1, r.boss ? '#e7b8ff' : '#f2cf88', 3 * u);
     }
     // Contador colado ao mapa: centralizado sob as salas já conhecidas, não na borda da tela.

@@ -9,8 +9,6 @@
   let splash = null;   // abertura do estúdio em andamento
   const title = $('main-menu'), hub = $('hub'), veil = $('station-veil'), pause = $('pause'), prompt = $('hud-prompt');
   const dialogue = $('mentor-dialog');
-  const guide=root.AuroraTutorial?.mount(hub,{onBlock:on=>{courtyard.suspendTutorial(on);S.duck(on?2:!pause.hidden?2:openId?1:0);}});
-  let guideSteps=0,guideLast=0;
   const ORDER = ['mentor', 'gate', 'forge', 'rune', 'nest'];
   const INFO = {
     mentor: { icon: 'star', verb: 'Conversar com Iara' },
@@ -30,7 +28,7 @@
   for (const id of ORDER) {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'map-station'; b.dataset.station = id;
-    b.innerHTML = `<em class="quest-mark" aria-hidden="true">!</em>${icon(INFO[id].icon)}<span>${World.stations[id].label}</span><kbd aria-hidden="true">F</kbd>`;
+    b.innerHTML = `${icon(INFO[id].icon)}<span>${World.stations[id].label}</span><kbd aria-hidden="true">F</kbd>`;
     b.setAttribute('aria-label', `${World.stations[id].label}: ir até a estação`);
     b.onclick = () => {
       if(!dialogue.hidden || !pause.hidden || Intro.running || hub.classList.contains('is-leaving'))return;
@@ -44,14 +42,14 @@
     markers[id] = b;
   }
   const courtyard = World.create($('courtyard'), {
-    markers, portrait:$('mentor-portrait'), gamepad: () => !openId && pause.hidden && dialogue.hidden && !guide?.capturing ? padFrame?.stick : null, onInteract: id => openId === id ? closeStation() : openStation(id), onNear,
-    onStep: () => {S.sfx('step');if(++guideSteps>=1)root.AuroraTutorial?.session.complete('move');}, onListen: m => S.listen(m),
+    markers, portrait:$('mentor-portrait'), gamepad: () => !openId && pause.hidden && dialogue.hidden ? padFrame?.stick : null, onInteract: id => openId === id ? closeStation() : openStation(id), onNear,
+    onStep: () => S.sfx('step'), onListen: m => S.listen(m),
   });
   let openingMentor = false, mentorLine = 0, mentorPages = [];
-  let openId = null, near = null, pick = null, asking = false, noticeTimer, cardTimer, questText = '', purse = null;
+  let openId = null, near = null, pick = null, asking = false, noticeTimer, cardTimer, purse = null;
 
   const memories=root.AuroraMemories.create({audio:S,
-    onOpen(){guide?.hide();if(!hub.hidden)courtyard.freeze(true);},
+    onOpen(){if(!hub.hidden)courtyard.freeze(true);},
     onClose(){if(!title.hidden)titleOptions('cenas');if(!hub.hidden)courtyard.freeze(!pause.hidden||!!openId||!dialogue.hidden);},
     onReplayEnd(){if(!title.hidden)S.startMusic(1,'musica-titulo',5,.95);else{S.startMusic(1);S.startAmbience();S.duck(!pause.hidden?2:openId?1:0);}}
   });
@@ -64,7 +62,7 @@
   /* Jogos salvos (saves.js): três espaços; escolher um abre o Pátio, um vazio começa pelo prólogo. */
   const saves=root.AuroraSaves.create({campaign:C,audio:S,
     onPlay(){showHub();},
-    onNew(){const tips=root.AuroraTutorial?.session;if(tips?.read().enabled)tips.reset();playStory();},
+    onNew(){playStory();},
     onClose(opener){if(!title.hidden){syncTitle();(opener?.getClientRects().length?opener:$('start-story')).focus({preventScroll:true});}},
   });
   $('new-game').onclick=e=>{S.unlock();saves.open('new',e.currentTarget);};
@@ -142,7 +140,6 @@
     switchView(hub);
     S.load();
     route('#patio');
-    questText = '';
     renderHud(true);
     courtyard.setMantle(C.read().mantle&&!replayArrival);
     courtyard.start(returned ? 'portal' : arrival);
@@ -152,7 +149,7 @@
     if (returned) {
       setTimeout(() => S.sfx('arrive'), 50);
       const st = C.read();
-      notice(st.eggs && !st.incubating ? 'Aurora voltou ao Pátio. Há um ovo esperando na Incubadora!' : 'Aurora voltou ao Pátio. Os recursos da expedição foram guardados.', 'portal', 2600);
+      notice(st.eggs && !st.incubating ? 'Aurora voltou ao Pátio trazendo um ovo ainda morno.' : 'Aurora voltou ao Pátio. Os recursos da expedição foram guardados.', 'portal', 2600);
     } else locationCard();
   }
 
@@ -178,32 +175,8 @@
   }
   $('sound-hub').onclick = () => { S.setEnabled(!S.enabled); S.unlock(); syncSound(); S.sfx('click'); };
   syncSound();
-  function quest(state) {
-    if (replayArrival||!state.mantle) return { text: 'Converse com Iara, a Tecelã do Limiar', station: 'mentor' };
-    if (!state.completed.includes('archive')) return { text: 'Atravesse o portal das Expedições', station: 'gate' };
-    if (state.incubating) {
-      const left = state.incubating.readyAt - Date.now();
-      return left > 0 ? { text: `O ovo está aquecendo… ${mmss(left)}`, station: null, timer: true } : { text: 'O ovo está rachando! Vá à Incubadora', station: 'nest' };
-    }
-    if (state.eggs) return { text: 'Escolha na Incubadora quem vai nascer', station: 'nest' };
-    const w = C.equipment(state, 'weapon'), a = C.equipment(state, 'armor');
-    if (w.canForge || a.canForge) return { text: 'Aprimore seu equipamento na Forja', station: 'forge' };
-    if ([w, a].some(info => Object.keys(info.runes).some(r => info.canEnchant(r)))) return { text: 'Grave uma runa na Mesa de encantos', station: 'rune' };
-    if (!state.completed.includes('glasshouse')) return { text: 'Entre nos Jardins de Vidro pelo portal', station: 'gate' };
-    if (!state.completed.includes('forest')) return {text:'A Floresta dos Ecos espera além do portal',station:'gate'};
-    return { text: 'Revisite as expedições por mais materiais', station: 'gate' };
-  }
   function renderHud(first = false) {
-    const state = C.read(), q = quest(state);
-    const box = $('hud-quest');
-    if (q.text !== questText) {
-      const fresh = !first && questText && !q.timer && !questText.startsWith('O ovo está aquecendo');
-      questText = q.text;
-      box.innerHTML = `${icon('star')}<span>${esc(q.text)}</span>`;
-      if (fresh) { box.classList.remove('is-new'); void box.offsetWidth; box.classList.add('is-new'); S.sfx('quest'); }
-    }
-    for (const id of ORDER) markers[id].classList.toggle('is-quest', q.station === id);
-    courtyard.highlight(q.station);
+    const state = C.read();
     const egg = state.incubating;
     courtyard.setEgg(egg ? (Date.now() >= egg.readyAt ? 'ready' : 'warm') : null, egg && Pets.ELEMENTS[C.PETS[egg.kind].element].tones);
     courtyard.setCompanion(state.companion);
@@ -242,12 +215,12 @@
   const firstTalk = [
     'Devagar, viajante. Sou Iara. Costuro as fendas que se abrem entre Kalandra e outros mundos. Foi aqui que a sua terminou.',
     'A travessia deixou um eco em você. Perto de uma fenda aberta, esse eco puxa de volta. Vista meu Manto da Travessia. Ele ajuda a proteger você dos efeitos da viagem.',
-    'O portal leva ao Arquivo das Marés. Encontre o selo que reagiu à sua chegada. Quando voltar, me conte o que viu.',
+    'O portal leva ao Arquivo das Marés. É tudo o que sei dele. Quando voltar, me conte o que viu.',
   ];
   function advice(state) {
-    if(!state.completed.includes('archive'))return 'No Arquivo, procure as lanternas. Se a passagem estiver selada, é a chama que mostra o caminho.';
-    if(state.completed.includes('glasshouse')&&!state.completed.includes('forest'))return 'A floresta perdeu a lembrança da chuva. Siga as lanternas, escute os totens e procure o guardião das pontes. Orven não deixou marcas somente no vidro.';
-    if(!state.completed.includes('glasshouse'))return 'Os Jardins guardam outra costura. Observe os prismas antes de saltar. Há lugares que só aparecem quando você olha de cima.';
+    if(!state.completed.includes('archive'))return 'O Arquivo ainda respira, do outro lado do portal. Eu ouço a maré daqui, e nada mais.';
+    if(state.completed.includes('glasshouse')&&!state.completed.includes('forest'))return 'A floresta perdeu a lembrança da chuva. Orven não deixou marcas somente no vidro.';
+    if(!state.completed.includes('glasshouse'))return 'Os Jardins guardam outra costura. Alguém cuidou deles com muito amor e, depois, com muito medo.';
     return 'As fendas ficaram mais quietas desde que você voltou. Descanse um pouco. Amanhã a gente decide o que fazer com esse silêncio.';
   }
   function drawMentorLine() {
@@ -258,8 +231,6 @@
     courtyard.setConversation(gift?'gift':mentorLine===2?'guide':'talk',Math.max(1.6,Math.min(6.5,lines[mentorLine].length*.045)));
   }
   function openMentor() {
-    root.AuroraTutorial?.session.complete('mentor');
-    guide?.hide();
     if (!pause.hidden || hub.classList.contains('is-leaving')) return;
     closeStation(true);
     if (!dialogue.hidden) return;
@@ -658,7 +629,6 @@
     pause.hidden = !on;
     // O foco não escapa da pausa para o mapa, o HUD ou uma estação aberta.
     for (const el of [$('station-map'), document.querySelector('.hud-top'), prompt, veil]) if (el) el.inert = on || (el === $('station-map') && !dialogue.hidden);
-    if(on){root.AuroraTutorial?.session.complete('pause');guide?.hide();}
     courtyard.freeze(on || !!openId);
     hub.classList.toggle('is-paused', on);
     S.duck(on ? 2 : openId ? 1 : 0);
@@ -678,7 +648,7 @@
   /* Opções: o mesmo caderno do menu principal, da pausa e dos capítulos. */
   const Options = root.AuroraOptions;
   $('open-options').onclick = () => { S.unlock(); titleOptions(); };
-  Options?.onChange((id, v) => { if (id === 'sound') syncSound(); if (id === 'tips' && v) guideSteps = 0; });
+  Options?.onChange(id => { if (id === 'sound') syncSound(); });
   const ARROWS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
   /* Menu principal: as setas percorrem as opções, como no controle. */
   addEventListener('keydown', e => {
@@ -687,7 +657,7 @@
     e.preventDefault(); Gamepad.navigate(title, { nav: dir, tap: {} }); S.sfx('tab');
   });
   addEventListener('keydown', e => {
-    if (memories.active || root.AuroraChapterCine?.running || hub.hidden || Intro.running || guide?.blocking) return;
+    if (memories.active || root.AuroraChapterCine?.running || hub.hidden || Intro.running) return;
     if (openId && openId !== 'gate' && pause.hidden && dialogue.hidden && !e.altKey && !e.ctrlKey && !e.metaKey) {
       if (ARROWS[e.code]) { e.preventDefault(); moveOption(ARROWS[e.code]); return; }
       // Tecla segurada não confirma duas vezes.
@@ -727,16 +697,9 @@
     }
   });
 
-  let mantleAt=-1e9,mantleNow=false; // lido do save no máximo 2x por segundo, não a cada quadro
   function pollPad(now) {
     requestAnimationFrame(pollPad);
     padFrame = Gamepad.read(now);
-    const guideDt=Math.min(.1,(now-guideLast)/1000);guideLast=now;
-    if(guide){
-      const blocked=memories.active||Options?.isOpen||root.AuroraChapterCine?.running||hub.hidden||document.hidden||!pause.hidden||!dialogue.hidden||!!openId||Intro.running||hub.classList.contains('is-leaving');
-      if(blocked)guide.hide();
-      else{if(now-mantleAt>500){mantleAt=now;mantleNow=C.read().mantle;}guide.update({scene:'hub',mantle:mantleNow},guideDt);}
-    }
     if (Gamepad.active !== usingPad || Gamepad.kind !== padKind) {
       padKind = Gamepad.kind;
       usingPad = Gamepad.active;
@@ -749,14 +712,8 @@
       const keysLine = veil.querySelector('.sv-keys');
       if (keysLine) keysLine.outerHTML = hints();
       padKeys();
-      $('hud-keys').hidden = usingPad;
-      $('hud-xbox').hidden = !usingPad;
-      const keys = $('hud-xbox').querySelectorAll('kbd');
-      keys[1].textContent = padLabel('a');
-      keys[2].textContent = padLabel('menu');
     }
     if (document.hidden) return;
-    if(guide?.pad(padFrame)){padFrame={...padFrame,stick:{x:0,y:0},held:{},tap:{}};return;}
     const {tap, held, dpad} = padFrame;
     if(root.AuroraChapterCine?.running||memories.playing)return;
     if(memories.active){memories.pad(padFrame);return;}
