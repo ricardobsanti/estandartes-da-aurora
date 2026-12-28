@@ -147,3 +147,63 @@ test('com a mochila cheia, o ovo e o cobre do chão ainda chegam ao Pátio',()=>
   assert.equal(s.eggs,1);
   assert.ok(s.supplies.ore>=before+3);
 });
+
+/* ---------- Três jogos salvos ---------- */
+const store=(data={})=>({...memory(data),removeItem:k=>{delete data[k];}});
+const saved=over=>JSON.stringify({version:1,revision:4,prologue:true,mantle:true,created:10,...over});
+test('quem já jogava continua no Jogo 1, e os três espaços não se misturam',()=>{
+  const s=store({[KEY]:saved({completed:['archive']})}),c=create(s,Bag);
+  assert.equal(c.slot,1);
+  assert.deepEqual(c.slots().map(x=>x.empty),[false,true,true]);
+  assert.ok(c.select(2));c.finishPrologue();c.acceptMantle();
+  assert.ok(c.read().created>0&&c.read().savedAt>0);
+  assert.deepEqual(c.read().completed,[]);
+  assert.ok(c.select(1));assert.deepEqual(c.read().completed,['archive']);
+  assert.deepEqual(c.slots().map(x=>x.empty),[false,false,true]);
+  for(const n of [0,4,1.5,'2',null])assert.equal(c.select(n),false);
+  assert.equal(c.slot,1);assert.equal(c.slots().length,3);
+});
+test('o jogo em uso é lembrado, e cada aba guarda o seu',()=>{
+  const s=store({[KEY]:saved(),[KEY+':3']:saved({completed:['archive']})}),a=store(),b=store();
+  create(s,Bag,a).select(3);
+  assert.equal(create(s,Bag,a).slot,3);
+  assert.equal(create(s,Bag,b).slot,3); // aba nova: o último usado
+  create(s,Bag,b).select(1);
+  assert.equal(create(s,Bag,a).slot,3);
+});
+test('excluir apaga só aquele jogo; o menu volta ao último jogado',()=>{
+  const s=store({[KEY]:saved({savedAt:5}),[KEY+':2']:saved({savedAt:9}),[KEY+':3']:saved({savedAt:7}),[KEY+':3:corrompido']:'x'}),c=create(s,Bag);
+  c.select(3);c.read();
+  assert.ok(c.remove(3));
+  assert.equal(s.data[KEY+':3'],undefined);assert.equal(s.data[KEY+':3:corrompido'],undefined);
+  assert.equal(c.read().prologue,false);
+  assert.equal(c.settle(),2);
+  assert.ok(c.remove(2));assert.equal(c.settle(),1);assert.equal(c.settle(),1);
+  assert.ok(c.remove(1));c.settle();assert.ok(c.slots().every(x=>x.empty));
+  assert.equal(c.remove(4),false);
+});
+test('jogo novo abandonado no prólogo não ocupa espaço nem troca o "Continuar"',()=>{
+  const s=store({[KEY]:saved()}),c=create(s,Bag);
+  c.select(2);
+  const d=create(s,Bag);assert.equal(d.slot,2);assert.equal(d.settle(),1);assert.ok(d.slots()[1].empty);
+});
+test('save ilegível não vira espaço vazio e só sai quando o jogador exclui',()=>{
+  const s=store({[KEY]:'{quebrado',[KEY+':2']:JSON.stringify({version:9})}),c=create(s,Bag);
+  assert.deepEqual(c.slots().map(x=>[x.damaged,x.empty]),[[true,false],[true,false],[false,true]]);
+  assert.equal(c.settle(),3);
+  assert.equal(s.data[KEY],'{quebrado');
+  c.remove(1);assert.ok(c.slots()[0].empty);
+});
+test('a expedição só volta para o jogo de onde saiu',()=>{
+  const s=store({[KEY]:saved(),[KEY+':2']:saved({created:20})}),c=create(s,Bag);
+  let w=chapter(c);finish(w);
+  c.select(2);assert.equal(c.returnFromChapter(w),false);assert.deepEqual(c.read().completed,[]);
+  c.select(1);c.remove(1);assert.equal(c.returnFromChapter(w),false);
+  s.setItem(KEY,saved({created:30}));w=chapter(c);finish(w);
+  assert.ok(c.returnFromChapter(w));assert.deepEqual(c.read().completed,['archive']);assert.deepEqual(c.slots()[1].state.completed,[]);
+});
+test('sem armazenamento o jogo segue na memória da página',()=>{
+  const c=create(null,Bag);c.finishPrologue();
+  assert.equal(c.slots()[0].empty,false);assert.equal(c.settle(),1);
+  c.remove(1);assert.ok(c.slots()[0].empty);
+});

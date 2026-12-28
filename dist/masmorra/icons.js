@@ -536,6 +536,55 @@
     },
   });
 
+  // Prêmios dos mini-chefes e peças das salas grandes (0.56).
+  Object.assign(ITEMS, {
+    quebraCasco: {
+      pal: { k: INK, w: '#f4dcae', l: '#b98048', d: '#7a4c2c', g: '#8fa3a8', b: '#4a2a1c' },
+      map: ['........kkk.','.......kwwlk','......kwllwk','.....kwlldk.','....kwlldk..','.k.kwlldk...',
+        'kgkwlldk....','.kgglldk....','..kgggk.....','.kbkkggk....','kbk...kk....','.k..........'],
+    },
+    sabreMare: {
+      pal: { k: INK, w: '#dcfff4', l: '#62e0d0', d: '#1f8a9c', g: '#f0c468', b: '#1c3c5c' },
+      map: ['.......kk...','......kwwk..','.....kwllk..','....kwldk...','....kldk....','...kwldk....',
+        '...kldk.....','.k.kldk.....','.kgkgk......','..kggk......','.kbkkgk.....','.kk..kk.....'],
+    },
+    laminaPetala: {
+      pal: { k: INK, w: '#fff0f4', l: '#ffa8c4', d: '#c8588c', g: '#5c9a58', b: '#7c2c5c' },
+      map: ['..........k.','.........kwk','........kwlk','.......kwlk.','......kwlk..','.....kwdk...',
+        '.kk.kwdk....','kldkkdk.....','kddgdk......','.kkggk.kk...','.kbk.kkdlk..','.kk...kkkk..'],
+    },
+    espadaVitral: {
+      pal: { k: INK, r: '#e0506c', a: '#ffc870', v: '#9c5cd0', c: '#6fd0d8', g: '#6a7080', b: '#3a2a4c' },
+      map: ['.........kk.','........kcck','.......kaack','......kakak.','.....kvkak..','.k..kvvkk...',
+        '.kkkrkvk....','..kgrrk.....','..kggk......','.kbkkgk.....','kbk..kk.....','.k..........'],
+    },
+    lancaRoseira: {
+      pal: { k: INK, w: '#ffe4d4', l: '#f47c68', d: '#a82c40', g: '#5c9a58', b: '#7a5234' },
+      map: ['..........kk','........kkwk','.......kwllk','.......kldk.','.....kkkkdk.','....kldkbk..',
+        '....kddgk...','....kkgbk...','...kbkkk....','.gkbk.......','.kbg........','.kk.........'],
+    },
+    penaLua: {
+      pal: { k: INK, w: '#fff8dc', l: '#d8d4e4', d: '#8c90c4', m: '#4c4a84', b: '#c49a50' },
+      map: ['.........kk.','.......kkwwk','......kwwldk','.....kwlkdk.','....kwlkddk.','...kwlkdmk..',
+        '...klkddk...','..klkdmk....','..kkdkk.....','..kbk.......','.kbk........','.kk.........'],
+    },
+    conchaSonora: {
+      pal: { k: INK, w: '#fff0d8', l: '#f0b8a0', d: '#c07c7c', m: '#7c4a64', g: '#62e0d0' },
+      map: ['....kkkk....','..kkwwllkk..','.kwwlmmlldk.','.kwmmllmldk.','kwlmlwlmdldk','kwlmldmmdldk',
+        'kllmlllldmdk','.kldmmmmddmk','.kkldddddmk.','...kkddmmk..','.....kmmk...','......kk....'],
+    },
+    capaParreira: {
+      pal: { k: INK, l: '#a8c86c', m: '#648c48', d: '#3c5c3c', r: '#b8455e', g: '#e0a83c' },
+      map: ['...kk..kk...','..klmggmlk..','.klmmkkmmlk.','.kmkmmmmkmk.','.kmlkmmkldk.','klmmlkklmmdk',
+        'kmkmmllmmkdk','kmlkmmmmkldk','kdmmkmmkmmdk','.kdrrkkdrdk.','..krrdkkrrk.','...kk...kk..'],
+    },
+    colarAvela: {
+      pal: { k: INK, g: '#c8a068', w: '#f8e0a8', l: '#cc8a3a', d: '#7c4a24', m: '#5c9a58' },
+      map: ['..kkkkkkkk..','.kg......gk.','.k........k.','.kg......gk.','..kk....kk..','.kmmk..kmmk.',
+        '.kllkkkkllk.','.kwldmmkwldk','.klldkkkkldk','..kkkwllkkk.','....klldk...','.....kkk....'],
+    },
+  });
+
   function item(id) {
     const def = ITEMS[id];
     if (!def) return '';

@@ -1,11 +1,12 @@
 /* Encenação dos golpes dos mini-chefes e da guarda deles na batalha por turnos (0.53), no mesmo molde de
  * companion-moves.js: cada golpe é uma cena, com preparo, silêncio curto, impacto e volta.
- *  - quem luta aqui usa state 'cena' com clip [nome, 0 a 1] e lift (altura do chão), lidos por ceifeira-art.js, caracol-art.js e cavaleiro-art.js;
+ *  - quem luta aqui usa state 'cena' com clip [nome, 0 a 1] e lift (altura do chão), lidos por ceifeira-art.js, caracol-art.js, cavaleiro-art.js e urutau-art.js;
  *  - cam diz o ponto do chão que a câmera olha; cine, se as tarjas fecham;
  *  - os efeitos são uma "cena" de strike-fx.js presa ao relógio da ação.
  * Só lógica, sem desenho: turn-battle.js entrega as ferramentas em create(). */
 (function(root){
   'use strict';
+  const Escort=root.AuroraEscortMoves||require('./escort-moves.js');
   const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),lerp=(a,b,k)=>a+(b-a)*k;
   const smooth=k=>{k=clamp(k);return k*k*(3-2*k);},entra=k=>clamp(k)**2,sai=k=>1-(1-clamp(k))**3;
   const span=(t,a,b)=>clamp((t-a)/(b-a)),arco=(k,z)=>Math.sin(Math.PI*clamp(k))*z;
@@ -26,13 +27,19 @@
     chicote:{rel:[.52,.94,1.38],hit:[.64,1.06,1.52],end:2.16},
     roseiral:{hit:[.84,1.14,1.44,2.56],gaiola:1.6,end:3.4},
     juramento:{hit:[.92],end:1.9},
+    // Mãe-da-Lua
+    rapina:{go:.36,hit:[.94,1.42],slap:1.3,back:1.7,home:2.44,end:2.62},
+    canto:{rel:[.6,.94],hit:[1,1.34,1.86,2.2],volta:1.43,end:2.9},
+    noite:{up:.34,gone:.84,rel:[.9,1.22,1.54],hit:[1.16,1.48,1.8,2.7],dive:2.42,back:3.14,home:3.84,end:4.02},
+    toco:{solta:.5,hit:[.98],end:2},
+    ...Escort.TIMES, // a guarda dos mini-chefes
   };
   function create(K){
     const {strike,cue,foeAt,idleFoe,unit,MOVES,caidos,erguer}=K;
     const push=(b,data)=>b.fx.push({kind:'scene',clock:b.act,element:'glass',t:0,life:b.act.end+.2,...data});
     const sfx=(w,id)=>w.events.push({type:'foeCue',id});
     const blocks=(f,move,scale=1)=>MOVES[move].hits.map((at,i)=>strike('block',at,{foe:f,damage:MOVES[move].damage[i],scale,tome:MOVES[move].ranged?i:undefined,heavy:i===MOVES[move].hits.length-1&&!!(MOVES[move].heavy||MOVES[move].cast)}));
-    const cena=(f,name,k,lift=0)=>{const e=f.e;e.state='cena';e.clip=[name,clamp(k,0,.999)];e.lift=lift;};
+    const cena=(f,name,k,lift=0)=>{const e=f.e;e.state='cena';e.clip=[name,clamp(k,0,.999)];e.lift=lift;e.hide=false;};
     const scene=(w,b,f,id,X,extra={})=>push(b,{id,home:{...f.home},c:{...b.home},T:X,seed:b.turn+1,...extra});
 
     const M={
@@ -182,6 +189,59 @@
         const cues=[cue(0,()=>{scene(w,b,f,'cavaleiro_juramento',X,{element:'rose',list});sfx(w,'vines');}),cue(.34,()=>sfx(w,'oath')),cue(X.hit[0],()=>{erguer(w,b,scale);sfx(w,'rosebloom');})];
         return{end:X.end,strikes:[],cues,pose(w,t){foeAt(f,home.x,home.y,toward);t<1.3?cena(f,'rise',t/1.3):idleFoe(w,b,f);},cam:t=>t<.36?{x:home.x,y:home.y,z:44,zoom:1.2,rate:6}:t<1.6?{x:lerp(home.x,alvo.x,.7),y:lerp(home.y,alvo.y,.7),z:22,zoom:1.1,rate:8}:null};
       },
+      /* ----- Mãe-da-Lua ----- */
+      // Voo de Rapina: encolhe-se no galho, plana baixo com as garras à frente e bate a asa antes de voltar.
+      rapina(w,b,f){
+        const X=TIMES.rapina,home=f.home,Z=f.def.perch,h=b.home,dir=unit(home.x-h.x,home.y-h.y),toward=unit(h.x-home.x,h.y-home.y),away={x:-toward.x,y:-toward.y},stop={x:h.x+dir.x*f.def.approach,y:h.y+dir.y*f.def.approach};
+        const cues=[cue(0,()=>{scene(w,b,f,'urutau_rapina',X,{stop,element:'moon'});sfx(w,'hunch');}),cue(X.go,()=>sfx(w,'swoop')),cue(X.hit[0]-.05,()=>sfx(w,'claws')),cue(X.slap,()=>sfx(w,'wing')),cue(X.back,()=>sfx(w,'swoop'))];
+        return{end:X.end,strikes:blocks(f,'rapina'),cues,pose(w,t){
+          if(t<X.go){foeAt(f,home.x,home.y,toward);return cena(f,'crouch',t/(X.go-.04),Z);}
+          if(t<X.hit[0]){const u=span(t,X.go,X.hit[0]),k=lerp(u,entra(u),.6);foeAt(f,lerp(home.x,stop.x,k),lerp(home.y,stop.y,k),toward);const z=lerp(Z+8*sai(u*3),12,smooth(u));return u<.2?cena(f,'fly',.3+u*2,z):t<X.hit[0]-.1?cena(f,'glide',(t*3)%1,z):cena(f,'claw',span(t,X.hit[0]-.1,X.hit[0]+.06),z);}
+          if(t<X.back){foeAt(f,stop.x,stop.y,toward);const z=12+arco(span(t,X.hit[0],X.back),9);
+            if(t<X.hit[0]+.14)return cena(f,'claw',1,z);
+            return t<X.slap?cena(f,'hover',((t-X.hit[0])*4)%1,z):cena(f,'slap',span(t,X.slap,X.slap+.2),z);}
+          if(t<X.home){const u=span(t,X.back,X.home),k=smooth(u);foeAt(f,lerp(stop.x,home.x,k),lerp(stop.y,home.y,k),u<.86?away:toward);const z=lerp(12,Z,smooth(u*1.2))+arco(u,26);return u<.86?cena(f,'fly',(t*2.8)%1,z):cena(f,'land',span(u,.86,1)*.6,z);}
+          if(t<X.end-.02){foeAt(f,home.x,home.y,toward);return cena(f,'land',.6+.4*span(t,X.home,X.end),Z);}
+          idleFoe(w,b,f);
+        },cam:t=>t<X.go?{x:home.x,y:home.y,z:74,zoom:1.16,rate:5}:t<X.hit[0]?{x:lerp(f.e.x,h.x,.45),y:lerp(f.e.y,h.y,.45),z:36,zoom:1.08,rate:8}:t<X.back?{x:h.x,y:h.y,z:30,zoom:1.24,rate:9}:null};
+      },
+      // Canto que Volta: duas ondas de som passam pela Aurora, batem na mata e voltam pelas costas dela.
+      canto(w,b,f){
+        const X=TIMES.canto,home=f.home,Z=f.def.perch,h=b.home,toward=unit(h.x-home.x,h.y-home.y);
+        const cues=[cue(0,()=>{scene(w,b,f,'urutau_canto',X,{element:'moon'});sfx(w,'inhale');}),...X.rel.map((t,i)=>cue(t,()=>sfx(w,i?'moan2':'moan'))),cue(X.volta,()=>sfx(w,'echo'))];
+        return{end:X.end,strikes:blocks(f,'canto'),cues,pose(w,t){
+          foeAt(f,home.x,home.y,toward);
+          if(t<X.rel[0])return cena(f,'sing0',t/X.rel[0],Z);
+          if(t<X.rel[1]+.36)return cena(f,'sing1',((t-X.rel[0])*2.94)%1,Z);
+          if(t<X.rel[1]+.62)return cena(f,'back',span(t,X.rel[1]+.36,X.rel[1]+.62),Z);
+          idleFoe(w,b,f);
+        },cam:t=>t<X.rel[0]?{x:home.x,y:home.y,z:84,zoom:1.24,rate:4}:t<X.volta?{x:lerp(home.x,h.x,.6),y:lerp(home.y,h.y,.6),z:36,zoom:1.06,rate:6}:t<X.hit[3]+.35?{x:h.x-toward.x*-26,y:h.y-toward.y*-26,z:26,zoom:1.16,rate:5}:null};
+      },
+      // Noite Fechada (golpe em preparo): ela tapa a lua, as penas caem no escuro e só os olhos avisam o mergulho.
+      noite(w,b,f,scale){
+        const X=TIMES.noite,home=f.home,Z=f.def.perch,h=b.home,dir=unit(home.x-h.x,home.y-h.y),toward=unit(h.x-home.x,h.y-home.y),away={x:-toward.x,y:-toward.y},stop={x:h.x+dir.x*30,y:h.y+dir.y*30};
+        const cues=[cue(0,()=>{scene(w,b,f,'urutau_noite',X,{stop,element:'moon'});sfx(w,'hunch');}),cue(X.up,()=>sfx(w,'soar')),cue(X.gone,()=>sfx(w,'hush')),...X.rel.map(t=>cue(t,()=>sfx(w,'feathers'))),cue(X.dive-.3,()=>sfx(w,'moan2')),cue(X.dive,()=>sfx(w,'swoop')),cue(X.back,()=>sfx(w,'swoop'))];
+        return{end:X.end,strikes:blocks(f,'noite',scale),cues,pose(w,t){
+          if(t<X.up){foeAt(f,home.x,home.y,toward);return cena(f,'crouch',t/(X.up-.03),Z);}
+          if(t<X.dive){const k=smooth(span(t,X.up+.1,X.dive-.4));foeAt(f,lerp(home.x,stop.x,k),lerp(home.y,stop.y,k),toward);return cena(f,'fly',(t*3)%1,Z+330*entra(span(t,X.up,X.gone+.1)));}
+          if(t<X.hit[3]){foeAt(f,stop.x,stop.y,toward);const k=span(t,X.dive,X.hit[3]);return cena(f,k<.7?'glide':'claw',k<.7?(t*4)%1:span(k,.7,1),12+330*(1-k)**1.2);}
+          if(t<X.back){foeAt(f,stop.x,stop.y,toward);return t<X.hit[3]+.16?cena(f,'claw',1,12):cena(f,'hover',(t*3.6)%1,12+8*smooth(span(t,X.hit[3]+.16,X.back)));}
+          if(t<X.home){const u=span(t,X.back,X.home),k=smooth(u);foeAt(f,lerp(stop.x,home.x,k),lerp(stop.y,home.y,k),u<.86?away:toward);const z=lerp(20,Z,smooth(u*1.2))+arco(u,30);return u<.86?cena(f,'fly',(t*2.8)%1,z):cena(f,'land',span(u,.86,1)*.6,z);}
+          if(t<X.end-.02){foeAt(f,home.x,home.y,toward);return cena(f,'land',.6+.4*span(t,X.home,X.end),Z);}
+          idleFoe(w,b,f);
+        },cam:t=>t<X.up+.14?{x:home.x,y:home.y,z:80+50*span(t,X.up,X.up+.14),zoom:1.16,rate:5}:t<X.dive-.5?{x:h.x,y:h.y,z:34,zoom:1.14,rate:4}:t<X.back?{x:h.x,y:h.y,z:t<X.dive?66:26,zoom:t<X.hit[3]?1.3:1.24,rate:t<X.dive?6:11}:null,cine:t=>t<X.back};
+      },
+      // Vira Toco (golpe em preparo): imóvel, sente metade e guarda na memória; se a deixarem, devolve de uma vez.
+      toco(w,b,f,scale){
+        const X=TIMES.toco,home=f.home,Z=f.def.perch,h=b.home,toward=unit(h.x-home.x,h.y-home.y),[part,min,max]=MOVES.toco.echo,forca=clamp(Math.round((f.eco||0)*part),min,max);
+        const cues=[cue(0,()=>{scene(w,b,f,'urutau_toco',X,{element:'moon',forca:(forca-min)/(max-min)});sfx(w,'crackle');}),cue(X.solta,()=>sfx(w,'echo')),cue(X.hit[0]-.04,()=>sfx(w,'burst'))];f.eco=0;
+        return{end:X.end,strikes:[strike('block',X.hit[0],{foe:f,damage:forca,scale,tome:0,heavy:true})],cues,pose(w,t){
+          foeAt(f,home.x,home.y,toward);
+          if(t<X.solta-.1)return cena(f,'frozen',(t*3)%1,Z);
+          if(t<1.5)return cena(f,'echo',span(t,X.solta-.1,1.3),Z);
+          idleFoe(w,b,f);
+        },cam:t=>t<X.solta?{x:home.x,y:home.y,z:78,zoom:1.24,rate:4}:t<1.5?{x:lerp(home.x,h.x,.75),y:lerp(home.y,h.y,.75),z:28,zoom:1.12,rate:9}:null,cine:t=>t<1.3};
+      },
       // Esporeira da guarda: finca os pés, incha e cospe um esporo em arco.
       esporo(w,b,f){
         const X=TIMES.esporo,home=f.home,h=b.home,toward=unit(h.x-home.x,h.y-home.y);
@@ -189,12 +249,13 @@
         return{end:X.end,strikes:blocks(f,'esporo'),cues,pose(w,t){foeAt(f,home.x,home.y,toward);f.e.state=t<X.rel[0]?'telegraph':t<1.1?'recover':'idle';}};
       },
     };
+    Object.assign(M,Escort.create({cue,foeAt,idleFoe,unit,blocks,cena,scene,sfx}));
     // Fecha-se em botão: dobra as asas e fica assim (hold) até florescer ou ser interrompida.
-    const PREP={broto:t=>t<.7?['fold',t/.7]:['bud',(t*.8)%1],casca:t=>t<.5?['tuck',t/.5]:['shut',(t*.8)%1],
+    const PREP={toco:t=>t<.7?['freeze',t/.7]:['frozen',(t*.8)%1],broto:t=>t<.7?['fold',t/.7]:['bud',(t*.8)%1],casca:t=>t<.5?['tuck',t/.5]:['shut',(t*.8)%1],
       juramento:t=>t<.6?['kneel',t/.6]:['vow',(t*1.1)%1],roseiral:t=>t<.3?['lift',t/.3]:t<.6?['plant',(t-.3)/.3]:['casting',(t*1.1)%1]};
     // Câmera de quem não traz a sua: mostra quem ataca e desliza até a Aurora na hora do golpe.
     function camera(b,f,act){
-      const h=b.home,s=act.strikes,first=s[0]?.at??9,last=s.at(-1)?.at??0,z=Math.min(44,f.def.height*.45);
+      const h=b.home,s=act.strikes,first=s[0]?.at??9,last=s.at(-1)?.at??0,z=(f.def.perch||0)+Math.min(44,f.def.height*.45);
       return t=>!s.length?(t<act.end*.8?{x:f.home.x,y:f.home.y,z,zoom:1.16,rate:5}:null):t<first-.34?{x:f.e.x,y:f.e.y,z,zoom:1.12,rate:5}:t<last+.3?{x:h.x,y:h.y,z:20,zoom:1.18,rate:7}:null;
     }
     return{has:id=>id in M,run:(id,...a)=>M[id](...a),prep:PREP,camera};

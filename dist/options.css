@@ -39,6 +39,10 @@
 .opt-bar i { width:9px;height:16px;background:#e2c48e;box-shadow:0 0 0 1px #4a2c1e; }
 .opt-bar i.on { background:linear-gradient(#c45a4a 0 3px,#a8443a 3px); }
 
+/* Cenas: linhas que abrem um filme, em vez de um ajuste. */
+.options-tabs button[hidden] { display:none; }
+.opt-scene .opt-arrow { opacity:.6; }
+
 /* Controles: abas de entrada e lista em duas colunas (ação · botões). */
 .options-inputs { display:flex;justify-content:center;gap:4px;margin-bottom:6px; }
 .options-inputs button { font-size:clamp(13px,1.1vw,15px); }

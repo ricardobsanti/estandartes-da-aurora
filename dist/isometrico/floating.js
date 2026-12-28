@@ -14,7 +14,9 @@
     glasshouse:{s:['#3a4a42','#303f39','#27352f','#1e2a27','#16201e'],e:['#2c3a35','#25312c','#1e2925','#18211e','#111917'],
       strata:'#4c5e4e',crack:'#121b19',ink:'#0b1210',lip:'#5f7360',root:'#5b4636',drip:'#a6e3c4',moss:['#22402e','#3a6240','#5c8a50'],ivyCool:false,glint:'#d8fff2'},
   };
-  const palOf=room=>{const id=root.auroraDungeon?.world?.floor?.id;return PAL[id==='glasshouse'?'glasshouse':'archive'];};
+  PAL.bosque={s:['#2f4248','#25353e','#1c2a35','#15202b','#0f1822'],e:['#233239','#1b2830','#151f28','#101821','#0b1119'],
+    strata:'#40565a',crack:'#0e1620',ink:'#090f18',lip:'#4c6658',root:'#54443c',drip:'#4f7478',moss:['#1b3630','#2f5644','#527a54'],ivyCool:true,glint:'#8fb4b4'};
+  const palOf=room=>{if(room?.mata)return PAL.bosque;const id=root.auroraDungeon?.world?.floor?.id;return PAL[id==='glasshouse'?'glasshouse':'archive'];};
 
   /* Perfil da quilha: mais funda perto da quina da frente (o ponto mais baixo da ilha), em saliências largas. */
   const macio=(u,seed)=>{const i=Math.floor(u),f=u-i,s=f*f*(3-2*f);return hash(i,seed)*(1-s)+hash(i+1,seed)*s;};
@@ -83,11 +85,11 @@
     // 4) Fios de água escorrendo das fendas (frios no Arquivo, verdes na Estufa).
     const drips=Math.round(5*wide),gapU=drips===5?.17:.68/Math.max(1,drips-1);
     for(let i=0;i<drips;i++){const u=.15+i*gapU,x=Math.round(A.x+u*span),south=x<=C.x,top=south?A.y+(C.y-A.y)*(x-A.x)/((C.x-A.x)||1):C.y+(E.y-C.y)*(x-C.x)/((E.x-C.x)||1);
-      const d=depthAt(u,seed);for(let k=8;k<d;k+=2)dot(x,Math.round(top)+k,k%4?pal.drip:pal.glint);}
+      const d=depthAt(u,seed);for(let k=8;k<d;k+=2)if(!room.mata||hash(k>>3,i+3)>.45)dot(x,Math.round(top)+k,k%4?pal.drip:pal.glint);}
     return{canvas:c,origin:o,tips,pal};
   }
   function keel(g,o,room){
-    const pal=palOf(room),key=room.id+'|'+(pal===PAL.glasshouse?'g':'a');let k=keels.get(key);
+    const pal=palOf(room),key=room.id+'|'+(pal===PAL.glasshouse?'g':pal===PAL.bosque?'b':'a');let k=keels.get(key);
     if(!k){k=bakeKeel(room,pal);keels.set(key,k);if(keels.size>40)keels.delete(keels.keys().next().value);}
     g.drawImage(k.canvas,o.x-k.origin.x,o.y-k.origin.y);return k;
   }

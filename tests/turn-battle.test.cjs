@@ -151,7 +151,7 @@ test('fila de turnos: a ordem prevista é a que acontece, e inimigos iguais têm
 
 /* ---------- Capítulo I: Moreia-Lanterna e a saída trancada ---------- */
 const Room=require('../dist/isometrico/cistern-room.js'),D=require('../dist/masmorra/dungeon.js'),Map2=require('../dist/isometrico/chapter-map.js');
-const HOME={hall:'archive',cistern:'archive',trellis:'glasshouse',vines:'glasshouse',antechamber:'glasshouse'};
+const HOME={grove:'forest',hall:'archive',cistern:'archive',trellis:'glasshouse',vines:'glasshouse',antechamber:'glasshouse'};
 function chapter(id,dir='s'){const w=C.createWorld(7);M.prepare(w,HOME[id]);const r=[...w.floor.rooms.values()].find(r=>r.id===id);C.enterRoom(w,r,dir);return w;}
 function eelFight(){const w=chapter('cistern');Object.assign(w.hero,{x:300,y:560,state:'move',maxHp:9999,hp:9999});w.events=[];assert.ok(TB.check(w));untilPhase(w,'command');return w;}
 
@@ -202,7 +202,7 @@ function strikeNow(w,move,release,locks=[]){const b=w.battle,f=b.boss;for(const 
  f.def={...f.def,pattern:[move],fury:[move]};f.step=0;f.wait=1;f.cast=release?{move,turns:1,total:2,locks}:null;
  b.phase='act';b.act={hero:true,t:0,end:0,strikes:[],cues:[],pose(){}};const hp=w.hero.hp,seen={hits:0,lift:0,far:0,lost:0,before:f.e.hp},n=w.hero.hp;let last=n;
  for(let i=0;i<900;i++){TB.step(w,none,DT);if(w.hero.hp<last){seen.hits++;last=w.hero.hp;}seen.lift=Math.max(seen.lift,f.e.lift||0);seen.far=Math.max(seen.far,Math.hypot(f.e.x-f.home.x,f.e.y-f.home.y));if(b.phase==='command')break;}
- assert.equal(b.phase,'command',move+' termina');seen.lost=hp-w.hero.hp;assert.equal(f.e.lift,0,'volta ao chão');assert.ok(Math.hypot(f.e.x-f.home.x,f.e.y-f.home.y)<1,'volta ao lugar');return seen;}
+ assert.equal(b.phase,'command',move+' termina');seen.lost=hp-w.hero.hp;assert.equal(f.e.lift,f.def.perch||0,'volta à altura de sempre');assert.ok(Math.hypot(f.e.x-f.home.x,f.e.y-f.home.y)<1,'volta ao lugar');return seen;}
 
 test('orquidário: a Ceifeira dorme como as outras flores e luta com a guarda dos jardins',()=>{
  const w=reaperFight(),b=w.battle,B=w.room.bounds;
@@ -285,11 +285,62 @@ test('Juramento da Guarda: só com escudeiro caído; levanta os dois com metade 
 });
 
 test('salas de teste: a Aurora nasce numa porta de verdade, em lugar livre, e consegue andar até o mini-chefe',()=>{
- for(const [page,boss]of [['salao','ermitao'],['cisterna','moreia'],['orquidario','ceifeira'],['adega','caracol'],['guarda','cavaleiro']]){
+ for(const [page,boss]of [['salao','ermitao'],['cisterna','moreia'],['orquidario','ceifeira'],['adega','caracol'],['guarda','cavaleiro'],['clareira','urutau']]){
   const w=C.createWorld(7);w.prototype=page;M.prepare(w);const from={x:w.hero.x,y:w.hero.y},e=w.enemies.find(e=>e.type===boss),R=w.room.miniboss.trigger;
   assert.equal(D.blockedLocal(w.room,from.x,from.y,T.hero.radius,false),false,page+': nasce livre');
   assert.ok(Object.keys(w.room.doors).some(d=>w.room.doors[d]&&Math.hypot(D.DOOR[d].x-from.x,D.DOOR[d].y-from.y)<60),page+': nasce numa porta');
   const seen=new Set([from.x+':'+from.y]),q=[from];let ok=false;for(let i=0;i<q.length&&!ok;i++)for(const [dx,dy]of [[8,0],[-8,0],[0,8],[0,-8]]){const p={x:q[i].x+dx,y:q[i].y+dy},k=p.x+':'+p.y;if(seen.has(k)||D.blockedLocal(w.room,p.x,p.y,T.hero.radius,false))continue;seen.add(k);q.push(p);if(Math.hypot(p.x-e.x,p.y-e.y)<R)ok=true;}
   assert.ok(ok,page+': chega ao mini-chefe a pé');
  }
+});
+
+// Clareira dos Carvalhos (0.56): a Mãe-da-Lua luta do alto do poleiro.
+const Grove=require('../dist/isometrico/grove-room.js');
+function owlFight(){const w=chapter('grove','w'),e=w.enemies.find(e=>e.type==='urutau');Object.assign(w.hero,{x:e.x-90,y:e.y+50,state:'move',maxHp:9999,hp:9999});w.events=[];assert.ok(TB.check(w));untilPhase(w,'command');return w;}
+test('Clareira dos Carvalhos: todos lutam em lugar livre e a ravina só se cruza por dentro do tronco',()=>{
+ const w=owlFight(),b=w.battle,B=w.room.bounds;assert.deepEqual(b.foes.map(f=>f.tag),['Mãe-da-Lua','Ouriço A','Ouriço B']);
+ for(const p of [b.home,b.ally?.home,...b.foes.slice(1).map(f=>f.home)].filter(Boolean)){assert.ok(p.x>B.x0+20&&p.x<B.x1-20&&p.y>B.y0+20&&p.y<B.y1-20);assert.equal(D.blockedLocal(w.room,p.x,p.y,8,false),false,'lugar livre '+JSON.stringify(p));}
+ assert.deepEqual(b.foes[0].home,{x:915,y:279});
+ for(const s of w.room.spawns)if(s.type!=='urutau')assert.equal(D.blockedLocal(w.room,s.x,s.y,8,false),false,'monstro em lugar livre '+s.type);
+ const {RAVINA:R,TRONCO:T0}=Grove,meio=(R.x0+R.x1)/2;for(let y=B.y0+8;y<B.y1-8;y+=6){const livre=!D.blockedLocal(w.room,meio,y,6,false);assert.equal(livre,Math.abs(y-T0.y)<T0.half-4||livre&&Math.abs(y-T0.y)<T0.half+2,'y '+y);}
+});
+test('Mãe-da-Lua: cada golpe acerta nos instantes marcados, e ela sempre volta ao poleiro',()=>{
+ const w=owlFight();
+ for(const [move,hits,release] of [['rapina',2],['canto',4],['noite',4,true],['toco',1,true]]){const s=strikeNow(w,move,release);assert.equal(s.hits,hits,move);assert.deepEqual(TB.MOVES[move].hits,BM.TIMES[move].hit);
+  assert.equal(s.far>60,['rapina','noite'].includes(move),move);assert.equal(w.battle.boss.e.lift,35,move+': de volta ao galho');}
+});
+test('Vira Toco: imóvel sente metade, guarda na memória e devolve parte, dentro do limite; quebrar as travas apaga tudo',()=>{
+ const prepara=()=>{const w=owlFight(),b=w.battle,f=b.boss;f.fury=true;f.step=0;f.wait=1;for(const o of b.foes)if(o!==f)o.wait=99;for(let i=0;i<900&&!f.cast;i++)TB.step(w,attacker('ourico')(w),DT);assert.equal(f.cast?.move,'toco');untilPhase(w,'command');return{w,b,f};};
+ const {w,b,f}=prepara();f.cast.locks=[{type:'luz',broken:false}];const antes=f.e.hp;for(let i=0;i<600&&f.cast&&f.e.hp===antes;i++)TB.step(w,attacker('urutau')(w),DT);
+ assert.ok(f.cast.eco>0);assert.equal(antes-f.e.hp,f.cast.eco,'guarda o que sentiu');
+ f.cast.eco=400;f.cast.turns=1;let act=null;for(let i=0;i<1500&&!act;i++){TB.step(w,b.phase==='command'?attacker('ourico')(w):none,DT);if(b.act?.foe===f)act=b.act;}
+ assert.ok(act);assert.equal(act.strikes[0].damage,TB.MOVES.toco.echo[2],'nunca passa do máximo');
+ const o=prepara();for(const l of o.f.cast.locks)l.type='corte';for(let i=0;i<2400&&o.f.cast;i++)TB.step(o.w,attacker('urutau')(o.w),DT);assert.equal(o.f.cast,null);assert.ok(o.b.stats.interrupts>=1);
+});
+
+// Golpes de quem acompanha os mini-chefes (0.56): dois por espécie, e nenhum repetido entre elas.
+const PAGINAS={salao:'ermitao',cisterna:'moreia',orquidario:'ceifeira',adega:'caracol',guarda:'cavaleiro',clareira:'urutau'};
+function lutaEm(page,antes){const w=C.createWorld(7);w.prototype=page;M.prepare(w);const e=w.enemies.find(e=>e.type===PAGINAS[page]);Object.assign(w.hero,{x:e.x-90,y:e.y+60,state:'move',maxHp:9999,hp:9999});antes?.(w,e);w.events=[];assert.ok(TB.check(w),page);untilPhase(w,'command');return w;}
+function golpeDe(w,f,move){const b=w.battle,def=f.def;for(const o of b.foes)o.wait=99;f.def={...def,pattern:[move]};f.step=0;f.wait=1;
+ b.phase='act';b.act={hero:true,t:0,end:0,strikes:[],cues:[],pose(){}};let last=w.hero.hp,hits=0,moved=0,lift=0;
+ for(let i=0;i<900;i++){TB.step(w,none,DT);if(w.hero.hp<last)hits++;last=w.hero.hp;moved=Math.max(moved,Math.hypot(f.e.x-f.home.x,f.e.y-f.home.y));lift=Math.max(lift,f.e.lift||0);if(b.phase==='command')break;}
+ assert.equal(b.phase,'command',move+' termina');f.def=def;return{hits,moved,lift};}
+test('monstros comuns: cada espécie tem dois golpes só dela, e os iguais não começam pelo mesmo',()=>{
+ const comuns=Object.entries(TB.FOES).filter(([,d])=>!d.boss),donos=new Map();
+ for(const [tipo,d]of comuns){assert.equal(new Set(d.pattern).size,2,tipo+' tem dois golpes');for(const m of d.pattern){assert.ok(TB.MOVES[m]?.name,m);assert.ok(!donos.has(m),m+' é de '+donos.get(m)+' e de '+tipo);donos.set(m,tipo);}}
+ const nomes=Object.values(TB.MOVES).map(m=>m.name).filter(Boolean);assert.equal(new Set(nomes).size,nomes.length,'nomes sem repetição');
+ for(const page of ['salao','cisterna','adega','guarda','clareira']){const [a,b]=lutaEm(page).battle.foes.filter(f=>!f.def.boss);assert.equal(a.type,b.type);assert.notEqual(a.def.pattern[a.step%2],b.def.pattern[b.step%2],page+': começam diferente');}
+});
+test('monstros comuns: cada golpe acerta nos instantes marcados e termina no lugar, no chão e à vista',()=>{
+ for(const page of Object.keys(PAGINAS)){const w=lutaEm(page),vistos=new Set();
+  for(const f of w.battle.foes.filter(f=>!f.def.boss)){if(vistos.has(f.type))continue;vistos.add(f.type);
+   for(const move of f.def.pattern){const s=golpeDe(w,f,move);assert.equal(s.hits,TB.MOVES[move].hits.length,move);
+    assert.ok(Math.hypot(f.e.x-f.home.x,f.e.y-f.home.y)<1,move+': volta ao lugar');assert.equal(f.e.lift||0,0,move+': no chão');assert.ok(!f.e.hide,move+': à vista');}}}
+});
+test('quem não luta sai da sala durante a batalha e volta ao posto no fim; o abatido na última hora ainda deixa o que tinha',()=>{
+ let caido,ferido,fora;const w=lutaEm('clareira',(w,chefe)=>{fora=w.enemies.filter(e=>e.type!=='urutau');[caido,ferido]=[...fora].sort((a,b)=>Math.hypot(b.x-chefe.x,b.y-chefe.y)-Math.hypot(a.x-chefe.x,a.y-chefe.y));caido.dying=.05;caido.hp=0;ferido.hp=ferido.maxHp/2;ferido.x+=12;}),b=w.battle;
+ assert.equal(w.enemies.every(e=>e.battle),true,'só quem luta fica na cena');assert.equal(w.enemies.length,b.foes.length);
+ assert.ok(b.loot.includes(caido));assert.ok(b.away.includes(ferido));
+ for(const f of b.foes)f.e.hp=1;for(let i=0;i<9000&&w.battle;i++)TB.step(w,attacker()(w),DT);
+ assert.equal(w.battle,null,'vitória');assert.ok(w.enemies.includes(ferido));assert.ok(!w.enemies.includes(caido));
 });

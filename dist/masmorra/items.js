@@ -18,6 +18,31 @@
       description: 'Placas flexíveis do Regente costuradas sobre tecido leve. Reduz o dano recebido em 7.' },
     dewCharm: { name: 'Pingente de Orvalho', type: 'charm', icon: 'magic', rarity: 'Raro', energy: 5,
       description: 'Seiva de vidro suspensa num aro. Concede +5 de energia de Alvorada por golpe.' },
+    // Prêmios únicos dos mini-chefes: cada arma tem rastro, impacto e som próprios (weapon-fx.js) e um dom (tuning.js).
+    quebraCasco: { name: 'Quebra-Casco', type: 'weapon', icon: 'sword', rarity: 'Incomum', attack: 23, unique: true,
+      description: 'Espada larga talhada num pedaço do casco do Ermitão. Pesada, abre caminho na pancada.',
+      gift: 'O golpe final solta uma onda de pedra que fere quem estiver por perto.' },
+    sabreMare: { name: 'Sabre da Maré', type: 'weapon', icon: 'sword', rarity: 'Incomum', attack: 21, unique: true,
+      description: 'O clarão da Moreia ficou preso no aço, e a lâmina nunca seca.',
+      gift: 'Cada acerto rende mais energia para a Alvorada.' },
+    laminaPetala: { name: 'Lâmina-Pétala', type: 'weapon', icon: 'sword', rarity: 'Raro', attack: 24, unique: true,
+      description: 'Fina como a pétala de onde veio, corta antes que alguém perceba o gesto.',
+      gift: 'Depois de cada acerto, uma pétala volta e corta de novo, mais fraca.' },
+    espadaVitral: { name: 'Espada de Vitral', type: 'weapon', icon: 'sword', rarity: 'Raro', attack: 27, unique: true,
+      description: 'Cacos do Caracol-Vitral unidos com chumbo. Cada cor guarda uma luz.',
+      gift: 'Os golpes críticos e os acertos em cheio ferem ainda mais.' },
+    lancaRoseira: { name: 'Lança da Roseira', type: 'weapon', icon: 'sword', rarity: 'Raro', attack: 29, unique: true,
+      description: 'A lança do Cavaleiro ainda floresce, e cada rosa lembra um juramento.',
+      gift: 'Acertar com a ponta fere mais. Nos turnos, o golpe final quebra uma trava a mais.' },
+    penaLua: { name: 'Pena da Lua', type: 'weapon', icon: 'sword', rarity: 'Raro', attack: 33, unique: true,
+      description: 'Uma pena da Mãe-da-Lua que endureceu ao luar. Leve e silenciosa.',
+      gift: 'O golpe final devolve um pouco de vida.' },
+    conchaSonora: { name: 'Concha Sonora', type: 'charm', icon: 'magic', rarity: 'Incomum', energy: 3, unique: true,
+      description: 'Quem a encosta no ouvido escuta a cisterna cheia, como era antes. Concede +3 de energia de Alvorada por golpe.' },
+    capaParreira: { name: 'Capa da Parreira', type: 'armor', icon: 'hero', rarity: 'Incomum', defense: 5, unique: true,
+      description: 'Folhas de parreira curtidas no mosto da adega. Reduz o dano recebido em 5.' },
+    colarAvela: { name: 'Colar de Avelãs', type: 'charm', icon: 'magic', rarity: 'Raro', energy: 6, unique: true,
+      description: 'Avelãs da primeira lua do outono. Os ouriços juram que dão sorte. Concede +6 de energia de Alvorada por golpe.' },
     bone: { name: 'Osso Antigo', type: 'material', icon: 'bone', rarity: 'Material', description: 'Restos de quem guardou a cripta antes de você. Os artesãos sabem o que fazer com ele.' },
     shroud: { name: 'Mortalha Rúnica', type: 'material', icon: 'cloth', rarity: 'Incomum', description: 'Tecido gasto com runas ainda quentes. Usado para encantar trajes.' },
     gem: { name: 'Gema da Aurora', type: 'material', icon: 'gem', rarity: 'Raro', description: 'Uma luz presa em cristal. Rara e muito valiosa.' },
@@ -52,6 +77,15 @@
     charm: { crit: 6, luck: 3, atkSpeed: 4 },
     moonamulet: { crit: 10, luck: 6, atkSpeed: 8 },
     dewCharm: { crit: 12, luck: 8, atkSpeed: 10 },
+    quebraCasco: { crit: 6, luck: 2 },
+    sabreMare: { crit: 8, luck: 3, atkSpeed: 4 },
+    laminaPetala: { crit: 12, luck: 4, atkSpeed: 8 },
+    espadaVitral: { crit: 22, luck: 4 },
+    lancaRoseira: { crit: 12, luck: 3 },
+    penaLua: { crit: 16, luck: 5, atkSpeed: 6 },
+    conchaSonora: { crit: 8, luck: 4, atkSpeed: 4 },
+    capaParreira: { crit: 5, luck: 3, atkSpeed: 3 },
+    colarAvela: { crit: 12, luck: 9, atkSpeed: 9 },
   };
   for (const [id, props] of Object.entries(EXTRA_PROPS)) {
     if (Bag.items[id]) Object.assign(Bag.items[id], props);
@@ -67,6 +101,11 @@
     pot: [['coin', 0.55, 1, 4], ['sap', 0.2], ['bone', 0.15], ['tonic', 0.08]],
     chest: [['coin', 1, 16, 32], ['equip', 1, { Comum: 2, Incomum: 5, Raro: 3 }], ['tonic', 0.35], ['gem', 0.25], ['shroud', 0.5], ['ember', 0.6], ['ore', 0.5]],
   };
+
+  // Baús das salas grandes: o sorteio de sempre e mais uma peça que só existe ali.
+  Object.assign(TABLES, { cisternChest: [...TABLES.chest, ['conchaSonora', 1]], cellarChest: [...TABLES.chest, ['capaParreira', 1]], groveChest: [...TABLES.chest, ['colarAvela', 1]] });
+  // Peça única que a Aurora já tem não se repete: no lugar dela vem uma gema.
+  const fresh = (bag, drops) => drops.map(d => Bag.items[d.id]?.unique && (Bag.count(bag, d.id) || Object.values(bag.equipment).includes(d.id)) ? { id: 'gem', qty: 1 } : d);
 
   function pickRarity(weights, rand) {
     const total = Object.values(weights).reduce((a, b) => a + b, 0);
@@ -87,7 +126,7 @@
     return out;
   }
 
-  const api = { NEW_ITEMS, RARITY_COLOR, EQUIPMENT, TABLES, roll, rarityOf: (id) => (id === 'coin' ? 'Material' : (Bag.items[id] || {}).rarity) };
+  const api = { NEW_ITEMS, RARITY_COLOR, EQUIPMENT, TABLES, roll, fresh, rarityOf: (id) => (id === 'coin' ? 'Material' : (Bag.items[id] || {}).rarity) };
   root.AuroraItems = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window === 'undefined' ? globalThis : window);

@@ -25,7 +25,10 @@
     tips:   { tab: 'jogo', label: 'Dicas de comandos', values: [true, false], text: v => v ? 'Ligadas' : 'Desligadas', has: () => !!T()?.session,
       get: () => !!T()?.session.read().enabled, set: v => { const s = T()?.session; if (v) s?.reset(); else s?.disable(); } },
   };
-  const TABS = [['som', 'Som'], ['controles', 'Controles'], ['jogo', 'Jogo']];
+  const TABS = [['som', 'Som'], ['controles', 'Controles'], ['jogo', 'Jogo'], ['cenas', 'Cenas']];
+  /* "Cenas" (rever prólogo e capítulos) só existe quando quem abre passa a lista: o menu principal. */
+  let scenes = [];
+  const tabs = () => TABS.filter(([id]) => id !== 'cenas' || scenes.length);
 
   /* Comandos por tipo de entrada: só ação e botão. */
   const CONTROLS = {
@@ -138,7 +141,10 @@
     tab = next;
     el.querySelectorAll('[data-otab]').forEach(b => { const on = b.dataset.otab === tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
     const body = el.querySelector('.options-body'), focusId = keepFocus && doc.activeElement?.closest?.('[data-opt]')?.dataset.opt;
-    if (tab === 'controles') {
+    if (tab === 'cenas') {
+      body.innerHTML = `<div class="options-rows">${scenes.map(s => `<button type="button" class="opt-row opt-scene" id="${esc(s.id)}"><span class="opt-name">${esc(s.label)}</span><i class="opt-arrow" aria-hidden="true">▸</i></button>`).join('')}</div>`;
+      scenes.forEach((s, i) => { body.querySelectorAll('.opt-scene')[i].onclick = () => { close(); s.run(); }; });
+    } else if (tab === 'controles') {
       input = input || (G()?.active ? 'controle' : touchDevice() ? 'toque' : 'teclado');
       body.innerHTML = `<nav class="options-inputs">${INPUTS.map(([id, name]) => `<button type="button" data-input="${id}" class="${id === input ? 'on' : ''}">${name}</button>`).join('')}</nav>
         <p class="options-status" role="status" ${input === 'controle' ? '' : 'hidden'}></p>${controlsHtml(input)}`;
@@ -163,7 +169,7 @@
     bindRow(fresh, repaint);
     if (focused) fresh.focus({ preventScroll: true });
   }
-  function refresh() { if (el && !el.hidden && tab !== 'controles') show(tab, true); }
+  function refresh() { if (el && !el.hidden && tab !== 'controles' && tab !== 'cenas') show(tab, true); }
   function hints() {
     if (!el) return;
     const pad = !!G()?.active;
@@ -178,13 +184,15 @@
       state === 'unsupported' ? 'Controle com outro mapeamento detectado.' : 'Pressione um botão do controle para detectá-lo.';
     if (node.textContent !== label) node.textContent = label;
   }
-  function open(which = 'som', from) {
+  function open(which = 'som', from, list = []) {
     if (!el) build();
+    scenes = list;
+    el.querySelector('[data-otab="cenas"]').hidden = !scenes.length;
     opener = from || doc.activeElement;
     const map = { sound: 'som', controls: 'controles', options: tab };
     el.hidden = false;
     doc.body.classList.add('options-open');
-    show(TABS.some(([id]) => id === (map[which] || which)) ? (map[which] || which) : 'som');
+    show(tabs().some(([id]) => id === (map[which] || which)) ? (map[which] || which) : 'som');
     sound('open');
     setTimeout(() => (el.querySelector('.options-body [data-opt], .options-body button') || el.querySelector('[data-oclose]'))?.focus({ preventScroll: true }), 30);
   }
@@ -215,7 +223,7 @@
     if (group) { const i = group.indexOf(cur); group[(i + dir + group.length) % group.length].click(); group[(i + dir + group.length) % group.length].focus({ preventScroll: true }); }
   }
   function cycleTab(dir) {
-    const i = TABS.findIndex(([id]) => id === tab), next = TABS[(i + dir + TABS.length) % TABS.length][0];
+    const all = tabs(), i = all.findIndex(([id]) => id === tab), next = all[(i + dir + all.length) % all.length][0];
     sound('tab'); show(next);
     el.querySelector(`[data-otab="${next}"]`)?.focus({ preventScroll: true });
   }

@@ -1,0 +1,38 @@
+/* Jogos salvos (saves.js): três folhas pautadas dentro do caderno das Opções. */
+.saves-card { width:min(700px,95vw); }
+.saves-lead { min-height:1.3em;margin:8px 0 10px;padding-bottom:9px;border-bottom:2px solid #4a2c1e59;font-size:clamp(14px,1.2vw,17px);line-height:1.25;color:var(--soft); }
+.saves-list { display:flex;flex-direction:column;gap:9px;overflow:auto;padding:3px; }
+.save-row { position:relative;display:flex;align-items:stretch;min-height:74px;text-align:left;background:#ecca92;box-shadow:0 0 0 2px #4a2c1e,inset 0 -4px #cfa468,inset 0 2px #fbe9c0; }
+.save-row.vazio { background:none;box-shadow:none;outline:2px dashed #7a5a3c8c;outline-offset:-1px; }
+.save-row button { cursor:pointer; }
+.save-open { flex:1;min-width:0;display:flex;align-items:center;gap:15px;padding:8px 14px 10px 12px;background:none;color:var(--ink);text-align:left; }
+.save-num { flex:none;display:grid;place-items:center;width:38px;height:44px;padding-bottom:3px;box-sizing:border-box;font-size:25px;color:#ffe9b8;background:#8a2e2e;
+  clip-path:polygon(0 0,100% 0,100% 100%,50% 84%,0 100%);box-shadow:inset 4px 0 #6e1f2a,inset -4px 0 #b8433f; }
+.vazio .save-num { color:#7a5a3c;background:#7a5a3c33;box-shadow:none; }
+.save-text { display:flex;flex-direction:column;gap:7px;min-width:0; }
+.save-text strong,.asking strong { font-weight:400;font-size:clamp(18px,1.6vw,22px);line-height:1.05;color:var(--strong); }
+.save-text > span,.asking p span { font-size:clamp(13px,1.1vw,16px);line-height:1;color:var(--soft); }
+.save-facts { display:flex;align-items:center;flex-wrap:wrap;gap:6px 13px; }
+.save-seal + .sr-only + span { margin-left:9px; }
+.save-facts > span:not(.sr-only) { display:inline-flex;align-items:center;gap:5px; }
+.save-facts b { font-weight:400;color:var(--ink); }
+.save-facts .px { width:18px;height:18px; }
+.save-seal { display:grid;place-items:center;min-width:23px;height:20px;margin-right:-7px;padding-bottom:1px;box-sizing:border-box;font-style:normal;font-size:12px;color:#8a6e52;background:#dcb87e;box-shadow:0 0 0 2px #7a5a3c; }
+.save-seal.on { color:#fff3c4;background:#22707a;box-shadow:0 0 0 2px #14343c,inset 0 2px #53c6c7; }
+.save-del { flex:none;align-self:center;margin-right:14px !important;padding:7px 12px 9px;background:none;color:#8a2e2e;font-size:clamp(14px,1.2vw,17px);box-shadow:inset 0 -2px #8a2e2e59 !important; }
+.save-open:not(:disabled):is(:hover,:focus-visible) { outline:none;color:#ffe9b8;background:var(--red);box-shadow:inset 0 -4px #7d2a2a,inset 0 2px #cf6a58 !important; }
+.save-open:not(:disabled):is(:hover,:focus-visible) :is(strong,b,.save-text > span,time) { color:#ffe9b8; }
+.save-open:not(:disabled):is(:hover,:focus-visible) .save-num { color:#6e1f2a;background:#f4d9a7;box-shadow:inset 4px 0 #cfa468,inset -4px 0 #fff3d3; }
+.save-open:not(:disabled):is(:hover,:focus-visible) .save-num { animation:save-ribbon .9s steps(4,end) infinite; }
+.save-del:is(:hover,:focus-visible),.asking button:is(:hover,:focus-visible) { outline:none;color:#ffe9b8;background:var(--red);box-shadow:0 0 0 2px #4a2c1e !important; }
+.save-open:disabled { cursor:default; }
+.ruim .save-open { opacity:.7; }
+.asking { align-items:center;gap:13px;padding:8px 14px 10px 12px;background:#e8b98c;box-shadow:0 0 0 2px #8a2e2e,inset 0 -4px #c98562; }
+.asking p { flex:1;display:flex;flex-direction:column;gap:7px;margin:0;min-width:0; }
+.asking button { flex:none;padding:8px 14px 10px;color:var(--ink);background:#f4d9a7;font-size:clamp(15px,1.3vw,18px);box-shadow:0 0 0 2px #4a2c1e; }
+.asking .save-kill { color:#8a2e2e; }
+html.using-gamepad #savesSheet button:focus { outline:2px solid var(--red);outline-offset:2px; }
+@keyframes save-ribbon { 50% { translate:0 2px; } }
+@media (max-width:560px) { .saves-card { padding:28px 26px 18px; } .save-open { gap:10px;padding:8px; } .save-del { margin-right:8px !important;padding:7px 6px 9px; } .save-facts time { display:none; } .asking { flex-wrap:wrap; } .asking p { flex-basis:60%; } }
+@media (max-height:560px) { .saves-lead { margin:4px 0 6px;padding-bottom:5px; } .save-row { min-height:54px; } .saves-list { gap:6px; } .save-num { height:36px;font-size:20px; } .save-open { padding:4px 10px 6px; } .save-text { gap:4px; } }
+@media (prefers-reduced-motion:reduce) { .save-open .save-num { animation:none !important; } }

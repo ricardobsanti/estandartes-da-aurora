@@ -36,6 +36,8 @@
       if(!dialogue.hidden || !pause.hidden || Intro.running || hub.classList.contains('is-leaving'))return;
       S.sfx('click');
       const destination=id==='gate'&&(replayArrival||!C.read().mantle)?'mentor':id;
+      if(openId===destination)return;
+      closeStation(true);
       courtyard.walkTo(destination,destination==='mentor'?openMentor:()=>openStation(destination));
     };
     $('station-map').append(b);
@@ -46,14 +48,33 @@
     onStep: () => {S.sfx('step');if(++guideSteps>=1)root.AuroraTutorial?.session.complete('move');}, onListen: m => S.listen(m),
   });
   let openingMentor = false, mentorLine = 0, mentorPages = [];
-  let openId = null, near = null, gearSlot = 'weapon', nestElement = 'fire', nestPet = null, noticeTimer, cardTimer, questText = '', purse = null;
+  let openId = null, near = null, pick = null, asking = false, noticeTimer, cardTimer, questText = '', purse = null;
 
   const memories=root.AuroraMemories.create({audio:S,
     onOpen(){guide?.hide();if(!hub.hidden)courtyard.freeze(true);},
-    onClose(){if(!hub.hidden)courtyard.freeze(!pause.hidden||!!openId||!dialogue.hidden);},
+    onClose(){if(!title.hidden)titleOptions('cenas');if(!hub.hidden)courtyard.freeze(!pause.hidden||!!openId||!dialogue.hidden);},
     onReplayEnd(){if(!title.hidden)S.startMusic(1,'musica-titulo',5,.95);else{S.startMusic(1);S.startAmbience();S.duck(!pause.hidden?2:openId?1:0);}}
   });
-  $('replay-chapters').onclick=()=>memories.open();
+  // Opções do menu principal: além dos ajustes, a aba "Cenas" revê os capítulos e o prólogo já visto.
+  function titleOptions(tab='som'){
+    const scenes=[{id:'replay-chapters',label:'Rever cenas',run:()=>memories.open()}];
+    if(C.read().prologue)scenes.push({id:'replay-story',label:'Rever prólogo',run:playStory});
+    root.AuroraOptions?.open(tab,$('open-options'),scenes);
+  }
+  /* Jogos salvos (saves.js): três espaços; escolher um abre o Pátio, um vazio começa pelo prólogo. */
+  const saves=root.AuroraSaves.create({campaign:C,audio:S,
+    onPlay(){showHub();},
+    onNew(){const tips=root.AuroraTutorial?.session;if(tips?.read().enabled)tips.reset();playStory();},
+    onClose(opener){if(!title.hidden){syncTitle();(opener?.getClientRects().length?opener:$('start-story')).focus({preventScroll:true});}},
+  });
+  $('new-game').onclick=e=>{S.unlock();saves.open('new',e.currentTarget);};
+  $('open-saves').onclick=e=>{S.unlock();saves.open('load',e.currentTarget);};
+  function syncTitle(){
+    C.settle();
+    const seen=C.read().prologue,any=C.slots().some(s=>!s.empty);
+    $('start-story').textContent=seen?'Continuar jornada':'Iniciar jornada';
+    $('new-game').hidden=!seen;$('open-saves').hidden=!any;
+  }
 
   /* ---------- Telas ---------- */
   function switchView(active) {
@@ -70,9 +91,7 @@
     title.classList.remove('title-entering');
     $('title-error').hidden=true;
     route('');
-    const seen = C.read().prologue;
-    $('start-story').textContent = seen ? 'Continuar jornada' : 'Iniciar jornada';
-    $('replay-story').hidden = !seen;
+    syncTitle();
     // Ao abrir o jogo: "RibS Games apresenta" (kalandra/studio-splash.js) e depois a entrada do título.
     if (opening && root.AuroraStudioSplash?.wanted()) {
       splash = root.AuroraStudioSplash.play({ audio: S, onGesture: () => S.unlock(), onDone: () => { splash = null; enterTitle(); } });
@@ -82,12 +101,14 @@
     // Tema de abertura ("Fantasy Orchestral Theme", Joth, CC0). Sem gesto do jogador o áudio fica
     // suspenso; o primeiro clique/tecla (wake) o libera e a faixa entra em fade.
     S.startMusic(3, 'musica-titulo', 5, .95);
+    $('start-story').focus({ preventScroll: true });
   }
   /* Entrada cinematográfica: a capa acorda do preto, o logo se materializa e o caderno pousa. */
   function enterTitle() {
     title.classList.remove('title-entering'); void title.offsetWidth; title.classList.add('title-entering');
     root.KalandraTitle?.scene?.reveal?.(1.0, 1.5);
     S.startMusic(3.5, 'musica-titulo', 5, .95);
+    $('start-story').focus({ preventScroll: true });   // Enter já continua a jornada
   }
   /* Prólogo em tela cheia (kalandra/intro.js). No fim, o quadro se quebra e o Pátio já está por baixo. */
   function playStory() {
@@ -136,7 +157,6 @@
   }
 
   $('start-story').onclick = () => { S.unlock(); S.sfx('click'); C.read().prologue ? showHub() : playStory(); };
-  $('replay-story').onclick = () => { S.sfx('click'); playStory(); };
   Intro.load().catch(()=>{});
   // Áudio bloqueado até o primeiro gesto (ex.: ao voltar de um capítulo direto para o Pátio).
   const wake = () => { S.unlock(); if(memories.active||root.AuroraChapterCine?.running)return; if (!hub.hidden) { S.startMusic(); S.startAmbience(); } else if (!title.hidden && !Intro.running && !splash) S.startMusic(3, 'musica-titulo', 5, .95); };
@@ -300,26 +320,23 @@
       }
     }
     const was = openId;
-    if (was !== id) book = null;
+    if (was !== id) { book = null; pick = null; asking = false; }
     openId = id;
     veil.dataset.station = id;
     veil.classList.toggle('is-book', id === 'gate');
-    courtyard.freeze(id === 'gate' || !pause.hidden);
+    // Com uma estação aberta, setas e direcional escolhem opções: Aurora espera parada.
+    courtyard.freeze(true);
     $('sv-emblem').innerHTML = icon(INFO[id].icon);
     $('sv-title').textContent = INFO[id].title;
     veil.hidden = false;
+    clearTimeout(cardTimer); $('location-card').hidden = true;
     if (was !== id) { veil.classList.remove('is-in'); void veil.offsetWidth; veil.classList.add('is-in'); S.sfx('open', id); }
     renderStation();
     S.duck(1);
     syncPrompt();
     requestAnimationFrame(() => {
       courtyard.setInset(id === 'gate' ? { top: hudTop() * .5 } : narrow() ? { bottom: veil.offsetHeight, top: hudTop() } : { right: veil.offsetWidth, top: hudTop() * .5 }, id);
-      if (was !== id) {
-        // Na escolha do ovo o foco começa no elemento: um A apressado não pode decidir quem nasce.
-        const first = veil.querySelector('.nest-element[aria-pressed="true"]') || veil.querySelector('.banner-btn:not([aria-disabled="true"])') ||
-          veil.querySelector('.sv-body button') || $('sv-back');
-        first.focus({ preventScroll: true });
-      }
+      if (was !== id) (id === 'gate' ? veil.querySelector('.banner-btn:not([aria-disabled="true"])') || veil.querySelector('.sv-body button') : current() || $('sv-back')).focus({ preventScroll: true });
     });
   }
   function closeStation(silent = false) {
@@ -335,26 +352,52 @@
     $('courtyard').focus?.({ preventScroll: true });
   }
   $('sv-back').onclick = () => closeStation();
+  // Tocar fora da folha também a fecha.
+  $('courtyard').addEventListener('pointerdown', () => { if (openId && openId !== 'gate' && pause.hidden) closeStation(); });
   addEventListener('resize', () => {
     if (hub.hidden) return;
     requestAnimationFrame(() => courtyard.setInset(openId ? (narrow() ? { bottom: veil.offsetHeight, top: hudTop() } : { right: veil.offsetWidth, top: hudTop() * .5 })
       : { top: hudTop() * (narrow() ? 1 : .5) }, openId));
   });
 
-  function slotPicker() {
-    return `<div class="sv-slots" role="group" aria-label="Equipamento">${['weapon', 'armor'].map(s =>
-      `<button type="button" class="slot-medal" data-slot="${s}" aria-pressed="${s === gearSlot}">${icon(SLOT[s].icon)}<span>${SLOT[s].name}</span></button>`).join('')}</div>`;
+  /* ---------- Lista de opções das estações ----------
+     Forja, Encantos e Incubadora usam a mesma regra: uma lista, um cursor. As setas (ou o direcional) mudam a
+     opção, o detalhe dela aparece embaixo e Enter/A confirma. O item em foco é sempre o item escolhido. */
+  function option(key, art, name, sub, end = '', cls = '') {
+    const on = key === pick;
+    return `<button type="button" class="sv-opt${cls}" role="radio" aria-checked="${on}" tabindex="${on ? 0 : -1}" data-opt="${key}">
+      <span class="sv-opt-art">${art}</span><span class="sv-opt-text"><b>${name}</b><small>${sub}</small></span>${end ? `<span class="sv-opt-end">${end}</span>` : ''}</button>`;
+  }
+  const optionList = (label, html, cols = 1) => `<div class="sv-list${cols > 1 ? ' is-grid' : ''}" role="radiogroup" aria-label="${label}" data-cols="${cols}">${html}</div>`;
+  const options = () => [...veil.querySelectorAll('.sv-opt')];
+  const current = () => veil.querySelector('.sv-opt[aria-checked="true"]');
+  function choose(key) {
+    if (!key || (key === pick && !asking)) return current()?.focus({ preventScroll: true });
+    pick = key; asking = false;
+    S.sfx('tab');
+    renderStation();
+    current()?.focus({ preventScroll: true });
+    current()?.scrollIntoView({ block: 'nearest' });
+  }
+  function moveOption(dir) {
+    const list = options(), at = list.indexOf(current());
+    if (!list.length) return;
+    if (!list.includes(document.activeElement) && document.activeElement !== document.body && document.activeElement !== $('courtyard') && !document.activeElement?.matches?.('.banner-btn')) return list[at].focus({ preventScroll: true });
+    const cols = Number(list[0].parentElement.dataset.cols) || 1;
+    const step = { up: -cols, down: cols, left: -1, right: 1 }[dir];
+    choose(list[(at + step + list.length) % list.length].dataset.opt);
+  }
+  const confirmOption = () => veil.querySelector('.sv-detail .banner-btn')?.click();
+  function hints() {
+    const keys = usingPad ? ['Direcional', padLabel('a'), padLabel('b')] : ['Setas', 'Enter', 'Esc'];
+    return `<p class="sv-keys" aria-hidden="true">${['Escolher', 'Confirmar', 'Voltar'].map((t, i) => `<span><kbd>${keys[i]}</kbd>${t}</span>`).join('')}</p>`;
+  }
+  // Botão principal da opção escolhida, com o motivo escrito embaixo quando ainda não dá para usar.
+  function mainAction(label, action, ok, why, { extra = '', ask = '' } = {}) {
+    return banner(ok && asking && ask ? ask : label, action, ok, why, `tabindex="-1" ${ask ? 'data-ask="1"' : ''} ${extra}`) + (ok ? '' : `<p class="sv-why">${esc(why)}</p>`);
   }
   function pips(rank) {
     return `<span class="pips" aria-label="Nível ${rank} de ${C.MAX_RANK}">${Array.from({ length: C.MAX_RANK }, (_, i) => `<i class="${i < rank ? 'on' : ''}"></i>`).join('')}</span>`;
-  }
-  function itemCard(info) {
-    if (!info.definition) return `<p class="sv-empty">Nada equipado.</p>`;
-    const rune = info.gear.rune ? info.runes[info.gear.rune] : null;
-    return `<div class="sv-item rarity-${esc((info.definition.rarity || 'Comum').toLowerCase())}">
-      <span class="sv-item-icon">${icon(SLOT[info.slot].icon)}</span>
-      <div><b>${esc(info.definition.name)}${info.gear.rank ? ` <em>+${info.gear.rank}</em>` : ''}</b>
-      <small>${esc(info.definition.rarity || 'Comum')}${rune ? ` · ${icon(RUNE_ICON[info.gear.rune])} ${esc(rune.name)}` : ''}</small>${pips(info.gear.rank)}</div></div>`;
   }
   function stats(info) {
     if (!info.definition) return '';
@@ -366,16 +409,16 @@
     return `<dl class="sv-stats">${rows.map(([k, v, n]) => `<div><dt>${k}</dt><dd>${v}${max ? '' : `<span class="arrow" aria-label="depois">▸</span><em>${n}</em>`}</dd></div>`).join('')}</dl>`;
   }
   function cost(list) {
-    return `<div class="sv-cost" aria-label="Custo">${list.map(([ic, need, have, label]) =>
-      `<span class="${have < need ? 'lack' : ''}" aria-label="${label}: ${have} de ${need}">${icon(ic)}<b>${have}</b><small>/ ${need}</small></span>`).join('')}</div>`;
+    return `<div class="sv-cost" aria-label="Custo"><span class="sv-cost-label">Custo</span>${list.map(([ic, need, have, label]) =>
+      `<span class="${have < need ? 'lack' : ''}" aria-label="${need} ${label}, você tem ${have}">${icon(ic)}<b>${need}</b><small>tem ${have}</small></span>`).join('')}</div>`;
   }
   function banner(label, action, ok, reason, extra = '') {
     return `<button type="button" class="banner-btn" data-hub-action="${action}" ${extra} aria-disabled="${!ok}" ${ok ? '' : `data-reason="${esc(reason)}"`}><span>${label}</span><kbd>${usingPad ? padLabel('a') : 'Enter'}</kbd></button>`;
   }
   function forgeReason(state, info) {
     if (!state.bag) return 'Conclua o primeiro capítulo para trazer a mochila ao Pátio.';
-    if (!info.definition) return 'Nenhum traje equipado.';
-    if (info.gear.rank >= C.MAX_RANK) return 'Este equipamento já está no nível máximo.';
+    if (!info.definition) return 'Nada equipado.';
+    if (info.gear.rank >= C.MAX_RANK) return 'Já está no nível máximo.';
     if (state.bag.gold < info.forgeCost.gold) return `Faltam ${info.forgeCost.gold - state.bag.gold} moedas.`;
     { const n = info.forgeCost.material - state.supplies.ore; return n === 1 ? 'Falta 1 unidade de cobre bruto.' : `Faltam ${n} unidades de cobre bruto.`; }
   }
@@ -444,19 +487,61 @@
       () => setTimeout(() => { closeStation(true); travel(id); }, 420));
   }
 
-  /* ---------- Incubadora: primeiro o elemento, depois um dos dois companheiros ---------- */
+  /* ---------- Forja: arma e traje na mesma lista ---------- */
+  const SLOTS = ['weapon', 'armor'];
+  function forgeView(state) {
+    const gold = state.bag?.gold || 0, all = Object.fromEntries(SLOTS.map(s => [s, C.equipment(state, s)]));
+    pick = pick || SLOTS.find(s => all[s].canForge) || 'weapon';
+    const list = SLOTS.map(s => { const { definition: d, gear } = all[s];
+      return option(s, icon(SLOT[s].icon), d ? esc(d.name) + (gear.rank ? ` <em>+${gear.rank}</em>` : '') : 'Nada equipado', SLOT[s].name, d ? pips(gear.rank) : ''); }).join('');
+    const info = all[pick], max = info.gear.rank >= C.MAX_RANK;
+    return optionList('Equipamento', list) + `<div class="sv-detail">${stats(info)}
+      ${info.definition && !max ? cost([['coin', info.forgeCost.gold, gold, 'moedas'], ['ore', info.forgeCost.material, state.supplies.ore, 'cobre bruto']]) : ''}
+      ${mainAction(max ? 'Nível máximo' : `Aprimorar ${SLOT[pick].name.toLowerCase()}`, 'forge', info.canForge, forgeReason(state, info))}</div>`;
+  }
+  /* ---------- Encantos: as quatro runas na mesma lista ---------- */
+  const runeSlot = id => SLOTS.find(s => Object.hasOwn(C.RUNES[s], id));
+  function runeView(state) {
+    const gold = state.bag?.gold || 0, all = Object.fromEntries(SLOTS.map(s => [s, C.equipment(state, s)]));
+    const ids = SLOTS.flatMap(s => Object.keys(C.RUNES[s]));
+    pick = pick || ids.find(id => all[runeSlot(id)].canEnchant(id)) || ids[0];
+    const list = ids.map(id => { const s = runeSlot(id);
+      return option(id, icon(RUNE_ICON[id]), esc(C.RUNES[s][id].name), `${SLOT[s].name} · ${esc(C.RUNES[s][id].element)}`, all[s].gear.rune === id ? '<i class="sv-tag">Gravada</i>' : ''); }).join('');
+    const slot = runeSlot(pick), info = all[slot], on = info.gear.rune === pick, old = info.gear.rune && info.runes[info.gear.rune];
+    const why = !state.bag ? 'Conclua o primeiro capítulo para trazer a mochila ao Pátio.' : !info.definition ? 'Nada equipado.' : on ? 'Esta runa já está gravada.' :
+      gold < info.runeCost.gold ? `Faltam ${info.runeCost.gold - gold} moedas.` : 'Falta 1 fragmento de eco.';
+    return optionList('Runas', list) + `<div class="sv-detail"><p class="sv-text">${esc(info.runes[pick].text)}</p>
+      ${on ? '' : cost([['coin', info.runeCost.gold, gold, 'moedas'], ['ember', info.runeCost.material, state.supplies.ember, 'fragmentos de eco']])}
+      ${old && !on ? `<p class="sv-text is-soft">Substitui a ${esc(old.name)}.</p>` : ''}
+      ${mainAction(on ? 'Runa gravada' : `Gravar ${slot === 'weapon' ? 'na arma' : 'no traje'}`, 'rune', info.canEnchant(pick), why, { extra: `data-rune="${pick}"`, ask: old ? 'Confirmar a troca?' : '' })}</div>`;
+  }
+  /* ---------- Incubadora: o ovo e os companheiros na mesma lista ---------- */
   const petCanvas = id => `<canvas class="pet-art" data-pet-art="${id}" width="66" height="55" aria-hidden="true"></canvas>`;
-  function nestChoice(state) {
-    const options = Pets.ofElement(nestElement), free = options.filter(p => !C.owns(state, p.id));
-    if (!free.some(p => p.id === nestPet)) nestPet = free[0]?.id || null;
-    const chosen = C.PETS[nestPet], joint = Pets.JOINTS[nestElement];
-    return `<div class="nest-elements" role="group" aria-label="Elemento">${Object.entries(Pets.ELEMENTS).map(([id, e]) =>
-        `<button type="button" class="nest-element el-${id}" data-element="${id}" aria-pressed="${id === nestElement}">${icon(e.icon)}<span>${e.name}</span></button>`).join('')}</div>
-      <div class="nest-pets" role="group" aria-label="Companheiro">${options.map(p => { const mine = C.owns(state, p.id);
-        return `<button type="button" class="nest-pet" data-choose="${p.id}" aria-pressed="${p.id === nestPet}" ${mine ? 'disabled' : ''}>${petCanvas(p.id)}<b>${esc(p.pet)}</b><small>${mine ? 'Já está com você' : esc(p.kind)}</small></button>`; }).join('')}</div>
-      ${chosen ? `<p class="nest-text">${esc(chosen.text)}</p><dl class="nest-moves"><div><dt>${esc(chosen.strike.name)}</dt><dd>${esc(chosen.strike.text)}</dd></div>
-        <div><dt>${esc(chosen.aid.name)}</dt><dd>${esc(chosen.aid.text)}</dd></div><div><dt>${esc(joint.name)}</dt><dd>Golpe conjunto: ${esc(joint.text)}</dd></div></dl>` : ''}
-      ${banner(chosen ? `Despertar ${esc(chosen.pet)}` : 'Escolha outro elemento', 'incubate', !!chosen, 'Os dois companheiros deste elemento já estão com você.', chosen ? `data-kind="${nestPet}"` : '')}`;
+  function nestView(state) {
+    const egg = state.incubating, ready = !!egg && Date.now() >= egg.readyAt, choosing = !egg && state.eggs > 0;
+    const pets = choosing ? Object.keys(C.PETS) : state.pets;
+    const keys = [...(egg ? ['egg'] : []), ...pets];
+    // Na escolha, o cursor começa num companheiro que ainda não nasceu.
+    if (!keys.includes(pick)) pick = (choosing ? pets.find(id => !C.owns(state, id)) : keys[0]) || keys[0] || null;
+    const tag = id => state.companion === id ? '<i class="sv-tag">Vai junto</i>' : '';
+    const list = (egg ? option('egg', icon('egg'), `Ovo ${esc(C.PETS[egg.kind].of)}`, ready ? 'Está rachando!' : '<span class="sv-timer"></span>', '', ready ? ' is-ready' : ' is-warm') : '') +
+      pets.map(id => { const p = C.PETS[id], e = Pets.ELEMENTS[p.element];
+        return option(id, petCanvas(id), esc(p.pet), choosing ? `${icon(e.icon)} ${C.owns(state, id) ? 'Com você' : esc(e.name)}` : esc(p.kind), choosing ? '' : tag(id), choosing && !C.owns(state, id) ? ' is-asleep' : ''); }).join('');
+    const status = choosing ? `${state.eggs} ${state.eggs === 1 ? 'ovo adormecido' : 'ovos adormecidos'}: quem vai nascer?` : keys.length ? '' : 'Berço vazio';
+    const moves = p => `<dl class="nest-moves"><div><dt>${esc(p.strike.name)}</dt><dd>${esc(p.strike.text)}</dd></div>
+      <div><dt>${esc(p.aid.name)}</dt><dd>${esc(p.aid.text)}</dd></div><div><dt>Golpe conjunto</dt><dd>${esc(Pets.JOINTS[p.element].text)}</dd></div></dl>`;
+    let detail = '';
+    if (pick === 'egg') detail = `${ready ? '' : '<div class="sv-bar" role="progressbar" aria-label="Incubação" aria-valuemin="0" aria-valuemax="100"><i></i></div>'}
+      ${mainAction('Recolher companheiro', 'hatch', ready, 'O ovo ainda precisa de calor.')}`;
+    else if (pick) {
+      const p = C.PETS[pick], on = state.companion === pick;
+      detail = `<p class="sv-text"><b>${esc(p.kind)}.</b>${choosing ? '' : ' ' + esc(p.text)}</p>${moves(p)}` + (C.owns(state, pick)
+        ? mainAction(on ? 'Deixar no Pátio' : `Levar ${esc(p.pet)} junto`, 'companion', true, '', { extra: `data-pet="${on ? '' : pick}"` })
+        : mainAction(`Despertar ${esc(p.pet)}`, 'incubate', true, '', { extra: `data-kind="${pick}"`, ask: `Confirmar ${esc(p.pet)}?` }));
+    }
+    return (keys.length ? '' : `<div class="sv-egg is-empty">${icon('egg')}</div>`) + (status ? `<p class="sv-status">${status}</p>` : '') +
+      (keys.length ? optionList(choosing ? 'Quem vai nascer' : 'Companheiros', list, choosing ? 2 : 1) : '') +
+      (detail ? `<div class="sv-detail">${detail}</div>` : '<p class="sv-note">Cada capítulo concluído rende um ovo adormecido.</p>');
   }
   // Os retratos respiram enquanto a Incubadora está aberta.
   let petFrame = 0;
@@ -472,64 +557,18 @@
 
   function renderStation() {
     if (!openId) return;
-    const state = C.read(), area = $('hub-detail'), gold = state.bag?.gold || 0;
-    const had = area.contains(document.activeElement) ? { ...document.activeElement.dataset } : null;
+    const state = C.read(), area = $('hub-detail');
     if (openId === 'gate') {
       if (!book) openBook(area);
       return;
     }
-    if (openId === 'forge') {
-      const info = C.equipment(state, gearSlot), max = info.gear.rank >= C.MAX_RANK;
-      area.innerHTML = `${slotPicker()}${itemCard(info)}${stats(info)}
-        ${info.definition && !max ? cost([['coin', info.forgeCost.gold, gold, 'moedas'], ['ore', info.forgeCost.material, state.supplies.ore, 'cobre bruto']]) : ''}
-        ${max ? '<p class="sv-note">Nível máximo</p>' : ''}
-        ${banner(`Aprimorar ${SLOT[gearSlot].name.toLowerCase()}`, 'forge', info.canForge, forgeReason(state, info))}`;
-    } else if (openId === 'rune') {
-      const info = C.equipment(state, gearSlot);
-      const list = Object.entries(info.runes).map(([id, rune]) => {
-        const on = info.gear.rune === id, ok = !on && info.canEnchant(id);
-        const why = !state.bag ? 'Conclua o Capítulo I antes.' : gold < info.runeCost.gold ? `Faltam ${info.runeCost.gold - gold} moedas.` : 'Falta 1 fragmento de eco.';
-        return `<li class="sv-rune rune-${id}${on ? ' is-on' : ''}">
-          <span class="sv-glyph">${icon(RUNE_ICON[id])}</span>
-          <div><b>${esc(rune.name)}</b><small>${esc(rune.element)}</small><p>${esc(rune.text)}</p></div>
-          ${on ? '<span class="sv-tag">Gravada</span>' : `<button type="button" class="rune-btn" data-hub-action="rune" data-rune="${id}" aria-disabled="${!ok}" ${ok ? '' : `data-reason="${esc(why)}"`}>${info.gear.rune ? 'Trocar' : 'Gravar'}</button>`}
-        </li>`;
-      }).join('');
-      area.innerHTML = `${slotPicker()}${itemCard(info)}
-        ${info.definition ? `${cost([['coin', info.runeCost.gold, gold, 'moedas'], ['ember', info.runeCost.material, state.supplies.ember, 'fragmentos de eco']])}<ul class="sv-runes">${list}</ul>` : ''}`;
-    } else {
-      const egg = state.incubating, ready = egg && Date.now() >= egg.readyAt;
-      const status = egg ? `O ovo ${C.PETS[egg.kind].of} ${ready ? 'está rachando!' : 'está aquecendo'}` :
-        state.eggs ? `${state.eggs} ${state.eggs === 1 ? 'ovo adormecido' : 'ovos adormecidos'}: quem vai nascer?` : 'Berço vazio';
-      const pets = state.pets.map(id => {
-        const on = state.companion === id;
-        return `<li class="sv-rune${on ? ' is-on' : ''}">${petCanvas(id)}
-          <div><b>${esc(C.PETS[id].pet)}</b><small>${esc(Pets.ELEMENTS[C.PETS[id].element].name)}</small><p>${esc(C.PETS[id].kind)}</p></div>
-          <button type="button" class="rune-btn" data-hub-action="companion" data-pet="${on ? '' : id}">${on ? 'Deixar no Pátio' : 'Levar junto'}</button></li>`;
-      }).join('');
-      const choosing = !egg && state.eggs > 0;
-      area.innerHTML = `${choosing ? '' : `<div class="sv-egg${egg ? ready ? ' is-ready' : ' is-warm' : ' is-empty'}">${icon('egg')}</div>`}
-        <p class="sv-status">${esc(status)}</p>
-        ${egg && !ready ? `<div class="sv-bar" role="progressbar" aria-label="Incubação" aria-valuemin="0" aria-valuemax="100"><i></i></div><p class="sv-timer"></p>` : ''}
-        ${egg ? banner('Recolher companheiro', 'hatch', ready, 'O ovo ainda precisa de calor.') :
-          choosing ? nestChoice(state) : `<p class="sv-note">Cada capítulo concluído rende um ovo adormecido.</p>`}
-        ${pets ? `<h3 class="sv-sub">Companheiros</h3><ul class="sv-runes sv-pets">${pets}</ul>` : ''}`;
-      const again = sel => { S.sfx('tab'); renderStation(); area.querySelector(sel)?.focus({ preventScroll: true }); };
-      area.querySelectorAll('[data-element]').forEach(b => b.addEventListener('click', () => { if (nestElement !== b.dataset.element) { nestElement = b.dataset.element; nestPet = null; again(`[data-element="${nestElement}"]`); } }));
-      area.querySelectorAll('[data-choose]').forEach(b => b.addEventListener('click', () => { nestPet = b.dataset.choose; again(`[data-choose="${nestPet}"]`); }));
-      petLoop();
-    }
-    area.querySelectorAll('[data-slot]').forEach(b => b.addEventListener('click', () => {
-      if (gearSlot === b.dataset.slot) return;
-      gearSlot = b.dataset.slot; S.sfx('tab'); renderStation();
-      area.querySelector(`[data-slot="${gearSlot}"]`)?.focus({ preventScroll: true });
-    }));
+    const had = area.contains(document.activeElement);
+    area.innerHTML = { forge: forgeView, rune: runeView, nest: nestView }[openId](state) + hints();
+    // Com o mouse, clicar escolhe; o botão de baixo confirma. Enter e o controle confirmam na própria opção.
+    for (const b of options()) b.addEventListener('click', e => { if (e.detail || b.dataset.opt !== pick) choose(b.dataset.opt); else confirmOption(); });
     area.querySelectorAll('[data-hub-action]').forEach(b => b.addEventListener('click', act));
-    // A página redesenhada mantém o foco onde estava: no mesmo botão ou, se ele sumiu, no principal.
-    if (had && !area.contains(document.activeElement)) {
-      const same = [...area.querySelectorAll('[data-hub-action]')].find(b => b.dataset.hubAction === had.hubAction && b.dataset.rune === had.rune && b.dataset.pet === had.pet);
-      (same || area.querySelector('.banner-btn, button'))?.focus({ preventScroll: true });
-    }
+    if (openId === 'nest') petLoop();
+    if (had) (current() || $('sv-back')).focus({ preventScroll: true });
     refreshIncubator(state);
   }
   function act(e) {
@@ -538,9 +577,14 @@
       e.preventDefault();
       S.sfx('deny');
       t.classList.remove('is-shaking'); void t.offsetWidth; t.classList.add('is-shaking');
-      if (t.dataset.reason) notice(t.dataset.reason, 'mute');
+      const why = veil.querySelector('.sv-why');
+      if (why) { why.classList.remove('is-shaking'); void why.offsetWidth; why.classList.add('is-shaking'); }
+      else if (t.dataset.reason) notice(t.dataset.reason, 'mute');
       return;
     }
+    // Decisões sem volta (quem nasce, trocar uma runa) pedem um segundo toque; mudar de opção cancela.
+    if (t.dataset.ask && !asking) { asking = true; S.sfx('click'); renderStation(); return; }
+    asking = false;
 
     if (kind === 'travel') {
       if (book && openId === 'gate') { S.sfx('click'); xpTravel(t.dataset.chapter || 'archive'); return; }
@@ -548,16 +592,18 @@
       travel(t.dataset.chapter || 'archive');
       return;
     }
+    const slot = kind === 'rune' ? runeSlot(t.dataset.rune) : pick;
     const done = kind === 'incubate' ? C.incubate(t.dataset.kind) : kind === 'hatch' ? C.hatch() :
       kind === 'companion' ? C.setCompanion(t.dataset.pet || null) :
-      kind === 'rune' ? C.improve('rune', gearSlot, t.dataset.rune) : C.improve(kind, gearSlot);
+      kind === 'rune' ? C.improve('rune', slot, t.dataset.rune) : C.improve(kind, slot);
     if (!done) { S.sfx('deny'); return renderStation(); }
     const fx = { forge: ['forge', 'forge', 'forge'], rune: ['enchant', 'rune', 'rune'], incubate: ['incubate', 'nest', 'incubate'], hatch: ['hatch', 'nest', 'hatch'] }[kind];
     if (fx) { S.sfx(fx[0]); courtyard.burst(fx[1], fx[2]); } else S.sfx('click');
-    const st = C.read(), info = C.equipment(st, gearSlot);
+    const st = C.read(), info = kind === 'forge' ? C.equipment(st, slot) : null;
+    if (kind === 'incubate') pick = 'egg'; else if (kind === 'hatch') pick = st.pets[st.pets.length - 1];
     const message = {
-      forge: `${info.definition?.name || SLOT[gearSlot].name} chegou a +${info.gear.rank}!`,
-      rune: `${C.RUNES[gearSlot][t.dataset.rune]?.name || 'Runa'} gravada.`,
+      forge: info && `${info.definition?.name || SLOT[slot].name} chegou a +${info.gear.rank}!`,
+      rune: `${C.RUNES[slot]?.[t.dataset.rune]?.name || 'Runa'} gravada.`,
       incubate: `O ovo ${C.PETS[t.dataset.kind]?.of} começou a aquecer.`, hatch: `${C.PETS[st.pets[st.pets.length - 1]]?.pet || 'Um companheiro'} nasceu!`,
       companion: t.dataset.pet ? `${C.PETS[t.dataset.pet].pet} vai com você na próxima jornada.` : 'Você viajará sem companheiro.',
     };
@@ -601,7 +647,7 @@
       const left = egg.readyAt - Date.now(), bar = veil.querySelector('.sv-bar i'), timer = veil.querySelector('.sv-timer');
       if (bar) { bar.style.width = (100 * (1 - Math.max(0, left) / C.INCUBATION_MS)).toFixed(1) + '%'; bar.parentElement.setAttribute('aria-valuenow', Math.round(100 * (1 - Math.max(0, left) / C.INCUBATION_MS))); }
       if (timer) timer.textContent = `Eclode em ${mmss(left)}`;
-      if (left <= 0 && bar) renderStation();
+      if (left <= 0 && timer) renderStation();
     }
   }
   setInterval(() => { if (!hub.hidden) { const st = C.read(); refreshIncubator(st); if (st.incubating) renderHud(); } }, 1000);
@@ -613,7 +659,7 @@
     // O foco não escapa da pausa para o mapa, o HUD ou uma estação aberta.
     for (const el of [$('station-map'), document.querySelector('.hud-top'), prompt, veil]) if (el) el.inert = on || (el === $('station-map') && !dialogue.hidden);
     if(on){root.AuroraTutorial?.session.complete('pause');guide?.hide();}
-    courtyard.freeze(on || openId === 'gate');
+    courtyard.freeze(on || !!openId);
     hub.classList.toggle('is-paused', on);
     S.duck(on ? 2 : openId ? 1 : 0);
     if (!silent) S.sfx(on ? 'pause' : 'resume');
@@ -631,21 +677,36 @@
   });
   /* Opções: o mesmo caderno do menu principal, da pausa e dos capítulos. */
   const Options = root.AuroraOptions;
-  $('open-options').onclick = e => { S.unlock(); Options?.open('som', e.currentTarget); };
+  $('open-options').onclick = () => { S.unlock(); titleOptions(); };
   Options?.onChange((id, v) => { if (id === 'sound') syncSound(); if (id === 'tips' && v) guideSteps = 0; });
+  const ARROWS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
+  /* Menu principal: as setas percorrem as opções, como no controle. */
   addEventListener('keydown', e => {
-    if (memories.active || root.AuroraChapterCine?.running || hub.hidden || Intro.running || e.repeat || guide?.blocking) return;
+    const dir = ARROWS[e.code];
+    if (!dir || title.hidden || splash || memories.active || saves.active || Intro.running || Options?.isOpen || root.AuroraChapterCine?.running || e.altKey || e.ctrlKey || e.metaKey) return;
+    e.preventDefault(); Gamepad.navigate(title, { nav: dir, tap: {} }); S.sfx('tab');
+  });
+  addEventListener('keydown', e => {
+    if (memories.active || root.AuroraChapterCine?.running || hub.hidden || Intro.running || guide?.blocking) return;
+    if (openId && openId !== 'gate' && pause.hidden && dialogue.hidden && !e.altKey && !e.ctrlKey && !e.metaKey) {
+      if (ARROWS[e.code]) { e.preventDefault(); moveOption(ARROWS[e.code]); return; }
+      // Tecla segurada não confirma duas vezes.
+      if (e.repeat && ['Enter', 'NumpadEnter', 'Space'].includes(e.code)) { e.preventDefault(); return; }
+      if (e.code === 'KeyF' && !e.repeat) { e.preventDefault(); closeStation(); return; }
+    }
+    if (e.repeat) return;
     if (!dialogue.hidden && e.code==='Tab'){
       e.preventDefault();
       $('mentor-next').focus({preventScroll:true});
       return;
     }
-    if (!pause.hidden && (e.code === 'ArrowUp' || e.code === 'ArrowDown')) {
+    if (!pause.hidden && !Options?.isOpen && ARROWS[e.code]) {
       const items = [...pause.querySelectorAll('button:not([hidden]),input')].filter(el => el.offsetParent);
       const i = items.indexOf(document.activeElement);
       if (items.length) {
         e.preventDefault();
-        items[(i + (e.code === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus({ preventScroll: true });
+        const by = ['down', 'right'].includes(ARROWS[e.code]) ? 1 : -1;
+        items[i < 0 ? (by > 0 ? 0 : items.length - 1) : (i + by + items.length) % items.length].focus({ preventScroll: true });
         S.sfx('tab');
       }
       return;
@@ -662,7 +723,7 @@
       if (hub.classList.contains('is-leaving')) return;
       if (!dialogue.hidden) closeMentor(); else if (!pause.hidden) setPause(false); else if (openId) closeStation(); else setPause(true);
     } else if ((e.code === 'Enter' || e.code === 'NumpadEnter') && openId && pause.hidden && !e.target.closest?.('button,a,input')) {
-      e.preventDefault(); veil.querySelector('.banner-btn')?.click();
+      e.preventDefault(); confirmOption();
     }
   });
 
@@ -685,6 +746,8 @@
       const back = $('sv-back').querySelector('kbd');
       back.textContent = usingPad ? padLabel('b') : 'Esc';
       for (const key of $('hub-detail').querySelectorAll('.banner-btn kbd')) key.textContent = usingPad ? padLabel('a') : 'Enter';
+      const keysLine = veil.querySelector('.sv-keys');
+      if (keysLine) keysLine.outerHTML = hints();
       padKeys();
       $('hud-keys').hidden = usingPad;
       $('hud-xbox').hidden = !usingPad;
@@ -697,6 +760,7 @@
     const {tap, held, dpad} = padFrame;
     if(root.AuroraChapterCine?.running||memories.playing)return;
     if(memories.active){memories.pad(padFrame);return;}
+    if(saves.active){saves.pad(padFrame);return;}
     if(Options?.isOpen){Options.pad(padFrame);return;}
     if (splash) { if (tap.a || tap.b || tap.menu) { S.unlock(); splash.skip(); } return; }
     if (Intro.running) {
@@ -723,7 +787,8 @@
     } else if (openId) {
       if (tap.b) closeStation();
       else if (tap.menu) setPause(true);
-      else Gamepad.navigate(veil, padFrame);
+      else if (padFrame.nav) moveOption(padFrame.nav);
+      else if (tap.a) { if (document.activeElement === $('sv-back')) closeStation(); else confirmOption(); }
     } else if (tap.menu) {
       setPause(true);
     } else if ((dpad && padFrame.nav) || (tap.a && $('station-map').contains(document.activeElement))) {

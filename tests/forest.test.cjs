@@ -2,8 +2,10 @@ const {test}=require('node:test'),assert=require('node:assert/strict');
 const Bag=require('../dist/santuario/bag.js'),D=require('../dist/masmorra/dungeon.js'),C=require('../dist/masmorra/combat.js'),M=require('../dist/isometrico/room-model.js'),Ch=require('../dist/isometrico/chapter.js'),F=require('../dist/isometrico/chapter-forest.js'),P=require('../dist/isometrico/room-progression.js'),{create}=require('../dist/kalandra/campaign.js');
 Object.assign(D.INNER,M.B);Object.assign(D.DOOR.n,{x:256,y:M.B.y0});Object.assign(D.DOOR.s,{x:256,y:M.B.y1});Object.assign(D.DOOR.w,{x:M.B.x0,y:192});Object.assign(D.DOOR.e,{x:M.B.x1,y:192});
 const world=()=>{const w=C.createWorld(47);M.prepare(w,'forest');return w};
+// As salas de uma tela só; a grande (Clareira dos Carvalhos) tem medidas próprias e testes em turn-battle.test.cjs.
+const pequenas=w=>[...w.floor.rooms.values()].filter(r=>r.forest);
 test('floresta tem 23 salas conectadas, portas recíprocas e entradas transitáveis',()=>{
- const w=world();assert.equal(w.floor.rooms.size,23);const seen=new Set(),visit=r=>{const k=D.key(r.gx,r.gy);if(seen.has(k))return;seen.add(k);for(const d of Object.keys(r.doors)){const [dx,dy]=D.STEP[d],n=w.floor.rooms.get(D.key(r.gx+dx,r.gy+dy));assert.ok(n);assert.ok(n.doors[D.OPPOSITE[d]]);const p=D.entryPoint(D.OPPOSITE[d]);assert.equal(D.blockedLocal(r,p.x,p.y,6,true),false,`${r.id}: ${d}`);visit(n)}};visit(w.floor.start);assert.equal(seen.size,23);assert.equal([...w.floor.rooms.values()].filter(r=>r.secret).length,3);assert.equal([...w.floor.rooms.values()].filter(r=>r.boss).length,1);assert.equal([...w.floor.rooms.values()].filter(r=>r.forest.miniboss).length,1);
+ const w=world();assert.equal(w.floor.rooms.size,23);const seen=new Set(),visit=r=>{const k=D.key(r.gx,r.gy);if(seen.has(k))return;seen.add(k);for(const d of Object.keys(r.doors)){const [dx,dy]=D.STEP[d],n=w.floor.rooms.get(D.key(r.gx+dx,r.gy+dy));assert.ok(n);assert.ok(n.doors[D.OPPOSITE[d]]);if(!r.exitLocks?.[d]||r.forest)M.withRoom(r,()=>{const p=D.entryPoint(D.OPPOSITE[d]);assert.equal(D.blockedLocal(r,p.x,p.y,6,true),false,`${r.id}: ${d}`);});visit(n)}};visit(w.floor.start);assert.equal(seen.size,23);assert.equal([...w.floor.rooms.values()].filter(r=>r.secret).length,3);assert.equal([...w.floor.rooms.values()].filter(r=>r.boss).length,1);assert.equal([...w.floor.rooms.values()].filter(r=>r.forest?.miniboss).length,1);
 });
 test('totens reiniciam erro, mostram progresso e abrem passagem somente na sequência certa',()=>{
  const w=world(),r=[...w.floor.rooms.values()].find(r=>r.id==='seedCircle');C.enterRoom(w,r,null);const touch=i=>{const p=r.props.find(p=>p.kind==='forestTotem'&&p.symbol===i);w.hero.x=p.x;w.hero.y=p.y+15;w.hero.state='move';assert.ok(F.target(w));F.target(w).act();};touch(0);assert.equal(r.forest.step,0);assert.equal(r.sealed,true);for(const n of r.forest.puzzle)touch(n);assert.equal(r.sealed,false);assert.equal(r.forest.solved,true);assert.equal(F.target(w),null);
@@ -86,7 +88,7 @@ test('ilha retangular compartilha limites visuais e colisão, inclusive no salto
  assert.equal(L.contains(b,256,192,8),true);assert.equal(L.contains(b,M.B.x0+9,M.B.y0+9,8),true);assert.equal(L.contains(b,M.B.x0-1,M.B.y0+20),false);
  assert.equal(D.blockedLocal(w.room,M.B.x0+9,M.B.y0+9,8,true,true),false);
  for(let i=0;i<b.length;i++){const p=b[i],q=b[(i+1)%b.length];assert.ok(p[0]===q[0]||p[1]===q[1]);}
- for(const r of w.floor.rooms.values())for(const s of r.spawns)assert.ok(L.contains(r.boundary,s.x,s.y,8),r.id+' '+s.type);
+ for(const r of pequenas(w))for(const s of r.spawns)assert.ok(L.contains(r.boundary,s.x,s.y,8),r.id+' '+s.type);
 });
 
 test('quedas nas duas orientações partem da margem real da ilha',()=>{
@@ -119,20 +121,20 @@ test('impacto guarda direção e intensidade para reação visual sem repetir da
 
 test('23 composições distintas mantêm marcos em terra firme e portas livres',()=>{
  const w=world(),signatures=new Set(),bridges=new Set(),falls=new Set();
- for(const r of w.floor.rooms.values()){
+ for(const r of pequenas(w)){
   const d=r.forest.design;assert.ok(d,r.id);bridges.add(d.bridge);falls.add(d.fall);
   const props=r.props.filter(p=>p.kind==='forestLandmark');assert.ok(props.length>=2,r.id);
   signatures.add(JSON.stringify(r.props.filter(p=>p.kind==='forestTree'||p.kind==='forestLandmark').map(p=>[p.kind,p.x,p.y,p.variant])));
   for(const p of props){assert.ok(!F.wet(r,p.x,p.y),r.id);for(const dir of Object.keys(r.doors)){const q=D.DOOR[dir];assert.ok(Math.hypot(p.x-q.x,p.y-q.y)>p.r+25,r.id);}}
   assert.ok(!r.props.some(p=>['forestShelter','forestWaypost','forestSupply'].includes(p.kind)),r.id);
  }
- assert.equal(signatures.size,23);assert.equal(bridges.size,3);assert.equal(falls.size,4);
+ assert.equal(signatures.size,22);assert.equal(bridges.size,3);assert.equal(falls.size,4);
 });
 
 
 test('novos marcos mantêm rotas até as entradas e fontes de cura acessíveis',()=>{
  const w=world(),targets={n:D.entryPoint('s'),s:D.entryPoint('n'),w:D.entryPoint('e'),e:D.entryPoint('w')};
- for(const r of w.floor.rooms.values()){
+ for(const r of pequenas(w)){
   for(const dir of Object.keys(r.doors))assert.ok(D.findPath(r,F.safePoint(r,256,242,6),targets[dir],6).length,r.id+': '+dir);
   for(const p of r.props.filter(p=>p.healing)){
    const at={x:p.x,y:p.y+32};assert.equal(D.blockedLocal(r,at.x,at.y,6,false),false,r.id);assert.ok(D.findPath(r,F.safePoint(r,256,242,6),at,6).length,r.id);
@@ -143,7 +145,7 @@ test('novos marcos mantêm rotas até as entradas e fontes de cura acessíveis',
 
 
 test('paredes e entradas usam o perímetro retangular, sem portais decorativos soltos',()=>{
- const w=world();for(const r of w.floor.rooms.values()){
+ const w=world();for(const r of pequenas(w)){
   const frames=r.props.filter(p=>p.kind==='forestDoorFrame');assert.equal(frames.length,Object.keys(r.doors).length);
   for(const p of frames){const door=D.DOOR[p.dir];assert.ok(Math.hypot(p.x-door.x,p.y-door.y)<=11,r.id);if(!r.exitLocks?.[p.dir])assert.equal(D.blockedLocal(r,p.x,p.y,6,true),false,r.id);}
   assert.ok(!r.props.some(p=>p.kind==='forestLandmark'&&p.variant===15));
@@ -153,7 +155,7 @@ test('paredes e entradas usam o perímetro retangular, sem portais decorativos s
 
 test('cada sala da floresta tem cenário próprio, com saídas livres e luzes nas paredes',()=>{
  const w=world(),S=require('../dist/isometrico/forest-scenery.js'),L=require('../dist/isometrico/forest-layout.js'),seen=new Set();
- for(const room of w.floor.rooms.values()){
+ for(const room of pequenas(w)){
   assert.ok(S.ROOMS[room.id],'sem cenário: '+room.id);const a=S.plan(room),sign=JSON.stringify([room.forest.biome,S.ROOMS[room.id]]);assert.ok(!seen.has(sign),room.id);seen.add(sign);
   for(const side of ['n','w']){
    const list=a.bays.filter(b=>b.side===side),length=(side==='n'?L.bounds.x1-L.bounds.x0:L.bounds.y1-L.bounds.y0)*2/3;
@@ -171,8 +173,8 @@ test('cada sala da floresta tem cenário próprio, com saídas livres e luzes na
 
 test('rio usa ponte de madeira transitável, sem ponte decorativa ou estátua isolada',()=>{
  const w=world(),room=roomBy(w,'riverBend');assert.equal(room.forest.design.bridge,'rope');assert.ok(!room.props.some(p=>p.kind==='forestLandmark'&&[5,12].includes(p.variant)));
- for(const r of w.floor.rooms.values())assert.ok(!r.props.some(p=>p.kind==='forestLandmark'&&p.variant===12));
- const Water=require('../dist/isometrico/forest-water.js');for(const r of w.floor.rooms.values())if(r.forest.water){
+ for(const r of pequenas(w))assert.ok(!r.props.some(p=>p.kind==='forestLandmark'&&p.variant===12));
+ const Water=require('../dist/isometrico/forest-water.js');for(const r of pequenas(w))if(r.forest.water){
   const axis=r.forest.riverAxis==='x';for(const u of [80,160,250,310]){const v=Water.sample(r,u,.9),p=F.river(r,u);assert.ok(Math.abs((axis?v.x:v.y)-p.center)<=p.half);}
   const high=Water.profile(r,{x:256,y:330}),low=Water.profile({...r,forest:{...r.forest,level:.12}},{x:256,y:330});assert.ok(high.flow>low.flow&&high.fall>low.fall);assert.ok(high.flow+high.foam+high.fall<.13);
  }
@@ -192,7 +194,7 @@ test('poças geram passos e ondulações por distância, sem repetição parado 
  const count=w.events.length;F.contacts(w);assert.equal(w.events.length,count);const v=C.spawnEnemy({type:'vespaAmbar',x:p.x-14,y:p.y},1);w.enemies=[v];F.contacts(w);v.x+=28;F.contacts(w);assert.equal(w.events.length,count);
 });
 test('estátuas encostam na parede e baús de recompensa deixam a ponte livre',()=>{
- const w=world();for(const r of w.floor.rooms.values()){for(const p of r.props.filter(p=>p.kind==='forestLandmark'&&p.variant===5))assert.equal(p.y,52,r.id);for(const e of r.spawns)if(!F.enemyData[e.type]?.fly)assert.equal(F.deepBlocked(r,e.x,e.y,F.enemyData[e.type].radius-2),false,r.id);}
+ const w=world();for(const r of pequenas(w)){for(const p of r.props.filter(p=>p.kind==='forestLandmark'&&p.variant===5))assert.equal(p.y,52,r.id);for(const e of r.spawns)if(!F.enemyData[e.type]?.fly)assert.equal(F.deepBlocked(r,e.x,e.y,F.enemyData[e.type].radius-2),false,r.id);}
  C.enterRoom(w,roomBy(w,'riverBend'),null);w.hero.x=200;w.hero.y=120;const chest=C.spawnRewardChest(w);assert.ok(chest);assert.equal(F.onBridge(w.room,chest.x,chest.y),false);assert.equal(F.deepBlocked(w.room,chest.x,chest.y,10),false);
 });
 
@@ -206,7 +208,7 @@ test('ponte amortece a carga, mantém apoios e alinha a altura dos atores',()=>{
  const stone=roomBy(w,'falls');assert.equal(B.active(stone),false);
 });
 test('monumentos seguem o plano da parede, a orientação e o espaço de circulação',()=>{
- const w=world();for(const r of w.floor.rooms.values())for(const p of r.props.filter(p=>p.kind==='forestLandmark'&&[3,4,5,6,14].includes(p.variant))){
+ const w=world();for(const r of pequenas(w))for(const p of r.props.filter(p=>p.kind==='forestLandmark'&&[3,4,5,6,14].includes(p.variant))){
   assert.ok(['n','w'].includes(p.wall));const inset=p.variant===6?40:16;if(p.wall==='n'){assert.equal(p.y,36+inset,r.id);assert.equal(p.flip,false);assert.deepEqual(p.footprint,{w:52,d:32,x:-6,y:-6});}else{assert.equal(p.x,-24+inset,r.id);assert.equal(p.flip,true);assert.deepEqual(p.footprint,{w:32,d:52,x:-6,y:-6});}
   assert.equal(F.onBridge(r,p.x,p.y),false,r.id);assert.equal(F.deepBlocked(r,p.x,p.y),false,r.id);
  }
@@ -215,7 +217,7 @@ test('monumentos seguem o plano da parede, a orientação e o espaço de circula
 
 test('bases sólidas bloqueiam varreduras rápidas de Aurora e monstros em todas as salas',()=>{
  const w=world();let checks=0;
- for(const r of w.floor.rooms.values())for(const p of r.props.filter(p=>!p.broken&&(p.footprint||p.blockers?.length)&&p.kind!=='forestDoorFrame')){
+ for(const r of pequenas(w))for(const p of r.props.filter(p=>!p.broken&&(p.footprint||p.blockers?.length)&&p.kind!=='forestDoorFrame')){
   const f=p.footprint,c={x:p.x+(f?.x||p.blockers?.[0]?.[0]||0),y:p.y+(f?.y||p.blockers?.[0]?.[1]||0)};
   const isolated={...r,forest:null,props:[p]};
   for(const radius of [6,15])for(const [dx,dy]of [[1,0],[-1,0],[0,1],[0,-1]]){
@@ -229,7 +231,7 @@ test('bases sólidas bloqueiam varreduras rápidas de Aurora e monstros em todas
 });
 
 test('pontes oferecem caminho contínuo para os maiores raios terrestres, com água alta ou baixa',()=>{
- const w=world();for(const r of w.floor.rooms.values())if(r.forest.water){
+ const w=world();for(const r of pequenas(w))if(r.forest.water){
   const axis=r.forest.riverAxis==='x',a=axis?{x:174,y:192}:{x:256,y:109},b=axis?{x:338,y:192}:{x:256,y:273};
   for(const level of [1,.12]){r.forest.level=level;for(const radius of [6,10,15,17]){
    assert.equal(D.blockedLocal(r,a.x,a.y,radius,false),false,r.id+': início');assert.equal(D.blockedLocal(r,b.x,b.y,radius,false),false,r.id+': fim');
@@ -240,7 +242,7 @@ test('pontes oferecem caminho contínuo para os maiores raios terrestres, com á
 });
 
 test('as 23 salas mantêm rotas para entradas com Aurora e monstros grandes',()=>{
- const w=world();for(const r of w.floor.rooms.values())for(const radius of [6,15]){
+ const w=world();for(const r of pequenas(w))for(const radius of [6,15]){
   const start=F.safePoint(r,256,242,radius);for(const dir of Object.keys(r.doors)){
    if(r.exitLocks?.[dir])continue;const door=D.DOOR[dir],vector={n:[0,1],s:[0,-1],w:[1,0],e:[-1,0]}[dir],inside={x:door.x+vector[0]*24,y:door.y+vector[1]*24};
    assert.equal(D.blockedLocal(r,inside.x,inside.y,radius,false),false,r.id+': entrada '+dir);
@@ -300,4 +302,11 @@ test('lobo contorna Aurora antes de preparar o bote',()=>{
  const a0=Math.atan2(e.y-w.hero.y,e.x-w.hero.x);let turned=0,n=0;
  while(e.state==='chase'&&n++<600){tick();let d=Math.atan2(e.y-w.hero.y,e.x-w.hero.x)-a0;d=Math.atan2(Math.sin(d),Math.cos(d));turned=Math.max(turned,Math.abs(d));}
  assert.equal(e.state,'windup');assert.ok(turned>35*Math.PI/180,'girou '+(turned*180/Math.PI).toFixed(0)+'°');
+});
+test('ouriço reveza a rolagem com um leque de três folhas, sem se mexer enquanto dispara',()=>{
+ const w=world(),r=[...w.floor.rooms.values()].find(r=>r.forest&&!r.boss&&r.spawns.length);C.enterRoom(w,r,null);w.grace=0;w.hazards=[];
+ const e=C.spawnEnemy({type:'ourico',x:250,y:190},1);w.enemies=[e];w.room.props=[];Object.assign(w.hero,{x:310,y:190,hp:9999,maxHp:9999,state:'move'});
+ const feito=[];for(let i=0;i<1200&&feito.length<4;i++){const antes=e.state,x=e.x,y=e.y;w.projectiles.length=0;C.step(w,{move:{x:0,y:0}},1/60);w.hero.invul=99;
+  if(antes==='windup'&&e.state==='lunge')feito.push('rola');if(antes==='windup'&&e.state==='recover'){feito.push('folhas');assert.equal(w.projectiles.filter(p=>p.skin==='forestQuill').length,3);assert.ok(Math.hypot(e.x-x,e.y-y)<.01);}}
+ assert.equal(feito.length,4);for(let i=1;i<4;i++)assert.notEqual(feito[i],feito[i-1],feito.join(','));
 });

@@ -24,7 +24,7 @@
       ['hallWell',WELL.x,WELL.y,{r:WELL.r+6,blockers:[[0,0,WELL.r+6]],height:14}],
       ['hallStump',86,604,{r:14,height:34}],['hallStump',486,800,{r:14,height:34}],['brazier',486,560],['brazier',70,900],
       // comporta: a manivela, a fonte e o baú
-      ['hallValve',300,978,{r:13,height:44}],['fountain',392,1024,{healing:true,r:14}],['chest',476,980],['brazier',108,1052],['urn',486,1052],['urnSmall',470,1060],
+      ['hallValve',300,978,{r:13,height:44}],['fountain',392,1024,{healing:true,r:14}],['chest',476,980,{lootTable:'cisternChest'}],['brazier',108,1052],['urn',486,1052],['urnSmall',470,1060],
     ],
     miniboss:{focus:[250,703],trigger:128,hero:[-132,40],boss:[108,12],camera:[0,-34],gate:'w',warn:'A Moreia guarda a comporta',
       adds:[{type:'mariposa',slot:[22,-44],from:[500,560],first:2},{type:'mariposa',slot:[52,64],from:[500,700],first:3}]},

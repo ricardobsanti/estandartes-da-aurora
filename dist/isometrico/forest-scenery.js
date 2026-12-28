@@ -7,6 +7,7 @@
  const {h,clamp,hex,ramp,dither,INK,GOLD,STONE,buffer,WATER,rect,line,ball,tuft,canopy,trunk,hang,smooth}=root.AuroraPixels||require('./pixel-kit.js');
  // Folhagem (escuro→luz), casca, névoa de fundo, chão, trilha e flores de cada clima.
  const CLIMA={
+  noite:{leaf:'0b171d 132a2f 1e4040 326060 5a8a7a a6ccac',bark:'14151e 292a36 46464f 6a6a66 9a9a88',mist:'0f1d2c 182f42 265066 4a8296',soil:'12222a 1a3336 274a46 3e6858 648a6c',path:'262a34 3e434a 5c6260 868a78',bloom:'c8e4ec f8fdff 94b8d8'},
   moss:{leaf:'10261f 1a4030 2a6240 458a4c 74b45c b8dc82',bark:'1c1a1e 38302c 5a4a3a 82694c ac8e64',mist:'122a30 1d4646 2f6a5c 549474',soil:'16302a 204436 2f5c40 46784a 689a58',path:'3a3a34 5c5a4a 807a60 a69c78',bloom:'f2dc7a f6f2d0 e89a6a'},
   spring:{leaf:'142a3c 1f4a58 2f7276 4ea090 86ceaa d2f4d0',bark:'2a3040 555e6c 8a94a0 bcc4c4 eef0e4',mist:'142c44 1f4c68 367c90 6cb4b4',soil:'14303a 1d4a4c 2b685e 459076 78bc94',path:'34464e 56707a 82a09e b2ccc0',bloom:'f6b8d0 fff0f4 9ad8f4'},
   ruins:{leaf:'1c2618 33421f 556228 828a38 b4b452 e6e08c',bark:'241c1e 44342e 6a5240 947656 c0a078',mist:'1e2a34 34484c 586e62 8c9a78',soil:'1f2a24 334030 4c5a3c 6c784c 949c64',path:'343c40 545f5c 7c877a a8b09a',bloom:'f4c46a fff2c0 d8785a'},
@@ -26,6 +27,8 @@
   blood:{leaf:'221a1a 44281e 703c22 a65a2c d88c42 f8cc7c',mist:'26222e 443840 70544c a88a64',bloom:'ff9460 fff0c0 e8c060'},
   rose:{leaf:'2e1a3a 5c2c56 964a78 cc7898 f0acb8 ffe6e0',mist:'1c2c4c 344c74 6c7ca0 b4acc0',bloom:'ffb8d0 fff0f4 ffe08a'}
  };
+ // Salas grandes da mata (room.mata) trazem os próprios limites e a lista dos vãos; as de uma tela usam os do capítulo.
+ const lim=room=>room.bounds||B,climaDe=room=>(room.forest||room.mata).biome;
  /* n: quatro vãos fora do centro; w: dois. O vão do meio (c) só existe onde não há saída. */
  const ROOMS={
   forestEntry:{n:['lanterns','house','gate','eyes'],w:['fall','stag'],c:['gate','mush']},
@@ -54,17 +57,18 @@
  };
  const bank=new Map(),plans=new Map();
  function colors(room){
-  const f=room.forest,cfg=ROOMS[room.id]||{},key=f.biome+'|'+(cfg.tint||'');if(bank.has(key))return bank.get(key);
-  const raw={...(CLIMA[f.biome]||CLIMA.moss),...(EXTRA[cfg.tint]||{})},out={};for(const k in raw)out[k]=ramp(raw[k]);bank.set(key,out);return out;
+  const biome=climaDe(room),cfg=room.mata?{}:ROOMS[room.id]||{},key=biome+'|'+(cfg.tint||'');if(bank.has(key))return bank.get(key);
+  const raw={...(CLIMA[biome]||CLIMA.moss),...(EXTRA[cfg.tint]||{})},out={};for(const k in raw)out[k]=ramp(raw[k]);bank.set(key,out);return out;
  }
  // As estações dividem as paredes do santuário: inverno, primavera, verão e outono.
  const SEASON=[CLIMA.cave,{...CLIMA.spring,...EXTRA.rose},CLIMA.canopy,CLIMA.autumn].map(c=>Object.fromEntries(Object.entries(c).map(([k,v])=>[k,ramp(v)])));
  function plan(room){
-  const id=room.id+'|'+['n','w'].map(d=>room.doors[d]?d:'').join('');if(plans.has(id))return plans.get(id);
+  const B=lim(room),id=room.id+(room.mata?'+':'')+'|'+['n','w'].map(d=>room.doors[d]?d:'').join('');if(plans.has(id))return plans.get(id);
   const seed=[...room.id].reduce((n,c)=>n+c.charCodeAt(0),0),cfg=ROOMS[room.id]||{n:['trunks','eyes','mush','lanterns'],w:['trunks','eyes'],c:['trunks','trunks']},bays=[],lights=[];
   const add=(side,len,list,mid)=>{const n=list.length+1,w=len/n;let k=0;for(let i=0;i<n;i++){const center=i===mid,door=center&&room.doors[side];bays.push({side,a:R(i*w),b:R((i+1)*w),m:R((i+.5)*w),kind:door?'door':center?cfg.c[side==='n'?0:1]:list[k++],i});}};
-  add('n',R((B.x1-B.x0)*2/3),cfg.n,2);add('w',R((B.y1-B.y0)*2/3),cfg.w,1);
-  for(const b of bays){const light={lanterns:[['#ffbe6a',50,34]],house:[['#ffc070',36,34]],mush:[['#6ef0d8',26,34]],crystal:[['#a894ff',30,38]],hives:[['#ffc24e',44,34]],gate:[['#bfe4ff',48,40]],sky:[['#d8ffd0',52,42]],arch:[['#c8dcb8',44,30]],fall:[['#8fe4f0',30,34]],bloom:[['#ffc4e0',50,24]]}[b.kind];
+  if(room.mata)for(const side of['n','w'])room.mata.bays[side].forEach(([a,b,kind],i)=>bays.push({side,a,b,m:R((a+b)/2),kind,i}));
+  else{add('n',R((B.x1-B.x0)*2/3),cfg.n,2);add('w',R((B.y1-B.y0)*2/3),cfg.w,1);}
+  for(const b of bays){const light={lanterns:[['#ffbe6a',50,34]],house:[['#ffc070',36,34]],mush:[['#6ef0d8',26,34]],crystal:[['#a894ff',30,38]],hives:[['#ffc24e',44,34]],gate:[['#bfe4ff',48,40]],sky:[['#d8ffd0',52,42]],arch:[['#c8dcb8',44,30]],fall:[['#8fe4f0',30,34]],lua:[['#e4f0f4',62,60]],bloom:[['#ffc4e0',50,24]]}[b.kind];
    for(const [color,v,r]of light||[]){const u=b.m*1.5;lights.push({x:b.side==='n'?B.x0+u:B.x0+2,y:b.side==='n'?B.y0+2:B.y0+u,z:v,side:b.side,r,color});}}
   const out={seed,bays,lights,cfg};plans.set(id,out);return out;
  }
@@ -115,6 +119,18 @@
   hives(s,b,p,n){trunk(s,b.a+10,16,p,n);trunk(s,b.b-8,12,p,n+5);line(s,b.a+10,74,b.b-8,80,INK,5);line(s,b.a+10,76,b.b-8,82,p.bark[3],2);for(const [x,y,r]of[[-9,50,12],[13,58,9]])for(let u=-r;u<=r;u++)for(let v=-r*1.5;v<=r*1.3;v++){const q=Math.hypot(u/r,v/(r*1.4));if(q>1)continue;const cx=(u+60+(F((v+60)/5)%2)*3)%6,cy=(v+60)%5;s.px(b.m+x+u,y+v,q>.93?GOLD[0]:cx<1||cy<1?GOLD[1]:GOLD[clamp(R(3-u/r+(h(F((b.m+u)/6),F(v/5),n)>.7?1:0)),2,4)]);}
    for(const [x,v0,l]of[[-9,33,14],[-4,34,7],[13,46,9]])for(let i=0;i<l;i++)rect(s,b.m+x,v0-i,i===l-1?2:1,1,GOLD[3]);for(let i=0;i<6;i++)tuft(s,b.a+20+i*9,3+F(h(i,n)*5),5,p.leaf,2,n);},
   thorns(s,b,p,n){for(let u=b.a;u<b.b;u++)for(let v=0;v<66;v++)if(h(u>>1,v>>1,n)>.35)s.px(u,v,p.mist[0]);for(let i=0;i<8;i++){const dir=i%2?1:-1;for(let k=0;k<100;k++){const u=b.a+(i*11+k*.5*dir+70)%(b.b-b.a),v=(k*.75+Math.sin(k*.12+i)*8);for(let q=0;q<5;q++)s.px(u,v+q,q===0||q===4?INK:p.bark[q===3?3:q]);if(k%11===3){s.px(u,v+5,p.bark[4]);s.px(u+dir,v+6,p.bark[4]);s.px(u,v-1,p.bark[4]);}if(k%31===9)for(let x=-3;x<=3;x++)for(let y=-3;y<=3;y++){const e=Math.hypot(x,y);if(e<3.5)s.px(u+x,v+5+y,e<1?p.bloom[2]:e>2.7?p.leaf[2]:p.leaf[4]);}}}},
+  // Paredão da ravina: a água vem de cima, entre pedras, e continua a cair abaixo do chão (grove-art.js desenha o resto).
+  salto(s,b,p,n){for(let u=b.a;u<b.b;u++){const top=80-h(F(u/6),n)*9-Math.max(0,Math.abs(u-b.m)-24)*.5;for(let v=0;v<top;v++){const i=F((u+Math.sin(v*.2)*3)/12),j=F((v+h(i,n)*9)/14),x=((u+Math.sin(v*.2)*3)%12+12)%12,y=(v+h(i,n)*9)%14;let k=1+F(h(i,j,n)*2.6);if(y<1.3||x<1)k=0;else if(y>11)k+=1;s.px(u,v,STONE[clamp(k,0,5)]);if(y>11&&h(u>>1,j,n)>.35)s.px(u,v,p.leaf[2+(u&1)]);if(v>top-4)s.px(u,v,p.leaf[clamp(1+F(h(u,v)*3),0,5)]);}}
+   for(let u=-17;u<=17;u++)for(let v=0;v<80;v++)s.px(b.m+u,v,Math.abs(u)>14?STONE[0]:WATER[Math.abs(u)<9?1:0]);
+   trunk(s,b.a+7,14,p,n);trunk(s,b.b-8,13,p,n+4);for(let i=0;i<9;i++)hang(s,b.m-24+i*6,74-Math.abs(i-4)*2,8+h(i,n)*18,p.leaf);},
+  // Aberta na mata: a lua cheia, baixa, com os troncos de longe na frente dela.
+  lua(s,b,p,n){const mx=b.m+6,my=56,L=ramp('9cb8c4 c4d8d8 e6f0e6 fbfdf0');
+   for(let u=b.a;u<b.b;u++)for(let v=0;v<96;v++){const d=Math.hypot(u-mx,v-my);let c=d<62?p.mist[clamp(F(3.3-(d-26)/14+dither(u,v)),1,3)]:null;
+     if(d<27){const cr=[[-9,8,6],[7,-6,5],[4,11,3.4],[-5,-10,4],[12,5,2.6]].some(([a,q,r])=>Math.hypot(u-mx-a,v-my-q)<r);c=L[d>25.6?0:cr?1:u-mx-(v-my)>20?1:2+((u-mx-(v-my))<6?1:0)];}
+     if(c)s.px(u,v,c);}
+   for(let u=b.a;u<b.b;u++){const t=16+7*Math.sin(u*.06+n)+4*Math.sin(u*.17);for(let v=0;v<t;v++)s.px(u,v,p.mist[v>t-2?1:0]);}
+   for(const [x,w]of[[-33,4],[-14,3],[17,5],[40,3]]){const u0=mx+x;for(let v=0;v<92;v++)for(let q=0;q<w;q++)s.px(u0+q+Math.sin(v*.06+x)*2,v,p.leaf[0]);for(let i=0;i<4;i++){const v=34+i*13,d=i%2?1:-1;line(s,u0+w/2,v,u0+w/2+d*(9+h(i,x)*9),v+9+h(i,w)*6,p.leaf[0],i<2?2:1);}}
+   trunk(s,b.a+10,18,p,n);trunk(s,b.b-10,17,p,n+3);for(let u=b.a+18;u<b.b-17;u+=5)tuft(s,u,2+F(h(u,n)*5),5,p.leaf,1+F(h(u,4)*2),n);},
   // Clareira nas copas: céu aberto, pontes de corda e outras casas ao longe.
   sky(s,b,p,n){for(let u=b.a;u<b.b;u++)for(let v=0;v<92;v++)s.px(u,v,v<18+Math.sin(u*.21)*5+h(u,n)*2?p.leaf[1]:v<28+Math.sin(u*.13+2)*7?p.leaf[2]:p.mist[clamp(F(1.6+(v-30)/34+dither(u,v)),1,3)]);
    for(const [x,y,w]of[[-14,74,15],[12,64,19],[2,82,10]])for(let u=-w/2;u<w/2;u++)for(let v=0;v<4*Math.cos(u/w*2.6);v++)s.px(b.m+x+u,y+v,v>1?hex('#f4fff0'):hex('#bfe8dc'));
@@ -122,18 +138,19 @@
    for(let u=b.a;u<b.m+9;u++){const t=(u-b.a)/(b.m+9-b.a),v=37-Math.sin(t*Math.PI)*7;rect(s,u,v,1,2,u%3?p.bark[3]:p.bark[1]);s.px(u,v+7,p.bark[4]);if(u%5===0)rect(s,u,v+1,1,6,p.bark[2]);}
    rect(s,b.a,0,b.b-b.a,4,p.bark[2]);rect(s,b.a,3,b.b-b.a,1,p.bark[4]);for(let u=b.a+2;u<b.b;u+=9)rect(s,u,4,2,13,p.bark[3]);rect(s,b.a,16,b.b-b.a,2,p.bark[4]);rect(s,b.a,15,b.b-b.a,1,INK);}
  };
+ const ABERTO={sky:1,lua:1};
  function sheet(room,side){
   const {bays,seed,cfg}=plan(room),list=bays.filter(b=>b.side===side),len=list[list.length-1].b,s=buffer(len),base=colors(room);
   const pal=b=>cfg.seasons?SEASON[side==='n'?Math.min(3,b.i-(b.i>1?1:0)):(b.i?3:0)]:base;
   for(const b of list)depth(s,b.a,b.b,pal(b),seed+b.i);
   for(const b of list)BAYS[b.kind]?.(s,b,pal(b),seed%97+b.i*13+(side==='n'?0:50));
-  const cave=room.forest.biome==='cave';
+  const cave=climaDe(room)==='cave';
   // Copas contínuas por cima, com franjas; a caverna fecha em estalactites.
   for(const b of list){const p=pal(b);if(cave){for(let u=b.a;u<b.b;u++){const t=68+Math.sin(u*.05+seed)*5-h(F(u/7),seed)*11*(1-Math.abs(u%7-3)/3.5);for(let v=R(t);v<92+Math.sin(u*.09)*5;v++)s.px(u,v,v<t+1.5?INK:p.bark[clamp(R(1+h(u>>2,v>>2,seed)*2+(v>88?1:0)),0,4)]);}}
-   else canopy(s,b.a,b.b,b.kind==='sky'?90:83,b.kind==='sky'?4:9,p.leaf,seed+b.i,b.kind==='door'?3:0);}
-  for(let i=0;i<len/9;i++){const u=h(i,seed,8)*len,b=list.find(b=>u<b.b)||list[0];if(b.kind!=='sky'&&!cave)hang(s,u,78,6+h(i,seed,9)**2*34,pal(b).leaf,h(i,3)>.6&&pal(b).bloom[i%3]);}
+   else canopy(s,b.a,b.b,ABERTO[b.kind]?90:83,ABERTO[b.kind]?4:9,p.leaf,seed+b.i,b.kind==='door'?3:0);}
+  for(let i=0;i<len/9;i++){const u=h(i,seed,8)*len,b=list.find(b=>u<b.b)||list[0];if(!ABERTO[b.kind]&&!cave)hang(s,u,78,6+h(i,seed,9)**2*34,pal(b).leaf,h(i,3)>.6&&pal(b).bloom[i%3]);}
   // Moitas, samambaias, pedras e flores ao pé da parede.
-  for(let u=0;u<len;u+=5){const b=list.find(b=>u<b.b)||list[0],p=pal(b),n=h(u,seed);if(b.kind==='door'||b.kind==='fall'&&Math.abs(u-b.m)<20||b.kind==='house'&&u>b.m-18&&u<b.m+8)continue;if(n<.45)tuft(s,u,2,3+F(n*6),p.leaf,2+F(h(u,2)*2),seed);if(n>.86)ball(s,u,1,5,cave?p.bark:STONE,4);if(n>.3&&n<.6)for(const [x,y]of[[0,6],[3,4]]){const c=p.bloom[F(h(u,x)*3)];s.px(u+x-1,y,c);s.px(u+x+1,y,c);s.px(u+x,y+1,c);s.px(u+x,y-1,c);s.px(u+x,y,p.bloom[1]);}}
+  for(let u=0;u<len;u+=5){const b=list.find(b=>u<b.b)||list[0],p=pal(b),n=h(u,seed);if(b.kind==='door'||b.kind==='salto'||b.kind==='fall'&&Math.abs(u-b.m)<20||b.kind==='house'&&u>b.m-18&&u<b.m+8)continue;if(n<.45)tuft(s,u,2,3+F(n*6),p.leaf,2+F(h(u,2)*2),seed);if(n>.86)ball(s,u,1,5,cave?p.bark:STONE,4);if(n>.3&&n<.6)for(const [x,y]of[[0,6],[3,4]]){const c=p.bloom[F(h(u,x)*3)];s.px(u+x-1,y,c);s.px(u+x+1,y,c);s.px(u+x,y+1,c);s.px(u+x,y-1,c);s.px(u+x,y,p.bloom[1]);}}
   // Vão da saída: aberto até a altura do arco, com raízes nas bordas.
   for(const b of list)if(b.kind==='door'){const p=pal(b);trunk(s,b.m-29,13,p,seed+2,{flare:.5});trunk(s,b.m+29,14,p,seed+5,{flare:.5});canopy(s,b.a+2,b.b-2,84,6,p.leaf,seed+31,0);const cut=arch(b.m-20,b.m+20,0,46);for(let u=b.a;u<b.b;u++)for(let v=0;v<H;v++)if(cut(u,v))s.wipe(u,v);for(let i=0;i<7;i++)hang(s,b.m-18+i*6,64-Math.abs(i-3)*3,5+h(i,seed)*8,p.leaf,i%2&&p.bloom[0]);}
   // Contorno: só onde a mata encontra o vazio.
@@ -146,7 +163,7 @@
   for(const [im,off]of back?[[k,4],[k,2]]:[[c,0]])for(let u=0;u<n;u++)g.drawImage(im,u,0,1,H,dir>0?R(q.x)+u-off:R(q.x)-u-1+off,R(q.y)+F(u/2)-H+1-F(off/2),1,H);
  }
  const css=c=>'rgb('+c.map(R).join(',')+')';
- function bake(g,o,room){
+ function bake(g,o,room){const B=lim(room);
   const q=root.AuroraRoomArt.point(o,B.x0,B.y0,0),p=colors(room);const w=sheet(room,'w'),n=sheet(room,'n'),ink=css(p.leaf[0]);stand(g,w,q,-1,ink);stand(g,n,q,1,ink);stand(g,w,q,-1);stand(g,n,q,1);
  }
  // Tom único por sala: a cor da terra da região, puxada para a noite.
@@ -196,9 +213,15 @@
  }
  /* ---------- Vida nas paredes ---------- */
  function live(g,o,room,t){
-  const {bays,seed}=plan(room),p=colors(room),L=root.AuroraLumen,q=root.AuroraRoomArt.point(o,B.x0,B.y0,0),qx=R(q.x),qy=R(q.y);
+  const B=lim(room),{bays,seed}=plan(room),p=colors(room),L=root.AuroraLumen,q=root.AuroraRoomArt.point(o,B.x0,B.y0,0),qx=R(q.x),qy=R(q.y);
   for(const b of bays){const s=b.side==='n'?1:-1,put=(u,v,w,hh,c)=>{u=R(u);for(let i=0;i<w;i++){g.fillStyle=c;g.fillRect(s>0?qx+u+i:qx-u-i-1,qy+F((u+i)/2)-R(v)-hh+1,1,hh);}},glow=(u,v,r,c,a)=>L.glow(g,s>0?qx+u:qx-u-1,qy+u/2-v,r,c,a);
    if(b.kind==='fall'){const c=root.AuroraAgua.queda('mata'+room.id+b.side+b.m,22,72,t,{pal:'bosque',beira:false,rasga:.75,pe:8});for(let i=0;i<22;i++){const u=R(b.m-11+i);g.drawImage(c,i,0,1,72,s>0?qx+u:qx-u-1,qy+F(u/2)-79,1,72);}const pe=R(b.m);root.AuroraAgua.espirro(g,s>0?qx+pe:qx-pe-1,qy+F(pe/2)-7,12,t+b.m,{pal:'bosque',alto:6,n:8,aneis:0});for(let i=0;i<9;i++){const k=(t*.8+i*.23)%1;put(b.m-11+((i*7)%23),8+k*11,k<.5?2:1,1,k<.6?'#f2fffa':'#9adfe2');}glow(b.m,14,26,'#a8f0f4',.13+.02*Math.sin(t*3));}
+   if(b.kind==='salto'){const W=36,V=77,c=root.AuroraAgua.queda('salto'+room.id,W,V+30,t,{pal:'bosque',beira:false,rasga:.7,pe:9});
+    // O lençol não é uma tábua: nasce arredondado na pedra e as beiradas se desfiam enquanto caem.
+    const passo=F(t*15);for(let i=0;i<W;i++){const u=R(b.m-W/2+i),x=s>0?qx+u:qx-u-1,y=qy+F(u/2)-V,m=Math.min(i,W-1-i),nasce=m<7?R((7-m)**2*.16):0;if(m>8){g.drawImage(c,i,0,1,V+30,x,y,1,V+30);continue;}
+     for(let v=nasce;v<V+30;v+=5){const fio=h(F((v-passo*5)/15)+(i<W/2?0:50),7)*4.5,abre=v/(V+30)*3;if(m+abre<1.5+fio)continue;g.drawImage(c,i,v,1,5,x,y+v,1,5);}}
+    const pe=R(b.m),y=qy+F(pe/2)+29;for(const [w,n]of[[20,16],[30,10]])root.AuroraAgua.espirro(g,s>0?qx+pe:qx-pe-1,y,w,t+n,{pal:'bosque',alto:10,n,aneis:n>12?2:0});glow(b.m,-20,34,'#a8e4f0',.16+.02*Math.sin(t*3));}
+   if(b.kind==='lua'){const u=b.m+6;glow(u,56,70,'#dcecf4',.2+.02*Math.sin(t*.6));glow(u,56,34,'#f4fbf4',.26);for(let i=0;i<3;i++){const k=(t*.02+i*.37)%1,x=b.a+8+k*(b.b-b.a-20),v=40+i*13;for(let j=0;j<26;j++)if((j*7+i)%5<3)put(x+j-13,v+(j%7<3?1:0),1,1,'rgba(200,220,232,.28)');}}
    if(b.kind==='lanterns')for(let i=0;i<5;i++){const row=i%2,f=(i+1)/6,u=b.a+10+(b.b-b.a-20)*f,v=(row?63:78)-Math.sin(f*Math.PI)*(row?10:13)-9,sw=R(Math.sin(t*1.5+i*1.9+seed)*1.4),c=[['#ffd982','#f08c3c'],['#ffe6a8','#e86c50'],['#fff0b8','#eab04a']][i%3];put(u,v+7,1,3,'#8a5a30');put(u-3+sw,v,7,7,c[1]);put(u-2+sw,v+1,4,5,c[0]);put(u-3+sw,v+6,7,1,'#4a2c22');put(u-3+sw,v-1,7,1,'#4a2c22');put(u+sw,v-4,1,3,'#f0bf76');glow(u+sw,v+3,17,'#ffb45c',.2+.04*Math.sin(t*4+i));}
    if(b.kind==='eyes')for(let i=0;i<3;i++){const n=Math.sin(t*.7+i*2.3+seed),open=n>-.55&&(t*.9+i*1.7+seed)%4>.16;if(!open)continue;const u=b.m-13+i*10,v=[25,41,15][i],c=['#ffd76a','#8ff2d2','#ff9e7a'][(i+seed)%3];put(u,v,2,2,c);put(u+5,v,2,2,c);put(u,v+1,1,1,'#ffffff');put(u+5,v+1,1,1,'#ffffff');}
    if(b.kind==='house'){const f=.5+.5*Math.sin(t*5+seed)*Math.sin(t*2.3);glow(b.m+11,43,20,'#ffc06a',.2+.05*f);glow(b.m-9,57,16,'#ffc06a',.16+.04*f);for(let i=0;i<5;i++){const k=(t*.22+i*.2)%1;put(b.m+17+Math.sin(k*5+i)*3,86+k*22,k<.5?3:2,2,'rgba(205,220,214,'+(.5*(1-k)).toFixed(2)+')');}}
@@ -212,5 +235,5 @@
    if(b.kind==='sky')for(let i=0;i<3;i++){const k=(t*.03+i*.33)%1,u=b.a+6+k*(b.b-b.a-14),v=72+Math.sin(t+i)*4,w=Math.sin(t*9+i)>0;put(u,v,1,1,'#2c4848');put(u-2,v+(w?1:-1),2,1,'#2c4848');put(u+1,v+(w?1:-1),2,1,'#2c4848');}
   }
  }
- const api={plan,bake,floor,live,colors,kinds:Object.keys(BAYS),ROOMS};root.AuroraForestScenery=api;if(typeof module!=='undefined')module.exports=api;
+ const api={plan,bake,floor,live,colors,hushOf,kinds:Object.keys(BAYS),ROOMS};root.AuroraForestScenery=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window==='undefined'?globalThis:window);

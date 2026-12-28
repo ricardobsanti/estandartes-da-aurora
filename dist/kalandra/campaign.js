@@ -1,7 +1,9 @@
 /* O save do Pátio é compartilhado pelo prólogo, pelo lobby e pelos capítulos. */
 (function (root) {
   'use strict';
-  const KEY = 'estandartes-kalandra:v1';
+  // Três jogos salvos. O primeiro usa a chave de sempre: quem já jogava continua no Jogo 1.
+  const KEY = 'estandartes-kalandra:v1', SLOT_KEY = 'estandartes-espaco:v1', SLOTS_MAX = 3;
+  const keyOf = slot => slot === 1 ? KEY : `${KEY}:${slot}`;
   const INCUBATION_MS = 45000;
   const MANTLE = 'crossingMantle';
   const SKILLS = ['whirlwind', 'frost'];
@@ -37,7 +39,7 @@
   };
   const RUNE_COST = { gold: 5, material: 1 };
   const fresh = () => ({
-    version: 1, revision: 0, prologue: false, mantle: false, completed: [], bag: null,
+    version: 1, revision: 0, created: 0, savedAt: 0, prologue: false, mantle: false, completed: [], bag: null,
     supplies: { ore: 0, ember: 0 }, gear: {}, skills: [], points: 0,
     eggs: 0, incubating: null, pets: [], companion: null, bestiaryKills: {},
   });
@@ -49,6 +51,8 @@
     const state = fresh();
     if (value?.version !== 1) return state;
     state.revision = count(value.revision);
+    state.created = count(value.created);
+    state.savedAt = count(value.savedAt);
     state.prologue = !!value.prologue;
     state.completed = Array.isArray(value.completed) ? Object.keys(CHAPTERS).filter(id => value.completed.includes(id)) : [];
     state.bag = value.bag?.equipment && Array.isArray(value.bag.slots) ? value.bag : null;
@@ -78,8 +82,9 @@
   /* O companheiro já nasceu ou está chocando? */
   const owns = (state, kind) => state.pets.includes(kind) || state.incubating?.kind === kind;
 
-  function create(storage, Bag) {
-    let memory = fresh();
+  // tab: armazenamento só desta aba. Duas abas podem jogar espaços diferentes sem misturar os saves.
+  function create(storage, Bag, tab = null) {
+    let memory = fresh(), slot = 1;
     // Itens que não existem mais (ou um save editado) não podem quebrar a mochila, o diário ou o resumo.
     function sanitize(state) {
       const bag = state.bag;
@@ -93,27 +98,63 @@
       bag.gold = count(bag.gold);
       return state;
     }
+    const rawOf = n => { try { return storage?.getItem(keyOf(n)) || null; } catch { return null; } };
+    /* O que há em cada espaço: vazio, um jogo ou um save ilegível (que nunca é sobrescrito sem o jogador excluir). */
+    function slots() {
+      return Array.from({ length: SLOTS_MAX }, (_, i) => {
+        const n = i + 1, raw = rawOf(n);
+        let state = null, damaged = false;
+        if (raw) try { const value = JSON.parse(raw); if (value?.version === 1) state = sanitize(normalize(value)); else damaged = true; } catch { damaged = true; }
+        else if (n === slot && memory.prologue) state = copy(memory); // navegador sem armazenamento: vale o que está na página
+        if (state && !state.prologue) state = null;
+        return { slot: n, state, damaged, empty: !state && !damaged };
+      });
+    }
+    function remember() { for (const s of [tab, storage]) try { s?.setItem(SLOT_KEY, String(slot)); } catch { /* sem armazenamento */ } }
+    function select(n) {
+      if (!Number.isInteger(n) || n < 1 || n > SLOTS_MAX) return false;
+      if (n !== slot) memory = fresh();
+      slot = n; remember();
+      return true;
+    }
+    /* Espaço em uso sem jogo dentro (excluído, ou um jogo novo abandonado no prólogo): volta ao último jogado. */
+    function settle() {
+      const all = slots();
+      if (all[slot - 1].state) return slot;
+      const last = all.filter(s => s.state).sort((a, b) => b.state.savedAt - a.state.savedAt)[0] || all.find(s => s.empty);
+      if (last) select(last.slot);
+      return slot;
+    }
+    function remove(n) {
+      if (!Number.isInteger(n) || n < 1 || n > SLOTS_MAX) return false;
+      try { storage?.removeItem(keyOf(n)); storage?.removeItem(keyOf(n) + ':corrompido'); } catch { return false; }
+      if (rawOf(n)) return false;
+      if (n === slot) memory = fresh();
+      return true;
+    }
     function read() {
       let raw = null;
       try {
-        raw = storage?.getItem(KEY);
+        raw = storage?.getItem(keyOf(slot));
         if (raw) memory = sanitize(normalize(JSON.parse(raw)));
       } catch {
         // Save ilegível: guarda uma cópia antes que o próximo save o sobrescreva.
-        try { if (raw && !storage.getItem(KEY + ':corrompido')) storage.setItem(KEY + ':corrompido', raw); } catch { /* armazenamento bloqueado */ }
+        const spare = keyOf(slot) + ':corrompido';
+        try { if (raw && !storage.getItem(spare)) storage.setItem(spare, raw); } catch { /* armazenamento bloqueado */ }
       }
       return copy(memory);
     }
     function save(state) {
       state.revision++;
+      state.savedAt = Date.now();
       state.eggs = eggsOf(state);
       memory = copy(state);
-      try { storage?.setItem(KEY, JSON.stringify(state)); } catch { /* A página atual continua utilizável. */ }
+      try { storage?.setItem(keyOf(slot), JSON.stringify(state)); } catch { /* A página atual continua utilizável. */ }
       return copy(state);
     }
     function finishPrologue() {
       const state = read();
-      if (!state.prologue) { state.prologue = true; return save(state); }
+      if (!state.prologue) { state.prologue = true; state.created = Date.now(); return save(state); }
       return state;
     }
     function acceptMantle() {
@@ -131,7 +172,7 @@
       const state = read();
       const id = world.floor.id || 'archive';
       if (!state.mantle || !unlocked(state, id)) return false;
-      world.campaignRun = { id, revision: state.revision, eggOwned: state.completed.includes(id), companion: state.companion };
+      world.campaignRun = { id, revision: state.revision, created: state.created, eggOwned: state.completed.includes(id), companion: state.companion };
       if (state.bag) {
         world.bag = copy(state.bag);
         const missing = 3 - Bag.count(world.bag, 'tonic');
@@ -156,7 +197,8 @@
     function returnFromChapter(world) {
       if (!canReturn(world)) return false;
       const state = read();
-      if (world.campaignRun.revision !== state.revision) return false;
+      // Outra aba salvou por cima, ou excluiu este jogo e começou outro no mesmo espaço.
+      if (world.campaignRun.revision !== state.revision || world.campaignRun.created !== state.created) return false;
       state.bag = copy(world.bag);
       for (const material of ['ore', 'ember']) {
         const recovered = Bag.count(state.bag, material);
@@ -237,14 +279,18 @@
       save(state);
       return true;
     }
-    return { read, finishPrologue, acceptMantle, enterChapter, canReturn, returnFromChapter, equipment, improve, incubate, hatch, setCompanion,
+    for (const s of [tab, storage]) {
+      let n = 0; try { n = Number(s?.getItem(SLOT_KEY)); } catch { /* sem armazenamento */ }
+      if (Number.isInteger(n) && n >= 1 && n <= SLOTS_MAX) { slot = n; break; }
+    }
+    return { get slot() { return slot; }, slots, select, settle, remove, read, finishPrologue, acceptMantle, enterChapter, canReturn, returnFromChapter, equipment, improve, incubate, hatch, setCompanion,
       PETS, RUNES, FORGE, MAX_RANK, INCUBATION_MS, CHAPTERS, unlocked, owns };
   }
 
   if (typeof module !== 'undefined') module.exports = { create, PETS, RUNES, FORGE };
   else {
-    let storage;
-    try { storage = root.localStorage; } catch { /* O acesso pode ser desativado pelo navegador. */ }
-    root.AuroraCampaign = create(storage, root.SanctuaryBag);
+    let storage, tab;
+    try { storage = root.localStorage; tab = root.sessionStorage; } catch { /* O acesso pode ser desativado pelo navegador. */ }
+    root.AuroraCampaign = create(storage, root.SanctuaryBag, tab);
   }
 })(typeof window === 'undefined' ? globalThis : window);

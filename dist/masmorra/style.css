@@ -336,6 +336,8 @@ body.touch #btnSpecial { right: 108px; bottom: 98px; width: 58px; height: 58px; 
 .page header .gold { color: #a06a1c; font-weight: 400; }
 
 .detail { flex-direction: column; gap: calc(var(--u) * .55); }
+.detail p.gift { color: #7a4a1e; -webkit-line-clamp: 2; }
+.detail p.gift b { font-weight: normal; color: #a33d2c; margin-right: calc(var(--u) * .5); }
 .detail-head { display: flex; gap: calc(var(--u) * 1); align-items: center; }
 .detail-head .detail-icon { flex: 0 0 calc(var(--u) * 5.6); }
 .compare { display: grid; gap: calc(var(--u) * .35); font-size: calc(var(--u) * 2.1); }

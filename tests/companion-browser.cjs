@@ -20,19 +20,19 @@ const server=fork(path.resolve(__dirname,'../tools/serve.cjs'),[],{env:{...proce
   if(part==='ninho'){
    await p.goto(U+'/#patio');await p.waitForTimeout(1200);
    await p.evaluate(()=>{window.testPad={index:0,id:'Xbox Wireless Controller',mapping:'standard',connected:true,axes:[0,0,0,0],timestamp:1,buttons:Array.from({length:17},()=>({pressed:false,value:0}))};});
-   await p.waitForTimeout(150);await p.evaluate(()=>document.querySelector('[data-station=nest]').click());await p.waitForSelector('.nest-pets');await p.waitForTimeout(400);
+   await p.waitForTimeout(150);await p.evaluate(()=>document.querySelector('[data-station=nest]').click());await p.waitForSelector('.sv-list.is-grid');await p.waitForTimeout(400);
    const press=async i=>{for(const on of [true,false]){await p.evaluate(([i,on])=>{testPad.buttons[i]={pressed:on,value:+on};testPad.timestamp++;},[i,on]);await p.waitForTimeout(120);}};
-   const focus=()=>p.evaluate(()=>{const d=document.activeElement.dataset;return d.element||d.choose||d.hubAction||'';}),save=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),KEY);
-   assert.equal(await focus(),'fire','a escolha começa no elemento, não no botão de despertar');
-   await press(15);assert.equal(await focus(),'water');await press(0);
-   assert.equal(await p.locator('[data-element=water]').getAttribute('aria-pressed'),'true');assert.equal(await focus(),'water');
+   const focus=()=>p.evaluate(()=>{const d=document.activeElement.dataset;return d.opt||d.hubAction||'';}),save=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),KEY);
+   // Uma lista e um cursor: o item em foco é o escolhido, e o detalhe e o botão são sempre os dele.
+   assert.equal(await focus(),'emberling','a escolha começa no primeiro companheiro que ainda não nasceu');
+   await press(13);assert.equal(await focus(),'nivea');assert.equal(await p.locator('.sv-opt[aria-checked=true]').count(),1);
    await p.screenshot({path:out+'/01-escolha.png'});
-   for(let i=0;i<8&&await focus()!=='espira';i++)await press(15);assert.equal(await focus(),'espira');await press(0);
-   assert.match(await p.locator('[data-hub-action=incubate]').innerText(),/Espira/);
-   for(let i=0;i<4&&await focus()!=='incubate';i++)await press(13);await press(0);
+   await press(15);assert.equal(await focus(),'espira');const act=()=>p.locator('[data-hub-action=incubate]').innerText();
+   assert.match(await act(),/Despertar Espira/);await press(0);assert.match(await act(),/Confirmar/,'um A apressado não decide quem nasce');assert.ok(!(await save()).incubating);
+   await press(14);await press(15);assert.match(await act(),/Despertar Espira/,'mudar de opção cancela');await press(0);await press(0);
    const s=await save();assert.equal(s.incubating.kind,'espira');assert.ok(s.incubating.readyAt-Date.now()<46000);
    await p.evaluate(k=>{const s=JSON.parse(localStorage.getItem(k));s.incubating.readyAt=1;localStorage.setItem(k,JSON.stringify(s));},KEY);
-   await p.locator('[data-hub-action=hatch][aria-disabled=false]').waitFor({timeout:4000});assert.equal(await focus(),'hatch','o foco continua no botão quando o ovo fica pronto');await press(0);await p.waitForTimeout(900);
+   await p.locator('[data-hub-action=hatch][aria-disabled=false]').waitFor({timeout:4000});assert.equal(await focus(),'egg','o cursor continua no ovo quando ele fica pronto');await press(0);await p.waitForTimeout(900);
    const e=await save();assert.ok(!e.incubating);assert.ok(JSON.stringify(e.pets).includes('espira'));
    await p.screenshot({path:out+'/02-despertou.png'});
    console.log('OK Incubadora inteira no controle: elemento, companheiro, incubação e despertar');

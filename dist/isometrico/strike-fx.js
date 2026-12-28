@@ -6,14 +6,14 @@
 (function(root){
   'use strict';
   const Atlas=root.AuroraStrikeAtlas,Fx=root.AuroraBattleFx,Pets=root.AuroraPets,src=document.currentScript?.src||location.href;
-  const FILE={fire:'fogo',water:'agua',wind:'vento',earth:'terra',glass:'vidro',wine:'vinho',rose:'rosa'},TAU=Math.PI*2,R=Math.round,{dot,ring,ray,hash:h}=Fx;
+  const FILE={fire:'fogo',water:'agua',wind:'vento',earth:'terra',glass:'vidro',wine:'vinho',rose:'rosa',moon:'lua',wild:'mato'},TAU=Math.PI*2,R=Math.round,{dot,ring,ray,hash:h}=Fx;
   const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),lerp=(a,b,k)=>a+(b-a)*k,span=(t,a,b)=>clamp((t-a)/(b-a)),sai=k=>1-(1-clamp(k))**3,smooth=k=>{k=clamp(k);return k*k*(3-2*k);};
-  const GLASS=['#4c1c48','#9c4270','#e07ba4','#ffb8cc','#ffe4ea','#ffffff'],WINE=['#3c0f2e','#7c264a','#b8455e','#f0a080','#ffe8d8','#ffffff'],ROSE=['#3c0a20','#7c1830','#b83044','#e86058','#ffc0a4','#ffffff'],tones=el=>el==='glass'?GLASS:el==='wine'?WINE:el==='rose'?ROSE:Pets.ELEMENTS[el].tones,sheets={}; // vidro e pétala: a Orquídea Ceifeira; vinho e vitral: o Caracol; rosa e espinho: o Cavaleiro
+  const GLASS=['#4c1c48','#9c4270','#e07ba4','#ffb8cc','#ffe4ea','#ffffff'],WINE=['#3c0f2e','#7c264a','#b8455e','#f0a080','#ffe8d8','#ffffff'],WILD=['#2e1a18','#5c3420','#cc8a3a','#f0c468','#fff0b8','#ffffff'],MOON=['#2a2240','#5c4a6a','#a08a8c','#e0cc98','#fff2c4','#ffffff'],ROSE=['#3c0a20','#7c1830','#b83044','#e86058','#ffc0a4','#ffffff'],tones=el=>el==='glass'?GLASS:el==='wine'?WINE:el==='rose'?ROSE:el==='moon'?MOON:el==='wild'?WILD:Pets.ELEMENTS[el].tones,sheets={}; // vidro e pétala: a Orquídea Ceifeira; vinho e vitral: o Caracol; rosa e espinho: o Cavaleiro; pena e luar: a Mãe-da-Lua
   function load(el){
     if(sheets[el])return sheets[el].wait;
     const s=sheets[el]={img:new Image(),ok:false};
     s.wait=new Promise(done=>{s.img.onload=()=>{s.ok=true;done(true);};s.img.onerror=()=>done(false);});
-    s.img.src=new URL('assets/golpes-'+FILE[el]+'.png?v=0.55.0',src).href;
+    s.img.src=new URL('assets/golpes-'+FILE[el]+'.png?v=0.56.0',src).href;
     return s.wait;
   }
   /* ---------- Ferramentas ---------- */
@@ -39,7 +39,7 @@
   // Toca uma vez, a tantos quadros por segundo; from e n recortam a sequência.
   function once(g,el,name,x,y,t,fps,{flip=false,from=0,n=count(el,name)-from}={}){const i=Math.floor(t*fps);if(t>=0&&i<n)put(g,el,name,from+i,x,y,flip);}
   // Tufo (chama, água, neve, poeira): idade de 0 a 1 percorre uma das variantes.
-  const PER={fire:{tufo:[9,3]},water:{tufo:[8,2],neve:[9,2]},earth:{tufo:[9,3]},glass:{tufo:[8,3]},wine:{tufo:[8,3]},rose:{tufo:[8,3]}};
+  const PER={fire:{tufo:[9,3]},water:{tufo:[8,2],neve:[9,2]},earth:{tufo:[9,3]},glass:{tufo:[8,3]},wine:{tufo:[8,3]},rose:{tufo:[8,3]},moon:{tufo:[8,3]},wild:{tufo:[9,3],nuvem:[9,3]}};
   function tuft(g,el,x,y,k,seed=0,name='tufo'){if(k<0||k>=1)return;const [n,v]=PER[el][name];put(g,el,name,Math.floor(h(seed*1.7)*v)*n+Math.floor(k*n),x,y,h(seed*3.1)>.5);}
   // Punhado que estoura em roda: cada tufo com sua direção, velocidade e atraso.
   function burst(g,el,x,y,t,{n=10,v=60,flat=.5,rise=14,life=.6,seed=1,name='tufo',r0=4,late=.1}={}){
@@ -417,7 +417,7 @@
     f.swims??=f.list?.some(x=>x.def.boss&&x.def.swims)&&!!f.boss;paint(g,f,f.t,env);
   }
   // Cor e lugar da luz da cena: no companheiro enquanto junta força, no alvo depois do impacto.
-  const COR={fire:[255,140,60],water:[110,210,255],wind:[170,255,214],earth:[230,190,120],glass:[255,150,190],wine:[255,168,120],rose:[255,124,108]};
+  const COR={wild:[255,206,132],moon:[255,226,160],fire:[255,140,60],water:[110,210,255],wind:[170,255,214],earth:[230,190,120],glass:[255,150,190],wine:[255,168,120],rose:[255,124,108]};
   function light(f){const last=f.T.hit.at(-1),big=f.id.startsWith('joint'),near=v=>clamp(1-Math.abs(v)*2.2),k=Math.max(...f.T.hit.map(x=>f.t<x?near((x-f.t)*1.6):clamp(1-(f.t-x)*1.1)));
     const at=f.t<(f.T.luz??f.T.hit[0]-.12)?f.home:(f.foe?f.foe.e:f.c||f.home);return{at,color:f.id==='giro'&&f.t>=f.T.luz&&f.t<f.T.solta?[112,50,18]:COR[f.element],radius:(big?150:104)+(big?90:62)*k+(f.t>last?0:Math.sin(f.t*30)*4)};}
   root.AuroraStrikeFx={anel,sopro,load,scene,light,fita,put,tones,kit:{put,brota,once,tuft,burst,sparks,debris,fita,cometa,estrela,lingua,over,under}};

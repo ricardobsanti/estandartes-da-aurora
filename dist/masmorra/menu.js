@@ -31,6 +31,7 @@
     loboMusgo: ['Contorna você e salta', 'O lobo gira ao seu redor antes do bote: acompanhe o giro e role para o lado de onde ele veio.'],
     javaliCasca: ['Investida até bater', 'A casca aguenta golpes leves durante o bote. Saia da linha da investida: se ele bater numa parede ou árvore, fica tonto.'],
     louvaOrquidea: ['Dois cortes seguidos', 'Depois do primeiro corte vem outro logo em seguida. Espere o segundo passar para contra-atacar.'],
+    ourico: ['Rola e dispara folhas', 'Ele reveza dois ataques: rola em linha reta ou, ainda enrolado, dispara um leque de três folhas afiadas. As marcas no chão mostram qual dos dois vem.'],
     vespaAmbar: ['Sobe e mergulha', 'A vespa sobe antes do mergulho; a faixa no chão mostra onde ela vai descer.'],
   };
   // Cada criatura da Floresta com elemento e história próprios (antes todas dividiam o mesmo texto).
@@ -40,6 +41,7 @@
     sapoRibeiro: ['Água / Ribeiro', 'Vigia as margens dos ribeiros e dispara de longe quando algo se aproxima da água.'],
     vespaAmbar: ['Âmbar / Ferrão', 'Guarda a seiva endurecida das árvores velhas e ataca do alto.'],
     tocoVivo: ['Madeira / Semente', 'Um toco antigo que despertou zangado e arremessa sementes pesadas.'],
+    ourico: ['Folha / Espinho', 'Cada outono ele troca os espinhos pelas folhas que caem. Mora nos tocos da clareira, onde o chão ainda cheira a serragem.'],
     louvaOrquidea: ['Flor / Lâmina', 'Esconde-se entre as orquídeas e corta duas vezes antes de recuar.'],
     guardiaoPonte: ['Madeira / Pedra', 'O velho protetor da ponte. Lento, mas cada golpe derruba árvores.'],
     cervalAntigo: ['Chuva / Natureza', 'O espírito das cachoeiras, guardião da última lembrança da chuva.'],
@@ -47,19 +49,19 @@
   const BESTIARY = {
     ...Object.fromEntries(Object.entries(root.AuroraForest?.enemyData||{}).map(([id,e])=>[id,{name:e.label,element:FOREST_LORE[id]?.[0]||'Floresta / Natureza',pace:id==='cervalAntigo'?'Chefe (3 fases)':id==='guardiaoPonte'?'Minichefe':e.idle?'À distância':'Corpo a corpo',moves:FOREST_MOVES[id]?.[0]||(e.idle?'Preparação visível e disparo':'Perseguição, preparação e investida'),text:FOREST_LORE[id]?.[1]||'Uma criatura da Floresta dos Ecos.',tip:FOREST_MOVES[id]?.[1]||'Observe a preparação do ataque e aproveite a recuperação. Troncos e ruínas oferecem cobertura.'}])),
     espinheiro: {
-      name: 'Espinheiro', element: 'Natureza / Espinho', pace: 'Rápido', moves: 'Bote com raízes e investida diagonal',
+      name: 'Espinheiro', element: 'Natureza / Espinho', pace: 'Rápido', moves: 'Bote rápido e salto para trás',
       text: 'Trepadeira que aprendeu a correr sobre as próprias raízes.',
-      tip: 'A crista clareia antes do bote. Role através da passagem e ataque enquanto ele finca as raízes.',
+      tip: 'A crista clareia antes do bote. Depois da mordida ele salta para trás: role na direção dele para alcançá-lo antes que se recomponha.',
     },
     caramujo: {
-      name: 'Caramujo de Vidro', element: 'Vidro / Vinha', pace: 'Lento (rápido ao rolar)', moves: 'Recolhe-se na casca e rola em linha reta',
+      name: 'Caramujo de Vidro', element: 'Vidro / Vinha', pace: 'Lento (rápido ao rolar)', moves: 'Rola em linha reta e ricocheteia',
       text: 'Come as folhas das parreiras e os cacos dos vitrais. Com o tempo, a casca aprende a guardar luz.',
-      tip: 'Quando ele some dentro da casca, saia da faixa marcada no chão. Depois de rolar, ele demora a pôr a cabeça para fora: é a hora de atacar.',
+      tip: 'Quando ele some dentro da casca, saia da faixa marcada no chão e cuidado com a parede: ele ricocheteia uma vez. Depois de rolar, ele demora a pôr a cabeça para fora: é a hora de atacar.',
     },
     escudeiro: {
-      name: 'Escudeiro Vazio', element: 'Aço / Roseira', pace: 'Médio', moves: 'Aponta a lança e avança em linha reta',
+      name: 'Escudeiro Vazio', element: 'Aço / Roseira', pace: 'Médio', moves: 'Firma a postura e avança com a lança',
       text: 'Armadura da antiga guarda dos jardineiros. Lá dentro não há ninguém: só raízes que decoraram o posto.',
-      tip: 'A lança alcança longe. Role para o lado quando ele a deitar e ataque enquanto ele a recolhe.',
+      tip: 'Com a lança deitada, golpes leves de frente não o abalam. Role para o lado e ataque pelas costas ou enquanto ele a recolhe.',
     },
     esporeira: {
       name: 'Esporeira', element: 'Veneno / Esporo', pace: 'À distância', moves: 'Disparo de esporo luminoso',
@@ -390,6 +392,7 @@
         <small>${it.qty > 1 ? `×${it.qty} · ` : ''}${TYPE_LABEL[d.type] || ''} · ${d.rarity}${effect ? ' · ' + effect : ''}</small></div>
       </div>
       ${compare || `<p>${d.description}</p>`}
+      ${d.gift ? `<p class="gift"><b>Dom</b> ${d.gift}</p>` : ''}
       ${btns ? `<div class="detail-actions">${btns}</div>` : '<p class="hint">Material de forja: leve aos artesãos da superfície.</p>'}`;
     const btn = $('detailAct');
     if (btn) btn.addEventListener('click', () => act());

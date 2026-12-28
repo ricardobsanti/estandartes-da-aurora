@@ -9,7 +9,7 @@ const server=fork(path.resolve(__dirname,'../tools/serve.cjs'),[],{env:{...proce
  try{
   const page=await browser.newPage({viewport:{width:1280,height:800}}),errors=[];
   page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.status()>=400)errors.push(`${r.status()} ${r.url()}`)});
-  await page.goto('http://127.0.0.1:4194/?abertura=0');await page.locator('#replay-chapters').click();
+  await page.goto('http://127.0.0.1:4194/?abertura=0');await page.locator('#open-options').click();await page.locator('[data-otab=cenas]').click();await page.locator('#replay-chapters').click();
   const before=await page.evaluate(()=>localStorage.getItem('estandartes-kalandra:v1'));
   for(const id of ['archive','glasshouse']){
    await page.locator(`[data-memory="${id}"]`).click();

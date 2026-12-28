@@ -24,9 +24,9 @@
     'rugido-pedra', 'rugido-fera', 'rugido-lamina', 'rugido-fundo', 'queda-chefe', 'tesoura-1', 'tesoura-2', 'asas', 'petalas', 'raizes', 'impulso', 'chamado', 'carga'];
   const MUSIC = { explore: 'musica-masmorra', dark: 'musica-sombra', battle: 'musica-chefe', boss: 'musica-chefe' };
   // De que é feito quem apanha, e a voz de cada chefe.
-  const BODY = { sentinela: 'pedra', ermitao: 'casca', cascudo: 'casca', regente: 'vidro', ceifeira: 'vidro', caracol: 'vidro', caramujo: 'vidro', cavaleiro: 'pedra', escudeiro: 'pedra', espinheiro: 'lenho', esporeira: 'lenho', tocoVivo: 'lenho',
+  const BODY = { sentinela: 'pedra', ermitao: 'casca', cascudo: 'casca', regente: 'vidro', ceifeira: 'vidro', caracol: 'vidro', caramujo: 'vidro', cavaleiro: 'pedra', escudeiro: 'pedra', espinheiro: 'lenho', esporeira: 'lenho', tocoVivo: 'lenho', urutau: 'lenho', ourico: 'lenho',
     javaliCasca: 'lenho', guardiaoPonte: 'lenho', cervalAntigo: 'lenho', vespaAmbar: 'vidro' };
-  const VOICE = { vigia: ['rugido-pedra', .92], ermitao: ['rugido-pedra', 1.12], moreia: ['rugido-fundo', 1], ceifeira: ['rugido-lamina', 1.06], caracol: ['rugido-fundo', 1.18], cavaleiro: ['rugido-pedra', .8], regente: ['rugido-lamina', .84], cervalAntigo: ['rugido-fera', .92] };
+  const VOICE = { vigia: ['rugido-pedra', .92], ermitao: ['rugido-pedra', 1.12], moreia: ['rugido-fundo', 1], ceifeira: ['rugido-lamina', 1.06], caracol: ['rugido-fundo', 1.18], cavaleiro: ['rugido-pedra', .8], urutau: ['rugido-fera', 1.34], regente: ['rugido-lamina', .84], cervalAntigo: ['rugido-fera', .92] };
   let started = false, amb = null, mood = null, foot = 0, last = { x: 0, y: 0, walk: 0 }, roomRef = null;
   const rnd = (a, b) => a + Math.random() * (b - a);
   const pick = list => list[Math.floor(Math.random() * list.length)];
@@ -57,11 +57,32 @@
     return crowd.n > 3 ? 0 : 1 / (1 + (crowd.n - 1) * .8);
   }
   const roar = (who, v = .6, rate = 1, at) => { const [name, k] = VOICE[who] || VOICE.vigia; return s(name, v, { rate: k * rate, vary: .03, at }); };
+  // Urutau: quatro assobios que descem, cada um mais grave que o anterior; q é a força e pan o lado de onde vem.
+  function canto(tom = 0, q = 1, pan = 0) {
+    [587, 523, 440, 392].forEach((f, i) => { const at = now() + i * .11, k = f * (tom ? .89 : 1) * (q < 1 ? .94 : 1); E.tone(sfx(), { f: k * 1.04, end: k * .93, at, a: .03, d: .24, v: .13 * q * (1 - i * .12), pan }); E.tone(sfx(), { f: k * 2.08, end: k * 1.86, at, a: .03, d: .16, v: .026 * q, pan }); });
+    air(700, 420, .05 * q, .5, now(), pan);
+  }
   // O elemento deixa a própria marca por cima do impacto.
   const MARK = {
     brasa: v => s('fogo-explode', .3 * v, { rate: 1.25 }), fire: v => s('fogo-explode', .34 * v, { rate: 1.15 }),
     gelo: v => s('gelo-parte', .4 * v, { rate: 1.12 }), water: v => s('agua-explode', .36 * v, { rate: 1.2 }),
     luz: v => s('luz-explode', .32 * v, { rate: 1.2 }), wind: v => s('vento-corta', .4 * v, { rate: 1.05 }), earth: v => s('terra-parte', .34 * v, { rate: 1.15 }),
+  };
+
+  /* Voz de cada arma (0.56): corta = passada da lâmina, pesa = golpe final, bate = o que soa por cima do impacto. */
+  const passa = (v, rate, k) => um('lamina', 4, v, { rate: rate * (k ? 1.1 : 1), pan: k ? .12 : -.12 });
+  const ARMA = {
+    blade: { corta: k => passa(.46, .94, k), bate: v => E.bell(sfx(), 83, now(), .012 * v, 0, .3) },
+    ironsword: { corta: k => { passa(.42, .8, k); air(700, 300, .06, .2); }, pesa: () => { s('lamina-pesada', .62, { rate: .84 }); um('peso', 2, .42, { rate: .92, at: now() + .08 }); }, bate: v => um('golpe-pedra', 3, .16 * v, { rate: 1.3 }) },
+    runeblade: { corta: k => { passa(.42, 1.12, k); E.bell(sfx(), k ? 88 : 86, now(), .016, 0, .5); }, bate: (v, h) => { E.bell(sfx(), h ? 81 : 93, now(), .03 * v, 0, .8); } },
+    thornSpear: { corta: k => { passa(.4, 1.18, k); air(1400, 3600, .04, .12); }, bate: v => um('golpe-lenho', 3, .2 * v, { rate: 1.35 }) },
+    forestSpear: { corta: k => { passa(.4, 1.1, k); s('bolhas', .12, { rate: 1.6 }); }, bate: v => s('agua-explode', .2 * v, { rate: 1.45 }) },
+    quebraCasco: { corta: k => { passa(.4, .72, k); air(420, 180, .09, .24); }, pesa: () => { s('lamina-pesada', .56, { rate: .74 }); s('terra-parte', .42, { rate: .86, at: now() + .08 }); um('peso', 2, .5, { rate: .8, at: now() + .08 }); }, bate: (v, h) => { um('golpe-pedra', 3, (h ? .42 : .26) * v, { rate: .86 }); if (h) s('casco-racha', .26 * v, { rate: .9 }); } },
+    sabreMare: { corta: k => { passa(.36, 1.04, k); s('agua-explode', .13, { rate: 1.7 }); }, pesa: () => { s('lamina-pesada', .5, { rate: 1.05 }); s('agua-explode', .36, { rate: .95 }); }, bate: (v, h) => { s('agua-explode', (h ? .34 : .22) * v, { rate: h ? 1.05 : 1.35 }); s('bolhas', .16 * v, { rate: 1.3 }); } },
+    laminaPetala: { corta: k => { s('tesoura-' + (k ? 2 : 1), .3, { rate: 1.35 }); s('petalas', .22, { rate: 1.2 }); }, pesa: () => { s('tesoura-2', .46, { rate: 1.05 }); s('petalas', .42); }, bate: v => s('petalas', .2 * v, { rate: 1.35 }) },
+    espadaVitral: { corta: k => { passa(.38, 1.16, k); E.bell(sfx(), k ? 91 : 88, now(), .014, 0, .4); }, bate: (v, h, crit) => { um('golpe-vidro', 3, (h ? .36 : .24) * v, { rate: 1.12 }); if (crit) { s('quebra', .34 * v, { rate: 1.3 }); E.bell(sfx(), 95, now() + .03, .04 * v, 0, 1); } } },
+    lancaRoseira: { corta: k => { passa(.42, .98, k); air(900, 2600, .06, .14); }, pesa: () => { s('lamina-pesada', .56, { rate: .94 }); s('raizes', .34, { rate: 1.15 }); }, bate: (v, h) => { um('golpe-lenho', 3, .22 * v, { rate: 1.05 }); if (h) s('petalas', .3 * v, { rate: .95 }); } },
+    penaLua: { corta: k => { air(1500, 4200, .05, .16); s('asas', .24, { rate: 1.45 }); passa(.24, 1.3, k); }, pesa: () => { s('asas', .44, { rate: 1.1 }); s('lamina-pesada', .4, { rate: 1.16 }); }, bate: (v, h) => { E.bell(sfx(), h ? 79 : 86, now(), .026 * v, 0, 1.1); if (h) E.bell(sfx(), 91, now() + .06, .02 * v, .2, 1.3); } },
   };
 
   /* ---------- Efeitos por evento ---------- */
@@ -76,11 +97,16 @@
       else {s('passo-'+(1+Math.floor(Math.random()*5)),(ev.material==='stone'?.16:.10)*v,{rate:ev.material==='stone'?rnd(.95,1.12):rnd(.75,.95),pan});if(ev.material==='stone')E.burst(sfx(),{type:'highpass',f:1600,a:.001,d:.025,v:.022*v,pan});}
     },
     swing(ev) {
+      if (ARMA[ev.arma]?.corta) return ARMA[ev.arma].corta(ev.combo || 0);
       const k = ev.combo || 0;
       if (k === 2) { s('lamina-pesada', .55, { rate: 1.12 }); um('lamina', 4, .2, { rate: .8 }); }
       else um('lamina', 4, .46, { rate: k ? 1.12 : 1, pan: k ? .12 : -.12 });
     },
-    heavy() { s('lamina-pesada', .6); um('peso', 2, .3, { rate: 1.1, at: now() + .09 }); },
+    // Pétala da Lâmina-Pétala que volta: um corte fino, quase só ar.
+    petalReturn() { um('lamina', 4, .2, { rate: 1.75 }); s('petalas', .2, { rate: 1.5 }); },
+    heavy(ev) {
+      if (ARMA[ev?.arma]?.pesa) return ARMA[ev.arma].pesa();
+      s('lamina-pesada', .6); um('peso', 2, .3, { rate: 1.1, at: now() + .09 }); },
     // Passo-relâmpago: zunido que sobe ao sumir e um sino curto ao reaparecer.
     dashAttack() { air(900, 5200, .07, .1); s('magia', .18, { rate: 1.7 }); },
     dashArrive() { air(5200, 1200, .05, .12); E.bell(sfx(), 86, now(), .025, 0, .6); },
@@ -113,6 +139,7 @@
       if (heavy) um('peso', 2, (ev.joint ? .62 : .44) * v, { rate: ev.joint ? .9 : 1.05 });
       if (ev.crit) { s('critico', .5 * v); K.dip(.45, .12); } else if (ev.joint) K.dip(.4, .22); else K.dip(heavy ? .5 : .68, .06);
       if (!ev.joint) MARK[ev.element]?.(v);
+      ARMA[ev.arma]?.bate?.(v, heavy, ev.crit);
       if (ev.enemy === 'eco' && Math.random() < .5) s('eco-dor', .22, { rate: 1.15 });
       if (ev.enemy === 'larva' || ev.enemy === 'ninho') s('larva', .25, { rate: 1.2 });
     },
@@ -130,11 +157,12 @@
     heroHurt(ev) {
       const strong = ev.heavy || ev.damage >= 20;
       if (strong) s('ferida-grave', .72); um('ferida', 3, strong ? .4 : .62);
-      if (ev.battle && ev.heavy) ({ ermitao: () => s('terra-parte', .4), moreia: () => s('agua-explode', .4), ceifeira: () => s('quebra', .3, { rate: 1.2 }), caracol: () => { s('terra-parte', .34); s('quebra', .34); }, cavaleiro: () => { s('terra-parte', .32); um('lamina', 4, .3, { rate: .8 }); } })[ev.enemy]?.();
+      if (ev.battle && ev.heavy) ({ ermitao: () => s('terra-parte', .4), moreia: () => s('agua-explode', .4), ceifeira: () => s('quebra', .3, { rate: 1.2 }), caracol: () => { s('terra-parte', .34); s('quebra', .34); }, cavaleiro: () => { s('terra-parte', .32); um('lamina', 4, .3, { rate: .8 }); }, urutau: () => { s('asas', .4, { rate: .9 }); s('vento-corta', .34); } })[ev.enemy]?.();
       K.dip(strong ? .3 : .5, strong ? .26 : .14);
     },
     heroDied() { s('ferida-grave', .8, { rate: .8 }); s('dano-heroi', .4, { rate: .7 }); setMood(null); },
     shot(ev) {
+      if (ev.skin === 'forestQuill') { um('lamina', 4, .3, { rate: 1.6 }); s('petalas', .3, { rate: 1.2 }); return; }
       s('disparo', .28, { rate: ev.skin === 'spore' ? .73 : 1.1 });
       if (ev.skin === 'spore') s('toxina', .34);
       if (ev.skin === 'glass') E.bell(sfx(), 84, now(), .06, 0, .5);
@@ -251,6 +279,14 @@
         cut: () => s('tesoura-1', .56), cut2: () => s('tesoura-2', .62), crouch: () => { s('raizes', .22, { rate: 1.3 }); s('carga', .22, { rate: 1.6 }); },
         leap: () => { s('impulso', .5, { rate: 1.1 }); s('asas', .4, { rate: 1.2 }); }, dive: () => { air(4200, 500, .1, .26); s('lamina-pesada', .42, { rate: .9 }); },
         petals: () => s('petalas', .5), volley: () => um('lamina', 4, .34, { rate: 1.3 }), grow: () => s('raizes', .5), bloom: () => { s('petalas', .46, { rate: .85 }); s('magia', .24, { rate: .8 }); },
+        // A guarda dos mini-chefes: patas, asas, terra, bolha, folhas e lança.
+        scuttle: () => { for (let i = 0; i < 4; i++) um('golpe-pedra', 3, .1, { rate: 1.9, at: now() + i * .05 }); }, snapclaw: () => { s('pinca', .6); um('lamina', 4, .3, { rate: 1.3 }); }, stomp: () => { um('peso', 2, .5, { rate: .95 }); s('terra-parte', .24, { rate: 1.2 }); },
+        flutter: () => { s('asas', .3, { rate: 1.5 }); setTimeout(() => s('asas', .24, { rate: 1.6 }), 170); }, wingdust: () => { s('asas', .4, { rate: 1.25 }); for (let i = 0; i < 3; i++) E.bell(sfx(), 94 + i * 3, now() + .1 + i * .05, .018, rnd(-.4, .4), .6); },
+        paw: () => { s('raizes', .24, { rate: 1.5 }); setTimeout(() => s('raizes', .22, { rate: 1.6 }), 150); }, trot: () => { for (let i = 0; i < 6; i++) um('peso', 2, .13, { rate: 1.7, at: now() + i * .075 }); }, skid: () => { s('terra-parte', .34, { rate: 1.4 }); air(1400, 400, .1, .24); },
+        puff: () => { s('toxina', .3, { rate: 1.1 }); air(500, 180, .13, .34); }, spintop: () => { s('casco-rola', .5, { rate: 1.5 }); s('golpe-vidro-2', .14, { rate: 1.6 }); }, bubble: () => { s('bolhas', .34, { rate: .6 }); air(220, 620, .06, .5); }, pop: () => { s('bolhas', .4, { rate: 1.8 }); s('agua-explode', .34, { rate: 1.3 }); um('golpe-vidro', 3, .2, { rate: 1.5 }); },
+        leaves: () => { s('petalas', .5, { rate: .75 }); air(2600, 1500, .07, .4); }, dig: () => { s('terra-parte', .3, { rate: 1.5 }); s('raizes', .3, { rate: 1.3 }); }, leafburst: () => { s('petalas', .6, { rate: .7 }); s('terra-parte', .4, { rate: 1.1 }); s('impulso', .34, { rate: 1.2 }); },
+        quills: () => { um('lamina', 4, .34, { rate: 1.6 }); s('petalas', .4, { rate: 1.2 }); air(900, 3800, .12, .2); }, quillhit: () => { for (let i = 0; i < 4; i++) um('golpe-lenho', 3, .15, { rate: 1.7, at: now() + i * .025 }); }, march: () => { for (let i = 0; i < 4; i++) um('golpe-pedra', 3, .12, { rate: .9, at: now() + i * .13 }); },
+        stab: () => { um('lamina', 4, .42, { rate: 1.15 }); air(3800, 1200, .1, .08); },
         // Caracol-Vitral: vidro que fecha, casca que rola, mosto e luz.
         shut: () => { s('casca', .5, { rate: .85 }); s('trava', .3, { rate: .7 }); }, rev: () => { s('casco-rola', .5, { rate: 1.25 }); s('carga', .3, { rate: 1.3 }); }, roll: () => { s('casco-rola', .62, { rate: .95 }); s('impulso', .5, { rate: .9 }); },
         bounce: () => { s('impulso', .36, { rate: 1.3 }); um('golpe-vidro', 3, .3); }, spit: () => { s('bolhas', .4, { rate: 1.5 }); s('impulso', .34, { rate: 1.3 }); }, gulp: () => s('bolhas', .4, { rate: .8 }),
@@ -258,6 +294,10 @@
         lower: () => { um('golpe-pedra', 3, .24, { rate: .7 }); s('raizes', .3, { rate: 1.2 }); }, gallop: () => { s('impulso', .56, { rate: .8 }); for (let i = 0; i < 4; i++) um('peso', 2, .16 + i * .05, { rate: 1.3, at: now() + i * .1 }); }, pierce: () => s('lamina-pesada', .5, { rate: 1.15 }), sweep: () => { s('lamina-pesada', .56, { rate: .82 }); air(3200, 420, .1, .3); },
         vines: () => s('raizes', .5, { rate: 1.1 }), whip: () => { air(5200, 900, .12, .1); um('lamina', 4, .32, { rate: 1.45 }); s('raizes', .2, { rate: 1.6 }); }, crack: () => { s('terra-parte', .5, { rate: .9 }); s('raizes', .44, { rate: .8 }); }, thorn: () => { s('raizes', .4, { rate: 1.4 }); um('golpe-lenho', 3, .3, { rate: 1.1 }); },
         cage: () => { s('raizes', .56, { rate: .7 }); s('carga', .4, { rate: .8 }); }, rosebloom: () => { s('petalas', .56, { rate: .8 }); s('luz-explode', .34, { rate: .9 }); }, oath: () => { s('chamado', .5, { rate: .8 }); um('peso', 2, .4, { rate: .7 }); },
+        // Mãe-da-Lua: penas, garras e o canto do urutau, uma escala triste que desce e volta mais baixa da mata.
+        hunch: () => { s('raizes', .2, { rate: 1.5 }); s('petalas', .24, { rate: .8 }); }, swoop: () => { s('asas', .56, { rate: .8 }); air(900, 260, .14, .42); }, claws: () => { um('lamina', 4, .42, { rate: 1.2 }); s('tesoura-2', .34, { rate: .9 }); }, wing: () => { s('asas', .6, { rate: .7 }); s('vento-corta', .46, { rate: .85 }); },
+        inhale: () => air(300, 1100, .07, .5), moan: () => canto(0), moan2: () => canto(1), echo: () => canto(0, .5, -.5), soar: () => { s('asas', .6, { rate: .75 }); setTimeout(() => s('asas', .34, { rate: .8 }), 260); }, hush: () => { K.dip(.35, 1.2); air(260, 120, .1, 1.1); },
+        feathers: () => { um('lamina', 4, .26, { rate: 1.6 }); s('petalas', .4, { rate: 1.3 }); }, crackle: () => { s('casco-racha', .4, { rate: .7 }); s('carga', .3, { rate: .8 }); },
         beam: () => { s('magia', .36, { rate: 1.1 }); E.bell(sfx(), 84, now(), .05, 0, 1); }, spiral: () => { s('luz-explode', .26, { rate: .7 }); s('carga', .4, { rate: .9 }); }, burst: () => { s('quebra', .55, { rate: .95 }); s('vento-corta', .4); },
       })[ev.id]?.();
     },
@@ -333,7 +373,7 @@
     if (!started || !world || !E.live) return;
     const h = world.hero;
     if (world.room !== roomRef) roomAmbience(world.room, !!world.battle);
-    if (!world.room.forest && h.state === 'move' && h.moving) {
+    if (!world.room.forest && !world.room.mata && h.state === 'move' && h.moving) {
       last.walk += Math.hypot(h.x - last.x, h.y - last.y);
       if (last.walk > (h.running ? 15 : 19)) {
         last.walk = 0;

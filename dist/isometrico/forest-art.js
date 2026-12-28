@@ -328,7 +328,13 @@
  }
  function projectile(g,o,p){
   if(!String(p.skin||'').startsWith('forest'))return false;
-  const q=P(o,p.x,p.y),d=M.project(p.vx,p.vy),angle=Math.atan2(d.y,d.x);g.save();g.translate(q.x,q.y-9);g.rotate(angle);g.imageSmoothingEnabled=false;
+  const q=P(o,p.x,p.y),d=M.project(p.vx,p.vy),angle=Math.atan2(d.y,d.x);
+  if(p.skin==='forestQuill'){ // folha-espinho do ouriço: gira no próprio eixo e deixa um risco dourado
+   const Fx=root.AuroraStrikeFx,n=Math.hypot(d.x,d.y)||1;Fx.load('wild');g.save();
+   for(let i=1;i<9;i++){g.globalAlpha=(1-i/9)*Math.min(1,p.t*8);g.fillStyle=i<4?'#f2d58a':'#b9682c';g.fillRect(Math.round(q.x-d.x/n*i*2.4),Math.round(q.y-9-d.y/n*i*2.4),i<4?2:1,1);}
+   g.restore();Fx.put(g,'wild','folha',16+Math.floor(p.t*22)%16,q.x,q.y-9);return true;
+  }
+g.save();g.translate(q.x,q.y-9);g.rotate(angle);g.imageSmoothingEnabled=false;
   if(p.skin==='forestArrow'){g.fillStyle='#6c502f';g.fillRect(-11,-1,15,2);g.fillStyle='#e5d5a0';g.fillRect(2,-2,4,4);g.fillStyle='#cbd9a4';g.fillRect(-10,-3,3,6);}
   else{g.fillStyle=p.skin==='forestRain'?'#9be9e4':'#a9d37b';g.fillRect(-5,-2,9,4);g.fillStyle='#efffd9';g.fillRect(0,-1,4,2);g.fillStyle='#6a9971';g.fillRect(-9,-1,4,2);}
   g.restore();return true;

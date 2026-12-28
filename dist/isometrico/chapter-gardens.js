@@ -213,14 +213,35 @@
     knockResist: 1, impactZ: 27, material: 'ichor', shot: 'glass',
   };
   (T.bosses || (T.bosses = {})).regente = T.enemies.regente;
+  /* Cada um ataca do próprio jeito (0.56.0): o espinheiro morde e salta para trás, o caramujo ricocheteia
+   * uma vez na parede e o escudeiro não cambaleia com golpe leve de frente enquanto prepara a lança. */
+  const JEITO = {
+    espinheiro(w, e, cfg, dt) {
+      if (e.state !== 'recover' || e.t >= .22) return;
+      const v = 105 * dt * (1 - e.t / .3), p = D.sweep(w.room, e.x, e.y, -e.dir.x * v, -e.dir.y * v, cfg.radius - 2, false);
+      e.x = p.x; e.y = p.y;
+    },
+    caramujo(w, e, cfg, dt, antes) {
+      if (e.state === 'windup') e.quicou = false;
+      if (antes.state !== 'lunge' || e.state !== 'recover' || antes.t + dt >= cfg.lunge || e.quicou) return;
+      const livre = (dx, dy) => !D.sweep(w.room, e.x, e.y, dx * 6, dy * 6, cfg.radius - 2, false).hit;
+      let x = livre(e.dir.x, 0) ? e.dir.x : -e.dir.x, y = livre(0, e.dir.y) ? e.dir.y : -e.dir.y;
+      if (x === e.dir.x && y === e.dir.y) { x = -x; y = -y; } // canto vivo: volta por onde veio
+      e.dir = { x, y }; e.state = 'lunge'; e.t = cfg.lunge * .35; e.quicou = true;
+      w.fx.push({ kind: 'dust', x: e.x, y: e.y, t: 0 }); w.events.push({ type: 'shellBlock' });
+    },
+  };
+  // Golpe leve, de frente, com a lança já erguida: a armadura aguenta sem perder a postura.
+  const firme = (e, knock, dir) => e.type === 'escudeiro' && e.state === 'windup' && (knock || 0) < 150 && !!dir && dir.x * e.dir.x + dir.y * e.dir.y < -.3;
   for (const type of ['espinheiro', 'caramujo', 'escudeiro']) C.registerEnemy(type, {
     update(w, e, cfg, dt) {
-      const { x, y } = e;
+      const { x, y } = e, antes = { state: e.state, t: e.t };
       C.updateEco(w, e, cfg, dt);
+      JEITO[type]?.(w, e, cfg, dt, antes);
       if (e.state === 'chase' && Math.hypot(e.x - x, e.y - y) > .01) e.dir = { x: e.x - x, y: e.y - y };
     },
     // Sem atordoamento em cadeia: um golpe novo não reinicia o atordoamento que já está correndo.
-    hurt(w, e) { if (e.state === 'stagger') return; e.state = 'stagger'; e.t = 0; },
+    hurt(w, e, knock, dir) { if (e.state === 'stagger' || firme(e, knock, dir)) return; e.state = 'stagger'; e.t = 0; },
     parried(w, e, away) { e.state = 'stagger'; e.t = -0.6; e.vx = -away.x * 130; e.vy = -away.y * 130; },
   });
   C.registerEnemy('esporeira', {

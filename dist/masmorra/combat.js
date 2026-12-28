@@ -193,7 +193,8 @@
       world.fx.push({ kind: 'dust', x: h.x - h.attackDir.x * 8, y: h.y, t: 0 });
       world.events.push({ type: 'dashAttack' });
     }
-    world.events.push({ type: 'swing', combo: index, dash });
+    h.cut = false;
+    world.events.push({ type: 'swing', combo: index, dash, arma: h.attackStep.arma });
   }
 
   // Mira assistida: as 8 direções do teclado (giradas no isométrico) erram alvos na diagonal; o golpe
@@ -218,7 +219,7 @@
     const s = TUNING.combo[index], p = TUNING.weapons[world.bag.equipment.weapon] || TUNING.weapons.starter;
     const speedMult = 1 / Math.max(0.75, 1 + (heroStats(world).atkSpeed || 0) / 100);
     const tempo = p.tempo * speedMult;
-    return { ...s, tempo, windup: s.windup * tempo, active: s.active * tempo,
+    return { ...s, arma: world.bag.equipment.weapon, tempo, windup: s.windup * tempo, active: s.active * tempo,
       duration: s.duration * tempo, chainAt: s.chainAt * tempo, reach: s.reach * p.reach, knock: s.knock * p.knock };
   }
 
@@ -562,13 +563,14 @@
         const distance=step.lunge*(progress(h.t)-progress(h.t-dt));
         moveHero(world,h.attackDir.x*distance,h.attackDir.y*distance,dt);
       }
+      if (!h.cut && h.t >= step.windup) { h.cut = true; swingFx(world, step, h.combo); }
       // Um quadro lento que atravessa a janela de contato ainda resolve o golpe.
       if (h.t >= step.windup && h.t-dt < strike) resolveHeroHits(world, step);
       // Golpe pesado: onda de choque no chão à frente no instante do impacto.
       if (step.heavy && !h.shocked && h.t >= step.windup) {
         h.shocked = true;
         world.fx.push({ kind: 'shock', x: h.x + h.attackDir.x * 16, y: h.y + h.attackDir.y * 10 + 2, t: 0 });
-        world.events.push({ type: 'heavy' });
+        world.events.push({ type: 'heavy', arma: step.arma });
       }
       if (h.rollBuffer > 0 && h.rollCd <= 0 && h.t >= strike) { startRoll(world, input); return; }
       if (h.t >= strike && consumeSkill(world, input)) return;
@@ -682,7 +684,7 @@
       diff = Math.atan2(Math.sin(diff), Math.cos(diff));
       if (dist > e.radius + 4 && Math.abs(diff) > ((step.arc / 2) * Math.PI) / 180) continue;
       if (!D.lineFree(world.room, { x: cx, y: cy }, { x: ex, y: ey })) continue;
-      hitEnemy(world, e, step);
+      hitEnemy(world, e, step, dist);
     }
     resolvePropHits(world, step, cx, cy, facing);
   }
@@ -693,22 +695,62 @@
     if (input.jump && h.state !== 'jump') h.jumpBuffer = 0.25;
   }
 
-  function hitEnemy(world, e, step) {
+  /* Rastro e impacto próprios de cada arma (weapon-fx.js desenha). */
+  function swingFx(world, step, combo, at = world.hero, dir = world.hero.attackDir) {
+    world.fx.push({ kind: 'armaCorte', arma: step.arma, x: at.x, y: at.y, dir: { ...dir }, reach: step.reach, arc: step.arc, active: step.active,
+      heavy: !!step.heavy, thrust: step.name === 'estocada', lado: world.hero.face === 'left' ? -1 : 1, seed: world.fxSeed = ((world.fxSeed || 0) + 1) % 97, t: 0 });
+  }
+  function hitFx(world, arma, e, z, more) {
+    world.fx.push({ kind: 'arma', arma, x: e.x, y: e.y, z, seed: world.fxSeed = ((world.fxSeed || 0) + 1) % 97, t: 0, ...more });
+  }
+  // O dom da arma, depois do acerto. A onda e a cura saem uma vez por golpe final.
+  function weaponGift(world, e, step, damage) {
+    const h = world.hero, p = TUNING.weapons[step.arma];
+    if (!p) return;
+    if (p.echo && e.dying < 0) (world.echoes ||= []).push({ e, room: world.room, damage: Math.max(1, Math.round(damage * p.echo)), arma: step.arma, dir: { ...h.attackDir }, t: .2 });
+    if (!step.heavy || h.hits.size > 1) return;
+    if (p.heal && h.hp < h.maxHp) {
+      const before = h.hp; h.hp = Math.min(h.maxHp, h.hp + p.heal);
+      world.fx.push({ kind: 'heal', x: h.x, y: h.y - 26, value: h.hp - before, t: 0 });
+    }
+    if (p.wave) for (const o of world.enemies) {
+      const dx = o.x - e.x, dy = o.y - e.y, d = Math.hypot(dx, dy) || 1;
+      if (o === e || o.dying >= 0 || d > p.wave.radius + o.radius || !D.lineFree(world.room, { x: e.x, y: e.y - 8 }, { x: o.x, y: o.y - 8 })) continue;
+      if (damageEnemy(world, o, Math.max(1, Math.round(damage * p.wave.mult)), 90, { x: dx / d, y: dy / d }, { hitstop: 0, ambient: true }) !== false) hitFx(world, step.arma, o, 10);
+    }
+  }
+  // Pétalas que voltam: cada uma corta sozinha, um instante depois.
+  function updateEchoes(world, dt) {
+    if (!world.echoes?.length) return;
+    for (const q of world.echoes) {
+      if ((q.t -= dt) > 0 || q.room !== world.room || q.e.dying >= 0 || !world.enemies.includes(q.e)) continue;
+      if (damageEnemy(world, q.e, q.damage, 0, q.dir, { hitstop: 0, ambient: true, weight: .5 }) !== false) {
+        hitFx(world, q.arma, q.e, enemyTuning(q.e).impactZ ?? 14, { volta: true });
+        world.events.push({ type: 'petalReturn' });
+      }
+    }
+    world.echoes = world.echoes.filter(q => q.t > 0 && q.room === world.room);
+  }
+
+  function hitEnemy(world, e, step, dist = 0) {
     const h = world.hero;
     h.hits.add(e.id);
     const stats = heroStats(world);
     const crit = (world.floor?.chapter || world.critEnabled) && stats.critChance > 0 && Math.random() * 100 < stats.critChance;
-    const baseDmg = Math.round((step.attack ?? stats.attack) * step.mult);
-    const finalDmg = crit ? Math.round(baseDmg * 1.75) : baseDmg;
-    const landed = damageEnemy(world, e, finalDmg, step.knock, h.attackDir, { crit, weight: step.heavy ? 1.4 : h.combo === 1 ? 1.05 : .85,
+    const power = TUNING.weapons[step.arma] || {}, tip = power.tip && dist > step.reach * .6;
+    const baseDmg = Math.round((step.attack ?? stats.attack) * step.mult * (tip ? power.tip : 1));
+    const finalDmg = crit ? Math.round(baseDmg * (power.crit || 1.75)) : baseDmg;
+    const landed = damageEnemy(world, e, finalDmg, step.knock, h.attackDir, { crit, arma: step.arma, weight: step.heavy ? 1.4 : h.combo === 1 ? 1.05 : .85,
       hitstop: step.heavy ? .095 : h.combo === 1 ? .07 : .064 });
     if (landed === false) return; // casco anulou o golpe: sem runa nem energia
     enchantHit(world, e);
+    hitFx(world, step.arma, e, enemyTuning(e).impactZ ?? 14, { heavy: !!step.heavy, crit });
+    weaponGift(world, e, step, finalDmg);
     if (crit) {
       world.hitstop = Math.max(world.hitstop, 0.115);
       world.events.push({ type: 'crit', enemy: e.type, amount: finalDmg });
     } else if (step.heavy) world.hitstop = Math.max(world.hitstop, .095);
-    gainEnergy(world, step.heavy ? TUNING.special.gain.heavy : TUNING.special.gain.hit);
+    gainEnergy(world, (step.heavy ? TUNING.special.gain.heavy : TUNING.special.gain.hit) + (power.energy || 0));
   }
 
   function resolvePropHits(world, step, cx, cy, facing) {
@@ -831,7 +873,7 @@
     world.events.push({ type: 'chestOpened' });
     // Lança os itens para o lado oposto ao herói, para que caiam à vista.
     const dx = p.x - world.hero.x, dy = p.y - world.hero.y, m = Math.hypot(dx, dy) || 1;
-    spawnLoot(world, p.x + (dx / m) * 16, p.y + 6 + (dy / m) * 8, Items.roll(p.lootTable || 'chest'), 1.6, { x: (dx / m) * 2.2, y: (dy / m) * 2.2 + 0.6 });
+    spawnLoot(world, p.x + (dx / m) * 16, p.y + 6 + (dy / m) * 8, Items.fresh(world.bag, Items.roll(p.lootTable || 'chest')), 1.6, { x: (dx / m) * 2.2, y: (dy / m) * 2.2 + 0.6 });
   }
 
   function lootShore(room,y,from=y) {
@@ -935,7 +977,7 @@
     const isCrit = !!opts?.crit;
     world.fx.push({ kind: 'number', x: e.x, y: e.y - 34, value: amount, color: 'enemy', crit: isCrit, t: 0 });
     splatter(world, e.x, e.y, dir, cfg.material || (e.type === 'eco' ? 'ichor' : 'stone'), e.hp <= 0 || isCrit ? 2 : 1);
-    world.events.push({ type: 'enemyHit', enemy: e.type, amount, dir: { ...dir }, heavy: knock >= 150 || isCrit, crit: isCrit, ambient });
+    world.events.push({ type: 'enemyHit', enemy: e.type, amount, dir: { ...dir }, heavy: knock >= 150 || isCrit, crit: isCrit, ambient, arma: opts?.arma });
     if (e.hp <= 0) {
       e.dying = 0;
       e.state = 'dying';
@@ -1247,6 +1289,7 @@
     const sdt = dt * timeScale(world);
     world.timeScale = timeScale(world);
     world.time += sdt;
+    updateEchoes(world, sdt);
     updateEnemies(world, sdt);
     updateProjectiles(world, sdt);
     updateLoot(world, sdt);
@@ -1265,7 +1308,7 @@
     return world.doorsOpen && h.state!=='jump' && h.state!=='sinking' && h.state!=='dead' && !world.finishBeat ? D.exitDirection(world.room,h.x,h.y) : null;
   }
 
-  const api = { registerEnemy, AI, updateFx, updateEco, spawnEnemy, updateSentinela, splatter, spawnLoot, openChest, spawnRewardChest, heroLantern, timeScale, dashEnvelope, skillEnvelope, spinProgress, gainEnergy, knowsSkill, knownSkills, selectedSkill, swapSkill, canAfford, enemyTuning, sentinelVolley, createWorld, createHero, createBag, heroStats, enterRoom, step, hurtHero, damageEnemy, faceOf, FACE_VEC, rollSpeed };
+  const api = { registerEnemy, AI, updateFx, updateEco, spawnEnemy, updateSentinela, splatter, swingFx, hitFx, spawnLoot, dropLoot, openChest, spawnRewardChest, heroLantern, timeScale, dashEnvelope, skillEnvelope, spinProgress, gainEnergy, knowsSkill, knownSkills, selectedSkill, swapSkill, canAfford, enemyTuning, sentinelVolley, createWorld, createHero, createBag, heroStats, enterRoom, step, hurtHero, damageEnemy, faceOf, FACE_VEC, rollSpeed };
   root.AuroraCombat = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window === 'undefined' ? globalThis : window);

@@ -10,6 +10,7 @@
   larva:{"src":"assets/monstro-larva.png","w":51,"h":34,"cols":12,"ax":23,"ay":31,"clips":{"crawl":[0,8],"rear":[8,3],"lunge":[11,2],"dying":[13,3]}},
   espinheiro:{"src":"assets/monstro-espinheiro.png","w":70,"h":45,"cols":12,"ax":36,"ay":38,"clips":{"idle":[0,8],"walk":[8,8],"windup":[16,5],"lunge":[21,3],"recover":[24,5],"stagger":[29,2],"dying":[31,4]}},
   caramujo:{"src":"assets/caramujo.png","w":75,"h":44,"cols":12,"ax":34,"ay":41,"clips":{"idle":[0,8],"walk":[8,8],"windup":[16,5],"lunge":[21,12],"recover":[33,7],"stagger":[40,2],"dying":[42,6]}},
+  ourico:{"src":"assets/ourico.png","w":61,"h":44,"cols":12,"ax":30,"ay":35,"clips":{"idle":[0,8],"walk":[8,8],"windup":[16,6],"lunge":[22,10],"recover":[32,6],"stagger":[38,4],"dying":[42,6]}},
   escudeiro:{"src":"assets/escudeiro.png","w":84,"h":75,"cols":8,"ax":23,"ay":64,"clips":{"idle":[0,8],"walk":[8,8],"windup":[16,6],"lunge":[22,4],"recover":[26,6],"stagger":[32,6],"dying":[38,8]}},
   esporeira:{"src":"assets/monstro-esporeira.png","w":54,"h":62,"cols":12,"ax":22,"ay":49,"clips":{"idle":[0,8],"walk":[8,8],"telegraph":[16,6],"recover":[22,4],"dying":[26,4]}},
   eco:{"src":"assets/monstro-eco.png","w":64,"h":61,"cols":12,"ax":31,"ay":53,"clips":{"float":[0,10],"windup":[10,6],"lunge":[16,2],"recover":[18,4],"stagger":[22,2],"dying":[24,4]}},

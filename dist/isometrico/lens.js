@@ -21,7 +21,7 @@
   const THEME={archive:'archive',tide:'tide',vault:'tide',cistern:'tide',deep:'tide',sanctum:'tide',hall:'hall',crypt:'crypt',traps:'crypt',coral:'coral'};
   function lookOf(w){
     const r=w?.room;if(!r)return'court';
-    if(r.forest)return'forest';
+    if(r.forest||r.mata)return'forest';
     if(w.floor?.id==='glasshouse')return'garden';
     if(r.dark)return'dark';
     return THEME[r.theme]||'archive';

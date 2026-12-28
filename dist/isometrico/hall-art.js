@@ -31,7 +31,7 @@
   }
 
   // Salas grandes com arte própria (piso, enfeites, vida) e os vãos que elas trazem: cada uma no seu arquivo.
-  const BIG={deep:'AuroraCistern',palm:'AuroraPalm',cellar:'AuroraCellar',guard:'AuroraGuard'},BAYS={lancetas:'AuroraGuard',tapete:'AuroraGuard',armas:'AuroraGuard',garrafas:'AuroraCellar',vitral:'AuroraCellar',sluice:'AuroraCistern',estufa:'AuroraPalm',lua:'AuroraPalm'},big=room=>BIG[room.theme]&&root[BIG[room.theme]];
+  const BIG={deep:'AuroraCistern',palm:'AuroraPalm',cellar:'AuroraCellar',guard:'AuroraGuard',grove:'AuroraGrove'},BAYS={lancetas:'AuroraGuard',tapete:'AuroraGuard',armas:'AuroraGuard',garrafas:'AuroraCellar',vitral:'AuroraCellar',sluice:'AuroraCistern',estufa:'AuroraPalm',lua:'AuroraPalm'},big=room=>BIG[room.theme]&&root[BIG[room.theme]];
 
   /* ---------- Paredes ---------- */
   function wallSheet(len,bays,seed){
@@ -146,6 +146,7 @@
     const put=(src,dx,dy)=>{for(let u=0;u<n;u++){const x=q.x+(s>0?u:-u-1)+dx,y=q.y+F(u/2)-H+dy;g.drawImage(src,u,0,1,H,R(x),R(y),1,H);}};
     put(b,s*7,-4);k.fillStyle=STONE[3];k.fillRect(0,0,n,H);for(let i=6;i>0;i--)put(b,s*i,-F(i/2)-1);put(c,0,0);}
   function walls(g,o,room){
+    if(big(room)?.walls)return big(room).walls(g,o,room); // a mata fecha a sala no lugar do muro
     const p=plan(room);W0=p.wall;STONE=p.stone;CALM=p.calm||null;LIFT=p.lift?1.3:1;
     try{const l=layout(room);
       const make=(n,b,seed)=>{const c=wallSheet(n,b,seed);if(CALM){hushWall(c,b);STONE=p.dim=p.dim||STONE.map(v=>{const [r,q,b]=hex(v),L=10+(r*.3+q*.59+b*.11)*.5;return'rgb('+CALM.map(t=>R(t*L)).join(',')+')';});}return c;};
@@ -165,6 +166,7 @@
       bays:{n:[[0,100,'estufa'],[100,200,'blind'],[200,300,'estufa'],[300,394,'door'],[394,494,'estufa'],[494,626,'lua'],[626,720,'estufa']],w:[[0,118,'estufa'],[118,186,'door'],[186,299,'estufa']]}},
     cellar:{wall:112,calm:[1.08,.86,1.04],stone:ST.wine,floor:()=>root.AuroraCellar.tone,
       bays:{n:[[0,100,'blind'],[100,196,'garrafas'],[196,292,'garrafas'],[292,390,'blind'],[390,514,'vitral'],[514,613,'blind']],w:[[0,85,'garrafas'],[85,153,'door'],[153,249,'blind'],[249,320,'garrafas'],[320,392,'blind']]}},
+    grove:{wall:112,calm:[.70,.98,1.10],lift:1.2,stone:ST.moss,floor:()=>root.AuroraGrove.tone,bays:{n:[],w:[]}},
     guard:{wall:112,calm:[.86,.97,1.19],stone:ST.steel,floor:()=>root.AuroraGuard.tone,
       bays:{n:[[0,110,'armas'],[110,220,'lancetas'],[220,300,'blind'],[300,380,'blind'],[380,460,'blind'],[460,540,'blind'],[540,613,'blind']],w:[[0,28,'slit'],[28,142,'tapete'],[142,222,'blind'],[222,302,'blind'],[302,392,'blind']]}},
     archive:{calm:[.84,1,1.22],stone:ST.sea,n:['books','sea','blind'],w:['blind','books'],floor:()=>parquet(PAL.deck)},

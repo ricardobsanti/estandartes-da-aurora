@@ -22,16 +22,23 @@ test('Capítulo II: as salas grandes ficam no lugar e só o mini-chefe abre a sa
   assert.equal(v.gx+','+v.gy,'5,0');assert.deepEqual(v.exitLocks,{s:true});assert.equal(D.neighbor(w.floor,v,'w').id,'spectrum');assert.ok(D.neighbor(w.floor,v,'s'));
   assert.equal(g.gx+','+g.gy,'3,1');assert.deepEqual(g.exitLocks,{s:true});assert.equal(D.neighbor(w.floor,g,'s').id,'heart');}
 });
+test('Capítulo III: a Clareira dos Carvalhos fica no lugar, no caminho de todos, e só o mini-chefe abre a saída',()=>{
+ for(let seed=1;seed<=20;seed++){const w=world(seed,'forest'),large=[...w.floor.rooms.values()].filter(r=>r.bounds);assert.deepEqual(large.map(r=>r.id),['grove']);const [r]=large;
+  assert.equal(r.gx+','+r.gy,'2,0');assert.deepEqual(r.exitLocks,{e:true});assert.ok(r.miniboss&&r.roam&&r.encounterPlan.protected&&r.mata);
+  // Sem passar por ela não se chega aos selos nem ao Cerval.
+  const seen=new Set(),q=[w.floor.start];while(q.length){const s=q.shift();if(seen.has(s.id))continue;seen.add(s.id);if(s===r)continue;for(const d of Object.keys(s.doors))q.push(D.neighbor(w.floor,s,d));}
+  assert.ok(seen.has('grove'));for(const id of ['seedCircle','seasons','warden','elder'])assert.equal(seen.has(id),false,id+' semente '+seed);}
+});
 test('comportas e plataformas secretas conservam dependências em vinte florestas e estufas diferentes',()=>{
  for(let seed=1;seed<=20;seed++){
-  let w=world(seed,'forest');const reached=new Set(),queue=[w.floor.start];while(queue.length){const r=queue.shift();if(reached.has(r.id))continue;reached.add(r.id);for(const dir of Object.keys(r.doors))if(!r.exitLocks?.[dir])queue.push(D.neighbor(w.floor,r,dir));}assert.ok(reached.has('seedCircle'));assert.ok(reached.has('seasons'));assert.ok(reached.has('warden'));
+  let w=world(seed,'forest');const clareira=[...w.floor.rooms.values()].find(r=>r.id==='grove');assert.deepEqual(clareira.exitLocks,{e:true});clareira.exitLocks={};const reached=new Set(),queue=[w.floor.start];while(queue.length){const r=queue.shift();if(reached.has(r.id))continue;reached.add(r.id);for(const dir of Object.keys(r.doors))if(!r.exitLocks?.[dir])queue.push(D.neighbor(w.floor,r,dir));}assert.ok(reached.has('seedCircle'));assert.ok(reached.has('seasons'));assert.ok(reached.has('warden'));
   for(const gate of F.gates){const r=[...w.floor.rooms.values()].find(r=>r.id===gate[0]),next=[...w.floor.rooms.values()].find(r=>r.id===gate[1]);assert.equal(Math.abs(r.gx-next.gx)+Math.abs(r.gy-next.gy),1);}
   F.activate(w,'nascente');F.activate(w,'cascata');F.update(w,5.3);for(const r of w.floor.rooms.values())assert.ok(!Object.values(r.exitLocks).some(Boolean));
   w=world(seed,'glasshouse');for(const id of ['dew','prism']){const r=[...w.floor.rooms.values()].find(r=>r.id===id),platform=r.traversal.platforms.find(p=>p.secret),next=D.neighbor(w.floor,r,platform.secret);assert.ok(next.secret);}
  }
 });
 test('monstros contornam o tronco sem atravessá-lo e mantêm progresso',()=>{
- const w=world(47,'forest'),r=[...w.floor.rooms.values()].find(r=>r.id==='grove'),p=r.props.find(p=>p.kind==='forestTree');w.room={...r,props:[p],forest:{...r.forest,water:false}};const cx=p.x-6,cy=p.y-6;w.enemies=[C.spawnEnemy({type:'loboMusgo',x:cx-65,y:cy},0)];Object.assign(w.hero,{x:cx+65,y:cy});let turn=0;
+ const w=world(47,'forest'),r=[...w.floor.rooms.values()].find(r=>r.id==='fernTrail'),p=r.props.find(p=>p.kind==='forestTree');w.room={...r,props:[p],forest:{...r.forest,water:false}};const cx=p.x-6,cy=p.y-6;w.enemies=[C.spawnEnemy({type:'loboMusgo',x:cx-65,y:cy},0)];Object.assign(w.hero,{x:cx+65,y:cy});let turn=0;
  for(let i=0;i<500;i++){const e=w.enemies[0],before={x:e.x,y:e.y};N.move(w,e,{...F.enemyData.loboMusgo,speed:65},1/60);assert.equal(D.blockedLocal(w.room,e.x,e.y,7,false),false);assert.ok(Math.hypot(e.x-before.x,e.y-before.y)<1.2);turn=Math.max(turn,Math.abs(e.y-cy));}
  assert.ok(turn>15);assert.ok(Math.hypot(w.enemies[0].x-w.hero.x,w.enemies[0].y-w.hero.y)<12);
 });

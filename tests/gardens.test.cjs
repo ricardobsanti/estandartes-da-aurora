@@ -347,3 +347,32 @@ test('salto do deque herda movimento e desacelera quando Aurora solta o analógi
   assert.ok(w.hero.x>start);
   assert.ok(w.hero.air.x<110+p.vx);
 });
+
+// Cada monstro corpo a corpo dos Jardins ataca do próprio jeito (0.56).
+function sozinho(type, x, y, room = 'briar') {
+  const w = world(); enter(w, room); w.grace = 0; w.room.garden = null; w.room.traversal = null; w.room.props = [];
+  const e = C.spawnEnemy({ type, x, y }, 0); w.enemies = [e];
+  Object.assign(w.hero, { x: 256, y: 192, invul: 99 });
+  return { w, e };
+}
+test('Espinheiro salta para trás depois da mordida', () => {
+  const { w, e } = sozinho('espinheiro', 220, 190);
+  Object.assign(e, { state: 'recover', t: 0, dir: { x: 1, y: 0 } });
+  tick(w, 14); assert.ok(e.x < 210 && e.x > 195, 'recuou: ' + e.x); const x = e.x;
+  tick(w, 12); assert.equal(e.x, x, 'e então para');
+});
+test('Caramujo ricocheteia uma única vez na parede', () => {
+  const { w, e } = sozinho('caramujo', 250, 190), B = require('../dist/masmorra/dungeon.js').INNER;
+  Object.assign(e, { x: B.x0 + 30, state: 'lunge', t: 0, dir: { x: -1, y: 0 } });
+  let quiques = 0, antes = -1;
+  for (let i = 0; i < 80 && e.state === 'lunge'; i++) { tick(w, 1); if (Math.sign(e.dir.x) !== antes) { quiques++; antes = Math.sign(e.dir.x); } }
+  assert.equal(quiques, 1); assert.equal(e.dir.x, 1); assert.equal(e.state, 'recover');
+});
+test('Escudeiro com a lança erguida só ignora golpe leve de frente', () => {
+  for (const [dir, knock, fim] of [[-1, 60, 'windup'], [1, 60, 'stagger'], [-1, 200, 'stagger']]) {
+    const { w, e } = sozinho('escudeiro', 220, 190);
+    Object.assign(e, { state: 'windup', t: .1, dir: { x: 1, y: 0 } });
+    C.damageEnemy(w, e, 5, knock, { x: dir, y: 0 });
+    assert.equal(e.state, fim, dir + '/' + knock);
+  }
+});

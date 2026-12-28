@@ -63,6 +63,7 @@
     g.restore();
     walls(g, o, room, th);
     root.AuroraDressing?.dress(g, o, room);
+    root.AuroraHall?.big(room)?.borda?.(g, o);
     stubs(g, o, room, false);
     return { canvas: c, origin: o };
   }

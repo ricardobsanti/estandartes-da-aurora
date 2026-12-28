@@ -12,7 +12,7 @@ const server=fork(path.resolve(__dirname,'../tools/serve.cjs'),[],{env:{...proce
  });
  fs.writeFileSync('C:/Users/ricar/.codex/visualizations/2026/11/25/01a21333-b822-7303-bd77-00aad0238bf8/chapter-motion-blink.png',Buffer.from(stats.png.split(',')[1],'base64'));
  assert.ok(stats.changed>500);assert.equal(stats.reducedDiff,0);console.log('OK cabelo/manto animam pixels reais; movimento reduzido preserva arte exata',stats.changed);
- await page.locator('#replay-chapters').click();await page.locator('[data-memory="archive"]').click();await page.locator('.chapter-cine[data-shot="0"]').waitFor();
+ await page.locator('#open-options').click();await page.locator('[data-otab=cenas]').click();await page.locator('#replay-chapters').click();await page.locator('[data-memory="archive"]').click();await page.locator('.chapter-cine[data-shot="0"]').waitFor();
  await page.evaluate(()=>{window.cineEvents=[];document.querySelector('.chapter-cine').addEventListener('cine-cue',e=>cineEvents.push(e.detail))});
   await page.keyboard.press('ArrowRight');await page.waitForFunction(()=>cineEvents.some(e=>e.kind==='bells'&&e.at===2.2),null,{timeout:8000});await page.waitForTimeout(300);
  const rings=await page.evaluate(()=>cineEvents.filter(e=>e.kind==='bells'));assert.deepEqual(rings.map(x=>x.at),[.3,2.2]);

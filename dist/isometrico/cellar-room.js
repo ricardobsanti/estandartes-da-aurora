@@ -32,7 +32,7 @@
       ['hallTasting',560,108,{r:0,footprint:{w:112,d:44},height:44}],demi(700,104,0),demi(928,112,1),['pedestal',560,262,{record:'cellar'}],['hallBasket',716,234,{r:10,height:24}],
       // adega: tonéis contra a parede, barris soltos e o baú atrás da pilha
       tun(84,452,1),tun(84,546,1),['hallCaskPile',246,486,{r:0,footprint:{w:76,d:44},height:66}],cask(330,452,0),cask(352,474,1),
-      ['chest',172,606],demi(140,632,2),demi(262,560,0),cask(296,632,1),demi(76,626,0),['brazier',408,604],['hallBasket',400,452,{r:10,height:24}],
+      ['chest',172,606,{lootTable:'cellarChest'}],demi(140,632,2),demi(262,560,0),cask(296,632,1),demi(76,626,0),['brazier',408,604],['hallBasket',400,452,{r:10,height:24}],
       // pátio: as cascas vazias dos menores e as luzes que sobraram
       husk(548,528,0),husk(884,322,1),husk(560,630,1),husk(934,452,0),demi(930,250,2),['brazier',524,420],['brazier',846,262],['urn',938,520],['urnSmall',928,540],
       leaf(112,226,0),leaf(330,226,1),leaf(214,408,2),leaf(476,398,3),leaf(600,300,0),leaf(860,610,2),leaf(470,610,1),

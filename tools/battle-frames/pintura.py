@@ -154,3 +154,44 @@ class Tela:
 
 def outline(t, c=INK):
     t.ink(t.a.copy(), c)
+
+
+# ---------- Folhas ----------
+def monta(path, clips, fn, cols, eixo, vira=False):
+    """Pinta todos os quadros em paralelo, corta a sobra comum e grava a folha em 250 cores; mostra as medidas dela."""
+    import os
+    from concurrent.futures import ProcessPoolExecutor
+    W, AX, AY, s = eixo
+    poses = [o for k in clips for o in clips[k]]
+    with ProcessPoolExecutor(6) as ex:
+        ims = list(ex.map(fn, poses, chunksize=4))
+    a = np.stack([np.asarray(i)[..., 3] for i in ims]).max(0) > 0
+    ys, xs = np.nonzero(a.any(1))[0], np.nonzero(a.any(0))[0]
+    x0, x1, y0, y1 = int(xs[0]), int(xs[-1]) + 1, int(ys[0]), int(ys[-1]) + 1
+    w, h = x1 - x0, y1 - y0
+    f = Image.new('RGBA', (cols * w, -(-len(ims) // cols) * h))
+    for i, im in enumerate(ims):
+        f.paste(im.crop((x0, y0, x1, y1)), (i % cols * w, i // cols * h))
+    q = f.convert('RGB').quantize(250, dither=0)
+    out = Image.fromarray(np.where(np.asarray(f)[..., 3] > 0, np.asarray(q) + 1, 0).astype(np.uint8), 'P')
+    out.putpalette([0, 0, 0] + q.getpalette()[:750])
+    out.save(path, transparency=0, optimize=True)
+    i, table = 0, {}
+    for k in clips:
+        table[k] = [i, len(clips[k])]
+        i += len(clips[k])
+    ax = round(W * s) - round(AX * s) if vira else round(AX * s)
+    print(os.path.basename(path), len(ims), 'quadros', os.path.getsize(path) // 1024, 'KB')
+    print(str(dict(w=w, h=h, cols=cols, ax=ax - x0, ay=round(AY * s) - y0, clips=table)).replace("'", '').replace(' ', ''))
+
+
+def prova(path, poses, fn, cols, k=2, fundo=(34, 36, 52, 255)):
+    """Folha de conferência ampliada."""
+    from concurrent.futures import ProcessPoolExecutor
+    with ProcessPoolExecutor(6) as ex:
+        ims = list(ex.map(fn, poses))
+    w, h = ims[0].size
+    f = Image.new('RGBA', (w * cols, h * -(-len(ims) // cols)), fundo)
+    for i, im in enumerate(ims):
+        f.alpha_composite(im, (i % cols * w, i // cols * h))
+    f.resize((f.width * k, f.height * k), 0).save(path)

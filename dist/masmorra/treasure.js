@@ -21,7 +21,7 @@
     if(cache.has(id))return cache.get(id);
     const c=document.createElement('canvas');c.width=c.height=24;const g=c.getContext('2d');g.imageSmoothingEnabled=false;
     const def=root.SanctuaryBag?.items[id],type=def?.type;
-    const gardenIcon=['thornSpear','barkMantle','dewCharm'].includes(id)&&root.AuroraIcons?.ITEMS[id];
+    const gardenIcon=(['thornSpear','barkMantle','dewCharm'].includes(id)||def?.unique)&&root.AuroraIcons?.ITEMS[id];
     if(gardenIcon){
       gardenIcon.map.forEach((row,y)=>[...row].forEach((pixel,x)=>{
         const color=gardenIcon.pal[pixel];

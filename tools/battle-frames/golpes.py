@@ -1,5 +1,5 @@
 # Efeitos dos golpes dos companheiros e dos golpes conjuntos: quadros 2D pintados com paletas curtas, um atlas por elemento.
-#   python golpes.py                 → dist/isometrico/assets/golpes-{fogo,agua,vento,terra,vidro,vinho,rosa}.png e dist/isometrico/strike-atlas.js
+#   python golpes.py                 → dist/isometrico/assets/golpes-{fogo,agua,vento,terra,vidro,vinho,rosa,lua,mato}.png e dist/isometrico/strike-atlas.js
 #   python golpes.py prova.png fogo  → folha de prova ampliada
 # Cada quadro é uma matriz de índices da paleta (0 = vazio). Nada de degradê: ruído e distância escolhem um tom inteiro.
 import json, math, os, sys
@@ -9,6 +9,7 @@ from scipy import ndimage as nd
 from concurrent.futures import ProcessPoolExecutor
 import onda as mare
 import tecnicas
+import mato
 
 TAU = math.pi * 2
 sin, cos = math.sin, math.cos
@@ -24,7 +25,10 @@ PAL = dict(
     # Caracol-Vitral: vinho (2 a 8), âmbar (9 a 11), lilás (12 a 14) e verde-azulado (15 e 16)
     vinho=hexa('1a1020 3c0f2e 7c264a b8455e e07a70 f8b8a0 ffe8d8 ffffff 8e4a2a e0a03c ffe08a 582a70 8c50a4 d4a8f0 1e6468 7cd4bc'),
     # Cavaleiro Roseira: rosa (2 a 8), folha (9 a 11) e raiz (12 a 15)
-    rosa=hexa('1a1020 3c0a20 7c1830 b83044 e86058 ffa890 ffe4d4 ffffff 24413a 4f7a4c 9cb872 38232b 5c3d3c 8a6250 c09a78'))
+    rosa=hexa('1a1020 3c0a20 7c1830 b83044 e86058 ffa890 ffe4d4 ffffff 24413a 4f7a4c 9cb872 38232b 5c3d3c 8a6250 c09a78'),
+    # Mãe-da-Lua: luar (2 a 7), pena e casca (8 a 11), folha (12 a 14) e eco (15 a 17)
+    lua=hexa('131828 2a2240 5c4a6a a08a8c e0cc98 fff2c4 ffffff 3a2c34 6a5044 9c8064 ccb48c 4e5a2c 8a8a3c c8b45c 2c4270 5c80b4 a8cce4'))
+
 FOGO, AGUA, VENTO, TERRA = PAL['fogo'], PAL['agua'], PAL['vento'], PAL['terra']
 
 
@@ -780,12 +784,77 @@ def rosao(w, h, fases):
     return out
 
 
+# ---------- Pena e luar (Mãe-da-Lua) ----------
+PENA_U = ([[(-12, 0), (-7, -3), (1, -4), (8, -2.6), (11.5, 0), (8, 2.8), (1, 4), (-7, 2.6)], [(-7, -2.4), (1, -3.2), (8, -2), (11, 0), (-7, 0)], [(-3, -2.8), (-.5, -3.2), (-.5, 3.2), (-3, 2.8)],
+           [(4, -3), (6.2, -2.6), (6.2, 2.8), (4, 3)], [(-12, -.6), (9, -.6), (9, .6), (-12, .6)]], [10, 11, 8, 8, 6])
+PLUMA = ([[(-6, 0), (-2, -2.8), (3, -2.6), (6, 0), (3, 2.6), (-2, 2.8)], [(-3, -1.8), (3, -1.8), (5.6, 0), (-3, .4)]], [11, 6])
+LASCA = ([[(-7, 1.4), (-5, -2.4), (4, -3), (8, 0), (3, 2.6)], [(-5, -2), (4, -2.6), (7, -.4), (-4, 0)]], [9, 10])
+
+
+def pluma(t):
+    return [(0., 9), (.2, 10), (.45, 11), (.72, 6)] if t < .4 else [(0., 3), (.3, 4), (.66, 5)]
+
+
+def garras(w, h, n, seed):
+    """Três riscos de garra lado a lado, cada um um instante depois do outro."""
+    out = [np.zeros((h, w), np.uint8) for _ in range(n)]
+    for j, (dx, dy) in enumerate(((-15, -7), (0, 0), (15, 9))):
+        for i, f in enumerate(lamina(w, h, n - 1, [(.42 + j * .05, 1)], 88, 12, seed + j * 5, .62)):
+            q = out[min(n - 1, i + (j > 1))]
+            g = np.roll(f, (dy, dx), (0, 1))
+            q[g > 0] = g[g > 0]
+    return out
+
+
+def som(w, h, defs, cores, seed):
+    """Onda de som em pé, vista de lado: três fios em volta do eixo do voo, com tremor. A metade direita é a da frente.
+    defs: (raio, tremor, quanto já se rasgou). A sala é isométrica: o eixo deitado do anel desce para a direita."""
+    out, cx, cy = [], w / 2, h / 2
+    escuro, meio, claro, luz = cores
+    for i, (R, tr, some) in enumerate(defs):
+        f = np.zeros((h, w), np.uint8)
+        for raio, larg, c, furo in ((1.3, 1.6, escuro, .3), (.6, 1.4, escuro, .3), (.8, 2.2, meio, .12), (1., 4.6, claro, 0)):
+            N = int(R * 9)
+            falhas = olha(seed, np.arange(N) / N * 64, np.full(N, i * 1.3 + raio * 20), soft=1.8)
+            for j in range(N):
+                a = j / N * TAU
+                r = R * raio + tr * sin(a * 7 + i * 1.9 + raio * 4) + tr * .6 * sin(a * 13 - i * 2.7)
+                if falhas[j] < furo + some * .9:
+                    continue
+                x, y = cx + cos(a) * r * .4, cy + cos(a) * r * .46 - sin(a) * r
+                g = larg * (.62 + .5 * cos(a)) * (1 - some * .6)                 # a metade de cá é mais grossa
+                s = max(1, int(round(g + .5)))
+                X, Y = int(x - s / 2), int(y - s / 2)
+                if 0 <= X < w - s and 0 <= Y < h - s:
+                    f[Y:Y + s, X:X + s] = c
+                    if raio == 1. and cos(a) > -.2 and s > 1:
+                        f[Y, X:X + s] = luz
+        out.append(limpa(f, 2))
+    return out
+
+
+def sombra(quadros, escala):
+    """Vulto da ave no chão: a silhueta de urutau.png, achatada."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    im = Image.open(os.path.join(here, '../../dist/isometrico/assets/urutau.png')).convert('RGBA').split()[3]
+    out = []
+    for q, e in zip(quadros, escala):
+        c = im.crop((q % 12 * 174, q // 12 * 157, q % 12 * 174 + 174, q // 12 * 157 + 157))
+        c = c.resize((max(1, int(174 * e)), max(1, int(157 * e * .42))), Image.BOX)
+        f = np.zeros((96, 240), np.uint8)
+        a = np.asarray(c)
+        y, x = 48 - a.shape[0] // 2, 120 - a.shape[1] // 2
+        f[y:y + a.shape[0], x:x + a.shape[1]] = a > 118
+        out.append(limpa(nd.binary_closing(f, np.ones((3, 3))).astype(np.uint8), 8))
+    return out
+
+
 # ---------- Atlas ----------
 def folhas():
     with ProcessPoolExecutor(2) as lado:                                        # as duas peças pesadas, ao mesmo tempo
         onda_, anel_ = lado.submit(mare.quadros), lado.submit(tecnicas.anel_de_fogo)
         on, (tras, frente) = onda_.result(), anel_.result()
-    A = dict(fogo={}, agua={}, vento={}, terra={}, vidro={}, vinho={}, rosa={})
+    A = dict(fogo={}, agua={}, vento={}, terra={}, vidro={}, vinho={}, rosa={}, lua={}, mato=mato.quadros())
     a = A['fogo']
     a['tufo'] = (puff(26, 9, 60, 3, quente), 13, 13)
     a['orbe'] = (orbe(24, 6), 12, 12)
@@ -857,6 +926,19 @@ def folhas():
     a['espinho'] = (v, 32, 70)
     a['espinhoG'] = (espinho(150, 142, [(-46, -7, 62, 6.4, -.34, .24), (44, -8, 66, 6.4, .34, .2), (-26, -3, 92, 7.6, -.2, .1), (27, -2, 96, 7.6, .2, .06), (0, -6, 122, 9, .02, 0), (-12, 4, 60, 6, -.1, .2), (16, 5, 52, 6, .16, .26)], ks, 9), 75, 134)
     a['rosao'] = (rosao(260, 140, [(sai((i + 1) / 9), -.05 * (9 - i), 0) for i in range(9)] + [(1 + .03 * i, .03 * i, (i / 7) ** 1.1) for i in range(1, 7)]), 130, 70)
+    a = A['lua']
+    a['tufo'] = (puff(24, 8, 830, 3, pluma), 12, 12)
+    a['pena'] = (giro(21, [[(x * .74, y * .8) for x, y in p] for p in PENA_U[0]], PENA_U[1]), 10, 10)
+    a['pluma'] = (giro(13, [[(x * .72, y * .72) for x, y in p] for p in PLUMA[0]], PLUMA[1], n=12), 6, 6)
+    a['folha'] = (giro(15, FOLHA[0], [13, 14], n=12), 7, 7)
+    a['lasca'] = (giro(19, *LASCA, n=12), 9, 9)
+    a['garra'] = (garras(190, 160, 9, 880), 95, 80)
+    a['asa'] = (lamina(230, 180, 8, [(-.3, 1)], 120, 30, 903, .8), 115, 90)
+    fases = [(8 + 36 * sai((i + 1) / 9), .8 + .14 * i, 0) for i in range(9)]
+    solto = [(46 + 4 * i, 2.4 + i * .7, .3 + .11 * i) for i in range(6)]
+    a['som'] = (som(120, 150, fases + solto, (3, 4, 5, 7), 61), 60, 75)
+    a['eco'] = (som(120, 150, fases + solto, (15, 15, 16, 17), 62), 60, 75)
+    a['sombra'] = (sombra(list(range(38, 46)) + [46, 47, 48, 49, 46], [.8] * 8 + [.45, .65, .85, 1.05, 1.25]), 120, 48)
     return A
 
 
@@ -870,6 +952,7 @@ def pinta(f, pal):
 
 
 if __name__ == '__main__':
+    PAL['mato'] = mato.PAL
     here = os.path.dirname(os.path.abspath(__file__))
     A = folhas()
     if len(sys.argv) > 1:

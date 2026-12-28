@@ -17,14 +17,14 @@
   I.scrollTarget=P.target;
   const Campaign=root.AuroraCampaign, params=new URLSearchParams(location.search), fromKalandra=params.get('jornada')==='kalandra';
   const state=Campaign.read(), wanted=params.get('capitulo');
-  const chapter=fromKalandra&&state.prologue&&Campaign.unlocked(state,wanted)?wanted:'archive';
+  const chapter=fromKalandra&&state.prologue&&Campaign.unlocked(state,wanted)?wanted:params.get('prototipo')==='clareira'?'forest':'archive';
   const displayTitle=Campaign.CHAPTERS[chapter].title;
   I.title=displayTitle;
   I.portalArrival=fromKalandra&&params.get('entrada')==='portal';
   I.returnToHub=fromKalandra&&!state.mantle;
   I.autoStart=I.portalArrival&&!I.returnToHub;
   if(chapter==='glasshouse')I.playLabel='Entrar nos Jardins';
-  if(chapter==='forest'){I.playLabel='Entrar na Floresta';I.load=()=>Promise.all([A.load(),root.AuroraForestArt.load()]).then(warmForest);}
+  if(chapter==='forest'){I.playLabel='Entrar na Floresta';I.load=()=>Promise.all([A.load(),root.AuroraForestArt.load(),root.AuroraMonsterArt.load()]).then(warmForest);}
   else{const first=I.load;I.load=()=>Promise.all([first?.(),root.AuroraMonsterArt.load()]);}
   /* Aquecimento (0.42.1): as folhas das criaturas são montadas na tela do portal; os quadros de vento das
    * árvores, plantas e marcos (e os pontos das faíscas de cada um) também, antes de a floresta abrir.
@@ -48,7 +48,7 @@
     });
   }
   I.prepareWorld=w=>{
-    const trial=params.get('prototipo');if(['salao','cisterna','orquidario','adega','guarda'].includes(trial))w.prototype=trial; // andares de teste das salas grandes (long-hall.js)
+    const trial=params.get('prototipo');if(['salao','cisterna','orquidario','adega','guarda','clareira'].includes(trial))w.prototype=trial; // andares de teste das salas grandes (long-hall.js)
     M.prepare(w,chapter);
     if(fromKalandra&&!w.preview&&!w.prototype)Campaign.enterChapter(w);
     // ?pet=nivea nos andares de teste; no capítulo, o companheiro escolhido na Incubadora.
@@ -556,11 +556,15 @@
   function threats(g,w,o){
     g.save(); A.floorPath(g,o); g.clip();
     for(const e of w.enemies){
-      if(e.dying>=0)continue;
+      if(e.dying>=0||w.battle&&!e.battle)continue;
       const cfg=C.enemyTuning(e);
       // Todo bote corpo a corpo mostra sua faixa no chão (os da Floresta também: Lobo, Javali, Vespa, Louva, Guardião).
-      const lunger=['eco','espinheiro','caramujo','escudeiro'].includes(e.type)||(w.room.forest&&cfg.lungeSpeed&&!cfg.idle);
-      if(lunger && e.state==='windup'){
+      const lunger=['eco','espinheiro','caramujo','escudeiro'].includes(e.type)||((w.room.forest||w.room.mata)&&cfg.lungeSpeed&&!cfg.idle);
+      if(cfg.quills&&e.quill&&e.state==='windup'&&!w.battle){ // leque de espinhos do ouriço
+        const k=Math.min(1,e.t/cfg.windup),a=Math.atan2(e.dir.y,e.dir.x);g.globalAlpha=.7+k*.3;const cor=k>=.7?'#fff5af':'#ff995f';
+        for(const i of [-1,0,1])for(let r=14;r<14+136*Math.min(1,k*2.5);r+=7){const x=e.x+Math.cos(a+i*cfg.quills.fan)*r,y=e.y+Math.sin(a+i*cfg.quills.fan)*r;if(D.solidAt(w.room,x,y,0))break;const p=point(o,x,y,M.elevation(x,y)+.5);g.fillStyle='rgba(12,8,16,.6)';g.fillRect(Math.round(p.x)-1,Math.round(p.y),4,2);g.fillStyle=cor;g.fillRect(Math.round(p.x)-1,Math.round(p.y)-1,k>=.7?4:3,2);}
+      }
+      else if(lunger && e.state==='windup'){
         const k=Math.min(1,e.t/cfg.windup),dm=Math.hypot(e.dir.x,e.dir.y)||1,d={x:e.dir.x/dm,y:e.dir.y/dm};
         // A investida do javali segue até bater: a faixa vai até onde ele vai parar.
         // Na batalha a faixa termina na Aurora, sem passar por cima da mureta.
@@ -630,7 +634,8 @@
     const o=origin(view,w,time);I.lastOrigin=o;w.studyLights=Ch.lights(w);if(root.AuroraHall?.plan(w.room)?.calm&&!w.room.dark&&!w.battle&&w.hero.state!=='dead')w.studyLights=[...w.studyLights,{x:w.hero.x,y:w.hero.y,z:18,radius:78,color:[118,94,62],soft:true}];if(w.room.miniboss&&!w.room.minibossDone)w.studyLights=[...w.studyLights,...(root.AuroraTurnBattleArt?.lights(w)||[])];root.AuroraLightPuzzleArt?.frame(w,I.reduced);if(w.room.boss)w.studyLights=[...w.studyLights,...root.AuroraBossSheets.light(w)];
     const archive=w.room.id==='archive',t=I.reduced?0:time;
     const forest=!!w.room.forest;
-    if(forest)root.AuroraForestArt.backdrop(g,view,o,t,w.room);else{root.AuroraTides.backdrop(g,view,o,t);root.AuroraFloating.backdrop(g,view,t,w.room);root.AuroraFloating.keel(g,o,w.room,t,I.reduced);}
+    const mata=!!w.room.mata; // sala grande da Floresta: o fundo é o do capítulo, o resto segue as salas grandes
+    if(forest||mata)root.AuroraForestArt.backdrop(g,view,o,t,w.room);if(mata)root.AuroraFloating.keel(g,o,w.room,t,I.reduced);else if(!forest){root.AuroraTides.backdrop(g,view,o,t);root.AuroraFloating.backdrop(g,view,t,w.room);root.AuroraFloating.keel(g,o,w.room,t,I.reduced);}
     if(!cache.has(w.room))cache.set(w.room,forest?root.AuroraForestArt.bake(w.room):archive?bakeArchive(w.room):CA.bake(w.room));const b=cache.get(w.room);g.drawImage(b.canvas,o.x-b.origin.x,o.y-b.origin.y);
     if(forest)root.AuroraForestScenery.live(g,o,w.room,t);
     if(!forest)shadows(g,w,o);
@@ -669,7 +674,7 @@
       if(p.kind==='decor'){if(p.canvas)list.push({depth:p.x+p.y,draw:()=>{const over=actors.some(a=>root.AuroraDressing.covers(p,q,a));if(over)g.globalAlpha=.42;root.AuroraDressing.prop(g,q,p,time,I.reduced);g.globalAlpha=1;}});continue;}
       list.push({depth:p.x+p.y,draw:()=>{
         g.save();
-        if(forest&&p.kind.startsWith('forest'))g.globalAlpha=forestOpacity(p,q,hero,time,I.reduced);else if((p.kind.startsWith('hall')&&actors.some(actor=>root.AuroraHall.covers(p,q,actor)))||(p.kind==='column'||p.kind==='glassstalk')&&actors.some(actor=>covered(p,q,actor)))g.globalAlpha=.28;
+        if(p.kind==='hallCasca')p.perto=actors.filter(a=>root.AuroraHall.covers(p,q,a)).map(a=>a.screen);else if(p.kind.startsWith('forest'))g.globalAlpha=forestOpacity(p,q,hero,time,I.reduced);else if((p.kind.startsWith('hall')&&actors.some(actor=>root.AuroraHall.covers(p,q,actor)))||(p.kind==='column'||p.kind==='glassstalk')&&actors.some(actor=>covered(p,q,actor)))g.globalAlpha=.28;
         if(p.kind.startsWith('hall'))root.AuroraHall.prop(g,o,p,t);else A.prop(g,o,p,I.reduced&&!p.chest?0:time);
         g.restore();
       }});
@@ -678,6 +683,8 @@
     root.AuroraTrapArt?.spears(list,g,w,o,t,I.reduced);
     for(const it of w.loot){const q=point(o,it.x,it.y,M.elevation(it.x,it.y));list.push({depth:it.x+it.y,draw:()=>R.drawLoot(g,{...it,x:q.x,y:q.y},time)});}
     for (const e of w.enemies) {
+      // Quem não luta some logo que a câmera se aproxima da arena (caindo ou não).
+      const some=w.battle&&!e.battle?1-Math.min(1,w.battle.zoom/root.AuroraTurnBattle.SOME):1;if(some<.04)continue;
       const q=point(o,e.x,e.y,M.elevation(e.x,e.y));
       const corpo=g=>{
         if(root.AuroraTurnBattleArt?.draw(g,e,q,w,I.reduced))return;
@@ -685,7 +692,7 @@
         if(e.boss)Vigia.draw(g,e,q,w,I.reduced);
       };
       if(w.battle)corpos.set(e,corpo);
-      list.push({depth:e.x+e.y,draw:()=>corpo(g)});
+      list.push({depth:e.x+e.y,draw:()=>{if(some===1)return corpo(g);g.save();g.globalAlpha=some;corpo(g);g.restore();}});
     }
     // O chefe vencido cai e fica um instante no chão antes de se desfazer.
     const downed=root.AuroraBossSheets.corpse(w);
@@ -712,11 +719,11 @@
       if(dawn && dawn.t<.44 && !I.reduced)root.AuroraDawnArt.echoes(g,h,dawn.t,time);
       R.drawHero(g,h,I.reduced?w.time:time,R.runeOf(w));
       g.restore();
-      if(!['dead','sinking'].includes(w.hero.state)){lit=h;if(w.battle||w.hero.state==='skill')corpos.set(w.hero,g=>R.drawHero(g,{...h,echo:true},I.reduced?w.time:time,R.runeOf(w)));}
+      if(!['dead','sinking'].includes(w.hero.state)){lit=h;if(w.battle||['skill','attack'].includes(w.hero.state)||w.fx.some(f=>f.kind==='armaCorte'||f.kind==='arma'))corpos.set(w.hero,g=>R.drawHero(g,{...h,echo:true},I.reduced?w.time:time,R.runeOf(w)));}
     }});
     let lit=null;
     list.sort((a,b)=>a.depth-b.depth);for(const it of list)it.draw();
-    if(!forest){A.rim(g,w,o);CA.doorSeals(g,w,o,t,'front');lighting(g,w,o,view,time);root.AuroraBossSheets.relight(g,w);root.AuroraLightPuzzleArt?.bloom(g,o,w,t);atmosphere(g,w,o,time);}else root.AuroraForestArt.lighting(g,w,o,view,t);
+    if(!forest){if(!mata)A.rim(g,w,o);CA.doorSeals(g,w,o,t,'front');lighting(g,w,o,view,time);root.AuroraBossSheets.relight(g,w);root.AuroraLightPuzzleArt?.bloom(g,o,w,t);atmosphere(g,w,o,time);}else root.AuroraForestArt.lighting(g,w,o,view,t);
     // Como os chefes, a Aurora recebe de volta um pouco da própria cor depois da sombra do salão.
     if(lit){g.save();g.globalCompositeOperation='lighter';g.globalAlpha=w.battle?.12:.24;R.drawHero(g,{...lit,echo:true},I.reduced?w.time:time,R.runeOf(w));g.restore();}
     // A gentle breathing warm rim keeps Aurora readable in the blue ambient pass.
@@ -730,13 +737,14 @@
     V.effects(g,w,o,I.reduced,'air');
     root.AuroraGardenTraversalArt.life(g,o,w,time,I.reduced);
     root.AuroraDressing?.live(g,w,o,view,time,I.reduced);
-    for(const p of w.projectiles)if(!forest||!root.AuroraForestArt.projectile(g,o,p))V.projectile(g,o,p,I.reduced);
+    for(const p of w.projectiles)if(!(forest||mata)||!root.AuroraForestArt.projectile(g,o,p))V.projectile(g,o,p,I.reduced);
     for(const e of w.enemies){
-      if(e.boss||e.battle||root.AuroraTurnBattle?.isBoss(e.type))continue;
+      if(e.boss||w.battle||root.AuroraTurnBattle?.isBoss(e.type))continue;
       const q=point(o,e.x,e.y,M.elevation(e.x,e.y));
-      R.drawEnemyBar(g,{...e,x:q.x,y:q.y,barLift:root.AuroraForestCreatures.barLift(e.type)||{guardiaoPonte:96,louvaOrquidea:65,loboMusgo:44,javaliCasca:51,sapoRibeiro:57,vespaAmbar:62,tocoVivo:57,sentinela:51,cascudo:39,mariposa:54,ninho:43,larva:22}[e.type]||46});
+      R.drawEnemyBar(g,{...e,x:q.x,y:q.y,barLift:root.AuroraForestCreatures.barLift(e.type)||{guardiaoPonte:96,louvaOrquidea:65,loboMusgo:44,javaliCasca:51,sapoRibeiro:57,vespaAmbar:62,tocoVivo:57,sentinela:51,cascudo:39,ourico:41,mariposa:54,ninho:43,larva:22}[e.type]||46});
     }
     // Na câmera próxima os textos ficam para depois da lente (battleText), nítidos.
+    root.AuroraWeaponFx?.draw(g,w,o,I.reduced);
     const TEXT=['number','label','heal'],close=!!w.battle&&I.closeUp;
     for(const f of w.fx)if(!close||!TEXT.includes(f.kind))effect(g,w,o,f);
     root.AuroraTurnBattleArt?.overlay(g,w,o,time,I.reduced,close?'fx':undefined);

@@ -194,7 +194,7 @@
     if(root.AuroraHall?.plan(room))root.AuroraHall.live(g,w,o,view,t);
     if(reduced||w.battle)return;
     root.AuroraDressing.garden?.live(g,w,o,view,time);
-    const kind=room.forest?'forest':w.floor?.id==='glasshouse'?(AIR[room.theme]&&room.bounds?room.theme:root.AuroraDressing.garden?.air(room.id)||'garden'):room.theme==='hall'?'hall':AIR[room.theme]?room.theme:'archive',[mode,n]=AIR[kind],tone=TONE[mode];
+    const kind=room.forest||room.mata?'forest':w.floor?.id==='glasshouse'?(AIR[room.theme]&&room.bounds?room.theme:root.AuroraDressing.garden?.air(room.id)||'garden'):room.theme==='hall'?'hall':AIR[room.theme]?room.theme:'archive',[mode,n]=AIR[kind],tone=TONE[mode];
     // As partículas vivem no mundo (acompanham a câmera) e dão a volta na borda da tela.
     const W=view.w+60,H=view.h+60,wrap=(v,m)=>((v%m)+m)%m;
     for(let i=0;i<n;i++){

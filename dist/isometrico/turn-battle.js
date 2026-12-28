@@ -24,6 +24,7 @@
   const Bag=()=>root.SanctuaryBag||require('../santuario/bag.js');
   const Pets=root.AuroraPets||require('../kalandra/pets.js');
   const Moves=root.AuroraCompanionMoves||require('./companion-moves.js');
+  const Escort=root.AuroraEscortMoves||require('./escort-moves.js');
   const BossMoves=root.AuroraBossMoves||require('./boss-moves.js');
   const K=2/3;
   const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
@@ -40,31 +41,36 @@
   const WINDOW={hit:{before:.13,after:.07},block:{before:.16,after:.05},early:.2};
   const RUN=215,WALK=120,SCUTTLE=135;
   const LUMES={max:5,boost:3};
+  const SOME=.4; // quanto da aproximação da câmera quem não luta leva para sumir
   const BOND={max:100,strike:18,aid:14,timed:9}; // quanto cada coisa enche o Laço
   const TYPES={corte:'Corte',brasa:'Brasa',gelo:'Gelo',luz:'Luz'};
   const SKILL_TYPE={whirlwind:'brasa',frost:'gelo'};
 
   const FOES={
-    ermitao:{name:'Ermitão do Arquivo',short:'Ermitão',hp:540,speed:2,first:2,approach:52,radius:16,height:62,hit:[-29,26],num:40,boss:true,material:'stone',rage:'O Ermitão se enfurece!',
+    ermitao:{name:'Ermitão do Arquivo',short:'Ermitão',hp:540,speed:2,first:2,approach:52,radius:16,height:62,hit:[-29,26],num:40,boss:true,prize:'quebraCasco',material:'stone',rage:'O Ermitão se enfurece!',
       pattern:['pinca','pancada','tomos'],fury:['pinca','tomos','pancada'],furyAt:.5},
     // A moreia mora no poço da cisterna: não anda e ataca de lá, com o corpo por cima da mureta (swims).
-    moreia:{name:'Moreia-Lanterna',short:'Moreia',hp:600,speed:2,first:2,approach:62,radius:20,height:100,hit:[-10,38],num:62,boss:true,swims:true,fem:true,material:'ichor',rage:'A Moreia se enfurece!',
+    moreia:{name:'Moreia-Lanterna',short:'Moreia',hp:600,speed:2,first:2,approach:62,radius:20,height:100,hit:[-10,38],num:62,boss:true,prize:'sabreMare',swims:true,fem:true,material:'ichor',rage:'A Moreia se enfurece!',
       pattern:['bote','jatos','clarao'],fury:['jatos','clarao','bote'],furyAt:.5},
     // Dorme entre as orquídeas da rotunda. Ferida, fecha-se em botão para recuperar vida.
-    ceifeira:{name:'Orquídea Ceifeira',short:'Ceifeira',hp:640,speed:2,first:2,approach:46,radius:15,height:84,hit:[-10,40],num:66,boss:true,fem:true,material:'ichor',rage:'A Ceifeira floresce em fúria!',
+    ceifeira:{name:'Orquídea Ceifeira',short:'Ceifeira',hp:640,speed:2,first:2,approach:46,radius:15,height:84,hit:[-10,40],num:66,boss:true,prize:'laminaPetala',fem:true,material:'ichor',rage:'A Ceifeira floresce em fúria!',
       pattern:['tesoura','salto','florada'],fury:['broto','tesoura','florada','salto'],furyAt:.5},
     // Guarda a escada da Galeria das Vinhas. Fechado na casca (casca), sente só parte dos golpes.
-    caracol:{name:'Caracol-Vitral',short:'Caracol',hp:680,speed:2,first:2,approach:42,radius:18,height:78,hit:[6,34],num:62,boss:true,material:'stone',rage:'O Caracol-Vitral se enfurece!',
+    caracol:{name:'Caracol-Vitral',short:'Caracol',hp:680,speed:2,first:2,approach:42,radius:18,height:78,hit:[6,34],num:62,boss:true,prize:'espadaVitral',material:'stone',rage:'O Caracol-Vitral se enfurece!',
       pattern:['rolagem','mosto','vitral'],fury:['casca','rolagem','vitral','mosto'],furyAt:.5},
     // Guarda a passagem para o Regente. Enfurecido, jura de novo e levanta os escudeiros que já caíram.
-    cavaleiro:{name:'Cavaleiro Roseira',short:'Cavaleiro',hp:720,speed:2,first:2,approach:42,radius:15,height:84,hit:[-2,40],num:70,boss:true,material:'stone',rage:'As rosas do Cavaleiro se abrem!',
+    cavaleiro:{name:'Cavaleiro Roseira',short:'Cavaleiro',hp:720,speed:2,first:2,approach:42,radius:15,height:84,hit:[-2,40],num:70,boss:true,prize:'lancaRoseira',material:'stone',rage:'As rosas do Cavaleiro se abrem!',
       pattern:['investida','chicote','roseiral'],fury:['juramento','investida','roseiral','chicote'],furyAt:.5},
-    escudeiro:{name:'Escudeiro Vazio',short:'Escudeiro',hp:74,speed:3,first:2,approach:62,radius:10,height:56,hit:[0,26],num:44,material:'stone',pattern:['lancada']},
-    caramujo:{name:'Caramujo',short:'Caramujo',hp:66,speed:3,first:2,approach:26,radius:10,height:40,hit:[0,18],material:'stone',pattern:['rolada']},
-    espinheiro:{name:'Espinheiro',short:'Espinheiro',hp:62,speed:3,first:2,approach:34,radius:10,height:40,hit:[0,18],material:'ichor',pattern:['estocada']},
-    esporeira:{name:'Esporeira',short:'Esporeira',hp:56,speed:3,first:3,approach:26,radius:10,height:40,hit:[0,20],material:'ichor',pattern:['esporo']},
-    mariposa:{name:'Mariposa',short:'Mariposa',hp:36,speed:3,first:2,approach:20,radius:9,height:40,material:'ichor',pattern:['rasante']},
-    cascudo:{name:'Cascudo',short:'Cascudo',hp:52,speed:3,first:2,approach:26,radius:11,height:26,material:'stone',pattern:['mordida']},
+    // Dorme de olhos fechados num galho quebrado (perch: altura do poleiro), igual a um pedaço dele. Enfurecida, vira toco e devolve o que sentiu.
+    urutau:{name:'Mãe-da-Lua',short:'Mãe-da-Lua',hp:760,speed:2,first:2,approach:34,radius:15,height:118,hit:[-2,72],num:100,perch:35,boss:true,prize:'penaLua',fem:true,material:'ichor',rage:'A Mãe-da-Lua abre os olhos!',
+      pattern:['rapina','canto','noite'],fury:['toco','rapina','noite','canto'],furyAt:.5},
+    escudeiro:{name:'Escudeiro Vazio',short:'Escudeiro',hp:74,speed:3,first:2,approach:62,radius:10,height:56,hit:[0,26],num:44,material:'stone',pattern:['trinca','queda']},
+    caramujo:{name:'Caramujo',short:'Caramujo',hp:66,speed:3,first:2,approach:26,radius:10,height:40,hit:[0,18],material:'stone',pattern:['piao','bolha']},
+    ourico:{name:'Ouriço-Folha',short:'Ouriço',hp:80,speed:3,first:2,approach:38,radius:10,height:42,hit:[0,17],material:'ichor',pattern:['toca','outono']},
+    espinheiro:{name:'Espinheiro',short:'Espinheiro',hp:62,speed:3,first:2,approach:34,radius:10,height:40,hit:[0,18],material:'ichor',pattern:['zigue','raiz']},
+    esporeira:{name:'Esporeira',short:'Esporeira',hp:56,speed:3,first:3,approach:26,radius:10,height:40,hit:[0,20],material:'ichor',pattern:['nevoa','esporo']},
+    mariposa:{name:'Mariposa',short:'Mariposa',hp:36,speed:3,first:2,approach:20,radius:9,height:40,material:'ichor',pattern:['espiral','po']},
+    cascudo:{name:'Cascudo',short:'Cascudo',hp:52,speed:3,first:2,approach:26,radius:11,height:26,material:'stone',pattern:['pincada','casco']},
   };
   // Golpes: instantes de impacto relativos ao começo do golpe (depois da aproximação) e dano de cada um.
   const MOVES={
@@ -72,8 +78,6 @@
     pancada:{name:'Pancada de Concha',hits:[.72],damage:[22],heavy:true},
     tomos:{name:'Chuva de Tomos',cast:2,locks:['corte','brasa','corte'],furyLocks:['corte','brasa','luz','corte'],
       hits:[.7,.95,1.2,1.52],damage:[9,9,9,13]},
-    mordida:{name:'Mordida',hits:[.44],damage:[8]},
-    rasante:{name:'Rasante',hits:[.62],damage:[8]},
     bote:{name:'Bote do Poço',hits:[.98],damage:[24],heavy:true},
     jatos:{name:'Jatos de Maré',hits:[.86,1.2,1.54],damage:[9,9,11]},
     tesoura:{name:'Tesoura de Pétalas',hits:BossMoves.TIMES.tesoura.hit,damage:[11,13]},
@@ -89,9 +93,12 @@
     roseiral:{name:'Jardim de Espinhos',note:'Espinhos',cast:2,ranged:true,locks:['brasa','corte','gelo'],furyLocks:['brasa','corte','luz','gelo'],hits:BossMoves.TIMES.roseiral.hit,damage:[8,8,8,18]},
     // Só jura quando há escudeiro caído (fallen); sem nenhum, usa o golpe de or.
     juramento:{name:'Juramento da Guarda',note:'Juramento',cast:2,locks:['corte','luz','corte'],hold:'vow',fallen:true,or:'chicote',hits:[],damage:[]},
-    lancada:{name:'Estocada de Lança',hits:[.62],damage:[10]},
-    rolada:{name:'Rolada',hits:[.7],damage:[9]},
-    estocada:{name:'Estocada de Espinhos',hits:[.6],damage:[9]},
+    rapina:{name:'Voo de Rapina',hits:BossMoves.TIMES.rapina.hit,damage:[13,15],heavy:true},
+    canto:{name:'Canto que Volta',note:'Eco',ranged:true,hits:BossMoves.TIMES.canto.hit,damage:[7,7,8,10]},
+    noite:{name:'Noite Fechada',cast:2,ranged:true,locks:['corte','brasa','luz'],furyLocks:['corte','brasa','gelo','luz'],hits:BossMoves.TIMES.noite.hit,damage:[8,8,8,19]},
+    // Imóvel, sente metade e guarda na memória; no fim devolve parte (echo: [fração, mínimo, máximo]).
+    toco:{name:'Vira Toco',note:'Memória',cast:2,ranged:true,armor:.5,warn:'Virou toco!',echo:[.3,10,30],locks:['brasa','corte','brasa'],hold:'frozen',hits:BossMoves.TIMES.toco.hit,damage:[10]},
+    ...Escort.MOVES, // dois golpes para cada monstro da guarda (escort-moves.js)
     esporo:{name:'Esporo',ranged:true,hits:BossMoves.TIMES.esporo.hit,damage:[8]},
     clarao:{name:'Clarão do Abismo',cast:2,locks:['corte','gelo','corte'],furyLocks:['corte','gelo','luz','corte'],
       hits:[.62,.96,1.4],damage:[11,11,19]},
@@ -131,18 +138,13 @@
   const ALLY_HP=1.2;
   function makeFoe(w,e,type,home){
     const F=FOES[type],tier=w.floor?.difficulty||{},hp=Math.round(F.hp*(F.boss?tier.boss||1:tier.hp||1)*(w.pet?ALLY_HP:1));
-    e.lift=0;Object.assign(e,{hp,maxHp:hp,chip:hp,chipDelay:0,tier:1,battle:true,state:F.boss?'sleep':'walk',t:0,vx:0,vy:0,awake:true,showBar:false,dying:-1});
+    e.lift=F.perch||0;Object.assign(e,{hp,maxHp:hp,chip:hp,chipDelay:0,tier:1,battle:true,state:F.boss?'sleep':'walk',t:0,vx:0,vy:0,awake:true,showBar:false,dying:-1});
     return{e,type,def:F,home,from:{x:e.x,y:e.y},wait:F.first,cast:null,step:0,fury:false,dead:false,stagger:0};
   }
   function start(w,boss,opts={}){
     const def=w.room.miniboss,h=w.hero,focus={x:def.focus[0],y:def.focus[1]};
-    // Quem estava pela sala volta ao seu lugar e dorme: a luta é só do mini-chefe e dos seus.
-    for(const e of w.enemies){
-      if(e===boss||e.dying>=0)continue;
-      const s=w.room.spawns[e.id];
-      if(s){e.x=s.x;e.y=s.y;}
-      Object.assign(e,{awake:false,state:'idle',t:0,vx:0,vy:0});
-    }
+    // Quem estava pela sala não luta: some enquanto a câmera chega, sai do salão (b.away) e só volta no fim.
+    for(const e of w.enemies)if(e!==boss)Object.assign(e,{awake:false,showBar:false,vx:0,vy:0,...(e.dying>=0?{}:{state:'idle',t:0})});
     const foes=[makeFoe(w,boss,boss.type,slotOf(focus,def.boss))],title=foes[0].def.name;
     let id=900;
     for(const add of def.adds||[]){
@@ -150,7 +152,7 @@
         dir:{x:0,y:1},dealt:false,glow:0,face:{x:-1,y:0}};
       w.enemies.push(e);
       const f=makeFoe(w,e,type,slotOf(focus,add.slot));
-      f.wait=add.first??f.wait;foes.push(f);
+      f.wait=add.first??f.wait;f.step=foes.filter(o=>o.type===type).length;foes.push(f); // dois iguais começam por golpes diferentes
     }
     // Inimigos iguais ganham uma letra, para o jogador saber de quem é cada vez na fila e no menu.
     for(const f of foes){const same=foes.filter(o=>o.type===f.type);f.tag=f.def.short+(same.length>1?' '+'ABCDEF'[same.indexOf(f)]:'');}
@@ -162,7 +164,7 @@
     if(p)Object.assign(p,{state:'idle',t:0,moving:false,z:0,fairy:true});
     w.battle={phase:'intro',t:0,time:0,focus,home,camera,start:{x:h.x,y:h.y},foes,boss:foes[0],ally,who:'hero',shield:0,guard:null,tide:0,again:false,bonus:false,bond:0,
       menu:{level:'root',index:0,sub:0,target:0,pet:0},boost:0,lumes:0,act:null,queue:[],fx:[],zoom:0,turn:0,
-      banner:{kicker:'Mini-chefe',text:title,t:0},brace:0,react:null,freeze:0,surprise:!!opts.surprise,
+      away:null,banner:{kicker:'Mini-chefe',text:title,t:0},brace:0,react:null,freeze:0,surprise:!!opts.surprise,
       stats:{timedHits:0,timedBlocks:0,locks:0,interrupts:0},title,pending:null};
     Object.assign(h,{state:'move',t:0,running:true,moving:true,invul:0,attackBuffer:0,rollBuffer:0,skill:null,skillReleased:false,skillBuffer:null,potionBuffer:0,platform:null,air:null});
     w.projectiles=[];w.hitstop=0;w.skillBeat=null;w.dashBeat=null;w.finishBeat=null;
@@ -304,16 +306,19 @@
     const h=w.hero,home=b.home,e=foe.e;
     const dir=unit(home.x-e.x,home.y-e.y),stop={x:e.x+dir.x*foe.def.approach,y:e.y+dir.y*foe.def.approach};
     const run=clamp(Math.hypot(stop.x-home.x,stop.y-home.y)/RUN,.24,.62);
-    const steps=[T.combo[0],T.combo[1]];if(boost)steps.push(T.combo[2]);
+    const arma=w.bag.equipment.weapon,dom=T.weapons[arma]||{},steps=[T.combo[0],T.combo[1]].map(s=>({...s,arma}));if(boost)steps.push({...T.combo[2],arma});
     const segs=[],cues=[];let t=run+.04;
     steps.forEach((step,i)=>{
       segs.push({i,step,start:t});
-      cues.push(cue(t,()=>w.events.push(step.heavy?{type:'heavy'}:{type:'swing',combo:i})));
+      cues.push(cue(t,()=>w.events.push(step.heavy?{type:'heavy',arma}:{type:'swing',combo:i,arma})),cue(t+step.windup,()=>Cb().swingFx?.(w,step,i,stop,unit(e.x-stop.x,e.y-stop.y))));
       t+=i<steps.length-1?step.chainAt+.08:step.duration;
     });
     const back=t+.04,end=back+run+.14,face=faceToward(home,e),away=faceToward(e,home);
     const strikes=segs.map(s=>strike('hit',s.start+s.step.windup+s.step.active*.5,{foes:[foe],
-      type:s.i<2?'corte':'luz',breaks:s.i<2?1:boost,power:s.i<2?[.72,.84][s.i]:.9+.3*boost,heavy:!!s.step.heavy,lume:s.i===1,energy:10}));
+      type:s.i<2?'corte':'luz',breaks:(s.i<2?1:boost)+(dom.tip&&s.i===segs.length-1?1:0),power:s.i<2?[.72,.84][s.i]:.9+.3*boost,heavy:!!s.step.heavy,lume:s.i===1,energy:10+(dom.energy||0),
+      arma,dom,final:s.i===segs.length-1}));
+    // Pétala que volta: um corte a mais, fraco, depois de cada acerto.
+    if(dom.echo)for(const s of strikes)cues.push(cue(s.at+.2,()=>{if(foe.dead)return;damageFoe(w,b,foe,Math.max(1,Math.round(heroAttack(w)*s.power*dom.echo)),{type:'corte',quieto:true},false);armaFx(w,foe,arma,{volta:true});w.events.push({type:'petalReturn'});}));
     return{kind:'attack',end,strikes,cues,pose(w,t){
       if(t<run){const k=t/run;h.state='move';h.t=0;heroAt(w,lerp(home.x,stop.x,k),lerp(home.y,stop.y,k),face,true);return;}
       if(t<back){
@@ -440,9 +445,9 @@
   function foeAt(f,x,y,face){const e=f.e;e.x=x;e.y=y;if(face){e.face=face;e.dir=face;}}
   function idleFoe(w,b,f){
     const e=f.e;if(f.dead)return;
-    foeAt(f,f.home.x,f.home.y,unit(b.home.x-f.home.x,b.home.y-f.home.y));
+    foeAt(f,f.home.x,f.home.y,unit(b.home.x-f.home.x,b.home.y-f.home.y));e.hide=false;
     if(f.erguido>0){e.lift=0;e.state='erguer';e.t=1-f.erguido/.8;return;}
-    e.lift=0;e.state=f.stagger>0?(f.def.boss?'stagger':'dizzy'):f.cast?MOVES[f.cast.move].hold||'casting':'idle';
+    e.lift=f.def.perch||0;e.state=f.stagger>0?(f.def.boss?'stagger':'dizzy'):f.cast?MOVES[f.cast.move].hold||'casting':'idle';
   }
   // Vai até a Aurora, golpeia e volta. moves: poses depois de chegar ([estado, duração]).
   function melee(w,b,f,move,poses,speed){
@@ -483,12 +488,12 @@
     const e=f.e,m=MOVES[move];
     f.cast={move,turns:m.cast,total:m.cast,locks:locksFor(w,f.fury&&m.furyLocks?m.furyLocks:m.locks)};
     return{end:1.15,strikes:[],cues:[cue(.25,()=>w.events.push({type:'battleCast',move}))],pose(w,t){
-      foeAt(f,f.home.x,f.home.y,unit(b.home.x-f.home.x,b.home.y-f.home.y));const prep=Boss.prep[move];if(prep){e.state='cena';e.clip=prep(t);e.lift=0;}else e.state=t<1?'cast':'casting';e.t=t;}};
+      foeAt(f,f.home.x,f.home.y,unit(b.home.x-f.home.x,b.home.y-f.home.y));const prep=Boss.prep[move];if(prep){e.state='cena';e.clip=prep(t);e.lift=f.def.perch||0;}else e.state=t<1?'cast':'casting';e.t=t;}};
   }
   function castRelease(w,b,f){
     const e=f.e,move=f.cast.move,m=MOVES[move],broken=f.cast.locks.filter(l=>l.broken).length,scale=Math.max(.4,1-.2*broken);
     const h=w.hero,strikes=m.hits.map((at,i)=>strike('block',at,{foe:f,damage:m.damage[i],scale,heavy:i===m.hits.length-1,tome:i}));
-    if(Boss.has(move)){f.cast=null;const act=Boss.run(move,w,b,f,scale);act.cues.unshift(cue(0,()=>w.events.push({type:'battleRelease',move})));return act;}
+    f.eco=f.cast.eco||0;if(Boss.has(move)){f.cast=null;const act=Boss.run(move,w,b,f,scale);act.cues.unshift(cue(0,()=>w.events.push({type:'battleRelease',move})));return act;}
     // Os tomos caem do alto: aparecem antes do impacto e o desenho mostra a sombra crescendo.
     const cues=move==='clarao'?strikes.map((s,i)=>cue(Math.max(0,s.at-.3),()=>b.fx.push({kind:'flash',x:h.x,y:h.y,seed:i,big:s.heavy,t:0,life:.75,hit:.3}))):strikes.map((s,i)=>cue(Math.max(0,s.at-.55),()=>b.fx.push({kind:'tome',x:h.x+[-10,9,-4,3][i%4],y:h.y+[4,-6,7,-2][i%4],t:0,life:.98,hit:.55,big:s.heavy})));
     cues.unshift(cue(0,()=>w.events.push({type:'battleRelease',move})));
@@ -506,15 +511,10 @@
     if(m.cast)return castStart(w,b,f,move);
     f.wait=f.def.speed;
     if(Boss.has(move))return Boss.run(move,w,b,f);
-    if(move==='estocada')return melee(w,b,f,move,[['windup',.5],['lunge',.22],['recover',.3]],WALK);
-    if(move==='lancada')return melee(w,b,f,move,[['windup',.52],['lunge',.34],['recover',.4]],WALK);
-    if(move==='rolada')return melee(w,b,f,move,[['windup',.52],['lunge',.32],['recover',.34]],WALK);
-    if(move==='mordida')return melee(w,b,f,move,[['windup',.44],['snap',.24]],WALK);
     if(move==='pinca')return melee(w,b,f,move,[['raise',.5],['snap',.14],['raise',.14],['snap',.3]],SCUTTLE);
     if(move==='pancada')return melee(w,b,f,move,[['heave',.72],['slam',.42]],SCUTTLE);
     if(move==='bote')return lunge(w,b,f,move);
     if(move==='jatos')return volley(w,b,f,move);
-    if(move==='rasante')return melee(w,b,f,move,[['telegraph',.5],['dive',.26]],WALK);
     return melee(w,b,f,move,[['snap',.4]],WALK);
   }
 
@@ -564,14 +564,14 @@
     if(f.dead)return;
     // Fechado na casca: o golpe entra pela metade, e um aviso explica por quê (um por ação).
     const armor=f.cast&&MOVES[f.cast.move].armor;
-    if(armor){amount=Math.max(1,Math.round(amount*armor));if(b.act&&!b.act.armored){b.act.armored=true;label(w,above(e,48,f.def.height+30),'Casca fechada!','#e8c8a0');}}
+    if(armor){amount=Math.max(1,Math.round(amount*armor));if(b.act&&!b.act.armored){b.act.armored=true;label(w,above(e,48,f.def.height+30),MOVES[f.cast.move].warn||'Casca fechada!','#e8c8a0');}if(MOVES[f.cast.move].echo)f.cast.eco=(f.cast.eco||0)+amount;}
     const dir=unit(e.x-h.x,e.y-h.y);
     if(s.pet&&!s.joint){const p=b.ally.p;Object.assign(dir,unit(e.x-p.x,e.y-p.y));}
     e.hp=Math.max(0,e.hp-amount);e.hitAt=w.time;e.showBar=true;e.chipDelay=T.enemyBar.chipDelay;f.recoil=.18;f.recoilDir=dir;
-    b.fx.push({kind:'hit',foe:f,type:s.pet==='earth'?'terra':s.pet==='wind'?'vento':s.type,crit:!!bonus,heavy:!!s.heavy,z:f.def.hit?.[1]??15,dx:f.def.hit?.[0]??-6,seed:b.fxSeed=(b.fxSeed||0)+1,t:0,life:.42});
+    if(!s.quieto)b.fx.push({kind:'hit',foe:f,type:s.pet==='earth'?'terra':s.pet==='wind'?'vento':s.type,crit:!!bonus,heavy:!!s.heavy,z:f.def.hit?.[1]??15,dx:f.def.hit?.[0]??-6,seed:b.fxSeed=(b.fxSeed||0)+1,t:0,life:.42});
     const n=above(e,34,(f.def.num||34)+(bonus?10:0));w.fx.push({kind:'number',x:n.x+(bonus?8:0),y:n.y-(bonus?8:0),value:amount,color:'enemy',crit:!!bonus,t:0});
     Cb().splatter?.(w,e.x,e.y,dir,f.def.material,bonus||s.heavy?2:1);
-    w.events.push({type:'enemyHit',enemy:e.type,amount,dir,heavy:!!(s.heavy||bonus),crit:!!bonus,element:s.pet||s.type,joint:!!s.joint,battle:true});
+    w.events.push({type:'enemyHit',enemy:e.type,amount,dir,heavy:!!(s.heavy||bonus),crit:!!bonus,element:s.pet||s.type,joint:!!s.joint,arma:s.arma,ambient:!!s.quieto,battle:true});
     b.freeze=Math.max(b.freeze,bonus?.07:.05);
     if(e.hp<=0){
       f.dead=true;f.cast=null;e.dying=0;e.state='dying';
@@ -599,6 +599,14 @@
       w.events.push({type:'interrupt'});
     }
   }
+  // Impacto próprio da arma no corpo do monstro.
+  const armaFx=(w,f,arma,more)=>Cb().hitFx?.(w,arma,f.e,f.def.hit?.[1]??15,{dx:f.def.hit?.[0]??0,...more});
+  // Dom da arma no golpe final do Atacar: a onda fere os outros, a pena devolve vida.
+  function gift(w,b,s,atk){
+    const main=s.foes[0];
+    if(s.dom.wave)for(const f of alive(b))if(f!==main){damageFoe(w,b,f,Math.max(1,Math.round(atk*s.power*s.dom.wave.mult)),{type:'corte',quieto:true},false);armaFx(w,f,s.arma);}
+    if(s.dom.heal)heal(w,w.hero.maxHp*.04);
+  }
   function land(w,b,s){
     const atk=heroAttack(w),h=w.hero;
     for(const f of s.foes){
@@ -610,6 +618,7 @@
       if(s.extra)breakLocks(w,b,f,'luz',s.extra);
       if(s.chill&&!f.dead&&!f.cast&&!(s.pet&&f.slowed)){f.slowed=true;f.wait=Math.min(f.wait+1,f.def.speed+1);f.e.chilled=2.4;label(w,above(f.e,48,f.def.height+8),'+1 turno','#b8f5ff');}
     }
+    if(s.arma){armaFx(w,s.foes[0],s.arma,{heavy:s.heavy||s.final});if(s.final)gift(w,b,s,atk);}
     if(s.pet&&!s.joint&&!b.act.bonded){b.act.bonded=true;bond(w,b,BOND.strike);}
     if(s.energy)Cb().gainEnergy?Cb().gainEnergy(w,s.energy):(h.energy=Math.min(T.special.max,h.energy+s.energy));
     if(s.lume&&b.lumes<LUMES.max){
@@ -620,7 +629,8 @@
   function bonus(w,b,s){
     const atk=heroAttack(w);
     b.stats.timedHits++;if(!s.joint)bond(w,b,BOND.timed);
-    for(const f of s.foes){if(!f.dead)damageFoe(w,b,f,Math.max(1,Math.round(atk*s.power*.5)),s,true);}
+    for(const f of s.foes){if(!f.dead)damageFoe(w,b,f,Math.max(1,Math.round(atk*s.power*(s.dom?.crit?.75:.5))),s,true);}
+    if(s.arma&&s.dom.crit)armaFx(w,s.foes[0],s.arma,{crit:true});
     const f=s.foes.find(x=>x.e)||s.foes[0];
     label(w,above(f.e,48,f.def.height+24),'Em cheio!','#ffe08a');
     b.fx.push({kind:'glint',x:f.e.x,y:f.e.y,z:f.def.height*.55,t:0,life:.35});
@@ -715,10 +725,11 @@
     room.spawns=room.spawns.filter(s=>!isBoss(s.type));
     if(room.miniboss?.gate&&room.exitLocks){room.exitLocks[room.miniboss.gate]=false;w.events.push({type:'sealOpen'});
       w.fx.push({kind:'label',x:w.hero.x,y:w.hero.y-50,text:'A passagem se abriu!',color:'#ffe08a',t:0});}
-    w.enemies=w.enemies.filter(e=>!e.battle);
+    w.enemies=[...w.enemies.filter(e=>!e.battle),...(b.away||[])];
     // Quem mora no poço deixa as moedas na beira, do lado da Aurora.
     const side=b.boss.def.swims?unit(b.home.x-boss.x,b.home.y-boss.y):{x:0,y:0};
-    Cb().spawnLoot?.(w,boss.x+side.x*78,boss.y+side.y*78,[{id:'coin',qty:36}],1.3);
+    for(const e of b.loot||[])Cb().dropLoot?.(w,e); // o que os abatidos na última hora deixariam
+    Cb().spawnLoot?.(w,boss.x+side.x*78,boss.y+side.y*78,[{id:'coin',qty:36},...(b.boss.def.prize?root.AuroraItems.fresh(w.bag,[{id:b.boss.def.prize,qty:1}]):[])],1.3);
     const h=w.hero;Object.assign(h,{state:'move',t:0,running:false,moving:false,attackStep:null,skill:null,released:false,invul:.6,hop:0,blur:false,hide:false,echo:null});
     if(b.ally){const p=b.ally.p;Object.assign(p,{fairy:true,ox:(toScreen(p).x-toScreen(h).x),oy:toScreen(h).y-toScreen(p).y+14,hx:h.x,hy:h.y,vx:0,vy:0,trail:[],still:0});}
     w.battle=null;
@@ -733,7 +744,18 @@
     if(!o.blur||o.hide||list.length&&list.at(-1).age<.03)return;
     list.push({age:0,x:o.x,y:o.y,z:o.z||0,hop:o.hop||0,frame:o.frame,face:o.face,state:o.state,t:o.t,walk:o.walk,moving:o.moving,running:o.running,attackStep:o.attackStep,combo:o.combo,attackDir:o.attackDir,skill:o.skill,skillReleased:o.skillReleased});
   }
+  // Tira do salão quem não luta, já apagado: cada um volta ao seu posto, dormindo. Quem estava caindo termina de cair.
+  function recolhe(w,b){
+    const fora=w.enemies.filter(e=>!e.battle);if(!fora.length&&b.away)return;
+    b.away||=[];w.enemies=w.enemies.filter(e=>e.battle);
+    for(const e of fora){
+      if(e.dying>=0){if(!e.burst&&!e.noLoot)(b.loot||=[]).push(e);continue;}
+      const s=w.room.spawns[e.id];if(s){e.x=s.x;e.y=s.y;}
+      e.chip=e.hp;e.chilled=0;b.away.push(e);
+    }
+  }
   function life(w,b,dt){
+    if(!b.away&&b.zoom>=SOME)recolhe(w,b);
     for(const f of b.foes){
       const e=f.e;
       if(e.chipDelay>0)e.chipDelay-=dt;else e.chip=Math.max(e.hp,(e.chip??e.hp)-e.maxHp*T.enemyBar.chipSpeed*dt);
@@ -850,7 +872,7 @@
   }
 
   const active=w=>!!w?.battle;
-  const api={ALLY_HP,BOND,forecast,isBoss,FOES,MOVES,WINDOW,TYPES,LUMES,SKILL_TYPE,ROOT,start,check,step,active,commands,targets,choose,hover,press,locksFor,fromScreen,slotOf,toScreen};
+  const api={SOME,ALLY_HP,BOND,forecast,isBoss,FOES,MOVES,WINDOW,TYPES,LUMES,SKILL_TYPE,ROOT,start,check,step,active,commands,targets,choose,hover,press,locksFor,fromScreen,slotOf,toScreen};
   // Sem IA no mapa: o mini-chefe só dorme. Um golpe de exploração não fere, mas acorda (ataque surpresa).
   for(const id of BOSSES)Cb().registerEnemy?.(id,{spawn(e){e.state='sleep';},update(world,e){e.state='sleep';},hit(world,e){e.provoked=true;return null;}});
   root.AuroraTurnBattle=api;

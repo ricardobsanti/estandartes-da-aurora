@@ -146,6 +146,7 @@
     if (def.secret) room.secret=true;
     // Sala grande: limites e portas próprios; em sala de exploração (roam) as portas não trancam.
     if (def.bounds) Object.assign(room, { bounds: { ...def.bounds }, wallTop: def.wallTop, doorAt: { ...def.doorAt }, roam: !!def.roam });
+    if (def.mata) room.mata = def.mata;
     // Mini-chefe por turnos (turn-battle.js): arena, posições da batalha e quem chega para ajudar.
     if (def.miniboss) {
       room.miniboss = JSON.parse(JSON.stringify(def.miniboss));
@@ -447,7 +448,7 @@
     Light.update(w, sdt);
     updateBoss(w, sdt);
     Trials.update(w, sdt);
-    if(w.room.forest)root.AuroraForest.update(w,sdt);
+    if(w.room.forest||w.room.mata)root.AuroraForest.update(w,sdt);
     updateHazards(w, sdt);
     updatePortal(w, sdt);
     if (w.room.boss && w.room.cleared && w.progression?.phase === 'mastered' && !w.chapterPortal) { openPortal(w); w.events.push({ type: 'chapterDone' }); }

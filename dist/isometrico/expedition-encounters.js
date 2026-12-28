@@ -5,9 +5,9 @@
  const profiles={
   eco:[3,'melee'],sentinela:[3.4,'ranged'],cascudo:[4.7,'heavy'],mariposa:[2.5,'fly'],ninho:[6,'summon'],larva:[1.4,'melee'],
   espinheiro:[3.4,'melee'],caramujo:[3.2,'melee'],escudeiro:[3.8,'melee'],esporeira:[3.6,'ranged'],
-  loboMusgo:[3.4,'melee'],javaliCasca:[5.8,'heavy'],sapoRibeiro:[3.6,'ranged'],vespaAmbar:[3,'fly'],tocoVivo:[4.6,'ranged'],louvaOrquidea:[4.8,'melee']
+  loboMusgo:[3.4,'melee'],javaliCasca:[5.8,'heavy'],sapoRibeiro:[3.6,'ranged'],vespaAmbar:[3,'fly'],tocoVivo:[4.6,'ranged'],louvaOrquidea:[4.8,'melee'],ourico:[3.2,'melee']
  };
- const rosters={archive:['eco','sentinela','cascudo','mariposa','ninho','larva'],glasshouse:['espinheiro','esporeira','mariposa','caramujo','escudeiro'],forest:['loboMusgo','javaliCasca','sapoRibeiro','vespaAmbar','tocoVivo','louvaOrquidea']};
+ const rosters={archive:['eco','sentinela','cascudo','mariposa','ninho','larva'],glasshouse:['espinheiro','esporeira','mariposa','caramujo','escudeiro'],forest:['loboMusgo','javaliCasca','sapoRibeiro','vespaAmbar','tocoVivo','louvaOrquidea','ourico']};
  const counts=types=>types.reduce((out,type)=>(out[type]=(out[type]||0)+1,out),{}),key=types=>[...types].sort().join('|');
  const score=types=>types.reduce((sum,type)=>sum+(profiles[type]?.[0]||0),0),hp=types=>types.reduce((sum,type)=>sum+C.enemyTuning({type}).hp,0);
  function prepare(w){

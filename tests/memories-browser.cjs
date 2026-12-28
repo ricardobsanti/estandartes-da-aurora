@@ -10,7 +10,8 @@ const server=fork(path.resolve(__dirname,'../tools/serve.cjs'),[],{env:{...proce
   const page=await browser.newPage({viewport:{width:1280,height:800}}),errors=[];
   page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.status()>=400)errors.push(`${r.status()} ${r.url()}`)});
   await page.goto('http://127.0.0.1:4193/?abertura=0');
-  await page.locator('#replay-chapters').click();
+  if(await page.locator('#optionsSheet').isVisible())await page.locator('[data-oclose]').click();
+  await page.locator('#open-options').click();await page.locator('[data-otab=cenas]').click();await page.locator('#replay-chapters').click();
   await page.locator('.memories').waitFor({state:'visible'});
   await page.waitForTimeout(400);
   await page.screenshot({path:process.env.AURORA_SCREENSHOT||'C:/Users/ricar/.codex/visualizations/2026/11/25/01a21333-b822-7303-bd77-00aad0238bf8/memories.png'});
@@ -25,10 +26,11 @@ const server=fork(path.resolve(__dirname,'../tools/serve.cjs'),[],{env:{...proce
    assert.equal(await page.evaluate(()=>document.activeElement.dataset.memory),id);
   }
   await page.keyboard.press('Escape');await page.locator('.memories').waitFor({state:'hidden'});
-  assert.equal(await page.evaluate(()=>document.activeElement.id),'replay-chapters');
+  await page.waitForFunction(()=>document.activeElement.id==='replay-chapters');
   console.log('OK duas cenas em campanha nova, retorno à galeria, foco e progresso preservados');
   await page.evaluate(()=>{window.testPad={index:0,id:'Xbox Wireless Controller',mapping:'standard',connected:true,axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};Object.defineProperty(navigator,'getGamepads',{value:()=>[testPad]});});
-  await page.locator('#replay-chapters').click();
+  if(await page.locator('#optionsSheet').isVisible())await page.locator('[data-oclose]').click();
+  await page.locator('#open-options').click();await page.locator('[data-otab=cenas]').click();await page.locator('#replay-chapters').click();
   await page.evaluate(()=>{testPad.buttons[0]={pressed:true,value:1}});await page.waitForTimeout(120);
   await page.evaluate(()=>{testPad.buttons[0]={pressed:false,value:0}});
   await page.waitForFunction(()=>AuroraChapterCine.running);
@@ -40,7 +42,8 @@ const server=fork(path.resolve(__dirname,'../tools/serve.cjs'),[],{env:{...proce
   await page.evaluate(()=>{testPad.buttons[1]={pressed:false,value:0}});
   await page.locator('.memories').waitFor({state:'hidden'});
   console.log('OK Xbox: A reproduz; B segurado pula; B volta ao menu');
-  await page.setViewportSize({width:844,height:390});await page.locator('#replay-chapters').click();
+  await page.locator('#optionsSheet').waitFor({state:'visible'});await page.locator('[data-oclose]').click();
+  await page.setViewportSize({width:844,height:390});await page.locator('#open-options').click();await page.locator('[data-otab=cenas]').click();await page.locator('#replay-chapters').click();
   assert.equal(await page.evaluate(()=>document.querySelector('.memories').scrollWidth<=innerWidth),true);
   await page.locator('.memories-back').click();
   await page.setViewportSize({width:1280,height:800});
@@ -77,7 +80,7 @@ const server=fork(path.resolve(__dirname,'../tools/serve.cjs'),[],{env:{...proce
   await page.evaluate(()=>localStorage.setItem('estandartes-kalandra:v1',JSON.stringify({version:1,revision:3,prologue:true,mantle:true,completed:['archive']})));
   await page.goto('http://127.0.0.1:4193/?abertura=0');
   await page.locator('#start-story').click();await page.locator('#hub').waitFor({state:'visible'});
-  await page.locator('#open-pause').click();await page.locator('[data-pause="title"]').click();await page.locator('#replay-chapters').click();
+  await page.locator('#open-pause').click();await page.locator('[data-pause="title"]').click();await page.locator('#open-options').click();await page.locator('[data-otab=cenas]').click();await page.locator('#replay-chapters').click();
   await page.locator('[data-memory="glasshouse"]').click();await page.waitForFunction(()=>AuroraChapterCine.running);
   await page.keyboard.down('Escape');await page.waitForTimeout(1300);await page.keyboard.up('Escape');
   await page.locator('.memories').waitFor({state:'visible'});await page.locator('.memories-back').click();
