@@ -4,16 +4,15 @@
   'use strict';
   const TITLE = 'Vigia do Selo';
   const SKILLS = {
-    whirlwind: { element:'fire', school: 'Brasa', description: 'Avance enquanto gira com a lâmina em chamas. Controle a direção para alcançar novos inimigos; cada alvo recebe um impacto por uso.' },
-    frost: { element:'water', school: 'Gelo', description: 'Lance frio à frente e retarde os inimigos atingidos.' },
+    whirlwind: { element:'fire', school: 'Brasa', description: 'Aurora gira com a lâmina em chamas e fere todos à sua volta. Ela pode andar enquanto gira.' },
+    frost: { element:'water', school: 'Gelo', description: 'Um sopro gelado, para a frente. Fere os inimigos e os deixa lentos por alguns segundos.' },
   };
 
-  // Four permanent roots. Future techniques are previews, never spendable unlocks.
   const ELEMENTS = [
-    {id:'fire',name:'Fogo',theme:'Brasa e movimento',description:'Transforme movimento em pressão. A Brasa abre este caminho com cortes em chamas.',skills:['whirlwind'],future:['Chama Viva']},
-    {id:'water',name:'Água',theme:'Marés e gelo',description:'Controle o ritmo do confronto. O Gelo é uma ramificação de Água e desacelera os inimigos.',skills:['frost'],future:['Maré Serena']},
-    {id:'wind',name:'Vento',theme:'Mobilidade e alcance',description:'Um caminho de mobilidade e alcance. As técnicas deste elemento chegarão em uma próxima etapa.',skills:[],future:['Passo dos Ventos','Lâmina de Ar']},
-    {id:'earth',name:'Terra',theme:'Proteção e impacto',description:'Um caminho de resistência e força. As técnicas deste elemento chegarão em uma próxima etapa.',skills:[],future:['Pele de Pedra','Abalo']},
+    { id: 'fire', name: 'Fogo', skills: ['whirlwind'] },
+    { id: 'water', name: 'Água', skills: ['frost'] },
+    { id: 'wind', name: 'Vento', skills: [] },
+    { id: 'earth', name: 'Terra', skills: [] },
   ];
 
   function prepare(w) {

@@ -444,7 +444,6 @@ body.touch #touchActions #btnJump { position:absolute;right:calc(100% + 9px);bot
 #menuPages .keys li { display:flex;align-items:center;justify-content:space-between;gap:calc(var(--u)*2);padding:calc(var(--u)*.5) 0;border-bottom:1px solid #9a765033; }
 #menuPages .keys kbd { min-width:calc(var(--u)*4);text-align:center; }
 .record-empty { margin:auto;color:#8a6e52;font-size:calc(var(--u)*2.8);text-align:center; }
-.element-future { justify-content:flex-start;opacity:.75; }
 #menuPages .keys kbd { font-size:calc(var(--u)*2.3);padding:calc(var(--u)*.4) calc(var(--u)*.9); }
 .opt { gap:calc(var(--u)*2); }
 /* Opções do diário: as mesmas linhas do caderno de Opções, compactas para caber na página. */

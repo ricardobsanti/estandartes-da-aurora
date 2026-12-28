@@ -2,13 +2,15 @@
 
 RPG indie de fantasia em pixel art para navegador, com suporte a **PC (teclado/mouse e controles Xbox e PlayStation)** e **celular em paisagem**.
 
-- **Versão atual:** `0.57.1`
+- **Versão atual:** `0.57.2`
 - **Execução local:** `npm run dev` → http://127.0.0.1:4173/
 - **Publicação:** GitHub Actions testa e publica `dist/` no GitHub Pages (`.github/workflows/pages.yml`).
 
 ---
 
 ## Atualizações recentes
+- **0.57.2** — A escolha de habilidade ficou simples, igual às estações do Pátio: uma lista só com o que dá para aprender, uma faixa na opção escolhida, o que ela faz na página ao lado e um único botão. As setas ou o direcional trocam, Enter ou A aprende. Saíram a árvore de elementos e as vagas com "???".
+
 - **0.57.1** — Correção: em algumas partidas o baú do Arquivo das Marés era sorteado sobre o ponto de chegada do portal, e a Aurora ficava presa nele. A chegada agora é reservada em todos os capítulos e, se algum objeto cercar a Aurora, ela se solta ao andar. Depois da fala da Iara, um analógico que não volta ao centro também não trava mais o controle.
 
 - **0.57.0** — Um jogo mais difícil e sem ajuda. Ao entrar na primeira masmorra de um jogo novo, a Aurora ouve a voz da Iara, que se despede: dali em diante ela não pode ajudar em nada. O tutorial, os objetivos do Pátio, as dicas do bestiário e dos registros, a rota do mapa e os avisos de enigma saíram do jogo, e os livros passaram a contar só a história. No combate, os inimigos ganharam postura: golpe leve já não interrompe um ataque, mas acertos seguidos, golpes pesados, técnicas e aparos abrem a guarda por um instante. Algumas criaturas trazem marcas (couraça, vulto, estopim e elo), algumas salas escondem uma segunda leva e, quando a Aurora cai, a sombra dela guarda o que foi recolhido na última sala de combate até ser vencida. O cinto leva no máximo três tônicos, as fontes curam pouco mais da metade da vida e as janelas de aparo, esquiva e tempo certo ficaram mais curtas. Os efeitos das armas foram refeitos: agora se desfazem aos poucos, em vez de sumir de uma vez.

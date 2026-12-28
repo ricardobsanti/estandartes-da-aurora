@@ -64,22 +64,27 @@ const server=fork(path.join(root,'tools/serve.cjs'),[],{env:{...process.env,PORT
   await page.evaluate(()=>{AuroraCombat.step=savedStep;const w=auroraDungeon.world;w.hero.state='move';w.hero.t=0;w.fx=[];w.progression.points=2;w.hero.learnedSkills=[];});
   await page.keyboard.press('i');await page.waitForFunction(()=>AuroraMenu.isOpen);
   await page.evaluate(()=>AuroraMenu.setTab('techniques'));
-  assert.equal(await page.locator('.element-core').count(),4);
-  await page.locator('[data-technique="water"]').click();await page.locator('[data-technique="frost"]').click();
-  assert.match(await page.locator('.technique-breadcrumb').innerText(),/Água/);
-  await page.locator('[data-learn="frost"]').click();
-  assert.equal(await page.evaluate(()=>auroraDungeon.world.progression.points),1);
-  await page.locator('[data-technique="wind"]').click();
-  assert.equal(await page.locator('[data-learn]').count(),0);assert.equal(await page.evaluate(()=>auroraDungeon.world.progression.points),1);
-  await page.screenshot({path:path.join(output,'arvore.png')});
+  // Uma lista e um cursor, como no Pátio (0.57.2): só o que dá para escolher, as setas trocam e Enter aprende.
+  const chosen=()=>page.locator('.tech-opt[aria-checked="true"]'),points=()=>page.evaluate(()=>auroraDungeon.world.progression.points);
+  assert.equal(await page.locator('.tech-opt').count(),2);assert.equal(await chosen().count(),1);assert.equal(await chosen().getAttribute('data-technique'),'whirlwind');
+  assert.doesNotMatch(await page.locator('#menuPages').innerText(),/\?\?\?/);
+  await page.keyboard.press('ArrowDown');assert.equal(await chosen().getAttribute('data-technique'),'frost');
+  assert.match(await page.locator('#pageRight h2').innerText(),/Sopro Boreal/);assert.equal(await points(),2,'andar na lista não gasta ponto');
+  await page.keyboard.press('ArrowDown');assert.equal(await chosen().getAttribute('data-technique'),'whirlwind','a lista dá a volta');
+  await page.locator('[data-technique="frost"]').click();assert.equal(await points(),2,'clicar só escolhe');
+  await page.waitForTimeout(500);await page.keyboard.press('Enter');assert.equal(await points(),1);assert.deepEqual(await page.evaluate(()=>auroraDungeon.world.hero.learnedSkills),['frost']);
+  await page.keyboard.press('Enter');assert.equal(await points(),1,'a aprendida não cobra de novo');assert.equal(await page.locator('.tech-learn').count(),0);
+  await page.screenshot({path:path.join(output,'habilidades.png')});
+  await page.keyboard.press('Escape');await page.waitForFunction(()=>!AuroraMenu.state.open);
+  await page.evaluate(()=>auroraDungeon.openMenu('techniques'));await page.keyboard.press('ArrowUp');await page.keyboard.press('Enter');
+  assert.equal(await points(),1,'aperto logo ao abrir não escolhe sem querer');
   for(const dimensions of [{width:1280,height:720},{width:844,height:390}]) {
-   await page.setViewportSize(dimensions);await page.waitForTimeout(120);
-   const fits=await page.locator('.element-roots').evaluate(el=>{const a=el.parentElement.getBoundingClientRect(),b=document.getElementById('pageLeft').getBoundingClientRect();return a.right<=b.right+2&&a.bottom<=b.bottom+2});
-   assert.ok(fits,'tree scroll area fits journal at '+dimensions.width+'x'+dimensions.height);
-   await page.locator('[data-technique="earth"]').click();
-   assert.match(await page.locator('.element-overview').innerText(),/resistência/);
-   await page.screenshot({path:path.join(output,'arvore-'+dimensions.width+'.png')});
+   await page.setViewportSize(dimensions);await page.waitForTimeout(150);
+   const fits=await page.evaluate(()=>[['.tech-list','#pageLeft'],['.tech-detail','#pageRight']].every(([a,b])=>{const r=document.querySelector(a).getBoundingClientRect(),q=document.querySelector(b).getBoundingClientRect();return r.right<=q.right+4&&r.bottom<=q.bottom+2}));
+   assert.ok(fits,'a escolha cabe no caderno em '+dimensions.width+'x'+dimensions.height);
+   await page.screenshot({path:path.join(output,'habilidades-'+dimensions.width+'.png')});
   }
+  await page.waitForTimeout(350);await page.locator('.tech-learn').click();assert.equal(await points(),0,'o botão também aprende');
   await page.setViewportSize({width:1440,height:900});await page.keyboard.press('Escape');
   await page.locator('#menu').waitFor({state:'hidden'});await page.keyboard.press('Escape');
   await page.locator('#pausePanel').waitFor({state:'visible'});await page.waitForTimeout(250);

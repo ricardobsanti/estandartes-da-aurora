@@ -46,7 +46,7 @@ test('avanço do golpe normal independe da taxa de quadros e não inicia zoom ou
  for(const dt of [1/120,1/30,1/20]){const w=world();C.step(w,{...input(),attack:true},dt);run(w,.5,{x:0,y:0},dt);positions.push(w.hero.x);assert.ok(!w.skillBeat&&!w.dashBeat);assert.equal(C.timeScale(w),1);}
  for(const x of positions)assert.ok(Math.abs(x-185)<.001);
 });
-test('árvore contém os quatro elementos; Gelo pertence à Água e futuros ramos não consomem pontos',()=>{
+test('habilidades: quatro elementos, Gelo é da Água, e nome que não é habilidade não consome ponto',()=>{
  assert.deepEqual(P.ELEMENTS.map(e=>e.name),['Fogo','Água','Vento','Terra']);
  assert.equal(P.SKILLS.frost.element,'water');assert.equal(P.SKILLS.whirlwind.element,'fire');
  const w=world();P.prepare(w);w.progression.points=2;

@@ -126,7 +126,7 @@
       state.tab = tab;
       state.focus = 0; state.recycleArmed = null;
     }
-    state.pickBeast = true;
+    state.pickBeast = true; state.learnAt = performance.now() + 450;
     if(state.tab==='records'){
       const known=(world.recordCatalog||Object.values(root.AuroraRoomRecords?.entries||{})).filter(e=>(world.records||[]).includes(e.id));
       state.focus=Math.max(0,known.findIndex(e=>e.id===world.activeRecord));
@@ -585,65 +585,40 @@
     left.querySelectorAll('.record-entry:not(:disabled)').forEach((b,i)=>b.addEventListener('click',()=>{state.world.activeRecord=b.dataset.record;state.focus=i;render();}));
   }
 
-  function elementIcon(id) {
-    const shapes={
-      fire:['#e97632','M11 2h3v4h3v4h3v9h-3v3H7v-3H4v-7h3V8h4z','#ffe0a0','M11 11h3v4h2v4h-2v2h-4v-2H8v-4h3z'],
-      water:['#4389a7','M11 2h2v4h3v4h3v4h2v5h-3v3H6v-3H3v-5h2v-4h3V6h3z','#b9eeef','M7 13h3v5h7v2H7z'],
-      wind:['#759b72','M3 5h13v2h4v5h-3v2H7v-2h10V8H3z M2 17h11v-2h8v5h-3v2h-7v-2h7v-2H2z','#dfedbe','M5 6h11v1H5z M4 17h7v1H4z'],
-      earth:['#a7774a','M5 9h4V5h6v4h4v5h3v7H2v-7h3z','#ead39b','M9 6h5v4h4v4h-4v-2H9z M4 15h4v5H4z']
-    },c=shapes[id];
-    return `<svg viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true"><path fill="${c[0]}" d="${c[1]}"/><path fill="${c[2]}" d="${c[3]}"/></svg>`;
+  /* Habilidades: a mesma lista do Pátio (0.57.2). À esquerda, só o que existe para escolher; a opção com a
+     faixa é a que a página da direita mostra; Enter/A aprende. */
+  const techniques = () => Progression.ELEMENTS.flatMap(e => e.skills.map(id => ({ id, element: e })));
+  const canLearn = () => state.world.progression.points > 0 && !C.knowsSkill(state.world.hero, state.technique);
+  function chooseTechnique(id, sound = true) {
+    if (state.technique !== id && sound) root.AuroraSound?.ui('hover');
+    state.technique = id; state.focus = Math.max(0, techniques().findIndex(t => t.id === id));
+    render();
+  }
+  function learnTechnique() {
+    // Quem vem apertando o botão para pegar o pergaminho não escolhe sem querer.
+    if (performance.now() < (state.learnAt || 0) || !canLearn() || !Progression.learn(state.world, state.technique)) return;
+    root.AuroraSound?.ui('click'); render();
+    flash('Habilidade aprendida: ' + root.AuroraTuning.skills[state.technique].name, true);
   }
   function renderTechniques(left, right) {
-    const w=state.world, progress=w.progression, elements=Progression.ELEMENTS;
-    const selected=state.technique || 'fire',core=elements.find(e=>e.id===selected);
-    const definition=Progression.SKILLS[selected];
-    const element=core || elements.find(e=>e.skills.includes(selected)) || elements[0];
-    const skill=definition?root.AuroraTuning.skills[selected]:null;
-    const learned=!!skill&&C.knowsSkill(w.hero,selected);
-    const pointText=progress.points===1?'1 ponto':progress.points+' pontos';
-    const art='assets/study/';
-    left.innerHTML=`<header class="technique-heading"><h2>Árvore Elemental</h2><span class="count">${pointText}</span></header>
-      <div class="element-tree">
-        <div class="element-origin"><img src="${art}seal-scroll.png" alt=""><span>Fragmentos do Limiar</span></div>
-        <div class="element-roots">${elements.map(e=>`<section class="element-branch" data-element="${e.id}">
-          <button class="technique-node element-core" data-technique="${e.id}" aria-pressed="${selected===e.id}">
-            <span class="element-icon">${elementIcon(e.id)}</span><strong>${e.name}</strong>
-          </button>
-          <div class="element-leaves">${e.skills.map(id=>`<button class="technique-node element-leaf" data-technique="${id}" data-known="${C.knowsSkill(w.hero,id)}" aria-pressed="${selected===id}">
-            <img src="${art}${id}.png" alt=""><span>${root.AuroraTuning.skills[id].name}<small>${C.knowsSkill(w.hero,id)?'Aprendida':'1 ponto'}</small></span>
-          </button>`).join('')}${e.future.map(()=>`<div class="element-future" aria-label="Bloqueada"><span class="future-lock" aria-hidden="true">◇</span><span>???</span></div>`).join('')}</div>
-        </section>`).join('')}</div>
-      </div>`;
-    if(!skill) {
-      right.innerHTML=`<header class="technique-heading"><h2>${element.name}</h2></header>
-        <article class="technique-detail element-overview" data-element="${element.id}">
-          <div class="element-seal">${elementIcon(element.id)}</div><h3>${element.theme}</h3>
-          <p>${element.description}</p>
-        </article>`;
-    } else {
-      const learn=!learned&&progress.points>0;
-      right.innerHTML=`<header class="technique-heading"><h2>${skill.name}</h2></header>
-        <article class="technique-detail" data-school="${selected}" data-element="${element.id}">
-          <div class="technique-breadcrumb">${element.name} <span>›</span> ${definition.school}</div>
-          <div class="technique-plate"><img src="${art}${selected}.png" alt=""></div>
-          <p>${definition.description}</p>
-          <div class="technique-meta"><span>Custo <b>${Math.round(skill.cost/(root.AuroraTuning.technique?.card||25))} ${skill.cost>25?'cartas':'carta'} de energia</b></span>
-            ${learned?`<span>Lançar <kbd>${root.AuroraGamepad?.active?root.AuroraGamepad.label('rt'):'Q'}</kbd> · Trocar <kbd>${root.AuroraGamepad?.active?root.AuroraGamepad.label('y'):'R'}</kbd></span>`:''}
-          </div>
-          ${learn?`<button class="technique-learn" data-learn="${selected}">Aprender por 1 ponto</button>`:
-            `<p class="technique-status">${learned?'Técnica aprendida':'Requer 1 ponto de habilidade'}</p>`}
-        </article>`;
-    }
-    const nodes=[...left.querySelectorAll('[data-technique]')];
-    nodes.forEach((button,index)=>button.addEventListener('click',()=>{
-      state.technique=button.dataset.technique;state.focus=index;render();
-    }));
-    right.querySelector('[data-learn]')?.addEventListener('click',()=>{
-      if(!Progression.learn(w,selected))return;
-      state.focus=nodes.findIndex(n=>n.dataset.technique===selected);render();
-      flash(skill.name+' aprendida',true);
-    });
+    const w = state.world, points = w.progression.points, list = techniques(), art = 'assets/study/';
+    const at = Math.max(0, list.findIndex(t => t.id === state.technique)), { id, element } = list[at];
+    state.technique = id; state.focus = at;
+    const skill = root.AuroraTuning.skills[id], known = C.knowsSkill(w.hero, id), left_ = list.some(t => !C.knowsSkill(w.hero, t.id));
+    const cards = Math.round(skill.cost / (root.AuroraTuning.technique?.card || 25)), pad = root.AuroraGamepad?.active, key = (b, k) => pad ? root.AuroraGamepad.label(b) : k;
+    left.innerHTML = `<header><h2>${points && left_ ? 'Escolha uma' : 'Habilidades'}</h2>${left_ ? `<span class="count">${points === 1 ? '1 ponto' : points + ' pontos'}</span>` : ''}</header>
+      <div class="tech-list" role="radiogroup" aria-label="Habilidades">${list.map(t => `<button type="button" class="tech-opt" role="radio" aria-checked="${t.id === id}" tabindex="${t.id === id ? 0 : -1}" data-technique="${t.id}">
+        <img src="${art}${t.id}.png" alt=""><span><b>${root.AuroraTuning.skills[t.id].name}</b><small>${t.element.name}${C.knowsSkill(w.hero, t.id) ? '<em>Aprendida</em>' : ''}</small></span></button>`).join('')}</div>`;
+    right.innerHTML = `<header><h2>${skill.name}</h2></header>
+      <article class="tech-detail" data-element="${element.id}">
+        <div class="tech-plate"><img src="${art}${id}.png" alt=""></div>
+        <p>${Progression.SKILLS[id].description}</p>
+        <p class="tech-cost">Gasta <span class="tech-cards" aria-hidden="true">${'<i></i>'.repeat(cards)}</span> ${cards} ${cards > 1 ? 'cartas' : 'carta'} de energia</p>
+        ${known ? `<p class="tech-keys"><span><kbd>${key('rt', 'Q')}</kbd> Usar</span>${w.hero.learnedSkills.length > 1 ? `<span><kbd>${key('y', 'R')}</kbd> Trocar de habilidade</span>` : ''}</p>`
+          : `<button type="button" class="tech-learn" tabindex="-1" data-learn="${id}" ${points ? '' : 'disabled'}>${points ? `Aprender<kbd>${key('a', 'Enter')}</kbd>` : 'Falta 1 ponto'}</button>`}
+      </article>`;
+    left.querySelectorAll('.tech-opt').forEach(o => o.addEventListener('click', () => chooseTechnique(o.dataset.technique)));
+    right.querySelector('.tech-learn')?.addEventListener('click', learnTechnique);
   }
 
   // ---------- Renderização e foco ----------
@@ -668,7 +643,7 @@
     if (state.tab === 'map') return [...document.querySelectorAll('#menuPages .map-room')];
     if (state.tab === 'bestiary') return [...document.querySelectorAll('#menuPages .beast')];
     if (state.tab === 'options') return [...document.querySelectorAll('#menuPages .opt')];
-    if (state.tab === 'techniques') return [...document.querySelectorAll('#menuPages .technique-node, #menuPages .technique-learn')];
+    if (state.tab === 'techniques') return [...document.querySelectorAll('#menuPages .tech-opt')];
     if (state.tab === 'records') return [...document.querySelectorAll('#menuPages .record-entry:not(:disabled)')];
     return [];
   }
@@ -692,8 +667,7 @@
       return;
     }
     if(state.tab==='techniques') {
-      for(const item of list)item.classList.toggle('focus',item===el);
-      if(!fromScroll)el.scrollIntoView({block:'nearest',inline:'nearest'});
+      if(!fromScroll)el.focus({preventScroll:true});
       cursor.hidden=true;return;
     }
     // Posição relativa ao livro.
@@ -743,6 +717,7 @@
       }
       cmds.push([pad ? lbl('x') : 'R', 'Organizar', 'sort']);
     }
+    if (state.tab === 'techniques' && canLearn()) cmds.push([pad ? lbl('a') : 'Enter', 'Aprender', 'learn']);
     if(!state.mapOnly)cmds.push([pad ? lbl('lb') : 'Q', 'Aba anterior', 'prev'], [pad ? lbl('rb') : 'E', 'Próxima aba', 'next']);
     cmds.push([pad ? lbl('b') : state.mapOnly ? 'Esc' : 'I', state.mapOnly ? 'Voltar à pausa' : 'Fechar', 'close']);
     const bar = $('menuCommands');
@@ -752,6 +727,7 @@
 
   function command(c) {
     if (c === 'act') act();
+    else if (c === 'learn') learnTechnique();
     else if (c === 'recycle') recycleFocused();
     else if (c === 'sort') { Bag.sort(state.world.bag); state.focus = 0; flash('Mochila organizada', true); render(); }
     else if (c === 'prev') cycleTab(-1);
@@ -762,6 +738,7 @@
   function moveFocus(dx, dy) {
     const list = focusables();
     if (!list.length) return;
+    if (state.tab === 'techniques') { chooseTechnique(list[(state.focus + dy + dx + list.length) % list.length].dataset.technique); return; }
     if (state.tab === 'bag') {
       let f = state.focus;
       if (f < 20) {
@@ -798,6 +775,7 @@
     if (code === 'KeyE') { cycleTab(1); return true; }
     if (code === 'KeyJ' || code === 'Enter' || code === 'Space') {
       if (state.tab === 'bag') act();
+      else if (state.tab === 'techniques') learnTechnique();
       else focusables()[state.focus]?.click();
       return true;
     }

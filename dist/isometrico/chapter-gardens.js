@@ -205,7 +205,7 @@
     knockResist: 1, impactZ: 27, material: 'ichor', shot: 'glass',
   };
   (T.bosses || (T.bosses = {})).regente = T.enemies.regente;
-  /* Cada um ataca do próprio jeito (0.57.1): o espinheiro morde e salta para trás, o caramujo ricocheteia
+  /* Cada um ataca do próprio jeito (0.56): o espinheiro morde e salta para trás, o caramujo ricocheteia
    * uma vez na parede e o escudeiro não cambaleia com golpe leve de frente enquanto prepara a lança. */
   const JEITO = {
     espinheiro(w, e, cfg, dt) {
