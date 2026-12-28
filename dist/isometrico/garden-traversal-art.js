@@ -18,6 +18,7 @@
   function patch(g,o,x0,y0,x1,y1,z,color,stroke){
     poly(g,o,[[x0,y0,z],[x1,y0,z],[x1,y1,z],[x0,y1,z]],color,stroke);
   }
+  const canais=new Map();
   function channel(g,o,info,t) {
     const {near,far,dockX}=info;
     patch(g,o,B.x0,near,B.x1,far,0,'#152738');
@@ -26,14 +27,8 @@
       line(g,o,[[B.x0,side,0],[B.x1,side,0]],ink);
       line(g,o,[[B.x0,side+2,0],[B.x1,side+2,0]],'#293c42');
     }
-    for(let i=0;i<28;i++){
-      const x=B.x0+8+(i*47+t*(i%3+7))%412;
-      const y=near+9+(i*19%59);
-      const glow=.23+.2*Math.sin(t*2+i);
-      g.globalAlpha=glow;
-      line(g,o,[[x,y,0],[Math.min(x+8+(i%5)*3,B.x1-2),y,0]],i%3?'#5098a7':'#9bd3c7');
-    }
-    g.globalAlpha=1;
+    const z=P(o,0,near,-1),key=near+'|'+far,Ag=root.AuroraAgua;if(!canais.has(key))canais.set(key,Ag.superficie([[B.x0,near+5],[B.x1,near+5],[B.x1,far-4],[B.x0,far-4]].map(([x,y])=>{const q=P(o,x,y,-1);return[q.x-z.x,q.y-z.y];})));
+    Ag.pinta(g,canais.get(key),z.x,z.y,t,{pal:'jardim',corre:[24,24],nitida:true});
     // Nervuras e faróis nos dois pontos em que a plataforma espera.
     for (const [y,side] of [[near,-1],[far,1]]) {
       patch(g,o,dockX-33,Math.min(y,y+side*13),dockX+33,Math.max(y,y+side*13),1,'#38727a','#a8c7bd');

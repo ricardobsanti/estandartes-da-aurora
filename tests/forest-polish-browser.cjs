@@ -8,10 +8,13 @@ const server=fork(path.resolve(__dirname,'../tools/serve.cjs'),[],{env:{...proce
   const result=[];
   for(const type of AuroraForestCreatures.types){const d=AuroraForestCreatures.sheet(type),unique=new Set(d.walk.map(c=>c.toDataURL())).size;
    let transparent=true;for(const c of d.all){const a=c.getContext('2d').getImageData(0,0,c.width,c.height).data;for(const [x,y]of [[0,0],[c.width-1,0],[0,c.height-1],[c.width-1,c.height-1]])if(a[(y*c.width+x)*4+3])transparent=false;}
-   result.push({type,total:d.all.length,walk:d.walk.length,unique,transparent,bar:AuroraForestCreatures.barLift(type)});
+   result.push({type,total:d.all.length,walk:d.walk.length,unique,transparent,bar:AuroraForestCreatures.barLift(type),alto:d.anchor[1]-Math.min(...d.idle.map(c=>{const a=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let i=3;while(i<a.length&&a[i]<=40)i+=4;return Math.floor(i/4/c.width);}))});
   }return result;
  });
- for(const a of art){assert.equal(a.total,16);assert.equal(a.walk,8);assert.ok(a.unique>=6,a.type);assert.ok(a.transparent,a.type);assert.ok(a.bar>20&&a.bar<110,a.type);}
+ // Os dois chefes foram repintados na 0.53.0 com 22 quadros (10 parado, 12 andando); as criaturas comuns têm 16 (8 e 8).
+ const chefes=['guardiaoPonte','cervalAntigo'];assert.equal(art.length,8);assert.ok(chefes.every(c=>art.some(a=>a.type===c)));
+ for(const a of art){const chefe=chefes.includes(a.type);assert.equal(a.total,chefe?22:16,a.type);assert.equal(a.walk,chefe?12:8,a.type);assert.equal(a.unique,a.walk,a.type);assert.ok(a.transparent,a.type);
+  assert.ok(a.alto>30&&a.alto<125,a.type+' '+a.alto);assert.ok(a.bar-a.alto>=5&&a.bar-a.alto<=22,a.type+' barra '+a.bar+' altura '+a.alto);} // a barra fica logo acima da cabeça
  const cadence=await p.evaluate(()=>{
   const A=AuroraForestCreatures,w={time:1},e={id:0,type:'loboMusgo',state:'chase',t:0,forestMoving:true,forestTravel:0};
   const a=A.select(e,w,false);w.time=50;const b=A.select(e,w,false);e.forestTravel=A.strides.loboMusgo/8+1;const c=A.select(e,w,false);e.forestMoving=false;const d=A.select(e,w,false);const r=A.select({...e,forestMoving:true},w,true);
@@ -24,7 +27,7 @@ const server=fork(path.resolve(__dirname,'../tools/serve.cjs'),[],{env:{...proce
   return{pixels,opaque,offsets:[Math.min(...offsets),Math.max(...offsets)],pools:all.reduce((n,r)=>n+A.waterDetails(r).length,0),camp:w.room.props.some(p=>p.kind==='forestLandmark'&&p.variant===0),architectures};
  });assert.ok(scenery.pixels>1000&&scenery.opaque>500,JSON.stringify(scenery));assert.ok(scenery.offsets[0]<0&&scenery.offsets[1]>0&&scenery.offsets[1]<=4);assert.ok(scenery.pools>15);assert.ok(scenery.camp);assert.ok(scenery.architectures.every(n=>n>200));
  console.log('OK sombras projetadas, ilhas oscilantes, poças, abrigo e arcos nas duas orientações');
- console.log('OK 8 folhas/128 quadros, transparência, barras, marcha pela distância, parada e movimento reduzido');
+ console.log('OK 8 folhas/140 quadros, transparência, barras, marcha pela distância, parada e movimento reduzido');
  const enter=async id=>{await p.evaluate(id=>{const w=auroraDungeon.world;AuroraCombat.enterRoom(w,[...w.floor.rooms.values()].find(r=>r.id===id),null);w.hero.invul=999;Object.assign(w.hero,AuroraForest.safePoint(w.room,240,247,7));w.roomBanner=null;},id);await p.waitForTimeout(1100)};
  for(const id of ['forestEntry','fernTrail','lanternCamp','grove','falls','warden','elder']){await enter(id);await p.screenshot({path:out+'/forest-polish-'+id+'.png'});}
  await enter('grove');const moving=await p.evaluate(()=>{const w=auroraDungeon.world;return w.enemies.filter(e=>e.forestTravel>1).map(e=>e.type)});assert.ok(moving.includes('loboMusgo')||moving.includes('javaliCasca'));

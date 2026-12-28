@@ -1,11 +1,14 @@
 # Efeitos dos golpes dos companheiros e dos golpes conjuntos: quadros 2D pintados com paletas curtas, um atlas por elemento.
-#   python golpes.py                 → dist/isometrico/assets/golpes-{fogo,agua,vento,terra,vidro}.png e dist/isometrico/strike-atlas.js
+#   python golpes.py                 → dist/isometrico/assets/golpes-{fogo,agua,vento,terra,vidro,vinho,rosa}.png e dist/isometrico/strike-atlas.js
 #   python golpes.py prova.png fogo  → folha de prova ampliada
 # Cada quadro é uma matriz de índices da paleta (0 = vazio). Nada de degradê: ruído e distância escolhem um tom inteiro.
 import json, math, os, sys
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage as nd
+from concurrent.futures import ProcessPoolExecutor
+import onda as mare
+import tecnicas
 
 TAU = math.pi * 2
 sin, cos = math.sin, math.cos
@@ -19,7 +22,9 @@ PAL = dict(
     # Orquídea Ceifeira: pétala (2 a 7) e vidro verde-azulado (8 a 11), nos mesmos índices da lâmina e da faceta
     vidro=hexa('1a1020 4c1c48 9c4270 e07ba4 ffb8cc ffe4ea ffffff d2fff0 1c6474 3aa2aa 86dcd2'),
     # Caracol-Vitral: vinho (2 a 8), âmbar (9 a 11), lilás (12 a 14) e verde-azulado (15 e 16)
-    vinho=hexa('1a1020 3c0f2e 7c264a b8455e e07a70 f8b8a0 ffe8d8 ffffff 8e4a2a e0a03c ffe08a 582a70 8c50a4 d4a8f0 1e6468 7cd4bc'))
+    vinho=hexa('1a1020 3c0f2e 7c264a b8455e e07a70 f8b8a0 ffe8d8 ffffff 8e4a2a e0a03c ffe08a 582a70 8c50a4 d4a8f0 1e6468 7cd4bc'),
+    # Cavaleiro Roseira: rosa (2 a 8), folha (9 a 11) e raiz (12 a 15)
+    rosa=hexa('1a1020 3c0a20 7c1830 b83044 e86058 ffa890 ffe4d4 ffffff 24413a 4f7a4c 9cb872 38232b 5c3d3c 8a6250 c09a78'))
 FOGO, AGUA, VENTO, TERRA = PAL['fogo'], PAL['agua'], PAL['vento'], PAL['terra']
 
 
@@ -360,77 +365,7 @@ def cor_fissura(f, b, k, d, x, y):
     f[b < .7 * (.62 - k)] = 13
 
 
-W_ON, H_ON = 216, 138
-
-
-def onda(fase, t):
-    """A onda grande, de perfil: dorso riscado, garganta escura e a crista em garras de espuma. fase: 0 baixa, 1 armada, 2 quebrando."""
-    w, h = W_ON, H_ON
-    X, chao = 96, h - 10
-    A = [(-94, 2), (-66, -8), (-40, -18), (-16, -30), (6, -38), (22, -40), (34, -34), (36, -28), (27, -27), (20, -20), (22, -9), (38, -3), (62, 2)]
-    B = [(-94, 2), (-70, -16), (-46, -44), (-18, -82), (12, -108), (40, -113), (66, -98), (76, -76), (60, -88), (40, -84), (26, -58), (32, -24), (66, 2)]
-    C = [(-94, 2), (-70, -14), (-46, -38), (-16, -72), (16, -94), (48, -96), (80, -74), (96, -40), (78, -58), (56, -62), (38, -44), (42, -20), (84, 2)]
-    P = np.array(A) * (1 - fase) + np.array(B) * fase if fase <= 1 else np.array(B) * (2 - fase) + np.array(C) * (fase - 1)
-    sob = [0, .1, .3, .6, 1, 1, .8, .4, .2, .1, 0, 0, 0]
-    P = P + np.array([(1.5 * sin(t * TAU + i), 1.5 * cos(t * TAU + i * 1.7)) for i in range(len(P))]) * np.array(sob)[:, None]
-    pts = curva(P, 7)
-    m = poli(w, h, [(X + x, chao + y) for x, y in pts] + [(X - 94, chao + 4)])
-    x, y = grade(w, h, X, chao)
-    n = olha(12, x * .8 - t * 64, y * .8)
-    d = nd.distance_transform_edt(np.pad(m, ((1, 60), (60, 60)), constant_values=False)[:, :])[1:-60, 60:-60]
-    # Distância só até o dorso (a linha de cima) para riscar em paralelo a ela.
-    k_top = 7 * 5
-    im = Image.new('L', (w, h), 255)
-    ImageDraw.Draw(im).line([(X + a, chao + b) for a, b in pts[:k_top + 1]], fill=0)
-    dorso = nd.distance_transform_edt(np.asarray(im))
-    ga = Image.new('L', (w, h), 255)
-    ImageDraw.Draw(ga).line([(X + a, chao + b) for a, b in pts[7 * 7:7 * 11]], fill=0)
-    garg = nd.distance_transform_edt(np.asarray(ga))
-    f = np.zeros((h, w), np.uint8)
-    v = dorso + (n - .5) * 5
-    listra = np.floor(v / 5.2 + .1 * np.sin(x * .07)).astype(int)
-    f[m] = np.where(listra % 3 == 0, 5, np.where(listra % 3 == 1, 4, 3))[m]
-    f[m & (v > 24)] = np.where((listra % 4 == 0), 4, 3)[m & (v > 24)]
-    f[m & (v > 44)] = np.where((listra % 5 == 0), 3, 2)[m & (v > 44)]
-    g2 = m & (garg < 15 + 6 * min(1, fase)) & (garg < dorso * 1.15)              # garganta: sombra com fios de luz
-    f[g2] = np.where((np.floor(garg / 3.4 + n * 1.2).astype(int) % 3 == 0), 5, 2)[g2]
-    f[m & (garg < 2) & (garg < dorso)] = 6
-    # Espuma: faixa no alto do dorso, em gomos, e garras na ponta.
-    cr = pts[int(7 * 3):int(7 * 7.6)]
-    esp = np.full((h, w), -1.)
-    g = rng(5)
-    for i, (a, b) in enumerate(cr):
-        q = i / len(cr)
-        r = (2.2 + 5.4 * q ** 1.2 * min(1.15, .35 + fase)) * (.75 + .5 * g.random())
-        esp = np.maximum(esp, 1 - np.hypot(x - a - g.normal(0, 1), y - b - r * .25 + sin(t * TAU + i) * .7) / r)
-    ponta = pts[7 * 7]
-    for i in range(9 if fase > .35 else 4):                                      # garras
-        a0 = -.5 + i * .33 + .12 * sin(t * TAU + i)
-        c = pts[int(7 * (5.1 + i * .23))]
-        L = (10 + 10 * g.random()) * min(1.2, .3 + fase * .9)
-        for s in np.linspace(0, 1, 7):
-            px, py = c[0] + cos(a0 + s * .9) * L * s, c[1] + sin(a0 + s * .9) * L * s
-            esp = np.maximum(esp, 1 - np.hypot(x - px, y - py) / (3.4 * (1 - s * .66)))
-    # espuma aos pés
-    for i in range(26):
-        u = i / 25
-        a, b = -90 + 178 * u, 2 + 3 * sin(i * 2.1 + t * TAU)
-        esp = np.maximum(esp, (1 - np.hypot(x - a, y - b + 1) / (4.6 + 2 * sin(i * 1.3 + t * TAU))) * .8)
-    esp = np.where(esp > -.15, esp + (n - .5) * .26, esp)
-    e = esp > .02
-    f[e] = np.where(esp > .5, 8, np.where(esp > .22, 7, 6))[e]
-    f[chao + 7:] = 0
-    # respingos soltos à frente da crista
-    for i in range(int(20 * min(1.3, .3 + fase))):
-        q = (g.random() + t) % 1
-        a, b = ponta[0] - 10 + g.random() * 34 * q + 4, ponta[1] - 22 * g.random() + 30 * q * q
-        px, py = int(X + a), int(chao + b)
-        if 1 < px < w - 2 and 1 < py < h - 8:
-            f[py:py + 1 + (i % 3 == 0), px:px + 1 + (i % 2)] = 8 if i % 3 else 7
-    return tinta(f)
-
-
-def congelada(f0, avanco, seed=3):
+def congelada(f0, avanco, seed=3, ponta=118):
     """A mesma onda virando gelo da ponta para trás: facetas, fios de luz e pingentes."""
     h, w = f0.shape
     x, y = grade(w, h, 0, 0)
@@ -452,7 +387,7 @@ def congelada(f0, avanco, seed=3):
     f[corpo & fr] = novo[corpo & fr]
     if avanco > .5:                                                             # pingentes sob a crista
         for i in range(9):
-            cx = int(118 + i * 6.4)
+            cx = int(ponta + i * 6.4)
             col = np.nonzero(corpo[:, cx])[0]
             if not len(col):
                 continue
@@ -680,6 +615,7 @@ SEIXO = ([[(-5.5, -1), (-3, -5), (2.5, -5), (5.5, -1.5), (4, 4), (-2.5, 5)], [(-
 
 # ---------- Pétala e vidro (Orquídea Ceifeira) ----------
 PETALA = ([[(-7.5, 0), (-4, -2.8), (1.5, -3.2), (6, -1.4), (8.5, 0), (5, 2.2), (0, 3), (-5, 2)], [(-7, 0), (-3.5, -2), (1.5, -2.4), (6, -1), (8.5, 0), (1.5, 0)], [(-4, -.4), (2, -.9), (8.5, 0), (2, .5)]], [3, 5, 6])
+PETALA_R = ([[(-6.5, 0), (-4, -3.6), (1, -4.6), (6, -2.6), (7, .4), (4, 3.6), (-1, 4), (-5, 2.4)], [(-5.6, 0), (-3, -2.8), (1, -3.8), (6, -2), (6.6, 0), (0, 1)], [(-2, -2.4), (2, -3.2), (5.6, -1.4), (3, -1)]], [3, 5, 6])
 CACO = ([[(-5, 1), (-1, -3.4), (5, -1), (2, 3)], [(-5, 1), (-1, -3.4), (1, 0)]], [10, 8])
 
 
@@ -769,9 +705,87 @@ def flor(w, h, n):
     return out, chao
 
 
+
+# ---------- Rosa e espinho (Cavaleiro Roseira) ----------
+def espinho(w, h, defs, ks, seed):
+    """Moita de espinhos que rompe o piso: hastes de raiz curvas, com farpas dos dois lados e a ponta rubra acesa."""
+    out, chao = [], h - 8
+    for k in ks:
+        f = np.zeros((h, w), np.uint8)
+        for i, (x, dy, L, larg, lean, atraso) in enumerate(defs):
+            e = min(1.06, max(0, k - atraso) / (1 - atraso) if k <= 1 else 1)
+            if e <= .04:
+                continue
+            n, eixo = 16, []
+            for j in range(n + 1):
+                z = j / n
+                eixo.append((w / 2 + x + lean * L * z ** 1.7 * e, chao + dy - L * e * z))
+            lado = lambda s: [(px + s * larg * (1 - (j / n) ** 1.5) * min(1, e * 1.3), py) for j, (px, py) in enumerate(eixo)]
+            esq, dir_ = lado(-1), lado(1)
+            q = np.zeros((h, w), np.uint8)
+            for j in range(3, n - 2, 3) if e > .3 else ():                      # farpas
+                s = -1 if (j // 3 + i) % 2 else 1
+                a = (esq if s < 0 else dir_)[j]
+                q[poli(w, h, [(a[0] - s, a[1] + 3), (a[0] + s * (3 + larg * .5), a[1] - 3), (a[0] - s, a[1] - 2)])] = 15
+            m = poli(w, h, esq + dir_[::-1])
+            q[m] = 13
+            q[poli(w, h, esq + eixo[::-1]) & m] = 14
+            q[poli(w, h, esq + [(a[0] * .7 + b[0] * .3, a[1]) for a, b in zip(esq, dir_)][::-1]) & m] = 15
+            y = np.mgrid[0:h, 0:w][0]
+            q[m & (np.mod(y + i * 3 - np.mgrid[0:h, 0:w][1] // 2, 7) == 0)] = 12
+            topo = eixo[-1][1]
+            q[m & (y < topo + L * e * .32)] = 5
+            q[m & (y < topo + L * e * .2)] = 6
+            q[m & (y < topo + L * e * .1)] = 7
+            solido = q > 0
+            q[nd.binary_dilation(solido) & ~solido] = 1
+            q[int(chao + dy) + 2:] = 0
+            f[q > 0] = q[q > 0]
+        out.append(f)
+    return out
+
+
+def rosao(w, h, fases):
+    """Rosa enorme deitada no chão, vista de cima: pétalas em três voltas que se abrem. fases: (abertura, giro, quanto já se desfez)."""
+    out = []
+    for abre, gira, some in fases:
+        f = np.zeros((h, w), np.uint8)
+        cx, cy, R = w / 2, h / 2, 96 * abre
+        for volta, (n, r, larg) in enumerate(((7, 1., .42), (6, .74, .36), (5, .5, .27), (3, .28, .18))):
+            for i in range(n):
+                if some and rng(i + volta * 13).random() < some * 1.15:
+                    continue
+                a = (i + volta * .5) / n * TAU + gira * (1 + volta * .4)
+                solta = 1 + some * .3
+                pts = []
+                for e in np.linspace(0, TAU, 22, endpoint=False):
+                    k = 1 - some * .55
+                    u, v = r * R * (.56 * solta + .44 * k * cos(e)), larg * R * k * sin(e) * (1 + .12 * cos(3 * e))
+                    pts.append((cx + (cos(a) * u - sin(a) * v), cy + (sin(a) * u + cos(a) * v) * .5))
+                m = poli(w, h, pts)
+                if not m.any():
+                    continue
+                x, y = grade(w, h, cx, cy)
+                y = y * 2
+                d = (x * cos(a) + y * sin(a)) / max(1, r * R * solta)
+                t = (-x * sin(a) + y * cos(a)) / max(1, larg * R)
+                claro = d + .18 * (-cos(a) - sin(a)) + .1 * np.cos(t * 7)
+                q = np.zeros((h, w), np.uint8)
+                q[m] = tons(claro + volta * .05, [(-9, 2), (.4, 3), (.64, 4), (.9, 5), (1.06, 6)])[m]
+                borda = m & ~nd.binary_erosion(m)
+                q[borda & (d > .62)] = 7 if volta > 0 else 6
+                q[nd.binary_dilation(m) & ~m] = 1 if volta == 0 else 2
+                f[q > 0] = q[q > 0]
+        out.append(limpa(f, 5))
+    return out
+
+
 # ---------- Atlas ----------
 def folhas():
-    A = dict(fogo={}, agua={}, vento={}, terra={}, vidro={}, vinho={})
+    with ProcessPoolExecutor(2) as lado:                                        # as duas peças pesadas, ao mesmo tempo
+        onda_, anel_ = lado.submit(mare.quadros), lado.submit(tecnicas.anel_de_fogo)
+        on, (tras, frente) = onda_.result(), anel_.result()
+    A = dict(fogo={}, agua={}, vento={}, terra={}, vidro={}, vinho={}, rosa={})
     a = A['fogo']
     a['tufo'] = (puff(26, 9, 60, 3, quente), 13, 13)
     a['orbe'] = (orbe(24, 6), 12, 12)
@@ -781,18 +795,21 @@ def folhas():
     a['estouroG'] = (explosao(236, 206, 72, 15, 19, 178), 118, 178)
     a['cicloneF'] = (ciclone(150, 164, 10, True), 75, 148)
     a['cicloneT'] = (ciclone(150, 164, 10, False), 75, 148)
+    a['anelT'], a['anelF'] = (tras, tecnicas.GX, tecnicas.GY), (frente, tecnicas.GX, tecnicas.GY)
     a = A['agua']
     a['tufo'] = (puff(24, 8, 160, 2, espuma), 12, 12)
     a['neve'] = (puff(28, 9, 190, 2, neve), 14, 14)
-    a['respingo'] = (respingo(104, 88, 10, 4), 52, 76)
+    a['respingo'] = mare.coroa()
     a['presas'] = (presas(104, 112, 13), 52, 56)
     for nome, w, h, nc, s in (('cristal', 72, 70, 7, 31), ('cristalG', 140, 116, 13, 33)):
         fr, chao = buque(w, h, nc, s, (.2, .42, .7, 1.2))
         a[nome] = (fr + cacos(fr[-1], chao, 8, s, 1.1), w // 2, chao)
-    fases = [.0, .18, .4, .65, .88, 1., 1.05, 1.0, 1.25, 1.5]
-    on = [onda(f, i / 4) for i, f in enumerate(fases)]
-    gelo = [congelada(on[-1], k) for k in (.3, .62, 1.)]
-    a['onda'] = (on + gelo + cacos(gelo[-1], H_ON - 10, 10, 71, 1.15), 96, H_ON - 10)
+    gelo = [congelada(on[-1], k, ponta=mare.CX + 30) for k in (.3, .62, 1.)]
+    folga = lambda f: np.pad(f, ((60, 6), (50, 60)))                             # espaço para os estilhaços voarem
+    a['onda'] = ([folga(f) for f in on + gelo] + cacos(folga(gelo[-1]), mare.CHAO + 60, 10, 71, 1.15), mare.CX + 50, mare.CHAO + 60)
+    a['rastro'] = (tecnicas.rastro(), 75, 31)
+    a['nevasca'] = (tecnicas.nevasca(), tecnicas.NX, tecnicas.NY)
+    a['caco'] = (giro(15, CACO[0], [11, 7], n=12), 7, 7)
     a['geada'] = (geada(236, 118, 6, 14, cor_gelo, 2), 118, 59)
     a = A['vento']
     a['corte'] = (sum((lamina(136, 124, 8, [(g, 1)], 74, 17, 50 + i, .72) for i, g in enumerate((-.62, .5, -1.25, 1.1))), []), 68, 62)
@@ -828,6 +845,18 @@ def folhas():
     n, m = 9, 12
     a['roda'] = (roda(176, 84, [(.2 + .8 * sai((i + 1) / n), -.09 * (n - i), 0) for i in range(n)] + [(1, i / m * TAU, 0) for i in range(m)]), 88, 42)
     a['rodaFim'] = (roda(224, 108, [(.8 + .2 * sai((i + 1) / 8), .12 * i, (i / 8) ** .8) for i in range(8)]), 112, 54)
+    a = A['rosa']
+    a['tufo'] = (puff(20, 8, 630, 3, mosto), 10, 10)
+    a['petala'] = (giro(13, [[(x * .62, y * .62) for x, y in p] for p in PETALA_R[0]], PETALA_R[1]), 6, 6)
+    a['folha'] = (giro(15, FOLHA[0], [10, 11], n=12), 7, 7)
+    a['corte'] = (sum((lamina(220, 176, 8, [(g, 1)], 116, 27, 280 + i, .78) for i, g in enumerate((-.35, .5))), []), 110, 88)
+    ks, v = (.3, .72, 1.05, 1., .98, .7, .4, .14), []
+    for i in range(3):
+        g = rng(700 + i)
+        v += espinho(64, 78, [(-14 - i, -3, 32 + 10 * g.random(), 4.4, -.34, .16), (13, -4, 36 + 10 * g.random(), 4.6, .3, .1), (-4 + 4 * i, 0, 52 + 10 * g.random(), 5.6, (i - 1) * .16, 0), (6, 3, 26, 3.8, .12, .22)], ks, i)
+    a['espinho'] = (v, 32, 70)
+    a['espinhoG'] = (espinho(150, 142, [(-46, -7, 62, 6.4, -.34, .24), (44, -8, 66, 6.4, .34, .2), (-26, -3, 92, 7.6, -.2, .1), (27, -2, 96, 7.6, .2, .06), (0, -6, 122, 9, .02, 0), (-12, 4, 60, 6, -.1, .2), (16, 5, 52, 6, .16, .26)], ks, 9), 75, 134)
+    a['rosao'] = (rosao(260, 140, [(sai((i + 1) / 9), -.05 * (9 - i), 0) for i in range(9)] + [(1 + .03 * i, .03 * i, (i / 7) ** 1.1) for i in range(1, 7)]), 130, 70)
     return A
 
 

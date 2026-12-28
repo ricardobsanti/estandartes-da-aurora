@@ -33,6 +33,11 @@
   const progression = root.AuroraRoomProgression || require('./room-progression.js');
   const record={id:'archive',title:'O arquivo sob a maré',place:'Arquivo das Marés',text:'Guardamos os últimos relatos onde a umidade ainda não alcançou as páginas. A luz do selo alcança outros mundos. Ninguém sabe por que ela escolhe certos lugares.',tip:'Siga a passagem a leste. A galeria alaga com a maré; o salão das lanternas pede fogo. O Vigia do Selo guarda o pergaminho das duas escolas no santuário.'};
   function configureProp(p){const sizes={column:[24,24],pedestal:[36,24],chair:[13,12],sarc:[44,22],chest:[29,20],fountain:[27,32],brazier:[15,15]};if(p.kind==='box'&&!p.variant)p.footprint={w:11,d:11};else if(sizes[p.kind])p.footprint={w:sizes[p.kind][0],d:sizes[p.kind][1]};}
+  // Sala de teste: a Aurora entra por uma porta que existe e está aberta (o sentido é o do passo: porta oeste, passo a leste).
+  function startDir(w){
+    const r=w.floor.start,step={w:'e',n:'s',e:'w',s:'n'},door=['w','n','e','s'].find(d=>r.doors[d]&&!r.exitLocks?.[d]);
+    return step[door]||'e';
+  }
   function prepare(w, chapterId){
     const D=root.AuroraDungeon,C=root.AuroraCombat;
     Object.assign(chapterBounds,chapterId==='forest'?(root.AuroraForestLayout||require('./forest-layout.js')).bounds:BASE);
@@ -61,7 +66,7 @@
     const trial=w.prototype&&(root.AuroraLongHall||require('./long-hall.js'));
     if(trial)trial.build(w,room);else Chapter.build(w,room,chapterId);
     setRoom(w.floor.start);
-    C.enterRoom(w,w.floor.start,trial?(w.prototype==='cisterna'?'s':'e'):null);if(!trial)Object.assign(w.hero,{x:268,y:268,face:'up'});w.dirToWorld=screenToWorld;
+    C.enterRoom(w,w.floor.start,trial?startDir(w):null);if(!trial)Object.assign(w.hero,{x:268,y:268,face:'up'});w.dirToWorld=screenToWorld;
     w.studyLights=Chapter.lights(w);
     w.portal=null;w.finished=false;
   }

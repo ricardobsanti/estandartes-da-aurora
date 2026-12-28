@@ -151,7 +151,7 @@ test('fila de turnos: a ordem prevista é a que acontece, e inimigos iguais têm
 
 /* ---------- Capítulo I: Moreia-Lanterna e a saída trancada ---------- */
 const Room=require('../dist/isometrico/cistern-room.js'),D=require('../dist/masmorra/dungeon.js'),Map2=require('../dist/isometrico/chapter-map.js');
-const HOME={hall:'archive',cistern:'archive',trellis:'glasshouse',vines:'glasshouse'};
+const HOME={hall:'archive',cistern:'archive',trellis:'glasshouse',vines:'glasshouse',antechamber:'glasshouse'};
 function chapter(id,dir='s'){const w=C.createWorld(7);M.prepare(w,HOME[id]);const r=[...w.floor.rooms.values()].find(r=>r.id===id);C.enterRoom(w,r,dir);return w;}
 function eelFight(){const w=chapter('cistern');Object.assign(w.hero,{x:300,y:560,state:'move',maxHp:9999,hp:9999});w.events=[];assert.ok(TB.check(w));untilPhase(w,'command');return w;}
 
@@ -175,7 +175,7 @@ test('bote: a Moreia não sai do poço; o corpo passa por cima da mureta e alcan
  const until=steps.slice(0,3).reduce((s,p)=>s+p[1],0);assert.ok(Math.abs(until-hit)<.06,'mordida em '+hit+', desenho em '+until);
 });
 test('saída das salas grandes: trancada até o mini-chefe cair, com aviso perto da porta',()=>{
- for(const [id,gate,dir]of [['hall','e','e'],['cistern','w','s'],['trellis','e','e'],['vines','s','e']]){
+ for(const [id,gate,dir]of [['hall','e','e'],['cistern','w','s'],['trellis','e','e'],['vines','s','e'],['antechamber','s','w']]){
   const w=chapter(id,dir),room=w.room,door=D.DOOR[gate],[dx,dy]={e:[-26,0],w:[26,0],s:[0,-26]}[gate];
   assert.equal(room.exitLocks[gate],true);assert.equal(D.blockedLocal(room,door.x-dx*.4,door.y-dy*.4,6,true),true,id+' bloqueada');
   Object.assign(w.hero,{x:door.x+dx,y:door.y+dy,state:'move'});assert.equal(require('../dist/isometrico/chapter.js').target(w).text,room.miniboss.warn);
@@ -187,7 +187,7 @@ test('saída das salas grandes: trancada até o mini-chefe cair, com aviso perto
  }
 });
 test('salas grandes: dá para andar da entrada até a saída, o registro, a fonte e o baú',()=>{
- for(const [id,dir,exit]of [['hall','e',[1222,384]],['cistern','s',[58,984]],['trellis','e',[1102,300]],['trellis','e',[560,92]],['vines','e',[896,640]]]){
+ for(const [id,dir,exit]of [['hall','e',[1222,384]],['cistern','s',[58,984]],['trellis','e',[1102,300]],['trellis','e',[560,92]],['vines','e',[896,640]],['antechamber','w',[300,634]]]){
   const w=chapter(id,dir),from={x:w.hero.x,y:w.hero.y},goals=[exit,...w.room.props.filter(p=>p.record||p.healing||p.chest).map(p=>[p.x,p.y])];
   const seen=new Set([from.x+':'+from.y]),q=[from];for(let i=0;i<q.length;i++)for(const [dx,dy]of [[8,0],[-8,0],[0,8],[0,-8]]){const p={x:q[i].x+dx,y:q[i].y+dy},k=p.x+':'+p.y;if(seen.has(k)||D.blockedLocal(w.room,p.x,p.y,7,false))continue;seen.add(k);q.push(p);}
   for(const [x,y]of goals)assert.ok(q.some(p=>Math.hypot(p.x-x,p.y-y)<32),id+' '+x+','+y);
@@ -250,4 +250,46 @@ test('Casca Fechada: os golpes entram pela metade; quebrar as travas vira o Cara
  b.phase='act';b.act={hero:true,t:0,end:0,strikes:[],cues:[],pose(){}};TB.step(w,none,DT);untilPhase(w,'command');TB.step(w,none,DT);assert.equal(f.e.state,'shut','recolhido na casca');
  for(const l of f.cast.locks)l.type='corte';for(let i=0;i<1200&&f.cast;i++)TB.step(w,attacker('caracol')(w),DT);
  assert.equal(f.cast,null);assert.ok(b.stats.interrupts>=1);
+});
+
+/* ---------- Capítulo II: Cavaleiro Roseira ---------- */
+function knightFight(){const w=chapter('antechamber','w'),e=w.enemies.find(e=>e.type==='cavaleiro');Object.assign(w.hero,{x:e.x-90,y:e.y+50,state:'move',maxHp:9999,hp:9999});w.events=[];assert.ok(TB.check(w));untilPhase(w,'command');return w;}
+const idle=b=>{b.phase='act';b.act={hero:true,t:0,end:0,strikes:[],cues:[],pose(){}};};
+// Derruba os escudeiros com o caminho de sempre: a Aurora ataca até eles caírem.
+function fell(w){const b=w.battle,adds=b.foes.filter(f=>!f.def.boss);b.boss.wait=99;for(const f of adds)f.e.hp=1;for(let i=0;i<3000&&adds.some(f=>!f.dead);i++)TB.step(w,attacker('escudeiro')(w),DT);untilPhase(w,'command');assert.ok(adds.every(f=>f.dead));return adds;}
+test('Antessala do Regente: o Cavaleiro luta com dois escudeiros, todos em lugar livre, e quem ficou de fora não aparece na cena',()=>{
+ const w=knightFight(),b=w.battle,B=w.room.bounds;
+ assert.deepEqual(b.foes.map(f=>f.tag),['Cavaleiro','Escudeiro A','Escudeiro B']);assert.equal(b.title,'Cavaleiro Roseira');
+ for(const p of [b.home,b.ally?.home,...b.foes.map(f=>f.home)].filter(Boolean)){assert.ok(p.x>B.x0+20&&p.x<B.x1-20&&p.y>B.y0+20&&p.y<B.y1-20,JSON.stringify(p));assert.equal(D.blockedLocal(w.room,p.x,p.y,8,false),false,'lugar livre '+JSON.stringify(p));}
+ const half=[640/2/1.35,360/2/1.35],cam=[(b.camera.x-b.camera.y)*2/3,(b.camera.x+b.camera.y)/3];
+ for(const e of w.enemies.filter(e=>!b.foes.some(f=>f.e===e))){const dx=Math.abs((e.x-e.y)*2/3-cam[0]),dy=Math.abs((e.x+e.y)/3-cam[1]);assert.ok(dx>half[0]-8||dy>half[1]-8,e.type+' fora do quadro');}
+ for(const s of w.room.spawns)assert.equal(D.blockedLocal(w.room,s.x,s.y,8,false),false,'monstro em lugar livre '+s.type);
+});
+test('Cavaleiro: cada golpe acerta nos instantes marcados, e ele sempre volta ao seu lugar',()=>{
+ const w=knightFight();
+ for(const [move,hits,release] of [['investida',2],['chicote',3],['roseiral',4,true]]){const s=strikeNow(w,move,release);assert.equal(s.hits,hits,move);assert.deepEqual(TB.MOVES[move].hits,BM.TIMES[move].hit);
+  assert.equal(s.far>60,move==='investida',move);}
+});
+test('Juramento da Guarda: só com escudeiro caído; levanta os dois com metade da vida; quebrar as travas impede',()=>{
+ const prepare=w=>{const b=w.battle,f=b.boss;f.fury=true;f.step=0;f.wait=1;for(const o of b.foes)if(o!==f)o.wait=99;};
+ // Com a guarda de pé, a vez vira Chicote de Espinhos, e a página "Ordem" não anuncia juramento nenhum.
+ let w=knightFight(),b=w.battle,f=b.boss;prepare(w);assert.ok(!TB.forecast(b,4).some(a=>a.release==='juramento'));idle(b);TB.step(w,none,DT);untilPhase(w,'command');assert.equal(f.cast,null);assert.ok(w.hero.hp<9999,'usou o chicote');
+ // Com a guarda no chão, ele se ajoelha e, sem interrupção, os dois voltam para o lugar deles.
+ w=knightFight();b=w.battle;f=b.boss;let adds=fell(w);assert.equal(TB.targets(b).length,1);prepare(w);idle(b);TB.step(w,none,DT);untilPhase(w,'command');assert.equal(f.cast.move,'juramento');assert.ok(TB.forecast(b,6).some(a=>a.release==='juramento'));
+ f.cast.turns=1;idle(b);TB.step(w,none,DT);untilPhase(w,'command');assert.equal(f.cast,null);
+ for(const o of adds){assert.equal(o.dead,false);assert.equal(o.e.hp,Math.round(o.e.maxHp*.5));assert.ok(w.enemies.includes(o.e));assert.ok(o.e.dying<0);assert.ok(Math.hypot(o.e.x-o.home.x,o.e.y-o.home.y)<1);}
+ assert.equal(TB.targets(b).length,3);assert.equal(new Set(w.enemies).size,w.enemies.length,'ninguém repetido na sala');
+ // Travas quebradas: o juramento não sai e ninguém se levanta.
+ w=knightFight();b=w.battle;f=b.boss;adds=fell(w);prepare(w);idle(b);TB.step(w,none,DT);untilPhase(w,'command');f.cast.turns=9;for(const l of f.cast.locks)l.type='corte';
+ for(let i=0;i<1500&&f.cast;i++)TB.step(w,attacker('cavaleiro')(w),DT);assert.equal(f.cast,null);assert.ok(b.stats.interrupts>=1);assert.ok(adds.every(o=>o.dead));
+});
+
+test('salas de teste: a Aurora nasce numa porta de verdade, em lugar livre, e consegue andar até o mini-chefe',()=>{
+ for(const [page,boss]of [['salao','ermitao'],['cisterna','moreia'],['orquidario','ceifeira'],['adega','caracol'],['guarda','cavaleiro']]){
+  const w=C.createWorld(7);w.prototype=page;M.prepare(w);const from={x:w.hero.x,y:w.hero.y},e=w.enemies.find(e=>e.type===boss),R=w.room.miniboss.trigger;
+  assert.equal(D.blockedLocal(w.room,from.x,from.y,T.hero.radius,false),false,page+': nasce livre');
+  assert.ok(Object.keys(w.room.doors).some(d=>w.room.doors[d]&&Math.hypot(D.DOOR[d].x-from.x,D.DOOR[d].y-from.y)<60),page+': nasce numa porta');
+  const seen=new Set([from.x+':'+from.y]),q=[from];let ok=false;for(let i=0;i<q.length&&!ok;i++)for(const [dx,dy]of [[8,0],[-8,0],[0,8],[0,-8]]){const p={x:q[i].x+dx,y:q[i].y+dy},k=p.x+':'+p.y;if(seen.has(k)||D.blockedLocal(w.room,p.x,p.y,T.hero.radius,false))continue;seen.add(k);q.push(p);if(Math.hypot(p.x-e.x,p.y-e.y)<R)ok=true;}
+  assert.ok(ok,page+': chega ao mini-chefe a pé');
+ }
 });

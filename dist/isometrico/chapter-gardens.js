@@ -11,6 +11,7 @@
   const Items = root.AuroraItems || require('../masmorra/items.js');
   const Palm = root.AuroraPalmRoom || require('./palm-room.js');
   const Cellar = root.AuroraCellarRoom || require('./cellar-room.js');
+  const Guard = root.AuroraGuardRoom || require('./guard-room.js');
   const id = 'glasshouse';
   const title = 'Jardins de Vidro';
   const guardian = 'Regente das Raízes';
@@ -35,6 +36,7 @@
       text: 'O cristal-fonte guarda a luz branca da estufa. O prisma a divide em três cores, e cada flor de vidro só desperta com a sua. Os jardineiros acendiam as três ao mesmo tempo para abrir o caminho até o Regente.',
       tip: 'Golpeie ou toque (F) o prisma e os espelhos para girá-los. O prisma manda uma cor para a esquerda, uma para a frente e uma para a direita. As três flores precisam brilhar juntas.' },
     cellar: Cellar.record,
+    guard: Guard.record,
     fount: { id: 'glass-fount', title: 'Antes do coração', place: 'Fonte das Raízes',
       text: 'Daqui em diante, as raízes obedecem ao Regente. Bebi da fonte e deixei a lança encostada no vidro. Se alguém ler isto, descanse antes de seguir.',
       tip: 'A fonte restaura toda a vida uma única vez. As salas seguintes misturam ondas de seiva e flores de pólen.' },
@@ -157,15 +159,8 @@
       lights: [{ x: 256, y: 104, z: 18, radius: 132, color: [145, 225, 217] }],
       spawns: [],
     },
-    antechamber: {
-      gx: 3, gy: 1, title: 'Antessala do Regente', subtitle: 'Ondas, pólen e a guarda das raízes',
-      doors: ['e', 's'], theme: 'briar', ambient: '#778a95',
-      garden: { period: 3.6, speed: 136, axis: 'x', plants: [[176, 150, 0], [340, 244, 2.1]] },
-      props: [['glassstalk', 90, 110, { big: true }], ['glassstalk', 430, 110], ['glassstalk', 92, 290],
-        ['brazier', 452, 290], ['brazier', 70, 196], ['rubble', 400, 270]],
-      lights: [{ x: 256, y: 192, z: 6, radius: 130, color: [205, 119, 193] }],
-      spawns: [['espinheiro', 220, 220], ['espinheiro', 320, 150], ['espinheiro', 410, 200], ['esporeira', 256, 110], ['esporeira', 150, 270], ['mariposa', 300, 240]],
-    },
+    // Terceira sala grande (guard-room.js): o quartel da guarda, com o Cavaleiro Roseira.
+    antechamber: { ...Guard.GUARD, props: Guard.GUARD.props.map(([k, x, y, e]) => e?.record ? [k, x, y, { ...e, record: records.guard }] : [k, x, y, e]) },
     heart: {
       gx: 3, gy: 2, title: 'Coração da Estufa', subtitle: 'O Regente desperta',
       doors: ['n'], theme: 'heart', ambient: '#8380a0', boss: true, garden:{},
@@ -201,6 +196,12 @@
     windup: .62, lunge: .42, lungeSpeed: 236, recover: .86,
     damage: 17, contactRadius: 10, knockResist: .5, impactZ: 12, material: 'stone',
   };
+  // Armadura vazia movida por raízes: mais lenta que o Espinheiro, com alcance de lança.
+  T.enemies.escudeiro = {
+    hp: 112, radius: 9, speed: 54, sight: 215, attackRange: 66,
+    windup: .58, lunge: .26, lungeSpeed: 236, recover: .78,
+    damage: 18, contactRadius: 11, knockResist: .5, impactZ: 16, material: 'stone',
+  };
   T.enemies.esporeira = {
     hp: 92, radius: 10, idle: 1.35, telegraph: .67, recover: .54,
     projectileSpeed: 146, projectileRadius: 5, damage: 17, range: 285,
@@ -212,7 +213,7 @@
     knockResist: 1, impactZ: 27, material: 'ichor', shot: 'glass',
   };
   (T.bosses || (T.bosses = {})).regente = T.enemies.regente;
-  for (const type of ['espinheiro', 'caramujo']) C.registerEnemy(type, {
+  for (const type of ['espinheiro', 'caramujo', 'escudeiro']) C.registerEnemy(type, {
     update(w, e, cfg, dt) {
       const { x, y } = e;
       C.updateEco(w, e, cfg, dt);
@@ -244,6 +245,7 @@
   Object.assign(Items.TABLES, {
     espinheiro: [['coin', 1, 4, 8], ['sap', .65], ['ore', .45]],
     caramujo: [['coin', 1, 5, 9], ['ore', .5], ['gem', .12]],
+    escudeiro: [['coin', 1, 5, 10], ['ore', .6], ['ember', .2]],
     esporeira: [['coin', 1, 5, 9], ['ember', .65], ['tonic', .25], ['dewCharm', .16]],
     regente: [['coin', 1, 18, 26], ['barkMantle', 1], ['gem', 1]],
     dewChest: [['thornSpear', 1], ['dewCharm', 1], ['tonic', 1]],

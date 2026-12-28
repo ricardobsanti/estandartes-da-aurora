@@ -457,22 +457,14 @@
   function coralProp(g, o, p, t) {
     const q = P(o, p.x, p.y), s = p.big ? 1.5 : 1;
     g.fillStyle = 'rgba(4,13,24,.4)'; g.beginPath(); g.ellipse(q.x, q.y, 14 * s, 5 * s, 0, 0, tau); g.fill();
-    const branches = p.big ? 9 : 6;
-    for (let b = 0; b < branches; b++) {
-      const k = b / (branches - 1) - .5, bx = q.x + k * 22 * s, h = (14 + hash(b, p.x) * 16) * s, sway = Math.sin(t * 1.3 + b) * 1.2;
-      const cols = b % 3 === 1 ? ['#1f4b4c', '#3f8f8a', '#8ff0de'] : ['#5a2148', '#b0508a', '#f08ac6'];
-      for (let y = 0; y < h; y++) { const x = bx + sway * y / h + Math.sin(y * .4 + b) * 1.5; dot(g, x - 1, q.y - y, cols[0], 3); dot(g, x, q.y - y, cols[1]); }
-      dot(g, bx + sway - 1, q.y - h - 2, cols[2], 3, 3);
-    }
-    glow(g, q.x, q.y - 14 * s, 22 * s, '#e07ab6', .22 + .06 * Math.sin(t * 2 + p.x));
+    root.AuroraPecas.put(g, 'coral-' + (p.big ? 1 : 0), root.AuroraPecas.quadro(t, 5, 6, (p.x * .13) % 1), q.x, q.y);
+    glow(g, q.x, q.y - 14 * s, 22 * s, '#e07ab6', .16 + .05 * Math.sin(t * 2 + p.x));
   }
   function obelisk(g, o, p, t) {
-    const K = kit(), pal = ['#7c7f96', '#4f5270', '#383a52'];
-    K.box(g, o, p.x, p.y, 22, 22, 6, 0, pal); K.box(g, o, p.x, p.y, 15, 15, 50, 6, pal);
-    for (let z = 56; z < 66; z += 2) K.box(g, o, p.x, p.y, 15 - (z - 56) * 1.3, 15 - (z - 56) * 1.3, 2, z, pal);
-    const rune = P(o, p.x, p.y + 7.6, 34), k = .55 + .45 * Math.sin(t * 2.2 + p.x);
-    g.globalAlpha = .5 + .5 * k; dot(g, rune.x - 1, rune.y - 8, '#e2c8ff', 2, 14); dot(g, rune.x - 4, rune.y - 3, '#c99bff', 8, 2); g.globalAlpha = 1;
-    glow(g, rune.x, rune.y, 16, '#b98cff', .25 * k);
+    const q = P(o, p.x, p.y), rune = P(o, p.x, p.y + 7.6, 34), k = .55 + .45 * Math.sin(t * 2.2 + p.x);
+    root.AuroraPecas.put(g, 'obelisco', 0, q.x, q.y);
+    g.globalAlpha = .75 * k; for (const [x, y, w, h] of [[0, -8, 1, 17], [-2, -2, 5, 1], [-1, 5, 1, 2], [1, 5, 1, 2]]) dot(g, rune.x + x, rune.y + y + 1, '#ecdcff', w, h); g.globalAlpha = 1;
+    glow(g, rune.x, rune.y, 18, '#b98cff', .26 * k); glow(g, q.x, q.y - 67, 8, '#d8b8ff', .3 * k);
   }
 
   /* ---------- Camadas vivas no piso ---------- */
@@ -482,6 +474,7 @@
     try {
       A.floorPath(g, o); g.clip();
       if (room.pools) water(g, w, o, t);
+      root.AuroraDressing?.garden?.water(g, w, o, t);
       root.AuroraGardenTrialsArt.effects(g,o,room,t);
       if (room.traps) root.AuroraTrapArt?.live(g, w, o, t, reduced);
       for (const z of w.hazards || []) if (z.kind === 'ring' && z.r > 0) ring(g, o, z, t);
@@ -516,62 +509,19 @@
     }
     return pts;
   }
+  // Poças e maré: a mesma água da onda (agua.js); o recorte muda em degraus conforme a maré sobe e desce.
+  const recortes = new WeakMap();
   function water(g, w, o, t) {
-    const room = w.room, level = w.tide?.level || 0;
+    const room = w.room, Ag = root.AuroraAgua, L = Math.round((w.tide?.level || 0) * 10), z = P(o, 0, 0, .3);
+    if (!recortes.has(room)) recortes.set(room, room.pools.map(() => []));
+    const anda = Ag.pisa(w, o, z, (x, y) => Ch.wet(w, x, y));
     room.pools.forEach(([bx0, by0], i) => {
-      const [x0, y0, x1, y1] = Ch.poolRect(room, i, level);
-      const seed = i * 43 + Math.round(bx0 * .7 + by0 * .3);
-      const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
-      const outer = puddleShape(x0, y0, x1, y1, seed, 0).map(([x, y]) => { const q = P(o, x, y, .3); return [q.x, q.y]; });
-      // Borda rasa e escura/esverdeada de água parada.
-      g.beginPath(); outer.forEach(([x, y], k) => g[k ? 'lineTo' : 'moveTo'](x, y)); g.closePath();
-      g.fillStyle = `rgba(38,94,102,${.54 + level * .16})`; g.fill();
-      g.save(); g.clip();
-      // Miolo mais fundo e turvo (sem brilho artificial de piscina).
-      const inner = puddleShape(x0, y0, x1, y1, seed + 5, -Math.min(x1 - x0, y1 - y0) * .19).map(([x, y]) => { const q = P(o, x, y, .3); return [q.x, q.y]; });
-      g.beginPath(); inner.forEach(([x, y], k) => g[k ? 'lineTo' : 'moveTo'](x, y)); g.closePath();
-      g.fillStyle = `rgba(18,54,68,${.58 + level * .16})`; g.fill();
-      // Manchas leves de limo/algas boiando próximas às bordas.
-      for (let m = 0; m < 6; m++) {
-        const ang = hash(m, seed, 51) * tau;
-        const rad = .6 + hash(m, seed, 63) * .28;
-        const ax = cx + Math.cos(ang) * (x1 - x0) * .42 * rad;
-        const ay = cy + Math.sin(ang) * (y1 - y0) * .42 * rad;
-        const q = P(o, ax + Math.sin(t * .7 + m) * 1.5, ay, .3);
-        g.globalAlpha = .34;
-        dot(g, q.x - 3, q.y - 1, m % 2 ? '#3d6958' : '#2f5850', 5 + (m % 3), 2);
-      }
-      // Reflexos quebrados e lentos da pedra/luz fria na água.
-      for (let n = 0; n < 16; n++) {
-        const span = x1 - x0 + 24;
-        const speed = 4.5 + (n % 3) * 2.2;
-        const x = x0 + ((n * 37 + t * speed * (n % 2 ? 1 : -1) + seed * 3) % span + span) % span - 12;
-        const y = y0 + (n * 17 + seed + Math.sin(t * 1.2 + n) * 1.6) % Math.max(10, y1 - y0);
-        const q = P(o, x, y, .3);
-        const wave = .16 + .22 * Math.sin(t * 1.8 + n * 1.7 + i);
-        g.globalAlpha = wave;
-        dot(g, q.x - 3, q.y, n % 5 === 0 ? '#b7e3e0' : '#6ea8b0', 4 + (n % 4) * 2, 1);
-      }
-      // Gota lenta pingando em posição única por poça.
-      const drip = (t * .38 + i * .41) % 1;
-      const dx = cx + (hash(i, 7, seed) - .5) * (x1 - x0) * .55;
-      const dy = cy + (hash(i, 11, seed) - .5) * (y1 - y0) * .45;
-      g.globalAlpha = (1 - drip) * .42;
-      ellipse(g, o, dx, dy, 2 + drip * 11, '#b6e7e3', 1);
-      g.restore(); g.globalAlpha = 1;
-      // Borda irregular com brilho sutil só em trechos (parecendo umidade natural).
-      for (let k = 0; k < outer.length; k++) {
-        if (hash(k, seed, 88) < .38) continue;
-        const [px, py] = outer[k], [nx, ny] = outer[(k + 1) % outer.length];
-        g.globalAlpha = hash(k, seed, 92) > .6 ? .42 : .2;
-        g.strokeStyle = hash(k, seed, 92) > .6 ? '#a7d6d4' : '#5e969c';
-        g.lineWidth = 1;
-        g.beginPath(); g.moveTo(px, py); g.lineTo(nx, ny); g.stroke();
-      }
-      g.globalAlpha = 1;
+      const s = recortes.get(room)[i][L] ||= Ag.superficie(puddleShape(...Ch.poolRect(room, i, L / 10), i * 43 + Math.round(bx0 * .7 + by0 * .3), 0).map(([x, y]) => { const q = P(o, x, y, .3); return [q.x - z.x, q.y - z.y]; }));
+      Ag.pinta(g, s, z.x, z.y, t + i * 7, { anda });
+      // Uma gota do teto cai sempre no mesmo lugar de cada poça.
+      const k = (t * .38 + i * .41) % 1, d = P(o, bx0 + 30 + i * 9, by0 + 18), r = 2 + k * 13;
+      for (let n = 0; n < r * 3; n++) { if (hash(n, i, 3) < k * .8) continue; const a = n / (r * 3) * tau; dot(g, d.x + Math.cos(a) * r, d.y + Math.sin(a) * r * .48, k < .4 ? '#d8fbf4' : '#5fa9ac'); }
     });
-    // Ondulações onde Aurora pisa na água.
-    if (Ch.wet(w, w.hero.x, w.hero.y)) { const k = (t * 1.6) % 1; g.globalAlpha = 1 - k; ellipse(g, o, w.hero.x, w.hero.y, 4 + k * 12, '#c6f3ef'); g.globalAlpha = 1; }
   }
   function ring(g, o, z, t) {
     const a = clamp(1 - z.r / z.max) * .9 + .1;

@@ -6,14 +6,14 @@
 (function(root){
   'use strict';
   const Atlas=root.AuroraStrikeAtlas,Fx=root.AuroraBattleFx,Pets=root.AuroraPets,src=document.currentScript?.src||location.href;
-  const FILE={fire:'fogo',water:'agua',wind:'vento',earth:'terra',glass:'vidro',wine:'vinho'},TAU=Math.PI*2,R=Math.round,{dot,ring,ray,hash:h}=Fx;
+  const FILE={fire:'fogo',water:'agua',wind:'vento',earth:'terra',glass:'vidro',wine:'vinho',rose:'rosa'},TAU=Math.PI*2,R=Math.round,{dot,ring,ray,hash:h}=Fx;
   const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),lerp=(a,b,k)=>a+(b-a)*k,span=(t,a,b)=>clamp((t-a)/(b-a)),sai=k=>1-(1-clamp(k))**3,smooth=k=>{k=clamp(k);return k*k*(3-2*k);};
-  const GLASS=['#4c1c48','#9c4270','#e07ba4','#ffb8cc','#ffe4ea','#ffffff'],WINE=['#3c0f2e','#7c264a','#b8455e','#f0a080','#ffe8d8','#ffffff'],tones=el=>el==='glass'?GLASS:el==='wine'?WINE:Pets.ELEMENTS[el].tones,sheets={}; // vidro e pétala: a Orquídea Ceifeira; vinho e vitral: o Caracol
+  const GLASS=['#4c1c48','#9c4270','#e07ba4','#ffb8cc','#ffe4ea','#ffffff'],WINE=['#3c0f2e','#7c264a','#b8455e','#f0a080','#ffe8d8','#ffffff'],ROSE=['#3c0a20','#7c1830','#b83044','#e86058','#ffc0a4','#ffffff'],tones=el=>el==='glass'?GLASS:el==='wine'?WINE:el==='rose'?ROSE:Pets.ELEMENTS[el].tones,sheets={}; // vidro e pétala: a Orquídea Ceifeira; vinho e vitral: o Caracol; rosa e espinho: o Cavaleiro
   function load(el){
     if(sheets[el])return sheets[el].wait;
     const s=sheets[el]={img:new Image(),ok:false};
     s.wait=new Promise(done=>{s.img.onload=()=>{s.ok=true;done(true);};s.img.onerror=()=>done(false);});
-    s.img.src=new URL('assets/golpes-'+FILE[el]+'.png?v=0.54.0',src).href;
+    s.img.src=new URL('assets/golpes-'+FILE[el]+'.png?v=0.55.0',src).href;
     return s.wait;
   }
   /* ---------- Ferramentas ---------- */
@@ -30,11 +30,16 @@
     const s=sheets[el],q=Atlas[FILE[el]][name][i];if(!s?.ok||!q||!q[2]||alto<=0)return;const [sx,sy,w,hh,dx,dy]=q;
     for(let c=0;c<w;c+=5){const a=alto-9+10*Math.sin(c*.31+t*9)+13*h((c/5|0)+Math.floor(t*14)*3),corta=Math.max(0,R(-dy-a));if(corta<hh)g.drawImage(s.img,sx+c,sy+corta,Math.min(5,w-c),hh-corta,R(x)+dx+c,R(y)+dy+corta,Math.min(5,w-c),hh-corta);}
   }
+  // Jato pintado na horizontal que liga dois pontos: colunas de 2 pontos, cada uma na sua altura (nada gira nem borra).
+  function jato(g,el,name,i,a,b,L){
+    const s=sheets[el],q=Atlas[FILE[el]][name][i];if(!s?.ok||!q||!q[2])return;const [sx,sy,w,hh,dx,dy]=q,d=b.x<a.x?-1:1,D=Math.max(24,Math.abs(b.x-a.x)),k=D/L;
+    for(let c=Math.floor(dx*k/2)*2;c<(dx+w)*k;c+=2){const o=clamp(R(c/k)-dx,0,w-2);g.drawImage(s.img,sx+o,sy,2,hh,R(a.x)+d*c-(d<0?2:0),R(lerp(a.y,b.y,c/D))+dy,2,hh);}
+  }
   const count=(el,name)=>Atlas[FILE[el]][name].length;
   // Toca uma vez, a tantos quadros por segundo; from e n recortam a sequência.
   function once(g,el,name,x,y,t,fps,{flip=false,from=0,n=count(el,name)-from}={}){const i=Math.floor(t*fps);if(t>=0&&i<n)put(g,el,name,from+i,x,y,flip);}
   // Tufo (chama, água, neve, poeira): idade de 0 a 1 percorre uma das variantes.
-  const PER={fire:{tufo:[9,3]},water:{tufo:[8,2],neve:[9,2]},earth:{tufo:[9,3]},glass:{tufo:[8,3]},wine:{tufo:[8,3]}};
+  const PER={fire:{tufo:[9,3]},water:{tufo:[8,2],neve:[9,2]},earth:{tufo:[9,3]},glass:{tufo:[8,3]},wine:{tufo:[8,3]},rose:{tufo:[8,3]}};
   function tuft(g,el,x,y,k,seed=0,name='tufo'){if(k<0||k>=1)return;const [n,v]=PER[el][name];put(g,el,name,Math.floor(h(seed*1.7)*v)*n+Math.floor(k*n),x,y,h(seed*3.1)>.5);}
   // Punhado que estoura em roda: cada tufo com sua direção, velocidade e atraso.
   function burst(g,el,x,y,t,{n=10,v=60,flat=.5,rise=14,life=.6,seed=1,name='tufo',r0=4,late=.1}={}){
@@ -48,6 +53,8 @@
       dot(g,cx-w,y-j,T[1],R(w*2)+1,1);if(w>1)dot(g,cx-w*.72,y-j,T[2],R(w*1.44),1);if(k<.62&&w>1.4)dot(g,cx-w*.45,y-j,T[3],R(w*.9),1);if(k<.36&&w>2)dot(g,cx-w*.22,y-j,T[4],Math.max(1,R(w*.44)),1);}
     const k=(t*2.1+h(seed))%1;dot(g,x+Math.sin(seed*9+t*4)*4,y-H*.8-k*14,T[k<.5?4:2]);}
   function cristais(g,x,y,t,grande){once(g,'water',grande?'cristalG':'cristal',x,y,t,grande?13:14);const w=grande?46:22;for(let i=0;i<(grande?12:6);i++){const u=(i+.5)/(grande?12:6)*2-1;tuft(g,'water',x+u*w*(1+t*.5),y+3-Math.abs(u)*4-8*t,(t-h(i)*.12)/(.5+.35*h(i*3)),i+40,'neve');}}
+  // Pó de gelo que se abre rente ao chão e fica pairando.
+  function poeira(g,x,y,t,{n=60,v=100,seed=1,c=tones('water')}={}){for(let i=0;i<n;i++){const l=.45+.6*h(i*7+seed);if(t<0||t>l)continue;const k=t/l,a=h(i*3.3+seed)*TAU,r=v*(.25+.75*h(i+seed))*sai(k*1.3)*.8;dot(g,x+Math.cos(a)*r,y+Math.sin(a)*r*.42-(6+30*h(i*5+seed))*k,c[k<.3?5:k<.65?4:3],k<.5&&i%3===0?3:i%2?2:1,k<.5&&i%5===0?2:1);}}
   // Pedaços que giram (penas, folhas, pedras) atirados em arco.
   function debris(g,el,name,x,y,t,{n=8,v=80,up=130,grav=360,seed=1,life=1,floor=0,spin=16}={}){
     const N=count(el,name);if(t<0)return;
@@ -199,6 +206,95 @@
     if(f.aid==='spores')sparks(g,q.x,q.y-20,v,{n:34,c:VERDE,v:60,grav:-20,up:10,life:.9});
   };
 
+  /* ---------- Técnicas da Aurora ---------- */
+  const passo=(f,t,E)=>{const a=E.p(f.home),b=E.p(f.stop),k=span(t,f.T.go,f.T.spin);return{a,b,k,at:u=>[lerp(a.x,b.x,u),lerp(a.y,b.y,u)]};};
+  // Giro da Brasa. No chão: a metade de trás do anel e o piso que fica em brasa.
+  under.giro=(g,f,t,E)=>{
+    const X=f.T,q=E.p(f.stop),T=tones('fire'),n=Math.floor((t-X.spin)*24),v=t-X.solta;
+    if(v>0){const some=1-span(v,.5,1.2);for(let i=0;i<90;i++){const a=h(i*3.1)*TAU,r=128*Math.sqrt(h(i*1.7)),nasce=r/128*.3;if(v<nasce||h(i*7+Math.floor(t*12))>some)continue;const c=v-nasce<.12?4:v-nasce<.34?3:2;dot(g,q.x+Math.cos(a)*r,q.y+Math.sin(a)*r*.46,T[c],i%4?1:3,1);}}
+    if(n>=0&&n<22)put(g,'fire','anelT',n,q.x,q.y+2);
+    // Arrancada: labaredas ficam no caminho e uma cauda de fogo corre atrás dela.
+    if(t<X.go)return;const {a,k,at}=passo(f,t,E),run=X.spin-X.go,d=E.p(f.stop).x<a.x?-1:1;
+    for(let i=0;i<15;i++){const u=i/14*.9,e=t-X.go-u*run;if(e<0||e>.7)continue;const [x,y]=at(u);lingua(g,x+(h(i)-.5)*8,y+2+(h(i*3)-.5)*8,(17+15*h(i*5))*Math.min(1,e/.06)*(1-span(e,.22,.7)),4.4+2.4*h(i),t+i,i);}
+    for(let i=0;i<34;i++){const u=(i+h(i))/34*.94,e=t-X.go-u*run,l=.16+.2*h(i*7);if(e<0||e>l)continue;const [x,y]=at(u);tuft(g,'fire',x-d*(4+26*e)+(h(i*7)-.5)*6,y-15+(h(i*5)-.5)*22-22*e,e/l*.7,i);}
+    if(k<1)for(let i=0;i<22;i++){const [x,y]=at(Math.max(0,k-h(i*3+Math.floor(t*40))*.4));dot(g,x-d*8,y-16+(h(i*7+Math.floor(t*40))-.5)*30,T[i%2?4:3],i%3?5:11,1);}
+  };
+  over.giro=(g,f,t,E)=>{
+    const X=f.T,T=tones('fire'),{a,b}=passo(f,t,E);
+    if(t<X.go+.16){ // o fogo brota em roda dos pés e sobe em duas fitas até a lâmina
+      const c=smooth(t/.4)*(1-span(t,X.go,X.go+.16));
+      Fx.volta(g,E.hero,a.x,a.y,(g,frente)=>{
+        for(let i=0;i<11;i++){const an=i/11*TAU+t*5,s=Math.sin(an);if((s>=0)===frente)lingua(g,a.x+Math.cos(an)*22,a.y+3+s*9,(10+13*h(i)+5*Math.sin(t*13+i*2))*c*(frente?.62:1),3.6+2*h(i*3),t+i,i);}
+        for(let j=0;j<2;j++)for(let i=0;i<26;i++){const u=i/25,z=clamp(t/.42)-(1-u)*.5;if(z<0||z>1)continue;const an=j*Math.PI+z*9+t*3,r=(25-13*z),s=Math.sin(an);if((s>=0)!==frente)continue;const w=1+R(u*3*c);dot(g,a.x+Math.cos(an)*r-w/2,a.y-z*46+s*r*.36-w/2,T[u<.3?1:u<.55?2:u<.82?3:5],w);}
+      });
+      if(t<X.go)for(let i=0;i<30;i++){const u=(t*2.1+h(i))%1,an=h(i*3.1)*TAU+u*1.8,r=(1-u)*(34+34*h(i*5));if(t>.08)dot(g,a.x+Math.cos(an)*r,a.y-24+Math.sin(an)*r*.8,T[u<.4?2:u<.75?3:5],u>.6&&i%2?2:1);}
+      estrela(g,a.x,a.y-34,t-.4,T,.9);
+    }
+    if(t>=X.go)burst(g,'fire',a.x,a.y,t-X.go,{n:8,v:52,flat:.4,rise:8,life:.4,seed:4});
+    const v=t-X.spin,n=Math.floor(v*24);if(v<0)return;
+    if(n<22)put(g,'fire','anelF',n,b.x,b.y+2);
+    if(t<X.solta)for(let i=0;i<24;i++){const u=(t*2.2+h(i))%1,an=h(i*3)*TAU-t*12,r=44+30*u;dot(g,b.x+Math.cos(an)*r,b.y-10-u*48+Math.sin(an)*r*.42,T[u<.35?5:u<.7?3:2],i%3?1:2);}
+    // O anel se solta: a onda de fogo varre a roda e cada inimigo vira labareda.
+    const s=t-X.solta;if(s<0)return;
+    estrela(g,b.x,b.y-18,s,T,1.6);sparks(g,b.x,b.y-16,s,{n:46,c:T,v:240,life:.95,up:80,size:3});
+    for(let i=0;i<22;i++){const an=(i+h(i)*.7)/22*TAU,u=(s-h(i*3)*.08)/(.42+.26*h(i*5)),r=54+78*sai(u);if(u>0&&u<1)tuft(g,'fire',b.x+Math.cos(an)*r,b.y-3+Math.sin(an)*r*.46-13*u,u,i+3);}
+    f.list.forEach((foe,i)=>{const q=E.p(foe.e),big=foe.def.boss,e=s-.02-i*.04,w=big?34:13,y=q.y+(foe.def.swims?18:4);
+      once(g,'fire',big?'estouro':'estouroP',q.x+(big?-10:0),y,e,19,{flip:!!(i%2)});sparks(g,q.x,y-18,e,{n:16,c:T,seed:i+7,v:130,up:70});
+      if(e>.18)for(let j=0;j<(big?7:4);j++){const u=(j+.5)/(big?7:4)*2-1;lingua(g,q.x+u*w,y+3-Math.abs(u)*4,(big?26:17)*(.6+.5*h(j+i))*(1-span(e,.4,.95)),4+2*h(j*3),t+j,j+i*5);}
+      for(let j=0;j<8;j++){const u=(e*.9+h(j+i*9)*.5);if(e>.1&&u<1)dot(g,q.x+(h(j*5+i)-.5)*w*2.4+Math.sin(t*5+j)*4,y-u*70,T[u<.5?4:u<.8?2:1],j%3?1:2);}});
+  };
+  // As mesmas pinturas nas técnicas usadas em tempo real, andando pelas salas (room-scene.js).
+  function anel(g,quem,q,t,dura,reduced){
+    if(!sheets.fire?.ok){load('fire');return false;}
+    const T=tones('fire'),fim=Math.max(0,t-dura+.12),n=fim>0?14+Math.floor(fim*24):Math.min(13,2+Math.floor(t*24));if(n>17)return true;
+    const i=reduced?Math.min(n,8):n;g.save();if(fim>0)g.globalAlpha=1-fim*5;
+    Fx.volta(g,quem,q.x,q.y,(g,frente)=>put(g,'fire',frente?'anelF':'anelT',i,q.x,q.y+1));
+    if(!reduced)for(let j=0;j<26;j++){const u=(t*2.1+h(j))%1,a=h(j*3)*TAU-t*12,r=40+22*u;dot(g,q.x+Math.cos(a)*r,q.y-8-u*40+Math.sin(a)*r*.42,T[u<.35?5:u<.7?3:2],j%3?1:2);}
+    g.restore();return true;
+  }
+  function sopro(g,at,t,seed,reduced){
+    if(!sheets.water?.ok){load('water');return;}
+    for(let i=0;i<(reduced?8:26);i++){const e=h(i*3+seed)*.16,u=(t-e)/(.26+.16*h(i*7));if(u<=0||u>=1)continue;const q=at(sai(u)*(.75+.3*h(i)),(h(i*5+seed)-.5)*2,9+6*h(i*9)*u);tuft(g,'water',q.x,q.y,.3+u*.7,i,'neve');}
+    for(let i=0;i<(reduced?0:12);i++){const e=h(i*4+seed)*.18,u=(t-e)/.24;if(u<=0||u>=1)continue;const q=at(u,(h(i*6+seed)-.5)*2,10+8*(h(i)-.5));put(g,'water','caco',Math.floor(t*26+i*5)%12,q.x,q.y);}
+  }
+  // Sopro Boreal. No chão: a trilha de geada até o alvo, os cristais que ela ergue e a poça gelada embaixo dele.
+  const vento=(f,E)=>{const o=E.p(f.home),q=E.p(f.foe.home),c=corpo(q,f.foe),d=c.x<o.x?-1:1;return{o,q,c,d,mao:{x:o.x+d*15,y:o.y-22},big:f.foe.def.boss,nada:f.foe.def.swims};};
+  under.sopro=(g,f,t,E)=>{
+    const X=f.T,{o,q,big,nada}=vento(f,E),T=tones('water'),v=t-X.rel;if(v<0)return;const some=1-span(t,X.quebra+.05,X.quebra+.45);
+    for(let i=0;i<150;i++){const u=h(i*1.3),e=v-u*.3;if(e<0||h(i*5)>some)continue;const L=9+15*u;dot(g,lerp(o.x,q.x,.08+.86*u)+(h(i*3)-.5)*L*1.8,lerp(o.y,q.y,.08+.86*u)+(h(i*7)-.5)*L,T[e<.1?5:i%3?3:4],i%4?2:4,1);}
+    if(!nada){g.globalAlpha=some;const n=Math.min(5,Math.floor((t-X.hit[0]+.06)*18));if(n>=0&&big)put(g,'water','geada',n,q.x,q.y+4);g.globalAlpha=1;}
+    const N=big?4:3;for(let i=0;i<N;i++){const u=.34+.46*i/(N-1),e=t-X.rel-.06-u*.26,x=lerp(o.x,q.x,u),y=lerp(o.y,q.y,u)+(i%2?7:-6),fim=t-X.quebra-i*.03;if(e<0)continue;const n=fim>0?4+Math.floor(fim*15):Math.min(3,Math.floor(e*20));if(n<12)put(g,'water','cristal',n,x,y,i%2>0);}
+  };
+  over.sopro=(g,f,t,E)=>{
+    const X=f.T,T=tones('water'),{o,q,c,d,mao,big,nada}=vento(f,E),v=t-X.rel;
+    if(v<.1){ // a neve do salão vem girando e se junta na mão
+      const k=smooth(t/X.rel),fim=v>0?1-v*10:1;
+      Fx.volta(g,E.hero,o.x,o.y,(g,frente)=>{for(let i=0;i<5;i++)for(let j=0;j<44;j++){ // cinco fitas de neve miúda
+          const u=t*1.5+i*.2-j*.011;if(u<0)continue;const m=u%1,an=i*1.31+m*6.4,s=Math.sin(an),r=(1-m)*(58+14*h(i*7)),q=j/44;if((s>=0)!==frente||u-m>fim*2||h(i*50+j)<q*.6)continue;
+          dot(g,lerp(o.x,mao.x,m)+Math.cos(an)*r+(h(j*3+i)-.5)*(1+q*9),lerp(o.y-4-22*h(i*5),mao.y,m)+s*r*.42+(h(j*7+i)-.5)*(1+q*8),T[q<.2?5:q<.5?4:3],q<.3?2:1);}
+        for(let i=0;i<9;i++){const u=(t*1.2+i/9)%1,an=h(i*3.1)*TAU+u*5.5,s=Math.sin(an),r=(1-u)*62;if((s>=0)===frente&&u<t*2.6)put(g,'water','caco',Math.floor(t*16+i*5)%12,lerp(o.x,mao.x,u)+Math.cos(an)*r,lerp(o.y-20,mao.y,u)+s*r*.42);}});
+      const r=R((2+7*k)*fim+Math.sin(t*34)*.6);for(let j=-r-1;j<=r+1;j++){const s=R(Math.sqrt(Math.max(0,(r+1)*(r+1)-j*j)));dot(g,mao.x-s,mao.y+j,T[2],s*2+1,1);}for(let j=-r;j<=r;j++){const s=R(Math.sqrt(r*r-j*j));dot(g,mao.x-s,mao.y+j,T[j<r*.35?4:3],s*2+1,1);if(Math.abs(j)<r*.55)dot(g,mao.x-R(s*.6),mao.y+j,T[5],R(s*1.1),1);}
+      if(k>.5)for(let i=0;i<6;i++)ray(g,mao.x,mao.y,i*TAU/6+t*1.6,r+1,r+3+9*k*(.7+.3*Math.sin(t*22+i)),1.4,[T[3],T[4],T[5]],.8);
+    }
+    if(v>=0&&v<1){ // a nevasca corre da mão até o alvo, com lascas de gelo e riscos de vento no meio
+      estrela(g,mao.x,mao.y,v,T,.9);const alvo={x:c.x+d*(big?16:8),y:c.y+(big?6:2)},onde=u=>[lerp(mao.x,alvo.x,u),lerp(mao.y,alvo.y,u)];
+      jato(g,'water','nevasca',Math.floor(v*22),mao,alvo,236);
+      for(let i=0;i<18;i++){const e=h(i*3)*.46,u=(v-e)/.27;if(u>0&&u<1){const [x,y]=onde(u),z=(h(i*7)-.5)*(8+46*u);put(g,'water','caco',Math.floor(t*26+i*5)%12,x,y+z);dot(g,x-(d>0?20:-8),y+z,T[4],12,1);}}
+      for(let i=0;i<54;i++){const e=h(i*5)*.55,u=(v-e)/.24;if(u>0&&u<1.1){const [x,y]=onde(u),z=(h(i*9)-.5)*(12+66*u);dot(g,x,y+z,T[i%3?4:5],i%4?4:10,1);}}
+    }
+    // O gelo fecha em volta do alvo, segura e se parte.
+    const s=t-X.hit[0]-.02,fim=t-X.quebra,bx=q.x+(big?-8:0),by=q.y+(nada?20:big?6:5);if(s<0)return;
+    if(fim<0){
+      put(g,'water',big?'cristalG':'cristal',Math.min(3,Math.floor(s*15)),bx,by);
+      const w=big?58:26,z=big?92:50;for(let i=0;i<6;i++){const p=(Math.floor(t*9)+i*4)%23;if(p>2)continue;const x=bx+(h(i*9+Math.floor(t*2))-.5)*w*1.3,y=by-10-z*.7*h(i*4),m=p===1?4:2;dot(g,x-m,y,T[5],m*2+1,1);dot(g,x,y-m,T[5],1,m*2+1);}
+      for(let i=0;i<40;i++){const u=(s*.55+h(i))%1;dot(g,bx+(h(i*3)-.5)*w*2.4+Math.sin(t*2+i)*5,by+6-u*z,T[i%3?3:5],i%5?1:2);} // frio que sobe do gelo
+      if(fim>-.14)for(let i=0;i<5;i++)ray(g,bx,by-z*.42,i*TAU/5+.4,2,(fim+.14)/.14*w*.8,1.3,[T[4],T[5],T[5]],.7); // as trincas correm antes de ele se abrir
+      return;}
+    const n=4+Math.floor(fim*13);if(n<12)put(g,'water',big?'cristalG':'cristal',n,bx,by);
+    estrela(g,bx,by-(big?40:20),fim,T,big?1.7:1.2);debris(g,'water','caco',bx,by-(big?34:18),fim,{n:big?26:15,v:big?170:120,up:150,grav:380,life:.85,seed:3,floor:26});
+    sparks(g,bx,by-(big?40:20),fim,{n:34,c:T,v:big?210:150,life:.8,up:50});poeira(g,bx,by-4,fim,{n:big?100:56,v:big?130:84,seed:11});
+  };
+
   /* ---------- Golpes conjuntos ---------- */
   // Abertura: o chão solta luz, o companheiro entrega a dele e a Aurora a recebe na lâmina.
   function entrega(g,f,t,E){
@@ -240,26 +336,32 @@
     }
   };
   // Onda: posição da crista no caminho dos dois até o chefe.
-  function mar(f,t,E){const X=f.T,a=E.p(f.home),b=E.p(f.boss),k=smooth(span(t,X.wave,X.hit[0]+.06)),d=b.x<a.x?-1:1;
-    const i=t<X.wave?-1:t<X.wave+.42?Math.floor((t-X.wave)/.42*5):t<X.hit[0]-.14?5+Math.floor(t*9)%3:t<X.freeze?8+(t>X.hit[0]?1:0):t<X.freeze+.1?10:t<X.freeze+.2?11:t<X.hit[1]?12:13+Math.floor((t-X.hit[1])*14);
-    return{i,d,x:lerp(a.x+d*26,b.x-d*58,k),y:lerp(a.y+6,b.y+16,k)};}
+  function mar(f,t,E){const X=f.T,a=E.p(f.home),b=E.p(f.boss),k=smooth(span(t,X.wave+.1,X.hit[0]+.06)),d=b.x<a.x?-1:1;
+    const i=t<X.wave?-1:t<X.freeze?Math.min(29,Math.floor((t-X.wave)*24)):t<X.freeze+.1?30:t<X.freeze+.2?31:t<X.hit[1]?32:33+Math.floor((t-X.hit[1])*14); // água a 24 quadros por segundo, depois gelo e cacos
+    return{i,d,k,x:lerp(a.x+d*26,b.x-d*58,k),y:lerp(a.y+6,b.y+16,k)};}
   under.joint_water=(g,f,t,E)=>{
     const X=f.T,m=mar(f,t,E),b=E.p(f.boss);
     if(t>X.freeze-.04){g.globalAlpha=1-span(t,3.5,4.1);put(g,'water','geada',Math.min(5,Math.floor((t-X.freeze+.04)*16)),b.x-m.d*34,b.y+6);g.globalAlpha=1;}
-    if(m.i>=0&&m.i<23){put(g,'water','onda',m.i,m.x-m.d*30,m.y-24,m.d<0);g.globalAlpha=.4;g.fillStyle='#0b1830';g.globalAlpha=1;}
+    // O lençol que ela deixa no piso: cada poça nasce quando a onda passa, corre um pouco atrás dela e seca.
+    if(m.i<0)return;const a=E.p(f.home),x0=a.x+m.d*26,y0=a.y+6,x1=b.x-m.d*58,y1=b.y+16,anda=X.hit[0]+.06-X.wave-.1;g.globalAlpha=.6;
+    for(let i=0;i<8;i++){const u=i/7,v=t-(X.wave+.1+anda*(.5-Math.sin(Math.asin(1-2*u)/3))),n=Math.floor(v*5.5);if(v>=0&&n<9)put(g,'water','rastro',n,lerp(x0,x1,u)-m.d*(46-16*sai(v))+(h(i)-.5)*14,lerp(y0,y1,u)+(h(i*3)-.5)*12,i%2>0);}
+    g.globalAlpha=1;
   };
   over.joint_water=(g,f,t,E)=>{
     entrega(g,f,t,E);const X=f.T,T=tones('water'),m=mar(f,t,E),b=E.p(f.boss);if(m.i<0)return;
-    if(t<X.freeze)for(let i=0;i<26;i++){const k=(t*2.6+h(i))%1;tuft(g,'water',m.x-m.d*(20+90*k)+(h(i*3)-.5)*20,m.y-2+(h(i*5)-.5)*20-10*k,k,i);}
-    if(m.i<23)put(g,'water','onda',m.i,m.x,m.y,m.d<0);
+    if(t<X.freeze)for(let i=0;i<34;i++){const k=(t*2.2+h(i))%1;dot(g,m.x-m.d*(-60+190*k)+(h(i*3)-.5)*20,m.y+3+(h(i*5)-.5)*9-13*Math.sin(k*Math.PI)*h(i*7),T[k<.4?5:k<.75?4:3],i%3?2:4,1);} // respingos miúdos que ela larga para trás
+    const nasce=t-X.wave;if(nasce<.3){const y=R(m.y),sobe=R(46*(1-sai(nasce/.3)));g.save();g.beginPath();g.rect(-2000,-2000,6000,2004+y);g.clip();put(g,'water','onda',m.i,m.x,y+sobe,m.d<0);g.restore();
+      for(let i=0;i<64;i++){const u=i/63*2-1,x=m.x-m.d*14+u*92*(.35+.65*sai(nasce/.2)),z=h(i*3+Math.floor(t*24));if(z>nasce*4)dot(g,x,y-3*z+2*(1-u*u),T[z>.6?5:4],3+R(4*z),z>.7?3:2);}}
+    else if(m.i<43)put(g,'water','onda',m.i,m.x,m.y,m.d<0); // a água sobe do piso, já em movimento
+    if(nasce<.7)for(let i=0;i<30;i++){const e=h(i*3)*.28,v=nasce-e;if(v>0&&v<.42)dot(g,m.x+m.d*(-100+175*h(i*7)+20*v),m.y-4-(70+90*h(i))*v+250*v*v,T[v<.2?5:3],i%3?1:2,i%3?1:2);}
     if(t<X.hit[0]+.1&&t>X.wave+.2)for(let i=0;i<20;i++){const k=(t*2.2+h(i*2))%1;dot(g,m.x+m.d*(60+50*k*h(i)),m.y-104+30*k+70*k*k,T[k<.5?5:3],i%3?1:2);}
-    f.list.forEach((foe,i)=>{const q=E.p(foe.e);once(g,'water','respingo',q.x,q.y+6,t-X.hit[0]-i*.05,15,{flip:!!(i%2)});});
-    if(t>X.freeze)for(let i=0;i<14;i++){const k=((t-X.freeze)*.55+h(i))%1;if(t<X.hit[1])tuft(g,'water',m.x+(h(i*3)-.4)*170*m.d,m.y-6-k*30,k,i,'neve');if(t<X.hit[1]&&(Math.floor(t*12)+i*3)%17===0){const x=m.x+(h(i*9)-.42)*150*m.d,y=m.y-20-70*h(i*4);dot(g,x-3,y,T[5],7,1);dot(g,x,y-3,T[5],1,7);}}
+    f.list.forEach((foe,i)=>{const q=E.p(foe.e),v=t-X.hit[0]-i*.05;sparks(g,q.x,q.y-6,v,{n:44,c:T,v:130,seed:i*9+2,up:170,grav:400,life:.85});sparks(g,q.x,q.y,v-.06,{n:26,c:T,v:80,seed:i*5+4,up:230,grav:460,life:.9});});
+    if(t>X.freeze)for(let i=0;i<14;i++){const k=((t-X.freeze)*.55+h(i))%1;if(t<X.hit[1])for(let j=0;j<4;j++)dot(g,m.x+(h(i*3+j*7)-.42)*200*m.d+Math.sin(t*2+i+j)*5,m.y-4-k*(34+30*h(j+i)),T[j%2?4:5],j?1:2);if(t<X.hit[1]&&(Math.floor(t*12)+i*3)%17===0){const x=m.x+(h(i*9)-.42)*150*m.d,y=m.y-20-70*h(i*4);dot(g,x-3,y,T[5],7,1);dot(g,x,y-3,T[5],1,7);}}
     // O corte: um risco de luz atravessa a cena; um instante depois, tudo quebra.
     if(t>X.snap&&t<X.hit[1]+.14){const k=span(t,X.snap,X.hit[1]),a=E.p(f.home),x0=a.x-m.d*10,y0=a.y+4,x1=b.x+m.d*90,y1=b.y-96,L=Math.hypot(x1-x0,y1-y0),ang=Math.atan2(y1-y0,x1-x0);ray(g,x0,y0,ang,L*Math.max(0,k*1.4-.9),L*k,t<X.hit[1]?3.4:2,[T[3],T[5],T[5]]);}
     const v=t-X.hit[1];if(v>=0){
       estrela(g,b.x-m.d*26,b.y-44,v,T,2);sparks(g,b.x-m.d*30,b.y-50,v,{n:64,c:T,v:230,life:1.1,up:50,size:3});
-      burst(g,'water',b.x-m.d*34,b.y-6,v,{n:22,v:150,flat:.42,rise:22,life:1,name:'neve',seed:5,late:.2});
+      poeira(g,b.x-m.d*34,b.y-6,v,{n:120,v:170,seed:5});
       f.list.forEach((foe,i)=>{const q=E.p(foe.e);cristais(g,q.x+(foe.def.boss?-8:0),q.y+(foe.def.swims?20:6),v-.04-i*.05,foe.def.boss);});
       for(let i=0;i<34;i++){const u=v*.45+h(i)*.35;if(v>.3&&u<1)dot(g,b.x-m.d*30+(h(i*3)-.5)*230+Math.sin(t*2+i)*8,b.y-100+u*108,T[i%3?4:5],i%5?1:2);}
     }
@@ -315,8 +417,8 @@
     f.swims??=f.list?.some(x=>x.def.boss&&x.def.swims)&&!!f.boss;paint(g,f,f.t,env);
   }
   // Cor e lugar da luz da cena: no companheiro enquanto junta força, no alvo depois do impacto.
-  const COR={fire:[255,140,60],water:[110,210,255],wind:[170,255,214],earth:[230,190,120],glass:[255,150,190],wine:[255,168,120]};
+  const COR={fire:[255,140,60],water:[110,210,255],wind:[170,255,214],earth:[230,190,120],glass:[255,150,190],wine:[255,168,120],rose:[255,124,108]};
   function light(f){const last=f.T.hit.at(-1),big=f.id.startsWith('joint'),near=v=>clamp(1-Math.abs(v)*2.2),k=Math.max(...f.T.hit.map(x=>f.t<x?near((x-f.t)*1.6):clamp(1-(f.t-x)*1.1)));
-    const at=f.t<f.T.hit[0]-.12?f.home:(f.foe?f.foe.e:f.c||f.home);return{at,color:COR[f.element],radius:(big?150:104)+(big?90:62)*k+(f.t>last?0:Math.sin(f.t*30)*4)};}
-  root.AuroraStrikeFx={load,scene,light,fita,put,tones,kit:{put,brota,once,tuft,burst,sparks,debris,fita,cometa,estrela,lingua,over,under}};
+    const at=f.t<(f.T.luz??f.T.hit[0]-.12)?f.home:(f.foe?f.foe.e:f.c||f.home);return{at,color:f.id==='giro'&&f.t>=f.T.luz&&f.t<f.T.solta?[112,50,18]:COR[f.element],radius:(big?150:104)+(big?90:62)*k+(f.t>last?0:Math.sin(f.t*30)*4)};}
+  root.AuroraStrikeFx={anel,sopro,load,scene,light,fita,put,tones,kit:{put,brota,once,tuft,burst,sparks,debris,fita,cometa,estrela,lingua,over,under}};
 })(window);

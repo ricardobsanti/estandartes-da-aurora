@@ -97,7 +97,7 @@
   }
   // Base sem desenho próprio (canteiros já pintados no piso).
   function block(x,y,w,d){if(!bin)return;const p={kind:'decor',x,y,r:0,footprint:{w,d},low:true,height:0,flames:[]};bin.list.push(p);bin.room.props.push(p);}
-  const flame=(g,x,y,f,t,reduced)=>{const n=h(F(t*9+f.s*40),f.s*90),l=n>.7?1:n<.2?-1:0;dot(g,x-1,y-4,'#ff8a34',3,4);dot(g,x+l,y-6-(n>.5?1:0),'#ffb04a',1,3);dot(g,x,y-3,'#fff2b8',1,3);
+  const flame=(g,x,y,f,t,reduced)=>{const n=h(F(t*9+f.s*40),f.s*90);root.AuroraPecas.vela(g,x,y,t,f.s);
     if(!reduced&&h(F(t*1.4+f.s*7),f.s)>.8){const s=(t*1.4+f.s*7)%1;dot(g,x+Math.sin(s*7)*2,y-8-s*12,'#ffc46a');}return n;};
   function prop(g,q,p,t,reduced){if(!p.canvas)return;const x=R(q.x),y=R(q.y);g.drawImage(p.canvas,x-AX,y-AY);for(const f of p.flames)flame(g,x+f.x,y+f.y,f,reduced?0:t,reduced);}
   // Encoberto: alguém passou por trás de uma peça alta.

@@ -194,12 +194,12 @@
     const t=reduced?0:w.time;
     for(const f of b.foes)if(!f.dead&&(['cast','casting','release'].includes(f.e.state)||f.cast)){
       const q=P(o,f.e.x,f.e.y,M.elevation(f.e.x,f.e.y)),k=f.e.state==='cast'?clamp((f.e.t||0)/.6):f.e.state==='release'?clamp(1.6-(f.e.t||0)):1;
-      Fx.circle(g,{x:q.x-4,y:q.y-4},f.def.boss?54:28,t,k*(2-k),['ceifeira','caracol'].includes(f.type)?root.AuroraStrikeFx.tones(f.type==='caracol'?'wine':'glass').slice(1):f.fury?Fx.FIRE.slice(1):f.def.swims?Fx.SUN:Fx.ARC);
+      Fx.circle(g,{x:q.x-4,y:q.y-4},f.def.boss?54:28,t,k*(2-k),['ceifeira','caracol','cavaleiro'].includes(f.type)?root.AuroraStrikeFx.tones({caracol:'wine',cavaleiro:'rose'}[f.type]||'glass').slice(1):f.fury?Fx.FIRE.slice(1):f.def.swims?Fx.SUN:Fx.ARC);
     }
     g.save();beira(g,w,o);for(const f of b.fx)if(f.kind==='scene')root.AuroraStrikeFx.scene(g,f,palco(w,o),'under');g.restore();
     const one=b.phase==='command'&&b.who==='pet'&&b.ally?b.ally.p:h,q=P(o,one.x,one.y,M.elevation(one.x,one.y));
     if(b.phase==='command'){Fx.ring(g,q.x,q.y+1,17+Math.sin(t*4),6.5,'#ffe9a0',.35,Math.floor(t*5));Fx.ring(g,q.x,q.y+1,13,5,'#c98a3a',.5,3);}
-    if(h.state==='special'||h.state==='skill')Fx.circle(g,{x:q.x,y:q.y+1},h.state==='special'?62:44,t*1.6,clamp((h.t||0)/.3),b.act?.duo?root.AuroraPets.ELEMENTS[b.act.element].tones.slice(1):h.state==='special'?Fx.SUN:h.skill==='frost'?Fx.ICE:Fx.FIRE.slice(1));
+    if(h.state==='special'||h.state==='skill'&&!(b.act?.cena&&h.skillReleased))Fx.circle(g,{x:q.x,y:q.y+1},h.state==='special'?62:44,t*1.6,clamp((h.t||0)/.3),b.act?.duo?root.AuroraPets.ELEMENTS[b.act.element].tones.slice(1):h.state==='special'?Fx.SUN:h.skill==='frost'?Fx.ICE:Fx.FIRE.slice(1));
   }
   // Luzes de verdade: lampiões da torre, conjuração, técnicas e explosões clareiam o salão.
   function lights(w){
@@ -214,8 +214,9 @@
     }else at(boss,-20,25,cast?120:92+n,cast?[104,74,170]:[112,76,40]);
     if(b){const h=w.hero;
       if(b.ally&&!b.ally.p.fairy)at(b.ally.p,0,16,84,[164,146,112]);
-      out.push({x:b.focus.x,y:b.focus.y,z:4,radius:200,color:b.boss.fury&&!b.boss.dead?[96,44,48]:[52,74,104],soft:true}); // o chão da arena aceso
-      const j=b.fx.find(f=>f.kind==='scene');if(j){const l=root.AuroraStrikeFx.light(j);at(l.at,0,24,l.radius,l.color);}
+      const j=b.fx.find(f=>f.kind==='scene');
+      out.push({x:b.focus.x,y:b.focus.y,z:4,radius:200,color:j?.id==='giro'?[26,24,34]:b.boss.fury&&!b.boss.dead?[96,44,48]:[52,74,104],soft:true}); // o chão da arena aceso; dentro do anel de fogo, mais baixo, para não lavar a Aurora
+      if(j){const l=root.AuroraStrikeFx.light(j);at(l.at,0,24,l.radius,l.color);}
       const f=j?null:b.fx.find(f=>['blaze','ice','pillar','tome'].includes(f.kind)&&(f.kind!=='tome'||f.t>f.hit*.6));
       if(f){const e=f.foe?f.foe.e:f;at(e,0,24,150,f.kind==='blaze'||f.kind==='tome'?[255,140,60]:f.kind==='ice'?[120,210,255]:[255,226,140]);}
       else if(h.state==='skill'||h.state==='special')at(h,0,20,130,h.state==='special'?[255,224,140]:h.skill==='frost'?[120,210,255]:[255,140,60]);
@@ -358,7 +359,7 @@
     let c=faces.get(type);if(c?.done)return c;
     if(!c){c=document.createElement('canvas');c.width=c.height=24;faces.set(type,c);}
     const g=c.getContext('2d');g.imageSmoothingEnabled=false;
-    const [deep,mid]={aurora:['#17343c','#24525a'],moreia:['#0f2c38','#1d4a56'],mariposa:['#2c2140','#46356a'],ermitao:['#3a1a2c','#5c2a38'],ceifeira:['#1c3430','#2e5448'],caracol:['#2c1830','#4c2a4a'],caramujo:['#2c1830','#4c2a4a'],espinheiro:['#2a2440','#443a62'],esporeira:['#2a2440','#443a62']}[type]||['#1a2444','#2a3a62'];
+    const [deep,mid]={aurora:['#17343c','#24525a'],moreia:['#0f2c38','#1d4a56'],mariposa:['#2c2140','#46356a'],ermitao:['#3a1a2c','#5c2a38'],ceifeira:['#1c3430','#2e5448'],caracol:['#2c1830','#4c2a4a'],caramujo:['#2c1830','#4c2a4a'],cavaleiro:['#2a1424','#4c2234'],escudeiro:['#2a1424','#4c2234'],espinheiro:['#2a2440','#443a62'],esporeira:['#2a2440','#443a62']}[type]||['#1a2444','#2a3a62'];
     const back=()=>{g.fillStyle=deep;g.fillRect(0,0,24,24);g.fillStyle=mid;for(let y=0;y<24;y++)for(let x=(y&1);x<24;x+=2)if(Math.hypot(x-12,y-11)<10)g.fillRect(x,y,1,1);for(let y=5;y<18;y++){const s=Math.round(Math.sqrt(49-(y-11)**2));if(s>0)g.fillRect(12-s,y,s*2,1);}};
     const H=SHEETS[type];
     if(H){const L=build(type),n=H.clips.idle[0];if(!L.ready)return c;back();g.drawImage(L.sheet,n%H.cols*H.w+H.face[0],Math.floor(n/H.cols)*H.h+H.face[1],24,24,0,0,24,24);}
@@ -387,7 +388,7 @@
   }
 
   // Aquece a vinheta do tamanho da tela antes da luta (montá-la custa ~10 ms): só em salas com mini-chefe.
-  function warm(view,type){if(!veil||veil.width!==view.w||veil.height!==view.h)vignette(view.w,view.h);build(type);if(type==='moreia')build('bote');for(const el of{ceifeira:['glass','earth'],caracol:['wine','earth']}[type]||[])root.AuroraStrikeFx.load(el);}
+  function warm(view,type){for(const el of['fire','water'])root.AuroraStrikeFx.load(el);if(!veil||veil.width!==view.w||veil.height!==view.h)vignette(view.w,view.h);build(type);if(type==='moreia')build('bote');for(const el of{ceifeira:['glass','earth'],caracol:['wine','earth'],cavaleiro:['rose','earth']}[type]||[])root.AuroraStrikeFx.load(el);}
   const api={register,shadow,face,build,draw,under,lights,overlay,screen,zoomFor,director,tome,lockIcon,warm,SHEET};
   root.AuroraTurnBattleArt=api;
 })(window);

@@ -149,7 +149,7 @@
   function create(canvas, opts = {}) {
     const g = canvas.getContext('2d');
     const stage = bakeStage(), h = { x: 196, y: 154, walking: 0, face: 'up' };
-    const hooded = new Image(), Sheet = root.AuroraHeroAtlas; hooded.src = 'santuario/assets/aurora.png?v=0.54.0';
+    const hooded = new Image(), Sheet = root.AuroraHeroAtlas; hooded.src = 'santuario/assets/aurora.png?v=0.55.0';
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     const keys = new Set(), vectors = { KeyW: [0, -1], KeyS: [0, 1], KeyA: [-1, 0], KeyD: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
     let wearingMantle = false, conversation = null;

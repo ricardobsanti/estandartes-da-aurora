@@ -1,12 +1,12 @@
-// Batalha por turnos no navegador. Uso: node tests/turn-battle-browser.cjs [ermitao|moreia|ceifeira|caracol] (sem nome, todas
+// Batalha por turnos no navegador. Uso: node tests/turn-battle-browser.cjs [ermitao|moreia|ceifeira|caracol|cavaleiro] (sem nome, todas
 // ao mesmo tempo, cada uma no seu processo). O mini-chefe desperta quando a Aurora chega à arena, a câmera
 // se aproxima, o painel do caderno aparece ao lado dela, o teclado navega e, apertando Enter no instante
 // dos golpes, a Aurora vence; depois a exploração volta com o HUD de sempre.
-const WHO={ermitao:{page:'salao',from:{x:740,y:330},key:'KeyD',foes:['ermitao','cascudo','cascudo']},moreia:{page:'cisterna',from:{x:262,y:512},key:'KeyS',foes:['moreia','mariposa','mariposa']},ceifeira:{page:'orquidario',from:{x:790,y:300},key:'KeyD',foes:['ceifeira','espinheiro','esporeira']},caracol:{page:'adega',from:{x:596,y:300},key:'KeyS',foes:['caracol','caramujo','caramujo']}};
+const WHO={ermitao:{page:'salao',from:{x:740,y:330},key:'KeyD',foes:['ermitao','cascudo','cascudo']},moreia:{page:'cisterna',from:{x:262,y:512},key:'KeyS',foes:['moreia','mariposa','mariposa']},ceifeira:{page:'orquidario',from:{x:790,y:300},key:'KeyD',foes:['ceifeira','espinheiro','esporeira']},caracol:{page:'adega',from:{x:596,y:300},key:'KeyS',foes:['caracol','caramujo','caramujo']},cavaleiro:{page:'guarda',from:{x:436,y:196},key:'KeyA',foes:['cavaleiro','escudeiro','escudeiro']}};
 const {chromium}=require('@playwright/test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{fork}=require('node:child_process');
 const name=process.argv[2];
 if(!name){for(const id of Object.keys(WHO))fork(__filename,[id]).on('exit',c=>{if(c)process.exitCode=1;});return;}
-const who=WHO[name],PORT={ermitao:'4194',moreia:'4195',ceifeira:'4196',caracol:'4197'}[name],out='art/turn-battle-'+name;fs.mkdirSync(out,{recursive:true});
+const who=WHO[name],PORT={ermitao:'4194',moreia:'4195',ceifeira:'4196',caracol:'4197',cavaleiro:'4198'}[name],out='art/turn-battle-'+name;fs.mkdirSync(out,{recursive:true});
 const server=fork(path.resolve(__dirname,'../tools/serve.cjs'),[],{env:{...process.env,PORT},stdio:'pipe'});
 const U='http://127.0.0.1:'+PORT;
 (async()=>{
@@ -18,6 +18,12 @@ const U='http://127.0.0.1:'+PORT;
   await p.addInitScript(()=>{localStorage.setItem('estandartes-som','0');localStorage.setItem('estandartes-tutorial:v1',JSON.stringify({version:1,enabled:false,done:[]}));});
   await p.goto(U+'/isometrico/sala.html?prototipo='+who.page);await p.locator('#play:enabled').click();
   await p.waitForFunction(()=>window.auroraDungeon?.running,null,{timeout:30000});await p.waitForTimeout(1500);
+  // Antes de tudo, as teclas de verdade: a Aurora sai andando do lugar em que nasceu.
+  const spot=()=>p.evaluate(()=>({x:auroraDungeon.world.hero.x,y:auroraDungeon.world.hero.y})),born=await spot();
+  const inward=await p.evaluate(()=>{const {hero:h,room:r}=auroraDungeon.world,D=AuroraDungeon.DOOR,d=Object.keys(r.doors).filter(d=>r.doors[d]).sort((a,b)=>Math.hypot(D[a].x-h.x,D[a].y-h.y)-Math.hypot(D[b].x-h.x,D[b].y-h.y))[0];return{w:['KeyD','KeyS'],n:['KeyA','KeyS'],e:['KeyA','KeyW'],s:['KeyD','KeyW']}[d];});
+  for(const k of inward)await p.keyboard.down(k);await p.waitForTimeout(500);for(const k of inward)await p.keyboard.up(k);
+  const moved=await spot(),walked=Math.hypot(moved.x-born.x,moved.y-born.y);
+  assert.ok(walked>25,'a Aurora anda desde a entrada: '+walked);
   // Só o mini-chefe na sala; a Aurora chega andando à arena.
   await p.evaluate(([name,from])=>{const w=auroraDungeon.world;w.enemies=w.enemies.filter(e=>e.type===name);Object.assign(w.hero,from);},[name,who.from]);
   assert.equal(await p.evaluate(name=>auroraDungeon.world.enemies.find(e=>e.type===name).state,name),'sleep');

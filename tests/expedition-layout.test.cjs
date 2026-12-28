@@ -17,9 +17,10 @@ test('Capítulo I: as duas salas grandes e o meio do caminho ficam no lugar, e s
   const large=[...w.floor.rooms.values()].filter(r=>r.bounds);assert.deepEqual(large.map(r=>r.id).sort(),['cistern','hall']);assert.ok(large.every(r=>r.miniboss&&r.roam&&r.encounterPlan.protected));}
 });
 test('Capítulo II: as salas grandes ficam no lugar e só o mini-chefe abre a saída; o Horto continua acessível',()=>{
- for(let seed=1;seed<=20;seed++){const w=world(seed,'glasshouse'),large=[...w.floor.rooms.values()].filter(r=>r.bounds);assert.deepEqual(large.map(r=>r.id),['trellis','vines']);
-  const [r,v]=large;assert.equal(r.gx+','+r.gy,'1,0');assert.deepEqual(r.exitLocks,{e:true});assert.ok(large.every(r=>r.miniboss&&r.roam&&r.encounterPlan.protected));assert.equal(D.neighbor(w.floor,r,'n').id,'dew');
-  assert.equal(v.gx+','+v.gy,'5,0');assert.deepEqual(v.exitLocks,{s:true});assert.equal(D.neighbor(w.floor,v,'w').id,'spectrum');assert.ok(D.neighbor(w.floor,v,'s'));}
+ for(let seed=1;seed<=20;seed++){const w=world(seed,'glasshouse'),large=[...w.floor.rooms.values()].filter(r=>r.bounds);assert.deepEqual(large.map(r=>r.id),['trellis','vines','antechamber']);
+  const [r,v,g]=large;assert.equal(r.gx+','+r.gy,'1,0');assert.deepEqual(r.exitLocks,{e:true});assert.ok(large.every(r=>r.miniboss&&r.roam&&r.encounterPlan.protected));assert.equal(D.neighbor(w.floor,r,'n').id,'dew');
+  assert.equal(v.gx+','+v.gy,'5,0');assert.deepEqual(v.exitLocks,{s:true});assert.equal(D.neighbor(w.floor,v,'w').id,'spectrum');assert.ok(D.neighbor(w.floor,v,'s'));
+  assert.equal(g.gx+','+g.gy,'3,1');assert.deepEqual(g.exitLocks,{s:true});assert.equal(D.neighbor(w.floor,g,'s').id,'heart');}
 });
 test('comportas e plataformas secretas conservam dependências em vinte florestas e estufas diferentes',()=>{
  for(let seed=1;seed<=20;seed++){

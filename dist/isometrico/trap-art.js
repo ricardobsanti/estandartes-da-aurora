@@ -241,22 +241,17 @@
     }
     for (const gu of room.gutters || []) flow(g, o, gu, t, reduced);
   }
+  const canais = new Map(); // um recorte por tamanho de canal
   function water(g, o, tr, s, t, reduced) {
     const [x0, y0, x1, y1] = bounds(tr), z = Math.round(level(s) + (reduced ? 0 : Math.sin(t * 1.4 + tr.x) * .4)), open = quad(o, x0, y0, x1, y1, KZ);
-    fill(g, [quad(o, x0, y0, x1, y1, z), open], '#1d4b55');
-    fill(g, [quad(o, x0, y0, x1, y0 + 6, z), open], '#173d46');
-    fill(g, [quad(o, x0, y0, x0 + 6, y1, z), open], '#163a43');
+    const Ag = root.AuroraAgua, c = pr(o, x0, y0, z), key = x1 - x0 + '|' + (y1 - y0);
+    if (!canais.has(key)) canais.set(key, Ag.superficie(quad(o, x0, y0, x1, y1, z).map(q => [q.x - c.x, q.y - c.y])));
+    g.save(); g.beginPath(); open.forEach((q, i) => g[i ? 'lineTo' : 'moveTo'](q.x, q.y)); g.closePath(); g.clip();
+    Ag.pinta(g, canais.get(key), c.x, c.y, reduced ? 0 : t, { nitida: true, corre: x1 - x0 > y1 - y0 ? [15, 15] : [-15, 15] }); g.restore();
     // Linha d'água nas paredes de trás.
     line(g, pr(o, x0, y1, z), pr(o, x0, y0, z), '#5aa9a6', open);
     line(g, pr(o, x0, y0, z), pr(o, x1, y0, z), '#6fbcb7', open);
     const seed = Math.round(tr.x + tr.y * 7);
-    for (let i = 0; i < 9; i++) {
-      const p = reduced ? .1 : (t * .55 + hash(i, seed, 2)) % 1;
-      if (p > .4) continue;
-      const q = pr(o, x0 + 4 + hash(i, seed, 4) * (x1 - x0 - 8), y0 + 4 + hash(i, seed, 6) * (y1 - y0 - 8), z), x = Math.round(q.x), y = Math.round(q.y);
-      if (!inside(open, x, y) || !inside(open, x + 2, y)) continue;
-      g.fillStyle = p < .2 ? '#8fd8d1' : '#5fa9a7'; g.fillRect(x, y, p < .2 ? 3 : 2, 1);
-    }
     if (s.state === 'warn' && s.k > .08) {
       // A maré sobe pela grade: borbulhas estouram nos vãos.
       const { xs, ys } = grid(tr);

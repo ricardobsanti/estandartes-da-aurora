@@ -9,7 +9,7 @@
   const hex=c=>{const n=parseInt(c.slice(1),16);return[n>>16,n>>8&255,n&255];};
   const STONE=['#131d1c','#22322e','#354a42','#4f695a','#6f8a74','#98b096','#c8d8bc'],BRICK=['#1a1418','#33252a','#4c363a','#69494a','#8a645c'],MARB=['#16221f','#2a3b36','#43594f','#64806f','#8fab92','#c4d8b8'],ROSE=['#321a2c','#5a2e4a','#8a4a6c','#c07c98'],WATER=['#07161a','#0c242a','#133840','#1f5458','#4a9490','#b8ece0'];
   const S=STONE.map(hex),T=BRICK.map(hex),MB=MARB.map(hex),RO=ROSE.map(hex),G=GOLD.map(hex),grain=(x,y)=>h(F(x/3),F(y/3),9);
-  const sheet=new Image();let ready=false;sheet.onload=()=>{ready=true;};sheet.src=new URL('assets/orquidario.png?v=0.54.0',src).href;
+  const sheet=new Image();let ready=false;sheet.onload=()=>{ready=true;};sheet.src=new URL('assets/orquidario.png?v=0.55.0',src).href;
   function put(g,name,i,x,y){if(!ready)return;const [sx,sy,w,hh,dx,dy]=Atlas[name][i];g.drawImage(sheet,sx,sy,w,hh,R(x)+dx,R(y)+dy,w,hh);}
 
   /* ---------- Piso ---------- */
@@ -96,19 +96,20 @@
   D.hallGardener=(g,q,p,t)=>{
     put(g,'jardineira',0,q.x,q.y);
     const x0=q.x-33,y0=q.y-46,y1=q.y+9;
-    for(let i=0;i<34;i++){const k=((t*1.5+i/34)%1),x=x0-6*Math.sqrt(k),y=y0+(y1-y0)*k*k;dot(g,x-(i%3?0:1),y,i%4===0?'#f0fff4':i%3?'#9adcd0':'#4f9a98',i%3?1:2,2+R(k*3));}
-    for(let i=0;i<3;i++){const k=(t*.7+i/3)%1;ring(g,x0-6,y1+1,3+k*17,k,i);}
-    for(let i=0;i<8;i++){const k=(t*1.9+h(i))%1;dot(g,x0-6+(h(i,2)-.5)*20*k,y1-Math.sin(k*3.1)*8,'#d8fff0');}
+    root.AuroraAgua.fio(g,x0-1,y0,y1-y0,t,{pal:'jardim',w:3,seed:5,curva:k=>-6*Math.pow(k,.3)});
+    for(let i=0;i<2;i++){const k=(t*.7+i/2)%1;ring(g,x0-6,y1+1,3+k*17,k,i);}
+    root.AuroraAgua.espirro(g,x0-6,y1,9,t,{pal:'jardim',alto:9,n:10,aneis:0});
   };
   Object.assign(Hall.COVER,{hallFern:[34,112],hallOrchid:[18,56],hallCloche:[14,60],hallBench:[40,50],hallGardener:[18,96]});
   function ring(g,x,y,r,k,seed){const n=R(r*3);for(let i=0;i<n;i++){if(h(i*3.1+seed)<k*.85)continue;const a=i/n*TAU;dot(g,x+Math.cos(a)*r,y+Math.sin(a)*r*.46,k<.4?'#c8f4e4':'#4f9a94');}}
 
   /* ---------- Vida ---------- */
   const seen=(q,v,m)=>q.x>-m&&q.y>-m&&q.x<v.w+m&&q.y<v.h+m;
+  let espelhos=null;
   function floorLive(g,w,o,t,view){
-    // Reflexos deitados que passeiam pelos tanques, e o rastro da lua na água.
-    for(const [n,[a,b,c,d]]of PONDS.entries())for(let i=0;i<46;i++){const x=a+20+h(i,n)*(c-a-34)+Math.sin(t*.4+i)*5,y=b+20+h(i,n+5)*(d-b-30),k=Math.sin(t*1.2+i*2.1+n);if(k<.1)continue;const q=P(o,x,y);if(!seen(q,view,8))continue;g.globalAlpha=.2+.5*k;dot(g,q.x-3-i%4,q.y,i%6?'#4a9490':'#d8fff0',6+i%5,1);if(i%3===0)dot(g,q.x-1,q.y+1,'#1f5458',5,1);}
-    g.globalAlpha=1;
+    // Água viva dos tanques (agua.js): começa onde termina a parede de dentro.
+    const Ag=root.AuroraAgua,z=P(o,0,0);espelhos||=PONDS.map(([a,b,c,d])=>Ag.superficie([[a+11,b+11],[c,b+11],[c,d],[a+11,d]].map(([x,y])=>{const q=P(o,x,y);return[q.x-z.x,q.y-z.y];})));
+    void w;void view;for(const [n,s]of espelhos.entries())Ag.pinta(g,s,z.x,z.y,t+n*5,{pal:'jardim',nitida:true});
   }
   function live(g,w,o,view,t){
     // Feixes do luar entre as nervuras: descem inclinados até a rotunda, com pólen dentro.

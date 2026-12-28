@@ -78,8 +78,8 @@
   g.save();
   if(p.broken){if(!reduced&&age<.5){g.globalAlpha*=1-age/.5;for(let i=0;i<5;i++)dot(g,q.x+(i-2)*3,q.y-2-age*(7+i), '#b2ad95');}g.restore();return;}
   if(p.kind.startsWith('forest'))atlasDetail(g,q,p,t);
-  if(['column','sarc','obelisk'].includes(p.kind)){
-   const height=p.kind==='sarc'?17:p.height||50,side=p.kind==='sarc'?11:p.kind==='column'?6:7;
+  if(p.kind==='column'){
+   const height=p.height||50,side=6;
    for(let i=0;i<3;i++){const h=6+hash(i+p.x,p.y)*Math.max(5,height-12),x=p.x-3+i*2;A.line(g,o,[[x,p.y+side,z+h],[x+1,p.y+side,z+h-3],[x+4,p.y+side,z+h-4]],i%2?'#8c9d8d':'#344b51');}
   }
   if(p.kind==='forestDoorFrame'){
@@ -101,7 +101,6 @@
   if(family==='chest'&&!p.opened){const v=A.point(o,p.x+12,p.y+8,z+17),phase=(t*.27+hash(p.x,p.y))%1;if(phase<.12){g.save();g.globalAlpha*=Math.sin(phase/.12*Math.PI)*.8;dot(g,v.x,v.y,'#f5dfa3',2,1);dot(g,v.x,v.y-1,'#ffedc2');g.restore();}}
   if(family==='record'){const v=A.point(o,p.x+7,p.y+5,z+26),curl=reduced?0:Math.round(Math.sin(t*1.6+p.x)*.65);dot(g,v.x,v.y-1-curl,'#f6eac5',3,1);dot(g,v.x+2,v.y-curl,'#a49b7d');}
   if(family==='water'&&p.healing){dot(g,q.x-2,q.y-5,p.used?'#68796f':'#b8e4d5',5,2);dot(g,q.x,q.y-6,p.used?'#536961':'#e1efba');}
-  if(family==='rune'){const v=A.point(o,p.x,p.y+8,z+33);dot(g,v.x,v.y,'#c3e0d1');}
   const interactive=!!(p.chest&&!p.opened||p.record||p.healing&&!p.used||p.kind==='brazier'&&p.lit===false||p.kind==='forestSluice');
   if(interactive&&w&&Math.hypot(p.x-w.hero.x,p.y-w.hero.y)<44){
    const f=p.footprint||{w:18,d:16},a=f.w/2+3,b=f.d/2+3;g.save();g.globalAlpha*=.45;for(const [dx,dy]of [[-a,-b],[a,b]])A.line(g,o,[[p.x+dx-Math.sign(dx)*5,p.y+dy,z+.2],[p.x+dx,p.y+dy,z+.2],[p.x+dx,p.y+dy-Math.sign(dy)*5,z+.2]],colors[family]||'#ced2a2');g.restore();

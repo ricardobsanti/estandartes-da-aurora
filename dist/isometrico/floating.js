@@ -10,17 +10,35 @@
   const TOP=-19; // a base de 19 px já desenhada pela sala termina aqui
   const PAL={
     archive:{s:['#2e4452','#263b49','#1f3240','#182938','#122030'],e:['#223644','#1c2e3c','#172735','#12202d','#0d1825'],
-      strata:'#3b5563',crack:'#0f1c29',ink:'#0a121d',lip:'#4d6670',root:'#2a4a4a',drip:'#7fd0da',ivyCool:true,glint:'#9fe6ee'},
+      strata:'#3b5563',crack:'#0f1c29',ink:'#0a121d',lip:'#4d6670',root:'#2a4a4a',drip:'#7fd0da',moss:['#1c3a3c','#2c5650','#467a66'],ivyCool:true,glint:'#9fe6ee'},
     glasshouse:{s:['#3a4a42','#303f39','#27352f','#1e2a27','#16201e'],e:['#2c3a35','#25312c','#1e2925','#18211e','#111917'],
-      strata:'#4c5e4e',crack:'#121b19',ink:'#0b1210',lip:'#5f7360',root:'#5b4636',drip:'#a6e3c4',ivyCool:false,glint:'#d8fff2'},
+      strata:'#4c5e4e',crack:'#121b19',ink:'#0b1210',lip:'#5f7360',root:'#5b4636',drip:'#a6e3c4',moss:['#22402e','#3a6240','#5c8a50'],ivyCool:false,glint:'#d8fff2'},
   };
   const palOf=room=>{const id=root.auroraDungeon?.world?.floor?.id;return PAL[id==='glasshouse'?'glasshouse':'archive'];};
 
-  /* Perfil da quilha: mais funda perto da quina da frente (o ponto mais baixo da ilha). */
-  // Profundidade da quilha; na sala grande (scale>1) ela desce mais, na proporção da largura.
+  /* Perfil da quilha: mais funda perto da quina da frente (o ponto mais baixo da ilha), em saliências largas. */
+  const macio=(u,seed)=>{const i=Math.floor(u),f=u-i,s=f*f*(3-2*f);return hash(i,seed)*(1-s)+hash(i+1,seed)*s;};
+  // Na sala grande (scale>1) ela desce mais, na proporção da largura.
   function depthBase(u,seed,scale=1){
-    const bell=Math.exp(-Math.pow((u-.5)/.23,2)),jag=Math.floor(hash(Math.floor(u*60),seed,3)*6);
-    return Math.round(28*scale)+Math.round(58*bell*scale)+jag;
+    const bell=Math.exp(-Math.pow((u-.5)/.23,2)),n=macio(u*13*scale,seed+3),m=macio(u*41*scale,seed+5);
+    return Math.round((24+58*bell)*scale*(.72+.5*n)+m*9);
+  }
+  /* Rocha em facetas: cada bloco tem o seu tom e a sua inclinação, luz na quina de cima e fenda escura embaixo.
+   * Devolve de 0 (claro) a 4 (escuro), -1 para a quina iluminada e 5 para a fenda. */
+  let blocos=new Map(),dono=null; // os nove blocos vizinhos de cada casa, sorteados uma vez por rocha
+  function vizinhos(gx,gy,seed,cx,cy){
+    if(dono!==seed){blocos=new Map();dono=seed;}const chave=gx*4096+gy;let l=blocos.get(chave);
+    if(!l){l=[];for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const u=gx+i,v=gy+j;l.push([(u+.15+.7*hash(u,v,seed)+(v&1)*.5)*cx,(v+.15+.7*hash(u,v,seed+1))*cy,hash(u,v,seed+2)]);}blocos.set(chave,l);}
+    return l;
+  }
+  function rocha(x,y,seed,f){
+    const cx=15,cy=9,gx=Math.floor(x/cx),gy=Math.floor(y/cy);let a=1e9,b=1e9,id=0,px=0,py=0;
+    for(const [X,Y,n]of vizinhos(gx,gy,seed,cx,cy)){const d=Math.abs(x-X)*.62+Math.abs(y-Y)*1.1+Math.hypot(x-X,(y-Y)*1.5)*.35;
+      if(d<a){b=a;a=d;id=n;px=x-X;py=y-Y;}else if(d<b)b=d;}
+    const e=b-a;if(e<.9)return 5;
+    if(e<2.4&&py<0&&px<3)return -1;
+    const luz=(-px*.045-py*.13)+(id-.5)*1.7,v=f*3.7+.45-luz+(thr(x,y)-.5)*.55;
+    return Math.max(0,Math.min(4,Math.floor(v)));
   }
   const keels=new Map();
   function bakeKeel(room,pal){
@@ -35,22 +53,21 @@
       const south=x<=C.x,top=south?A.y+(C.y-A.y)*(x-A.x)/((C.x-A.x)||1):C.y+(E.y-C.y)*(x-C.x)/((E.x-C.x)||1);
       const u=(x-A.x)/span,d=depthAt(u,seed),y0=Math.round(top),col=south?pal.s:pal.e;
       for(let k=0;k<d;k++){
-        const f=k/d,band=Math.min(4,Math.floor(f*4.2)),next=Math.min(4,band+1),frac=f*4.2-Math.floor(f*4.2);
-        let c2=col[frac>.62&&frac-.62>thr(x,y0+k)*.38?next:band];
-        const s=(k+Math.floor(hash(Math.floor(x/9),seed)*3))%11;
-        if(s===0&&k>2&&k<d-3)c2=pal.strata;
-        dot(x,y0+k,c2);
+        const f=k/d,q=rocha(x,y0+k-Math.round((south?x-A.x:E.x-x)*.5),seed+(south?0:31),f*.85+(k<3?.25:0));
+        dot(x,y0+k,q===5?pal.crack:q<0?(f<.55?pal.strata:col[Math.min(3,1+Math.floor(f*3))]):col[q]);
       }
+      // Musgo que escorre da borda e se agarra nas saliências.
+      const mu=macio((x-A.x)/11,seed+9),cai=Math.round((mu-.42)*26);
+      for(let k=0;k<cai;k++)if(k<cai-4||hash(x,k,seed)>.45)dot(x,y0+k,pal.moss[k<2?2:(hash(x>>1,k>>1,seed+4)>.55?1:0)]);
       dot(x,y0+d,pal.ink);dot(x,y0+d+1,pal.ink);
-      if(hash(x,seed,9)<.07&&d>20)tips.push({x,y:y0+d,len:6+Math.floor(hash(x,seed,5)*14),south});
-      if(x===C.x)for(let k=0;k<d;k++)dot(x,y0+k,k%3?pal.lip:col[1]);
-      if(hash(Math.floor(x/7),seed,11)<.2&&x%7===3){const h=6+Math.floor(hash(x,seed,13)*Math.max(4,d-16));for(let k=3;k<h;k++)dot(x+(k%5===0?1:0),y0+k,pal.crack);}
+      if(hash(x,seed,9)<.09&&d>20)tips.push({x,y:y0+d-2,len:6+Math.floor(hash(x,seed,5)*16),south});
+      if(x===C.x)for(let k=0;k<d*.8;k++)if(hash(k>>2,seed,14)>.28)dot(x,y0+k,k<d*.4?pal.lip:pal.strata);
     }
     // Borda iluminada logo abaixo da base de pedra.
     for(let x=A.x;x<=E.x;x++){const south=x<=C.x,top=south?A.y+(C.y-A.y)*(x-A.x)/((C.x-A.x)||1):C.y+(E.y-C.y)*(x-C.x)/((E.x-C.x)||1);if(x%3)dot(x,Math.round(top),pal.lip);}
     // 2) Estalactites: pontas que afinam e ficam presas na borda de baixo.
     for(const t of tips){
-      for(let k=0;k<t.len;k++){const w=Math.max(1,Math.round((1-k/t.len)*3));dot(t.x-(w>>1),t.y+k,k<t.len-1?(t.south?pal.s[3]:pal.e[3]):pal.ink,w,1);}
+      for(let k=0;k<t.len;k++){const w=Math.max(1,Math.round((1-k/t.len)*5)),x=t.x-(w>>1),c=t.south?pal.s:pal.e;dot(x-1,t.y+k,pal.ink,w+2,1);dot(x,t.y+k,c[3],w,1);if(w>1)dot(x,t.y+k,c[k<4?2:1],1,1);}
       dot(t.x-1,t.y+t.len,pal.ink);
     }
     // 3) Raízes e heras penduradas, algumas passando da borda de baixo.
@@ -99,7 +116,7 @@
     for(let x=cx-W/2;x<=cx+W/2;x++){
       const u=(x-(cx-W/2))/W,top=cy+H/2-Math.abs(x-cx)/2,skew=Math.pow(Math.sin(Math.pow(u,.85+.3*(i%2))*Math.PI),.7);
       const d=Math.max(3,Math.round((4+24*skew)*lump(u)+(hash(x>>1,i,4)<.2?2:0))),col=x<cx?pal.s:pal.e;
-      for(let k=0;k<d;k++){const f=k/d,b=Math.min(4,Math.floor(f*4.2+(thr(x,k)-.5)*.6));const st=(k+Math.floor(lump(u)*7))%7===0&&k>1&&k<d-2&&hash(Math.floor(x/5),k,i)<.5;dot(x,Math.round(top)+k,st?pal.strata:col[Math.max(0,b)]);}
+      for(let k=0;k<d;k++){const q=rocha(x*1.35,(Math.round(top)+k)*1.35,i+50+(x<cx?0:9),k/d*.85);dot(x,Math.round(top)+k,q===5?pal.crack:q<0?pal.strata:col[q]);}
       dot(x,Math.round(top)+d,pal.ink);
       if(hash(x,i,6)<.08&&d>8)tipsI.push([x,Math.round(top)+d,3+Math.floor(hash(x,i,7)*7)]);
     }

@@ -80,7 +80,7 @@
       // A fila andou: a folha sobe uma linha, em vez de trocar de repente.
       const moved=lastOrder&&lastOrder.split('|').slice(1).every((r,i)=>r===rows[i]);
       order.list.replaceChildren(...list.map((a,i)=>{
-        const li=document.createElement('li'),c=document.createElement('canvas'),s=document.createElement('span'),note=a.release?TB.MOVES[a.release].name:i?'':'Agora';
+        const li=document.createElement('li'),c=document.createElement('canvas'),s=document.createElement('span'),note=a.release?TB.MOVES[a.release].note||TB.MOVES[a.release].name:i?'':'Agora';
         li.className=(a.who?a.who.def.boss?'boss':'foe':a.ally?'hero ally':'hero')+(i?'':' now')+(a.release?' heavy':'');
         c.width=c.height=24;c.getContext('2d').drawImage(Art.face(kind(a)),0,0);
         s.textContent=name(a);

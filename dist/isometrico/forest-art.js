@@ -237,20 +237,21 @@
  }
  // Decorative water is separate from the sluice simulation and never changes collision.
  function waterDetails(room){return root.AuroraForest.pools(room);}
+ const espelhos=new WeakMap(),riachos=new WeakMap();
  function puddles(g,o,room,t){
   g.save();A.floorPath(g,o);g.clip();
   for(const p of waterDetails(room)){
    const ring=(r,z=0)=>root.AuroraForest.poolOutline(p,r).map(q=>[...q,z]);
-   poly(g,o,ring(p.r+3),'#405b53');poly(g,o,ring(p.r+1),'#1d383e');poly(g,o,ring(p.r),'#294e59');poly(g,o,ring(p.r*.72),'#37646a');
-   const q=P(o,p.x,p.y),k=(t*.36+p.seed*.13)%1;
-   g.save();g.globalAlpha=(1-k)*.4;for(let i=0;i<14;i++){const a=i/14*Math.PI*2,v=P(o,p.x+Math.cos(a)*p.r*k*.8,p.y+Math.sin(a)*p.r*k*.5);g.fillStyle='#94c8bc';g.fillRect(v.x,v.y,1,1);}g.restore();
-   g.fillStyle='#78a69c';g.fillRect(q.x-6,q.y-2,5,1);g.fillStyle='#7f9367';for(let i=0;i<3;i++)g.fillRect(q.x+4+i*3,q.y+i%2,2,1);
+   poly(g,o,ring(p.r+3),'#405b53');poly(g,o,ring(p.r+1),'#1d383e');poly(g,o,ring(p.r),'#294e59');
+   const Ag=root.AuroraAgua,z=P(o,p.x,p.y);if(!espelhos.has(p))espelhos.set(p,Ag.superficie(ring(p.r).map(q=>{const a=P(o,...q);return[a.x-z.x,a.y-z.y];})));
+   Ag.pinta(g,espelhos.get(p),z.x,z.y,t+p.seed,{pal:'bosque',anda:[]});
   }
   // Shallow rivulets meander through selected previously dry rooms.
   if(hasBrook(room)){
    const points=brookPoints(room);
    for(const [width,color]of [[8,'#314b47'],[5,'#244c5d'],[3,'#5a9093']])for(let n=0;n<points.length-1;n++){const a=points[n],b=points[n+1];poly(g,o,[[a[0]-width,a[1]],[b[0]-width,b[1]],[b[0]+width,b[1]],[a[0]+width,a[1]]],color);}
-   for(let n=0;n<9;n++){const u=(n*5+t*2)%49,j=Math.floor(u),k=u-j,x=points[j][0]*(1-k)+points[j+1][0]*k,y=points[j][1]*(1-k)+points[j+1][1]*k,q=P(o,x,y);g.fillStyle='#a1c7bc';g.fillRect(q.x,q.y,3,1);}
+   const Ag=root.AuroraAgua,z=P(o,0,0);if(!riachos.has(room)){const at=s=>points.map(([x,y])=>{const q=P(o,x+s*5.5,y);return[q.x-z.x,q.y-z.y];});riachos.set(room,Ag.superficie([...at(-1),...at(1).reverse()]));}
+   Ag.pinta(g,riachos.get(room),z.x,z.y,t,{pal:'bosque',nitida:true,corre:[-20,20]});
   }
   g.restore();
  }
@@ -295,7 +296,7 @@
   puddles(g,o,room,moving);
   if(['forestEntry','seedCircle','seasons','elder','spring'].includes(room.id)){const q=P(o,256,192);g.save();g.globalAlpha=.28;root.AuroraLumen.seal(g,q.x,q.y,32,.5,'#78b8b6','#aa9b83',5);g.restore();}
   if(f.water){
-   g.save();A.floorPath(g,o);g.clip();channel(g,o,room,level);const axis=f.riverAxis==='x';
+   g.save();A.floorPath(g,o);g.clip();const axis=f.riverAxis==='x';
    root.AuroraForestWater.surface(g,o,w,moving);
    // Wet terraces, stones and a shallow residual stream remain after draining.
    if(level<.7)for(let i=0;i<40;i++){

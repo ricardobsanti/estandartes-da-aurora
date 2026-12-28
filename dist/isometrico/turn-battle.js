@@ -56,6 +56,10 @@
     // Guarda a escada da Galeria das Vinhas. Fechado na casca (casca), sente só parte dos golpes.
     caracol:{name:'Caracol-Vitral',short:'Caracol',hp:680,speed:2,first:2,approach:42,radius:18,height:78,hit:[6,34],num:62,boss:true,material:'stone',rage:'O Caracol-Vitral se enfurece!',
       pattern:['rolagem','mosto','vitral'],fury:['casca','rolagem','vitral','mosto'],furyAt:.5},
+    // Guarda a passagem para o Regente. Enfurecido, jura de novo e levanta os escudeiros que já caíram.
+    cavaleiro:{name:'Cavaleiro Roseira',short:'Cavaleiro',hp:720,speed:2,first:2,approach:42,radius:15,height:84,hit:[-2,40],num:70,boss:true,material:'stone',rage:'As rosas do Cavaleiro se abrem!',
+      pattern:['investida','chicote','roseiral'],fury:['juramento','investida','roseiral','chicote'],furyAt:.5},
+    escudeiro:{name:'Escudeiro Vazio',short:'Escudeiro',hp:74,speed:3,first:2,approach:62,radius:10,height:56,hit:[0,26],num:44,material:'stone',pattern:['lancada']},
     caramujo:{name:'Caramujo',short:'Caramujo',hp:66,speed:3,first:2,approach:26,radius:10,height:40,hit:[0,18],material:'stone',pattern:['rolada']},
     espinheiro:{name:'Espinheiro',short:'Espinheiro',hp:62,speed:3,first:2,approach:34,radius:10,height:40,hit:[0,18],material:'ichor',pattern:['estocada']},
     esporeira:{name:'Esporeira',short:'Esporeira',hp:56,speed:3,first:3,approach:26,radius:10,height:40,hit:[0,20],material:'ichor',pattern:['esporo']},
@@ -80,6 +84,12 @@
     mosto:{name:'Cuspe de Mosto',ranged:true,hits:BossMoves.TIMES.mosto.hit,damage:[8,8,10]},
     vitral:{name:'Luz do Vitral',cast:2,ranged:true,locks:['gelo','corte','brasa'],furyLocks:['gelo','corte','luz','brasa'],hits:BossMoves.TIMES.vitral.hit,damage:[8,8,8,17]},
     casca:{name:'Casca Fechada',cast:2,ranged:true,armor:.5,locks:['corte','brasa','corte'],hold:'shut',hits:BossMoves.TIMES.casca.hit,damage:[11,15]},
+    investida:{name:'Investida da Rosa',hits:BossMoves.TIMES.investida.hit,damage:[13,15],heavy:true},
+    chicote:{name:'Chicote de Espinhos',ranged:true,hits:BossMoves.TIMES.chicote.hit,damage:[8,8,12]},
+    roseiral:{name:'Jardim de Espinhos',note:'Espinhos',cast:2,ranged:true,locks:['brasa','corte','gelo'],furyLocks:['brasa','corte','luz','gelo'],hits:BossMoves.TIMES.roseiral.hit,damage:[8,8,8,18]},
+    // Só jura quando há escudeiro caído (fallen); sem nenhum, usa o golpe de or.
+    juramento:{name:'Juramento da Guarda',note:'Juramento',cast:2,locks:['corte','luz','corte'],hold:'vow',fallen:true,or:'chicote',hits:[],damage:[]},
+    lancada:{name:'Estocada de Lança',hits:[.62],damage:[10]},
     rolada:{name:'Rolada',hits:[.7],damage:[9]},
     estocada:{name:'Estocada de Espinhos',hits:[.6],damage:[9]},
     esporo:{name:'Esporo',ranged:true,hits:BossMoves.TIMES.esporo.hit,damage:[8]},
@@ -94,6 +104,17 @@
 
   const alive=b=>b.foes.filter(f=>!f.dead);
   const heroAttack=w=>Cb().heroStats(w).attack||T.attack.base;
+
+  // Golpe que o inimigo usa no passo dado do seu ciclo.
+  const caidos=b=>b.foes.filter(f=>f.dead&&!f.def.boss);
+  function moveAt(b,f,step){const list=f.fury&&f.def.fury?f.def.fury:f.def.pattern,id=list[step%list.length];return MOVES[id].fallen&&!caidos(b).length?MOVES[id].or:id;}
+  // Levanta de novo quem caiu, com parte da vida.
+  function erguer(w,b,scale){
+    for(const f of caidos(b)){
+      const e=f.e;e.hp=e.chip=Math.max(1,Math.round(e.maxHp*.5*scale));Object.assign(e,{dying:-1,burst:false,chilled:0,hitAt:-9});if(!w.enemies.includes(e))w.enemies.push(e);
+      Object.assign(f,{dead:false,cast:null,stagger:0,recoil:0,wait:2,slowed:false,erguido:.8});foeAt(f,f.home.x,f.home.y,unit(b.home.x-f.home.x,b.home.y-f.home.y));
+    }
+  }
 
   /* ---------- Início ---------- */
   function slotOf(focus,[sx,sy]){const d=fromScreen(sx,sy);return{x:Math.round(focus.x+d.x),y:Math.round(focus.y+d.y)};}
@@ -306,38 +327,48 @@
       heroIdle(w,b);
     }};
   }
-  // Giro da Brasa: corre para o meio dos inimigos e gira; acerta todos (brasa).
+  // Cena pintada da técnica (strike-fx.js), presa ao relógio da ação.
+  const cena=(b,data)=>b.fx.push({kind:'scene',clock:b.act,t:0,life:b.act.end+.2,...data});
+  const conjura=(w,h,skill)=>{h.skillSerial=(h.skillSerial||0)+1;w.events.push({type:'skillStart',skill});};
+  // Giro da Brasa: junta fogo na lâmina, corre para o meio dos inimigos, gira dentro de um anel de chamas e o
+  // solta de uma vez; acerta todos (brasa).
   function spinAct(w,b,boost){
-    const h=w.hero,home=b.home,s=T.skills.whirlwind,list=alive(b);
+    const h=w.hero,home={...b.home},s=T.skills.whirlwind,list=alive(b);
     const c=list.reduce((a,f)=>({x:a.x+f.e.x/list.length,y:a.y+f.e.y/list.length}),{x:0,y:0});
     const dir=unit(home.x-c.x,home.y-c.y),stop={x:c.x+dir.x*30,y:c.y+dir.y*30};
-    const run=clamp(Math.hypot(stop.x-home.x,stop.y-home.y)/RUN,.26,.62),spin=run+.06,back=spin+s.windup+s.recover+.06,end=back+run+.14;
-    const face=faceToward(home,c),away=faceToward(c,home);
+    const run=clamp(Math.hypot(stop.x-home.x,stop.y-home.y)/RUN,.26,.62),go=.56,spin=go+run,solta=spin+.6,back=spin+1.02,end=back+run+.14;
+    const face=faceToward(home,c),away=faceToward(c,home),aim=unit(c.x-stop.x,c.y-stop.y),X={go,spin,solta,luz:spin,hit:[solta]};
     h.energy=Math.max(0,h.energy-s.cost);
-    const cues=[cue(spin,()=>{h.skillSerial=(h.skillSerial||0)+1;w.events.push({type:'skillStart',skill:'whirlwind'});}),
-      cue(spin+s.windup,()=>{h.skillReleased=true;w.fx.push({kind:'skillBurst',skill:'whirlwind',x:h.x,y:h.y-8,dir:{...h.attackDir},cast:h.skillSerial,t:0});w.events.push({type:'skillRelease',skill:'whirlwind'});})];
-    const strikes=[strike('hit',spin+s.windup+.1,{foes:list,type:'brasa',breaks:1,extra:boost,power:1.05+.3*boost,element:'ember',energy:0})];
-    return{kind:'spin',end,strikes,cues,pose(w,t){
-      if(t<run){const k=t/run;h.state='move';heroAt(w,lerp(home.x,stop.x,k),lerp(home.y,stop.y,k),face,true);return;}
-      if(t<spin){heroAt(w,stop.x,stop.y,face);h.state='move';return;}
-      if(t<back){heroAt(w,stop.x,stop.y,face);h.state='skill';h.skill='whirlwind';h.t=t-spin;h.skillReleased=h.t>=s.windup;h.attackDir=unit(c.x-stop.x,c.y-stop.y);return;}
+    const cues=[cue(0,()=>{conjura(w,h,'whirlwind');cena(b,{id:'giro',element:'fire',list,home,c:stop,stop,T:X});}),
+      cue(go,()=>w.events.push({type:'heavy'})),cue(spin,()=>w.events.push({type:'skillRelease',skill:'whirlwind'})),
+      cue(solta,()=>{b.freeze=Math.max(b.freeze,.07);w.events.push({type:'strikeBurst',element:'fire',big:true});})];
+    const strikes=[strike('hit',solta,{foes:list,type:'brasa',breaks:1,extra:boost,power:1.05+.3*boost,element:'ember',cena:true,energy:0})];
+    return{kind:'spin',cena:true,end,strikes,cues,pose(w,t){
+      h.blur=t>=go&&t<spin;
+      if(t<go){heroAt(w,home.x,home.y,face);h.state='skill';h.skill='whirlwind';h.skillReleased=false;h.t=Math.min(s.windup-.01,t*.5);h.attackDir=aim;return;}
+      if(t<spin){const k=(t-go)/run;h.state='move';h.skill=null;h.t=0;heroAt(w,lerp(home.x,stop.x,k),lerp(home.y,stop.y,k),face,true);return;}
+      if(t<back-.08){const v=t-spin;heroAt(w,stop.x,stop.y,face);h.state='skill';h.skill='whirlwind';h.skillReleased=true;h.t=s.windup+Math.min(v%(s.recover*.8),v<.86?9:s.recover*.78);h.attackDir=v<.86?unit(Math.cos(v*11),Math.sin(v*11)):aim;return;}
       h.state='move';h.skill=null;h.skillReleased=false;h.t=0;
+      if(t<back){heroAt(w,stop.x,stop.y,face);return;}
       if(t<back+run){const k=(t-back)/run;heroAt(w,lerp(stop.x,home.x,k),lerp(stop.y,home.y,k),away,true);return;}
       heroIdle(w,b);
-    }};
+    },tempo:t=>t>solta-.1&&t<solta?.55:1,
+    cam:t=>t<go?{...home,z:20,zoom:1.32,rate:5}:t<spin+.06?{x:h.x,y:h.y,z:18,zoom:1.18,rate:7}:t<solta-.04?{...stop,z:20,zoom:1.26,rate:4}:t<solta+.5?{...c,z:16,zoom:1.04,rate:13}:null};
   }
-  // Sopro Boreal: de onde está, sopra gelo num inimigo; acerta (gelo) e atrasa a vez dele.
+  // Sopro Boreal: puxa a neve para a mão, sopra a nevasca num inimigo, que fica preso no gelo até ele se
+  // estilhaçar; acerta (gelo) e atrasa a vez dele.
   function frostAct(w,b,foe,boost){
-    const h=w.hero,s=T.skills.frost,lead=.18,end=lead+s.windup+s.recover+.3,e=foe.e;
+    const h=w.hero,s=T.skills.frost,home={...b.home},e=foe.e,rel=.62,hit=.94,quebra=1.66,end=2.2,X={rel,hit:[hit],quebra};
     h.energy=Math.max(0,h.energy-s.cost);
-    const cues=[cue(lead,()=>{h.skillSerial=(h.skillSerial||0)+1;w.events.push({type:'skillStart',skill:'frost'});}),
-      cue(lead+s.windup,()=>{h.skillReleased=true;w.fx.push({kind:'skillBurst',skill:'frost',x:h.x,y:h.y-8,dir:{...h.attackDir},cast:h.skillSerial,t:0});b.fx.push({kind:'ice',foe,boss:foe.def.boss,x:h.x,y:h.y,seed:h.skillSerial,t:0,life:1.15});w.events.push({type:'skillRelease',skill:'frost'});})];
-    const strikes=[strike('hit',lead+s.windup+.12,{foes:[foe],type:'gelo',breaks:1,extra:boost,power:.95+.3*boost,element:'frost',chill:true,energy:0})];
-    return{kind:'frost',end,strikes,cues,pose(w,t){
-      heroAt(w,b.home.x,b.home.y,faceToward(b.home,e));h.attackDir=unit(e.x-h.x,e.y-h.y);
-      if(t<lead||t>=lead+s.windup+s.recover){h.state='move';h.skill=null;h.skillReleased=false;h.t=0;return;}
-      h.state='skill';h.skill='frost';h.t=t-lead;h.skillReleased=h.t>=s.windup;
-    }};
+    const cues=[cue(0,()=>{conjura(w,h,'frost');cena(b,{id:'sopro',element:'water',foe,list:[foe],home,T:X});}),
+      cue(rel,()=>w.events.push({type:'skillRelease',skill:'frost'})),
+      cue(quebra,()=>w.events.push({type:'strikeBurst',element:'water',big:true}))];
+    const strikes=[strike('hit',hit,{foes:[foe],type:'gelo',breaks:1,extra:boost,power:.95+.3*boost,element:'frost',chill:true,energy:0})];
+    return{kind:'frost',cena:true,end,strikes,cues,pose(w,t){
+      heroAt(w,home.x,home.y,faceToward(home,e));h.attackDir=unit(e.x-h.x,e.y-h.y);
+      if(t>=1.5){h.state='move';h.skill=null;h.skillReleased=false;h.t=0;return;}
+      h.state='skill';h.skill='frost';h.skillReleased=t>=rel;h.t=t<rel?Math.min(s.windup-.01,t*.55):s.windup+Math.min(s.recover-.01,(t-rel)*.34);
+    },cam:t=>t<rel-.04?{...home,z:22,zoom:1.32,rate:5}:t<hit?{x:(home.x+e.x)/2,y:(home.y+e.y)/2,z:22,zoom:1.1,rate:8}:t<quebra-.04?{x:e.x,y:e.y,z:foe.def.hit?.[1]??16,zoom:1.26,rate:3}:t<quebra+.36?{x:e.x,y:e.y,z:20,zoom:1.08,rate:13}:null};
   }
   // Alvorada: a carga inteira vira luz em todos os inimigos (três estouros).
   function dawnAct(w,b){
@@ -410,6 +441,7 @@
   function idleFoe(w,b,f){
     const e=f.e;if(f.dead)return;
     foeAt(f,f.home.x,f.home.y,unit(b.home.x-f.home.x,b.home.y-f.home.y));
+    if(f.erguido>0){e.lift=0;e.state='erguer';e.t=1-f.erguido/.8;return;}
     e.lift=0;e.state=f.stagger>0?(f.def.boss?'stagger':'dizzy'):f.cast?MOVES[f.cast.move].hold||'casting':'idle';
   }
   // Vai até a Aurora, golpeia e volta. moves: poses depois de chegar ([estado, duração]).
@@ -427,7 +459,7 @@
       idleFoe(w,b,f);
     }};
   }
-  const Boss=BossMoves.create({strike,cue,foeAt,idleFoe,unit,MOVES});
+  const Boss=BossMoves.create({strike,cue,foeAt,idleFoe,unit,MOVES,caidos,erguer});
   // Bote da moreia: a cauda fica no poço. Ela se encolhe, lança o corpo por cima da mureta, morde e recua.
   // O lugar dela no chão nunca muda; o alcance é do desenho (LUNGE em turn-battle-art.js, no mesmo compasso).
   function lunge(w,b,f,move){
@@ -467,7 +499,7 @@
   function foeAct(w,b,f){
     f.slowed=false;
     if(f.cast){b.banner={kicker:f.def.name,text:MOVES[f.cast.move].name,t:0};f.wait=f.def.speed;return castRelease(w,b,f);}
-    const list=f.fury&&f.def.fury?f.def.fury:f.def.pattern,move=list[f.step%list.length];
+    const move=moveAt(b,f,f.step);
     f.step++;
     const m=MOVES[move];
     b.banner={kicker:f.def.boss?f.def.name:f.tag,text:m.cast?m.name+' · em preparo':m.name,t:0};
@@ -475,6 +507,7 @@
     f.wait=f.def.speed;
     if(Boss.has(move))return Boss.run(move,w,b,f);
     if(move==='estocada')return melee(w,b,f,move,[['windup',.5],['lunge',.22],['recover',.3]],WALK);
+    if(move==='lancada')return melee(w,b,f,move,[['windup',.52],['lunge',.34],['recover',.4]],WALK);
     if(move==='rolada')return melee(w,b,f,move,[['windup',.52],['lunge',.32],['recover',.34]],WALK);
     if(move==='mordida')return melee(w,b,f,move,[['windup',.44],['snap',.24]],WALK);
     if(move==='pinca')return melee(w,b,f,move,[['raise',.5],['snap',.14],['raise',.14],['snap',.3]],SCUTTLE);
@@ -491,7 +524,7 @@
     const out=[],sim=alive(b).map(f=>({f,wait:f.wait,cast:f.cast?.move||null,turns:f.cast?.turns??0,step:f.step}));
     const acts=s=>{
       if(s.cast){out.push({who:s.f,release:s.cast});s.cast=null;s.wait=s.f.def.speed;return;}
-      const list=s.f.fury&&s.f.def.fury?s.f.def.fury:s.f.def.pattern,move=list[s.step++%list.length];
+      const move=moveAt(b,s.f,s.step++);
       out.push({who:s.f});s.wait=s.f.def.speed;
       if(MOVES[move].cast){s.cast=move;s.turns=MOVES[move].cast;}
     };
@@ -572,7 +605,7 @@
       if(f.dead)continue;
       damageFoe(w,b,f,Math.max(1,Math.round(atk*s.power)),s,false);
       const burst={ember:['blaze',.85],frost:['ice',1.15],light:['pillar',.55]}[s.element];
-      if(burst&&burst[0]!=='ice'&&!(s.joint&&!s.heavy))b.fx.push({kind:burst[0],foe:f,boss:f.def.boss,seed:b.fxSeed,t:0,life:burst[1]});
+      if(burst&&burst[0]!=='ice'&&!s.cena&&!(s.joint&&!s.heavy))b.fx.push({kind:burst[0],foe:f,boss:f.def.boss,seed:b.fxSeed,t:0,life:burst[1]});
       breakLocks(w,b,f,s.type,s.breaks);
       if(s.extra)breakLocks(w,b,f,'luz',s.extra);
       if(s.chill&&!f.dead&&!f.cast&&!(s.pet&&f.slowed)){f.slowed=true;f.wait=Math.min(f.wait+1,f.def.speed+1);f.e.chilled=2.4;label(w,above(f.e,48,f.def.height+8),'+1 turno','#b8f5ff');}
@@ -706,6 +739,7 @@
       if(e.chipDelay>0)e.chipDelay-=dt;else e.chip=Math.max(e.hp,(e.chip??e.hp)-e.maxHp*T.enemyBar.chipSpeed*dt);
       if(f.recoil>0)f.recoil=Math.max(0,f.recoil-dt);
       if(f.stagger>0)f.stagger=Math.max(0,f.stagger-dt);
+      if(f.erguido>0)f.erguido=Math.max(0,f.erguido-dt);
       if(e.chilled>0)e.chilled=Math.max(0,e.chilled-dt);
       if(e.dying>=0){
         e.dying+=dt;

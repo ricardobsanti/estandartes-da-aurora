@@ -25,13 +25,13 @@
     const g=c.getContext('2d'),im=g.getImageData(0,0,c.width,c.height),d=im.data,t=CALM;
     for(let i=0;i<d.length;i+=4){if(!d[i+3])continue;const r=d[i],q=d[i+1],b=d[i+2],L=r*.3+q*.59+b*.11;
       if(r>236&&r>b+60)continue; // chama acesa
-      const u=(i>>2)%c.width,z=bays.find(b=>u>=b[0]&&u<b[1])?.[2],own=/sea|cascade|sluice|estufa|lua|vitral/.test(z)?.5:/rose/.test(z)?.38:/glass|corals/.test(z)?.34:.2,v=(10+L*(L>150?.5:.56))*LIFT;
+      const u=(i>>2)%c.width,z=bays.find(b=>u>=b[0]&&u<b[1])?.[2],own=/lancetas|tapete/.test(z)?.78:/sea|cascade|sluice|estufa|lua|vitral/.test(z)?.5:/rose/.test(z)?.38:/glass|corals|armas/.test(z)?.34:.2,v=(10+L*(L>150?.5:.56))*LIFT;
       d[i]=clamp(t[0]*v*(1-own)+r*own*.8,0,255);d[i+1]=clamp(t[1]*v*(1-own)+q*own*.8,0,255);d[i+2]=clamp(t[2]*v*(1-own)+b*own*.8,0,255);}
     g.putImageData(im,0,0);
   }
 
   // Salas grandes com arte própria (piso, enfeites, vida) e os vãos que elas trazem: cada uma no seu arquivo.
-  const BIG={deep:'AuroraCistern',palm:'AuroraPalm',cellar:'AuroraCellar'},BAYS={garrafas:'AuroraCellar',vitral:'AuroraCellar',sluice:'AuroraCistern',estufa:'AuroraPalm',lua:'AuroraPalm'},big=room=>BIG[room.theme]&&root[BIG[room.theme]];
+  const BIG={deep:'AuroraCistern',palm:'AuroraPalm',cellar:'AuroraCellar',guard:'AuroraGuard'},BAYS={lancetas:'AuroraGuard',tapete:'AuroraGuard',armas:'AuroraGuard',garrafas:'AuroraCellar',vitral:'AuroraCellar',sluice:'AuroraCistern',estufa:'AuroraPalm',lua:'AuroraPalm'},big=room=>BIG[room.theme]&&root[BIG[room.theme]];
 
   /* ---------- Paredes ---------- */
   function wallSheet(len,bays,seed){
@@ -155,7 +155,7 @@
   }
   const onWall=(o,u,v,s=1)=>{const q=P(o,B.x0,B.y0);return{x:q.x+(s>0?u:-u-1),y:q.y+F(u/2)-v};};
   // Vãos de cada tema. Nas salas de uma tela, o vão do meio vira porta quando há saída naquele lado.
-  const ST={sea:['#142436','#22405a','#33607a','#4a8290','#6ba4a4','#98c8bc','#d0ead4'],dusk:['#17152a','#272444','#3a365e','#544e7c','#746c9c','#a096bc','#d6cce0'],rose:['#26182e','#432a48','#653f60','#8a5a76','#ae7c8e','#d2a6a8','#f4d8cc'],bronze:['#1c1a22','#34303a','#524a4e','#736860','#968876','#bcae92','#e6dcb8'],wine:['#241624','#42263a','#633a4c','#875662','#a87c7c','#cda89a','#f2dcc0'],violet:['#1c1634','#302654','#4a3c7a','#6a5aa0','#8e7ec2','#b8aadc','#e6dcf6'],
+  const ST={steel:['#121826','#222c40','#364358','#526174','#738290','#9aa8ae','#c4ccca'],sea:['#142436','#22405a','#33607a','#4a8290','#6ba4a4','#98c8bc','#d0ead4'],dusk:['#17152a','#272444','#3a365e','#544e7c','#746c9c','#a096bc','#d6cce0'],rose:['#26182e','#432a48','#653f60','#8a5a76','#ae7c8e','#d2a6a8','#f4d8cc'],bronze:['#1c1a22','#34303a','#524a4e','#736860','#968876','#bcae92','#e6dcb8'],wine:['#241624','#42263a','#633a4c','#875662','#a87c7c','#cda89a','#f2dcc0'],violet:['#1c1634','#302654','#4a3c7a','#6a5aa0','#8e7ec2','#b8aadc','#e6dcf6'],
     leaf:['#12262a','#1e4240','#2f6257','#478570','#6aa88a','#9acaa4','#d6eec6'],moss:['#1c2620','#33443a','#4e6450','#6e8468','#92a682','#bcc8a0','#e6eccc'],aqua:['#122a34','#1f4a56','#307078','#4a9698','#74b8b0','#a8d8c8','#e0f6e0'],sky:['#14263c','#234464','#38688c','#558eac','#80b2c4','#b0d4d8','#e4f4ec']};
   const PLAN={
     hall:{wall:112,stone:NAVE,calm:[.80,1.0,1.26]},
@@ -165,6 +165,8 @@
       bays:{n:[[0,100,'estufa'],[100,200,'blind'],[200,300,'estufa'],[300,394,'door'],[394,494,'estufa'],[494,626,'lua'],[626,720,'estufa']],w:[[0,118,'estufa'],[118,186,'door'],[186,299,'estufa']]}},
     cellar:{wall:112,calm:[1.08,.86,1.04],stone:ST.wine,floor:()=>root.AuroraCellar.tone,
       bays:{n:[[0,100,'blind'],[100,196,'garrafas'],[196,292,'garrafas'],[292,390,'blind'],[390,514,'vitral'],[514,613,'blind']],w:[[0,85,'garrafas'],[85,153,'door'],[153,249,'blind'],[249,320,'garrafas'],[320,392,'blind']]}},
+    guard:{wall:112,calm:[.86,.97,1.19],stone:ST.steel,floor:()=>root.AuroraGuard.tone,
+      bays:{n:[[0,110,'armas'],[110,220,'lancetas'],[220,300,'blind'],[300,380,'blind'],[380,460,'blind'],[460,540,'blind'],[540,613,'blind']],w:[[0,28,'slit'],[28,142,'tapete'],[142,222,'blind'],[222,302,'blind'],[302,392,'blind']]}},
     archive:{calm:[.84,1,1.22],stone:ST.sea,n:['books','sea','blind'],w:['blind','books'],floor:()=>parquet(PAL.deck)},
     tide:{calm:[.72,1.03,1.2],stone:ST.sea,n:['cascade','sea','blind'],w:['blind','blind'],floor:()=>checker(PAL.tide,PAL.tide,36)},
     lantern:{lift:1.55,calm:[.9,.96,1.3],stone:ST.dusk,n:['lamps','statue','blind'],w:['lamps','blind'],floor:()=>hexes(PAL.slate,30,.12)},
@@ -263,6 +265,7 @@
     for(const [x,y,n,s]of[[250,430,30,1],[360,130,26,2],[820,450,34,3],[1030,120,24,4],[120,150,18,5]]){let a=x,b=y,p=P(o,a,b);for(let i=0;i<n;i++){a+=(h(i,s)-.4)*9;b+=(h(i,s,2)-.45)*8;const q=P(o,a,b);line(g,p.x,p.y+1,q.x,q.y+1,'#4f9a98');line(g,p.x,p.y,q.x,q.y,INK,2);p=q;}}
     for(let i=0;i<60;i++){const x=B.x0+h(i,1)*(B.x1-B.x0),y=h(i,3)>.5?B.y1-h(i,2)*26:B.y0+h(i,2)*24,q=P(o,x,y);dot(g,q.x,q.y,KELP[1+i%3],3+i%4,2);dot(g,q.x+1,q.y-1,KELP[3+i%2],2);}
   }
+  let riacho=null; // recorte da água do riacho, feito uma vez
   const BROOK=[[417,72],[415,130],[425,170],[455,205],[470,240]];
   function brook(g,o){ // a cascata corre até a poça, entre pedras
     const at=t=>{const i=Math.min(3,F(t*4)),f=t*4-i,a=BROOK[i],b=BROOK[i+1];return[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f];};
@@ -356,19 +359,25 @@
   /* ---------- Vida: água, peixes, feixes, lustres, farol, correntes em primeiro plano ---------- */
   function floorLive(g,w,o,t,view){
     if(big(w.room))return big(w.room).floorLive(g,w,o,t,view);
-    for(let i=0;i<26;i++){const k=(t*.32+i/26)%1,j=Math.min(3,F(k*4)),f=k*4-j,a=BROOK[j],b=BROOK[j+1],x=a[0]+(b[0]-a[0])*f+(h(i)-.5)*18,q=P(o,x,a[1]+(b[1]-a[1])*f);dot(g,q.x,q.y,i%3?'#7fd8d0':'#e4fff6',3+i%4);}
+    const Ag=root.AuroraAgua,z=P(o,0,0);if(!riacho){const L=[],D=[];for(let i=0;i<=60;i++){const j=Math.min(3,F(i/15)),f=i/15-j,a=BROOK[j],b=BROOK[j+1],x=a[0]+(b[0]-a[0])*f,y=a[1]+(b[1]-a[1])*f,w=12+Math.sin(i*.8)*1.4;for(const [l,s]of[[L,-1],[D,1]]){const q=P(o,x+s*w,y);l.push([q.x-z.x,q.y-z.y]);}}riacho=Ag.superficie([...L,...D.reverse()]);}
+    Ag.pinta(g,riacho,z.x,z.y,t,{corre:[-22,30],anda:Ag.pisa(w,o,z,(x,y)=>y<244&&Math.abs(x-417-Math.max(0,y-150)*.55)<16)});
     // O facho do farol varre o convés.
     const L=w.room.props.find(p=>p.kind==='hallLight');if(L){const a=t*.55;g.save();A.kit.clipFloor(g,o);for(const s of[0,Math.PI])for(let d=24;d<250;d+=5){const c=Math.cos(a+s),n=Math.sin(a+s),wd=4+d*.16;g.fillStyle='#ffe9a8';g.globalAlpha=.17*(1-d/250);for(let k=-wd;k<=wd;k+=4){const q=P(o,L.x+c*d-n*k,L.y+n*d+c*k);if(((R(q.x)>>1)+(R(q.y)>>1))%2)g.fillRect(R(q.x)-2,R(q.y)-1,5,2);}}g.restore();g.globalAlpha=1;}
   }
   // Água, peixes e luz dos vãos, em qualquer sala com arquitetura própria.
-  function cascade(g,o,m,s,t){const glow=root.AuroraLumen.glow;for(let x=-13;x<=13;x++){const base=onWall(o,m+x,0,s);for(let v=22;v<50;v++){const f=(v*1.3+t*46+h(x,1)*40)%14;dot(g,base.x,base.y-v,f<2?'#a8dcd8':f<4?'#5aa4aa':x%4===0?'#1f5a6c':'#2f7886');}}
-    for(let i=0;i<16;i++){const k=(t*1.3+h(i))%1,b=onWall(o,m+(h(i,2)-.5)*44,20,s);dot(g,b.x+(h(i,4)-.5)*k*18,b.y-Math.sin(k*3.1)*9+k*9,i%2?'#e8fffa':'#a8ece0',k<.5?2:1);}const q=onWall(o,m,24,s);glow(g,q.x,q.y,34,'#8ff0e4',.16);}
+  // A água passa pelas barras da comporta, enche a calha de pedra e transborda por um bico até o chão.
+  function cascade(g,o,m,s,t,calha=true){
+    const Ag=root.AuroraAgua,cai=(chave,x0,w,v0,v1,op)=>{const c=Ag.queda(chave+m+s,w,v0-v1,t,op);for(let x=0;x<w;x++){const b=onWall(o,m+x0+x,v0,s);g.drawImage(c,x,0,1,v0-v1,R(b.x),R(b.y),1,v0-v1);}};
+    cai('comporta',-14,28,calha?51:40,calha?24:3,{beira:false,rasga:.3,pe:6,grade:7});
+    const q=onWall(o,m,calha?24:3,s);if(calha)cai('bico',-5,10,22,1,{beira:false,rasga:.5,pe:5});
+    Ag.espirro(g,q.x,q.y,15,t+m,{alto:6,n:9,aneis:0});const p=onWall(o,m,0,s);Ag.espirro(g,p.x,p.y,calha?7:15,t+m+3,{alto:5,n:8,aneis:1});
+    root.AuroraLumen.glow(g,q.x,q.y-4,34,'#6fd8d0',.12);}
   function sea(g,o,m,s,t,half=36){const glow=root.AuroraLumen.glow,q=onWall(o,m,42,s);glow(g,q.x,q.y,half+8,'#5fd8d8',.2+.04*Math.sin(t));for(let i=0;i<5;i++){const e=i%2?1:-1,u=m+e*(((t*(7+i*2)+i*31)%76)-38),v=26+i*8+Math.sin(t*1.4+i*2)*2,d=Math.abs(u-m);if(d>half-3||v>36+Math.sqrt(Math.max(0,(half-2)**2-d*d)))continue;const b=onWall(o,u,v,s),c=['#ffb45c','#f4e0a0','#ff8a7a'][i%3],f=e*s;dot(g,b.x-3,b.y-1,c,6,3);dot(g,b.x-2,b.y-2,c,4,5);dot(g,b.x-f*5,b.y-2+F(t*6+i)%2,c,2,4);dot(g,b.x+f*2,b.y-1,INK);}
     for(let i=0;i<7;i++){const k=(t*.25+h(i))%1,b=onWall(o,m-half+8+h(i,3)*(half*2-16),16+k*44,s);dot(g,b.x,b.y,'#d8fff4',i%3?1:2,i%3?1:2);}}
   function bays(g,w,o,t){
     const l=layout(w.room),glow=root.AuroraLumen.glow,p=plan(w.room),dark=w.room.dark;
     for(const [list,s]of[[l.n,1],[l.w,-1]])for(const [a,b,type]of list){const m=(a+b)/2,half=Math.min(36,(b-a)/2-11),q=onWall(o,m,44,s);
-      if(type==='cascade'||type==='sluice')cascade(g,o,m,s,t);else if(type==='sea')sea(g,o,m,s,t,half);
+      if(type==='cascade'||type==='sluice')cascade(g,o,m,s,t,type==='cascade');else if(type==='sea')sea(g,o,m,s,t,half);
       else if(type==='lamps')for(const [x,y]of half>30?[[-21,47],[-7,59],[8,41],[21,55]]:[[-12,47],[4,59],[14,39]]){const c=onWall(o,m+x,y,s);glow(g,c.x,c.y,17,'#ffb45c',.34+.06*Math.sin(t*6+x));}
       else if(type==='tomb')for(const e of[-1,1]){const c=onWall(o,m+e*(half-7),44,s);glow(g,c.x,c.y,15,'#ffb45c',.3+.06*Math.sin(t*7+e+a));}
       else if(type==='statue'){const c=onWall(o,m+22,51,s);glow(g,c.x,c.y,22,'#ffb45c',.34+.05*Math.sin(t*6));}

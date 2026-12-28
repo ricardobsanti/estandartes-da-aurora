@@ -180,6 +180,7 @@
     }
     g.restore();
   }
+  let bacia=null;
   function fountain(g,o,p,t){
     const [x,y]=at(o,p.x,p.y);
     const rim=(z,r,c)=>{for(let j=-r/2;j<=r/2;j++){const w=Math.min(r,Math.floor(r*1.4-Math.abs(j)*1.7));dot(g,x-w,y-z+j,c,2*w+1);}};
@@ -192,6 +193,8 @@
     // Musgo e desgaste agarrados na borda da bacia.
     for(const [mx,my] of [[-19,-10],[-12,-14],[15,-12],[21,-8],[-6,-5]])dot(g,x+mx,y+my,'#467360',3,2);
     });
+    // Espelho da bacia: a água dos cenários (agua.js), no formato da borda.
+    const Ag=root.AuroraAgua;if(Ag){bacia||=Ag.superficie((()=>{const e=[],d=[];for(let j=-9;j<=9;j++){const w=Math.min(19,Math.floor(26.6-Math.abs(j)*1.7));e.push([-w,j]);d.push([w+1,j]);}return[...e,...d.reverse()];})());Ag.pinta(g,bacia,x,y-16,t,{pal:'fonte',nitida:true,corre:[3,5],espuma:.8});}
     // Moedas antigas brilhando no fundo da água!
     for(let i=0;i<7;i++){
       const cx=x-14+(i*5)%28, cy=y-15+((i*7)%5);
@@ -204,12 +207,12 @@
     // Cinco jorros de água caindo em arco com ondulações na bacia principal.
     for(let i=-2;i<=2;i++){
       const u=x+i*6.5, top=i===0?34:31, h=top-15;
-      dot(g,u,y-top,'#4eb5cc',2,h);
-      dot(g,u,y-top+(t*18+i*4+16)%Math.max(4,h-2),'#d4fff6',1,3);
-      loop(g,u,y-15,2+(t*3.2+i+5)%3.6,.42,'#8ee0de',.34,3.2);
+      if(Ag){Ag.fio(g,u-1,y-top,h+Math.abs(i),t,{pal:'fonte',w:i%2?2:3,seed:i+3});Ag.espirro(g,u,y-14+Math.abs(i),5,t+i*.37,{pal:'fonte',alto:4,n:4,aneis:1});}
     }
     // Crista / chafariz brilhante no topo.
     baked(g,'fonte-crista',x,y,48,(q,X,Y)=>{dot(q,X-2,Y-41,'#7df5f0',4,9);dot(q,X-1,Y-42,'#d6fff9',2,6);glint(q,X,Y-43,'#d0fff6');});
+    // Repuxo: gotas que sobem do cristal e caem na bacia de cima.
+    for(let i=0;i<12;i++){const k=(t*1.3+i/12)%1,d=(i%2?1:-1)*(3+i%4*2);dot(g,x+d*k,y-43-Math.sin(k*2.5)*9+k*k*16,k<.6?'#f0fffa':'#8ee0de',i%3?1:2,k>.6?2:1);}
     glow(g,x,y-24,30,'#52e2eb',.34);
   }
   function trim(g,o,p,t){

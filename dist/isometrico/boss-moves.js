@@ -1,6 +1,6 @@
 /* Encenação dos golpes dos mini-chefes e da guarda deles na batalha por turnos (0.53), no mesmo molde de
  * companion-moves.js: cada golpe é uma cena, com preparo, silêncio curto, impacto e volta.
- *  - quem luta aqui usa state 'cena' com clip [nome, 0 a 1] e lift (altura do chão), lidos por ceifeira-art.js e caracol-art.js;
+ *  - quem luta aqui usa state 'cena' com clip [nome, 0 a 1] e lift (altura do chão), lidos por ceifeira-art.js, caracol-art.js e cavaleiro-art.js;
  *  - cam diz o ponto do chão que a câmera olha; cine, se as tarjas fecham;
  *  - os efeitos são uma "cena" de strike-fx.js presa ao relógio da ação.
  * Só lógica, sem desenho: turn-battle.js entrega as ferramentas em create(). */
@@ -21,9 +21,14 @@
     mosto:{rel:[.6,.94,1.28],hit:[1,1.34,1.68],back:1.46,end:2.05},
     vitral:{beam:[.9,1.24,1.58],hit:[1.06,1.4,1.74,2.72],roda:1.86,end:3.5},
     casca:{spin:.12,hit:[.78,1.36],open:1.62,end:2.2},
+    // Cavaleiro Roseira
+    investida:{ready:.5,go:.64,hit:[1.06,1.66],raise:1.2,cut:1.54,back:2,home:2.6,end:2.74},
+    chicote:{rel:[.52,.94,1.38],hit:[.64,1.06,1.52],end:2.16},
+    roseiral:{hit:[.84,1.14,1.44,2.56],gaiola:1.6,end:3.4},
+    juramento:{hit:[.92],end:1.9},
   };
   function create(K){
-    const {strike,cue,foeAt,idleFoe,unit,MOVES,heroLabel}=K;
+    const {strike,cue,foeAt,idleFoe,unit,MOVES,caidos,erguer}=K;
     const push=(b,data)=>b.fx.push({kind:'scene',clock:b.act,element:'glass',t:0,life:b.act.end+.2,...data});
     const sfx=(w,id)=>w.events.push({type:'foeCue',id});
     const blocks=(f,move,scale=1)=>MOVES[move].hits.map((at,i)=>strike('block',at,{foe:f,damage:MOVES[move].damage[i],scale,tome:MOVES[move].ranged?i:undefined,heavy:i===MOVES[move].hits.length-1&&!!(MOVES[move].heavy||MOVES[move].cast)}));
@@ -132,6 +137,51 @@
           idleFoe(w,b,f);
         },cam:t=>t<.5?{x:home.x,y:home.y,z:28,zoom:1.18,rate:6}:t<X.open?{x:lerp(home.x,h.x,.6),y:lerp(home.y,h.y,.6),z:22,zoom:1.1,rate:7}:null};
       },
+      /* ----- Cavaleiro Roseira ----- */
+      // Investida: deita a lança, corre em linha reta, atravessa a guarda e fecha com uma varrida larga.
+      investida(w,b,f){
+        const X=TIMES.investida,home=f.home,h=b.home,dir=unit(home.x-h.x,home.y-h.y),toward=unit(h.x-home.x,h.y-home.y),away={x:-toward.x,y:-toward.y},stop={x:h.x+dir.x*100,y:h.y+dir.y*100},near={x:h.x+dir.x*72,y:h.y+dir.y*72};
+        const cues=[cue(0,()=>{scene(w,b,f,'cavaleiro_investida',X,{stop,near,element:'rose'});sfx(w,'lower');}),cue(X.go,()=>sfx(w,'gallop')),cue(X.hit[0]-.05,()=>sfx(w,'pierce')),cue(X.raise,()=>sfx(w,'draw')),cue(X.cut,()=>sfx(w,'sweep'))];
+        return{end:X.end,strikes:blocks(f,'investida'),cues,pose(w,t){
+          if(t<X.go){foeAt(f,home.x,home.y,toward);return cena(f,'ready',t/X.ready);}
+          if(t<X.hit[0]){const k=entra(span(t,X.go,X.hit[0]));foeAt(f,lerp(home.x,stop.x,k),lerp(home.y,stop.y,k),toward);return t<X.hit[0]-.07?cena(f,'charge',(t*3.4)%1):cena(f,'thrust',span(t,X.hit[0]-.07,X.hit[0]+.02));}
+          if(t<X.raise){foeAt(f,stop.x,stop.y,toward);return cena(f,'thrust',1);}
+          if(t<X.cut){const k=smooth(span(t,X.raise,X.cut));foeAt(f,lerp(stop.x,near.x,k),lerp(stop.y,near.y,k),toward);return cena(f,'raise',span(t,X.raise,X.cut-.08));}
+          if(t<X.back){foeAt(f,near.x,near.y,toward);return t<X.back-.2?cena(f,'sweep',span(t,X.cut,X.cut+.16)):cena(f,'back',span(t,X.back-.2,X.back));}
+          if(t<X.home){const k=smooth(span(t,X.back,X.home));foeAt(f,lerp(near.x,home.x,k),lerp(near.y,home.y,k),away);return cena(f,'walk',(t*1.7)%1);}
+          idleFoe(w,b,f);
+        },cam:t=>t<X.go?{x:home.x,y:home.y,z:34,zoom:1.18,rate:5}:t<X.hit[0]?{x:lerp(f.e.x,h.x,.45),y:lerp(f.e.y,h.y,.45),z:24,zoom:1.08,rate:9}:t<X.back?{x:lerp(h.x,f.e.x,.25),y:lerp(h.y,f.e.y,.25),z:24,zoom:t<X.cut?1.22:1.28,rate:9}:null};
+      },
+      // Chicote de Espinhos: solta a mão da lança, ergue um ramo vivo e o estala três vezes, cada vez de um lado.
+      chicote(w,b,f){
+        const X=TIMES.chicote,home=f.home,h=b.home,toward=unit(h.x-home.x,h.y-home.y);
+        const cues=[cue(0,()=>{scene(w,b,f,'cavaleiro_chicote',X,{element:'rose'});sfx(w,'vines');}),...X.rel.map(t=>cue(t,()=>sfx(w,'whip')))];
+        return{end:X.end,strikes:blocks(f,'chicote'),cues,pose(w,t){
+          foeAt(f,home.x,home.y,toward);const i=X.rel.filter(r=>t>=r).length;
+          if(!i)return cena(f,'whip0',t/(X.rel[0]-.1));
+          const u=t-X.rel[i-1];if(u<.2||i===X.rel.length&&u<.46)return cena(f,'whip1',u/.12);
+          if(i<X.rel.length)return cena(f,'whip0',.3+.7*span(u,.2,X.rel[i]-X.rel[i-1]-.06));
+          idleFoe(w,b,f);
+        },cam:t=>t<.46?{x:home.x,y:home.y,z:42,zoom:1.18,rate:5}:t<2?{x:lerp(home.x,h.x,.4),y:lerp(home.y,h.y,.4),z:24,zoom:1.04,rate:7}:null};
+      },
+      // Jardim de Espinhos (golpe em preparo): a fenda corre da lança cravada, as moitas brotam e a gaiola se fecha em rosa.
+      roseiral(w,b,f,scale){
+        const X=TIMES.roseiral,home=f.home,h=b.home,toward=unit(h.x-home.x,h.y-home.y);
+        const cues=[cue(0,()=>{scene(w,b,f,'cavaleiro_roseiral',X,{element:'rose'});sfx(w,'crack');}),...X.hit.slice(0,3).map(t=>cue(t-.1,()=>sfx(w,'thorn'))),cue(X.gaiola,()=>sfx(w,'cage')),cue(X.hit[3]-.02,()=>sfx(w,'rosebloom'))];
+        return{end:X.end,strikes:blocks(f,'roseiral',scale),cues,pose(w,t){
+          foeAt(f,home.x,home.y,toward);
+          if(t<X.hit[3]+.1)return cena(f,'casting',(t*1.1)%1);
+          if(t<X.hit[3]+.3)return cena(f,'plant',.6-.6*span(t,X.hit[3]+.1,X.hit[3]+.3));
+          if(t<X.hit[3]+.54)return cena(f,'lift',1-span(t,X.hit[3]+.3,X.hit[3]+.54));
+          idleFoe(w,b,f);
+        },cam:t=>t<.3?{x:home.x,y:home.y,z:26,zoom:1.2,rate:5}:t<X.gaiola?{x:lerp(home.x,h.x,.7),y:lerp(home.y,h.y,.7),z:20,zoom:1.12,rate:6}:t<X.hit[3]+.6?{x:h.x,y:h.y,z:30,zoom:t<X.hit[3]?1.34:1.22,rate:t<X.hit[3]?3.5:10}:null,cine:t=>t<X.hit[3]+.3};
+      },
+      // Juramento da Guarda (golpe em preparo): de joelhos, chama os caídos; se terminar, eles voltam com metade da vida.
+      juramento(w,b,f,scale){
+        const X=TIMES.juramento,home=f.home,toward=unit(b.home.x-home.x,b.home.y-home.y),list=caidos(b),n=Math.max(1,list.length),alvo=list.length?{x:list.reduce((s,o)=>s+o.home.x,0)/n,y:list.reduce((s,o)=>s+o.home.y,0)/n}:b.focus;
+        const cues=[cue(0,()=>{scene(w,b,f,'cavaleiro_juramento',X,{element:'rose',list});sfx(w,'vines');}),cue(.34,()=>sfx(w,'oath')),cue(X.hit[0],()=>{erguer(w,b,scale);sfx(w,'rosebloom');})];
+        return{end:X.end,strikes:[],cues,pose(w,t){foeAt(f,home.x,home.y,toward);t<1.3?cena(f,'rise',t/1.3):idleFoe(w,b,f);},cam:t=>t<.36?{x:home.x,y:home.y,z:44,zoom:1.2,rate:6}:t<1.6?{x:lerp(home.x,alvo.x,.7),y:lerp(home.y,alvo.y,.7),z:22,zoom:1.1,rate:8}:null};
+      },
       // Esporeira da guarda: finca os pés, incha e cospe um esporo em arco.
       esporo(w,b,f){
         const X=TIMES.esporo,home=f.home,h=b.home,toward=unit(h.x-home.x,h.y-home.y);
@@ -140,7 +190,8 @@
       },
     };
     // Fecha-se em botão: dobra as asas e fica assim (hold) até florescer ou ser interrompida.
-    const PREP={broto:t=>t<.7?['fold',t/.7]:['bud',(t*.8)%1],casca:t=>t<.5?['tuck',t/.5]:['shut',(t*.8)%1]};
+    const PREP={broto:t=>t<.7?['fold',t/.7]:['bud',(t*.8)%1],casca:t=>t<.5?['tuck',t/.5]:['shut',(t*.8)%1],
+      juramento:t=>t<.6?['kneel',t/.6]:['vow',(t*1.1)%1],roseiral:t=>t<.3?['lift',t/.3]:t<.6?['plant',(t-.3)/.3]:['casting',(t*1.1)%1]};
     // Câmera de quem não traz a sua: mostra quem ataca e desliza até a Aurora na hora do golpe.
     function camera(b,f,act){
       const h=b.home,s=act.strikes,first=s[0]?.at??9,last=s.at(-1)?.at??0,z=Math.min(44,f.def.height*.45);

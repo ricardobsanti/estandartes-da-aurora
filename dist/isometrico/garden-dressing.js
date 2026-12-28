@@ -4,41 +4,16 @@
 (function(root){
   'use strict';
   const A=root.AuroraDressing,{solid,block,P,B,R,F,INK,TAU,h,dot,line,wallPlane,poly,loop,each,at,clear}=A.kit;
-  const CLAY=['#4a2430','#7e4038','#b0614a','#d98d66','#f3bb8c'],WOOD=['#2c1c20','#4a3028','#6a4634','#93684a','#c39460'],BRASS=['#4a2c22','#8a5a30','#c08a42','#f0bf76','#fce3a6'];
+  const WOOD=['#2c1c20','#4a3028','#6a4634','#93684a','#c39460'],BRASS=['#4a2c22','#8a5a30','#c08a42','#f0bf76','#fce3a6'];
   const LEAF=['#16332e','#28584a','#3f8260','#6db07a','#b6dc92'],SOIL=['#1e1a24','#352834','#4e3a3c','#6b4f48'],STONE=['#1b2634','#33474f','#52686a','#74897f','#a0ae98'],GLASS=['#2f6a78','#7fd0cc','#e4fff4'];
   const BLOOM=[['#8a2f5e','#e0709c','#ffc6cf'],['#96602a','#efb04a','#ffeeb0'],['#3a4c9a','#7f9bea','#d8e6ff'],['#5a3a94','#a884ea','#ecdcff'],['#2a7a72','#6fdcc4','#e4fff0'],['#96392e','#ee7a54','#ffd2a4']];
 
   /* ---------- Plantas e objetos ---------- */
-  function blossom(g,x,y,c,big){
-    if(big){for(const [a,b,w,t]of[[-4,-2,9,5],[-2,-4,5,9]])dot(g,x+a,y+b,INK,w,t);for(const [a,b]of[[-3,-1],[1,-1],[-1,-3],[-1,1]])dot(g,x+a,y+b,c[1],3,3);dot(g,x-3,y-1,c[2],2);dot(g,x-1,y-3,c[2],2);dot(g,x+2,y+1,c[0],2);dot(g,x,y+3,c[0],2);dot(g,x-1,y-1,'#ffe9a0',3,3);dot(g,x,y+1,'#d89a3c',2);}
-    else{dot(g,x-2,y-2,INK,5,5);dot(g,x-1,y-1,c[1],3,3);dot(g,x-1,y-1,c[2]);dot(g,x,y,'#ffe9a0');}
-  }
-  function frond(g,x,y,dx,tall,s=0){ // folha comprida, arqueada
-    for(let i=0;i<=tall;i++){const k=i/tall,a=x+dx*k*k,b=y-tall*Math.sin(k*1.9)/Math.sin(1.57)*.95,w=k<.15||k>.85?1:3;dot(g,a-1,b,LEAF[0],w+2,2);dot(g,a,b,LEAF[(i+s)%4===0?3:2],w);if(i%3===0)dot(g,a,b-1,LEAF[4]);}
-  }
-  function pot(g,q,seed,kind=F(h(seed,3)*5)){
-    const x=q.x,y=q.y,c=BLOOM[F(h(seed,7)*6)];g.fillStyle='rgba(8,16,24,.4)';g.fillRect(R(x-10),R(y-1),22,4);
-    const lip=y-13;
-    if(kind===0)for(const d of[-15,-10,-5,5,10,15])frond(g,x,lip,d,17-Math.abs(d)*.4,d+20);
-    else if(kind===1)for(const [d,t]of[[-6,17],[0,24],[6,15]]){line(g,x,lip,x+d,lip-t,LEAF[1],2);frond(g,x+d*.4,lip,d||3,8);blossom(g,x+d,lip-t,c,true);}
-    else if(kind===2){for(let i=0;i<20;i++){const w=i<2||i>17?4:6;dot(g,x-w-1,lip-i,INK,w*2+3);dot(g,x-w,lip-i,LEAF[2],w*2+1);for(let k=-w;k<=w;k+=3)dot(g,x+k,lip-i,i%4===(k+30)%4?LEAF[4]:LEAF[1]);}for(const s of[-1,1]){dot(g,x+s*8-3,lip-14,INK,7,9);dot(g,x+s*8-2,lip-13,LEAF[2],5,7);dot(g,x+s*8-1,lip-13,LEAF[4],1,6);}blossom(g,x,lip-21,c);}
-    else if(kind===3)for(let i=0;i<9;i++){const a=(i-4)*2.4,t=9+F(h(i,seed)*13);line(g,x+a*.4,lip,x+a*1.5,lip-t,LEAF[2]);blossom(g,x+a*1.5,lip-t,BLOOM[(i+seed)%6]);}
-    else for(let i=0;i<46;i++){const a=h(i,seed)*TAU,r=Math.sqrt(h(i,seed,2))*11,b=lip-11+Math.sin(a)*r;dot(g,x+Math.cos(a)*r-2,b-1,LEAF[b<lip-14?3:b<lip-7?2:1],4,3);if(i%5===0)dot(g,x+Math.cos(a)*r,b-1,c[1],2,2);}
-    for(let i=0;i<13;i++){const w=i<4?9:8-F((i-4)/3);dot(g,x-w-1,lip+i,INK,w*2+3);dot(g,x-w,lip+i,CLAY[i<4?3:2],w*2+1);dot(g,x-w+1,lip+i,CLAY[4],2);dot(g,x+w-3,lip+i,CLAY[1],4);if(i===3||i===0)dot(g,x-w,lip+i,i?CLAY[0]:CLAY[4],w*2+1);if(i===8)for(let k=-5;k<6;k+=4)dot(g,x+k,lip+i,CLAY[4],2);}
-    dot(g,x-6,lip+13,INK,13);
-  }
-  function cloche(g,q,seed,lights){ // redoma de vidro com uma flor acesa dentro
-    const x=q.x,y=q.y,c=BLOOM[seed%6];dot(g,x-12,y-4,INK,25,7);dot(g,x-11,y-3,WOOD[3],23,4);dot(g,x-11,y-3,WOOD[4],23);dot(g,x-7,y-6,SOIL[2],15,3);
-    line(g,x,y-6,x-1,y-16,LEAF[3],2);frond(g,x,y-6,-6,6);frond(g,x,y-6,6,7);blossom(g,x,y-18,c,true);
-    for(let i=0;i<=26;i++){const w=i<16?10:R(Math.sqrt(Math.max(0,100-(i-16)*(i-16))));dot(g,x-w-1,y-5-i,INK);dot(g,x+w+1,y-5-i,INK);dot(g,x-w,y-5-i,GLASS[1]);dot(g,x+w,y-5-i,GLASS[0]);if(i>5&&i<21)dot(g,x-w+2,y-5-i,GLASS[2],i%7<4?2:1);if((i+seed)%3===0)dot(g,x+w-3,y-5-i,GLASS[0]);}
-    dot(g,x-2,y-36,INK,5,5);dot(g,x-1,y-35,BRASS[3],3,3);lights.push({x,y:y-18,s:h(seed),c:c[1],r:24});
-  }
-  function shrooms(g,q,seed,lights,c=BLOOM[4]){
-    for(let i=0;i<6;i++){const x=q.x+(h(i,seed)-.5)*32,y=q.y+(h(i,seed,2)-.5)*8,t=5+F(h(i,seed,3)*14),w=4+F(h(i,seed,4)*5);
-      dot(g,x-2,y-t,INK,5,t+1);dot(g,x-1,y-t,'#e4dcc0',3,t);dot(g,x+1,y-t,'#9c8f86',1,t);
-      for(let k=0;k<6;k++){const a=k<1?w-3:k<2?w-1:w;dot(g,x-a-1,y-t-5+k,INK,a*2+3);dot(g,x-a,y-t-5+k,c[k<4?1:0],a*2+1);dot(g,x-a+1,y-t-5+k,c[2],k<3?3:1);}dot(g,x-w+2,y-t+1,c[0],w*2-3);dot(g,x+1,y-t-4,c[2],2,2);
-      if(i%2===0)lights.push({x,y:y-t-2,s:h(i,seed,9),c:c[1],r:14});}
-  }
+  const blossom=(g,x,y,c,big)=>root.AuroraPecas.put(g,'florzinha',(big?6:0)+BLOOM.indexOf(c),x,y);
+  const Pc=root.AuroraPecas;
+  function pot(g,q,seed,kind=F(h(seed,3)*5)){g.fillStyle='rgba(8,16,24,.4)';g.fillRect(R(q.x-10),R(q.y-1),22,4);Pc.put(g,'vaso',kind*6+F(h(seed,7)*6),q.x,q.y+1);}
+  function cloche(g,q,seed,lights){Pc.put(g,'redoma',seed%6,q.x,q.y);lights.push({x:q.x,y:q.y-22,s:h(seed),c:BLOOM[seed%6][1],r:24});} // redoma de vidro com uma flor acesa dentro
+  function shrooms(g,q,seed,lights,c=BLOOM[4]){Pc.put(g,'cogumelo',BLOOM.indexOf(c)*2+seed%2,q.x,q.y);for(const [x,y]of seed%2?[[-9,-20],[4,-16]]:[[-2,-25],[13,-18]])lights.push({x:q.x+x,y:q.y+y,s:h(x,seed,9),c:c[1],r:14});}
   function can(g,q){const x=q.x,y=q.y;dot(g,x-7,y-12,INK,14,13);dot(g,x-6,y-11,'#5f8f94',12,11);dot(g,x-6,y-11,'#a4d0c8',3,10);dot(g,x+3,y-11,'#355c68',3,11);dot(g,x-6,y-7,'#355c68',12);line(g,x+6,y-3,x+15,y-13,INK,4);line(g,x+7,y-3,x+15,y-12,'#7fb0ae',2);dot(g,x+13,y-16,INK,7,5);dot(g,x+14,y-15,BRASS[3],5,3);for(let i=0;i<9;i++){const a=i/8*Math.PI;dot(g,x-1+Math.cos(a)*7,y-11-Math.sin(a)*8,INK,3,3);dot(g,x+Math.cos(a)*7,y-10-Math.sin(a)*8,BRASS[2],2);}}
   function toolsRack(g,o,side,atx){ // ferramentas penduradas: pá, ancinho e tesoura de poda
     const p=wallPlane(o,side,atx);for(let u=0;u<42;u++){p(g,u,45,INK,1,6);p(g,u,44,u%9<2?WOOD[4]:WOOD[3],1,3);p(g,u,41,WOOD[1]);}
@@ -108,12 +83,16 @@
   function creep(g,o,x,y,dir,len,seed,sap){ // raiz grossa serpenteando; a seiva brilha nas rachaduras
     let a=dir;for(let i=0;i<len;i++){a+=(h(i,seed)-.5)*.5;x+=Math.cos(a)*3;y+=Math.sin(a)*3;if(x<B.x0+6||x>B.x1-6||y<B.y0+6||y>B.y1-6)break;const q=P(o,x,y),w=Math.max(1,R(6*(1-i/len)));dot(g,q.x-w/2-1,q.y-w/2,INK,w+3,w);dot(g,q.x-w/2,q.y-w/2,'#5c4242',w+1,Math.max(1,w-2));dot(g,q.x-w/2,q.y-w/2,'#9a7258',Math.max(1,w-2));if(sap&&i%5<2)dot(g,q.x,q.y,sap,2);if(i%13===12&&len>20)creep(g,o,x,y,a+(h(i,seed,3)>.5?.9:-.9),F(len*.4),seed+i,sap);}
   }
+  const POCO=new Map();
   function pond(g,o,cx,cy,rx,ry,seed){ // espelho-d'água raso com ninfeias (chão pintado: pode pisar)
     const pts=k=>Array.from({length:40},(_,i)=>{const a=i/40*TAU,w=1+Math.sin(a*3+seed)*.07+Math.sin(a*5)*.04;return[cx+Math.cos(a)*(rx+k)*w,cy+Math.sin(a)*(ry+k)*w];});
-    poly(g,o,pts(7),'#1b3038');poly(g,o,pts(5),STONE[2]);poly(g,o,pts(1),INK);poly(g,o,pts(-1),'#1d5a6a');poly(g,o,pts(-7),'#2a7a86');
+    poly(g,o,pts(7),'#1b3038');poly(g,o,pts(5),STONE[2]);poly(g,o,pts(1),INK);poly(g,o,pts(-1),'#1d5a6a');POCO.set(seed,{pts,cx,cy,rx,ry,s:null});
     for(let i=0;i<44;i++){const a=i/44*TAU,q=P(o,cx+Math.cos(a)*(rx+4),cy+Math.sin(a)*(ry+4));dot(g,q.x-2,q.y-1,INK,5,4);dot(g,q.x-1,q.y-1,STONE[3+i%2],3,2);}
-    for(let i=0;i<16;i++){const a=h(i,seed)*TAU,r=Math.sqrt(h(i,seed,2))*.7,q=P(o,cx+Math.cos(a)*rx*r,cy+Math.sin(a)*ry*r);dot(g,q.x,q.y,i%3?'#58b4b4':'#c4f4e8',3+i%5);}
-    for(let i=0;i<7;i++){const a=i/7*TAU+seed,q=P(o,cx+Math.cos(a)*rx*.62,cy+Math.sin(a)*ry*.62);for(let k=-2;k<=2;k++){const w=6-Math.abs(k)*2+1;dot(g,q.x-w-1,q.y+k,LEAF[0],w*2+2);dot(g,q.x-w,q.y+k,LEAF[k<0?3:2],w*2-(k===0?4:0));}if(i%2===0)blossom(g,q.x-1,q.y-2,BLOOM[i%4?0:3],true);}
+  }
+  function espelho(g,w,o,t,seed){ // a água viva e as ninfeias, que balançam com ela
+    const l=POCO.get(seed);if(!l)return;const {pts,cx,cy,rx,ry}=l,z=P(o,0,0),Ag=root.AuroraAgua;l.s||=Ag.superficie(pts(-1).map(([x,y])=>{const q=P(o,x,y);return[q.x-z.x,q.y-z.y];}));
+    Ag.pinta(g,l.s,z.x,z.y,t,{pal:'jardim',nitida:true,anda:Ag.pisa(w,o,z,(x,y)=>Math.hypot((x-cx)/rx,(y-cy)/ry)<.95)});
+    for(let i=0;i<7;i++){const a=i/7*TAU+seed+Math.sin(t*.5+i)*.03,q=P(o,cx+Math.cos(a)*rx*.62,cy+Math.sin(a)*ry*.62);for(let k=-2;k<=2;k++){const w=6-Math.abs(k)*2+1;dot(g,q.x-w-1,q.y+k,LEAF[0],w*2+2);dot(g,q.x-w,q.y+k,LEAF[k<0?3:2],w*2-(k===0?4:0));}if(i%2===0)blossom(g,q.x-1,q.y-2,BLOOM[i%4?0:3],true);}
   }
   function mosaic(g,o,cx,cy,r,pal,petals=8){ // flor de ladrilhos
     for(let y=-r;y<=r;y+=5)for(let x=-r;x<=r;x+=5){const d=Math.hypot(x,y);if(d>r)continue;const a=Math.atan2(y,x),k=Math.abs(Math.cos(a*petals/2)),n=h(x,y,r);if(n<.12)continue;
@@ -144,7 +123,6 @@
     vines(g,o){creep(g,o,X0+8,Y0+90,.2,60,13);creep(g,o,X1-10,Y0+150,2.8,60,17);creep(g,o,X0+180,Y1-10,-1.2,34,21);petals(g,o,256,200,180,90,BLOOM[3],36,5);},
     spores(g,o){for(const [x,y]of[[256,192],[110,196],[404,196]])mosaic(g,o,x,y,x===256?44:24,['#3a2440','#8f5aa8','#dba0d8','#5c3c70','#ffe6a0'],5);petals(g,o,256,190,180,100,BLOOM[3],50,9);},
     fount(g,o){pond(g,o,262,206,64,34,5);bed(g,o,X0+280,Y0+8,64,20,9,[2,4,3]);petals(g,o,256,200,160,90,BLOOM[2],26,7);},
-    antechamber(g,o){for(let i=0;i<5;i++)creep(g,o,X1-12,Y0+30+i*42,3.1+(i-2)*.16,70,30+i,'#ff9a7a');petals(g,o,256,190,180,90,BLOOM[5],34,5);},
     heart(g,o){for(let i=0;i<10;i++){const a=i/10*TAU+.2;creep(g,o,256+Math.cos(a)*36,192+Math.sin(a)*36,a,34,50+i,'#ffa0b8');}mosaic(g,o,256,192,38,['#3a2236','#a84a6c','#f29ab0','#6a3450','#ffe09a'],10);},
   };
   const ROOMS={
@@ -153,27 +131,27 @@
     briar(g,o,r,l){each(r,'n',150,18,(x,i)=>brambles(g,o,'n',x,86,i,l));each(r,'w',110,14,(y,i)=>brambles(g,o,'w',y,64,i+4,l));edge(r,o,[[150,88,q=>shrooms(g,q,5,l,BLOOM[0])],[340,88,q=>shrooms(g,q,9,l,BLOOM[5])],[200,302,q=>pot(g,q,3,2)],[320,302,q=>shrooms(g,q,12,l,BLOOM[0])]]);},
     nursery(g,o,r,l){each(r,'n',110,14,(x,i)=>jars(g,o,'n',x,i+3,l));each(r,'w',110,24,(y,i)=>jars(g,o,'w',y,i+13,l));edge(r,o,[[190,90,q=>bench(g,q,5,l)],[380,88,q=>cloche(g,q,0,l)],[140,302,q=>sacks(g,q,2)],[180,300,q=>can(g,q)],[60,230,q=>pot(g,q,2,3)],[350,302,q=>cloche(g,q,5,l)]]);},
     prism(g,o,r,l){rose(g,o,'n',140,36,19,[BLOOM[3],BLOOM[2],BLOOM[0]],l);rose(g,o,'n',380,36,19,[BLOOM[2],BLOOM[4],BLOOM[3]],l);basket(g,o,'w',280,3);edge(r,o,[[56,290,q=>cloche(g,q,3,l)],[190,302,q=>pot(g,q,21,1)],[330,302,q=>cloche(g,q,2,l)],[456,92,q=>pot(g,q,8,0)],[56,130,q=>shrooms(g,q,4,l,BLOOM[3])]]);},
-    canopy(g,o,r,l){for(const [x,c]of[[100,[BLOOM[2],BLOOM[4]]],[168,[BLOOM[1],BLOOM[5]]],[330,[BLOOM[0],BLOOM[3]]],[400,[BLOOM[4],BLOOM[2]]]])rose(g,o,'n',x,36,16,c,l);basket(g,o,'w',110,2);basket(g,o,'w',270,5);edge(r,o,[[62,92,q=>pot(g,q,3,0)],[150,90,q=>pot(g,q,7,3)],[340,90,q=>pot(g,q,16,1)],[60,240,q=>pot(g,q,19,4)],[330,302,q=>cloche(g,q,4,l)]]);},
+    canopy(g,o,r,l){for(const [x,c]of[[100,[BLOOM[2],BLOOM[4]]],[168,[BLOOM[1],BLOOM[5]]],[330,[BLOOM[0],BLOOM[3]]],[400,[BLOOM[4],BLOOM[2]]]])rose(g,o,'n',x,36,16,c,l);basket(g,o,'w',110,2);basket(g,o,'w',270,5);edge(r,o,[[62,92,q=>pot(g,q,3,0)],[150,90,q=>pot(g,q,7,3)],[340,90,q=>pot(g,q,16,1)],[60,240,q=>pot(g,q,19,4)]]);},
     reliquary(g,o,r,l){each(r,'n',104,16,(x,i)=>jars(g,o,'n',x,i+23,l));each(r,'w',96,20,(y,i)=>i%2?toolsRack(g,o,'w',y):jars(g,o,'w',y,i+31,l));edge(r,o,[[90,90,q=>cloche(g,q,1,l)],[300,90,q=>cloche(g,q,3,l)],[350,90,q=>bench(g,q,8,l)],[60,292,q=>sacks(g,q,4)],[180,302,q=>cloche(g,q,5,l)],[260,302,q=>pot(g,q,18,1)]]);},
     observatory(g,o,r,l){rose(g,o,'w',190,36,17,[BLOOM[3],BLOOM[2]],l);edge(r,o,[[215,92,q=>telescope(g,q,l)],[340,98,q=>orrery(g,q,l)],[58,240,q=>pot(g,q,3,0)],[170,302,q=>cloche(g,q,3,l)],[350,302,q=>pot(g,q,23,3)],[455,300,q=>cloche(g,q,2,l)]]);},
     spectrum(g,o,r,l){each(r,'n',150,20,(x,i)=>rose(g,o,'n',x+16,36,16,[BLOOM[i?2:0],BLOOM[i?4:1],BLOOM[i?0:3]],l,false));edge(r,o,[[60,92,q=>pot(g,q,5,1)],[56,300,q=>cloche(g,q,2,l)]],16);},
     vines(g,o,r,l){each(r,'n',78,10,(x,i)=>basket(g,o,'n',x+16,i+7,i%2?46:56));each(r,'w',80,14,(y,i)=>basket(g,o,'w',y+10,i+3));edge(r,o,[[180,88,q=>pot(g,q,3,4)],[330,88,q=>pot(g,q,4,0)],[58,130,q=>pot(g,q,17,4)],[230,302,q=>shrooms(g,q,7,l)],[320,302,q=>pot(g,q,28,4)]]);},
     spores(g,o,r,l){edge(r,o,[[60,90,q=>shrooms(g,q,2,l,BLOOM[3])],[200,88,q=>shrooms(g,q,6,l,BLOOM[0])],[320,88,q=>shrooms(g,q,9,l,BLOOM[3])],[400,88,q=>shrooms(g,q,14,l,BLOOM[4])],[58,130,q=>shrooms(g,q,11,l,BLOOM[0])],[58,250,q=>shrooms(g,q,17,l,BLOOM[4])],[190,302,q=>shrooms(g,q,19,l,BLOOM[3])],[330,302,q=>shrooms(g,q,22,l,BLOOM[0])]]);each(r,'n',150,70,(x,i)=>jars(g,o,'n',x,i+43,l));},
     fount(g,o,r,l){rose(g,o,'n',256,40,18,[BLOOM[4],BLOOM[2],BLOOM[3]],l);basket(g,o,'n',180,1);basket(g,o,'n',420,6);edge(r,o,[[60,90,q=>pot(g,q,8,0)],[200,88,q=>pot(g,q,11,3)],[455,92,q=>pot(g,q,6,1)],[60,298,q=>shrooms(g,q,4,l,BLOOM[2])],[150,302,q=>can(g,q)],[355,302,q=>cloche(g,q,4,l)]]);},
-    antechamber(g,o,r,l){each(r,'n',130,14,(x,i)=>brambles(g,o,'n',x,104,i+8,l));each(r,'w',116,10,(y,i)=>brambles(g,o,'w',y,84,i+2,l));edge(r,o,[[130,90,q=>shrooms(g,q,31,l,BLOOM[5])],[300,88,q=>shrooms(g,q,35,l,BLOOM[5])],[180,302,q=>shrooms(g,q,38,l,BLOOM[0])]]);},
     heart(g,o,r,l){each(r,'n',150,20,(x,i)=>brambles(g,o,'n',x,90,i+12,l));rose(g,o,'w',192,40,20,[BLOOM[0],BLOOM[5],BLOOM[3]],l);edge(r,o,[[190,88,q=>shrooms(g,q,41,l,BLOOM[0])],[330,88,q=>shrooms(g,q,45,l,BLOOM[0])],[190,302,q=>shrooms(g,q,47,l,BLOOM[5])],[330,302,q=>shrooms(g,q,49,l,BLOOM[5])]]);},
   };
   // Borboletas: poucas, cada uma com seu passeio; pousam de vez em quando.
   function butterflies(g,o,view,t,n){
-    for(let i=0;i<n;i++){const s=.5+h(i,4)*.4,k=t*s+i*9,x=256+Math.sin(k*.31+i)*170+Math.sin(k*.9)*18,y=190+Math.cos(k*.23+i*2)*88,rest=Math.sin(k*.4+i)>.75,z=rest?14:26+Math.sin(k*1.7)*9,q=P(o,x,y,z),c=BLOOM[(i*2+1)%6],w=rest?(F(t*2+i)%2?3:2):[4,3,1,3][F(t*11+i*3)%4],a=R(q.x),b=R(q.y);
+    for(let i=0;i<n;i++){const s=.5+h(i,4)*.4,k=t*s+i*9,x=256+Math.sin(k*.31+i)*170+Math.sin(k*.9)*18,y=190+Math.cos(k*.23+i*2)*88,rest=Math.sin(k*.4+i)>.75,z=rest?14:26+Math.sin(k*1.7)*9,q=P(o,x,y,z),a=R(q.x),b=R(q.y);
       if(a<-8||b<-8||a>view.w+8||b>view.h+8)continue;const d=P(o,x,y);dot(g,d.x-1,d.y,'rgba(8,16,24,.35)',3);
-      for(const m of[-1,1]){dot(g,m<0?a-w-1:a+1,b-4,INK,w+1,7);dot(g,m<0?a-w:a+1,b-3,c[1],w,3);dot(g,m<0?a-w:a+w,b-3,c[2]);if(w>1)dot(g,m<0?a-w+1:a+1,b,c[0],w-1,2);}dot(g,a,b-3,'#2a1c28',1,6);}
+      Pc.put(g,'borboleta',(i*2+1)%6*4+(rest?F(t*2+i)%2:F(t*12+i*3)%4),a,b);}
   }
   const CALM={threshold:3,dew:3,reliquary:2,fount:3,canopy:2,nursery:2,vines:2,observatory:2,spectrum:2,prism:2};
   const AIR={observatory:'mirror',nursery:'coral',spores:'coral',vines:'forest',dew:'vault',fount:'vault'};
   A.garden={
     has:id=>!!ROOMS[id],air:id=>AIR[id]||'garden',
     floor(g,o,room){FLOORS[room.id]?.(g,o,room);},dress(g,o,room,lights){current=room;taken=new Set();ROOMS[room.id]?.(g,o,room,lights);},
+    water(g,w,o,t){const s={dew:2,fount:5}[w.room.id];if(s)espelho(g,w,o,t,s);},
     live(g,w,o,view,time){const n=CALM[w.room.id];if(n)butterflies(g,o,view,time,n);},
   };
 })(window);

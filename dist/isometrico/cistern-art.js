@@ -45,11 +45,11 @@
     const wet=y=>y>DRY[0]+24&&y<DRY[1];
     for(const [,x,y]of COLUMNS)if(wet(y))reflect(g,P(o,x,y),9,74,x);
     for(const [,x,y]of STUMPS)reflect(g,P(o,x,y),9,26,x);
-    // Lâmina d'água da bacia: véu verde-azulado, rede de luz no fundo e a linha clara na margem.
+    // Lâmina d'água da bacia: véu verde-azulado; a superfície viva vem em floorLive.
     const c=P(o,BASIN.x,BASIN.y),rx=BASIN.r*.943,ry=BASIN.r*.471;
     for(let v=-F(ry);v<=ry;v++){const s=rx*Math.sqrt(Math.max(0,1-(v/ry)**2));for(let u=-F(s);u<=s;u++){
-      const x=u*1.0,y=v*2,d=Math.hypot(u/rx,v/ry),e=Math.sin(x*.07+Math.sin(y*.05+1)*2.4)+Math.sin(y*.083+Math.sin(x*.045)*2.1),f=Math.abs(e);
-      const col=d>.985?'#8fd0c8':d>.95?'#2f7f88':f<.05?'#4fa6aa':f<.13&&(u+v)%2?'#35848c':d>.8?'#1c5866':'#144654';g.globalAlpha=d>.985?.7:f<.13&&d<.95?.5:.5;dot(g,c.x+u,c.y+v,col);}}
+      const d=Math.hypot(u/rx,v/ry);
+      g.globalAlpha=.5;dot(g,c.x+u,c.y+v,d>.8?'#1c5866':'#144654');}}
     g.globalAlpha=1;
     // Canal da comporta até a bacia.
     for(let x=40;x<BASIN.x-BASIN.r+26;x+=.7)for(let v=-15;v<=15;v+=.7){const y=720+v+Math.sin(x*.05)*3,e=Math.abs(v);if(Math.hypot(x-BASIN.x,y-BASIN.y)<BASIN.r+1)continue;const q=P(o,x,y);dot(g,q.x,q.y,e>13.6?INK:e>10?STONE[(F(x/12)+(v>0?1:0))%4===0?3:5]:e>9?INK:WET[(F(x*.4+Math.sin(v)*4))%9===0?3:1],2);}
@@ -99,6 +99,7 @@
     g.drawImage(s,R(q.x)-24,R(q.y)-47);
   }
   // Poço da moreia: mureta baixa de blocos, boca escura e um brilho que vem de baixo.
+  let boca=null;
   function well(g,q,p,t){
     const rx=R(WELL.r*.943),ry=R(WELL.r*.471),s=keep('poco',96,64,g=>{const x=48,y=34;
       const el=(a,b,dy,f)=>{for(let v=-b;v<=b;v++){const w=R(a*Math.sqrt(Math.max(0,1-(v/b)**2)));for(let u=-w;u<=w;u++){const c=f(u,v,w);if(c)dot(g,x+u,y+dy+v,c);}}};
@@ -106,7 +107,7 @@
       el(o,oy,-3,(u,v,w)=>{const d=Math.hypot(u/rx,v/ry),s=(Math.atan2(v/oy,u/o)/TAU+1)*22;if(d<1)return d>.93?INK:null;return Math.abs(u)>=w-.5||s-F(s)<.07?INK:STONE[(v<0?4:5)+(u<-14?1:0)];});
       el(rx-1,ry-1,-3,(u,v)=>v<-ry*.45?STONE[1]:v<-ry*.2&&(u+v)%2?STONE[1]:'#05121c');});
     g.drawImage(s,R(q.x)-48,R(q.y)-34);
-    for(let i=0;i<9;i++){const a=i*.7+t*.5,r=.3+.6*h(i);dot(g,q.x+Math.cos(a)*rx*r-2,q.y-1+Math.sin(a)*ry*r*.8,i%3?'#1d5a66':'#5fb4b4',3+i%3);}
+    boca||=root.AuroraAgua.superficie(Array.from({length:40},(_,i)=>[Math.cos(i/40*TAU)*(rx-3),Math.sin(i/40*TAU)*(ry-3)+1]));root.AuroraAgua.pinta(g,boca,q.x,q.y,t,{corre:[7,-5],espuma:.6});
     root.AuroraLumen?.glow(g,q.x,q.y-3,30,'#4fc4c0',.16+.05*Math.sin(t*1.7));
   }
   // Manivela da comporta: pedestal e roda de bronze.
@@ -121,20 +122,20 @@
 
   /* ---------- Vida ---------- */
   const seen=(q,v,m)=>q.x>-m&&q.y>-m&&q.x<v.w+m&&q.y<v.h+m;
+  let espelho=null,calha=null; // recortes da bacia e do canal, feitos uma vez
   // Água da bacia: rede de luz que se desloca, e ondas em volta de quem pisa nela.
   function floorLive(g,w,o,t,view){
     const c=P(o,BASIN.x,BASIN.y);
     if(seen(c,view,190)){
       const flood=w.battle?w.battle.zoom:0,rx=BASIN.r*.943,ry=BASIN.r*.471;
       if(flood>0){g.globalAlpha=.3*flood;for(let v=-ry;v<=ry;v+=1){const s=rx*Math.sqrt(Math.max(0,1-(v/ry)**2));dot(g,c.x-s,c.y+v,'#0c3040',s*2,1);}g.globalAlpha=1;}
-      for(let i=0;i<150;i++){const a=h(i)*TAU,r=Math.sqrt(h(i,2))*(BASIN.r-8),x=BASIN.x+Math.cos(a)*r+Math.sin(t*.5+i)*5,y=BASIN.y+Math.sin(a)*r+Math.cos(t*.4+i*2)*5,k=Math.sin(t*1.3+i*1.9);if(k<.05)continue;
-        const q=P(o,x,y),n=3+i%5;g.globalAlpha=.25+.5*k;dot(g,q.x-n,q.y,i%5?'#5fb4b6':'#d8fbf0',n*2,1);dot(g,q.x-n+3,q.y+1,'#2a6c78',n,1);}
-      g.globalAlpha=1;
-      const stir=[{e:w.hero,go:w.hero.moving},...w.enemies.filter(e=>e.dying<0&&e.type!=='moreia'&&e.type!=='mariposa').map(e=>({e,go:true}))];
-      for(const {e,go}of stir)if(Math.hypot(e.x-BASIN.x,e.y-BASIN.y)<BASIN.r-3){const q=P(o,e.x,e.y);for(let i=0;i<3;i++){const k=(t*(go?1.5:.6)+i/3)%1;K2ring(g,q.x,q.y+1,6+k*(go?19:12),k,i);}}
+      const z=P(o,0,0),Ag=root.AuroraAgua;if(!espelho){const roda=(r,n=72)=>Array.from({length:n},(_,i)=>{const a=i/n*TAU,q=P(o,BASIN.x+Math.cos(a)*r,BASIN.y+Math.sin(a)*r);return[q.x-z.x,q.y-z.y];});espelho=Ag.superficie(roda(BASIN.r-1),{fura:[roda(WELL.r+4,40)]});
+        const cima=[],baixo=[];for(let x=40;x<BASIN.x-BASIN.r+26;x+=4)for(const [l,v]of[[cima,-9],[baixo,9]]){const y=720+v+Math.sin(x*.05)*3;if(Math.hypot(x-BASIN.x,y-BASIN.y)<BASIN.r+1)continue;const q=P(o,x,y);l.push([q.x-z.x,q.y-z.y]);}calha=Ag.superficie([...cima,...baixo.reverse()]);}
+      const na=(x,y)=>Math.hypot(x-BASIN.x,y-BASIN.y)<BASIN.r-3;
+      Ag.pinta(g,espelho,z.x,z.y,t,{corre:[4,3],anda:Ag.pisa(w,o,z,na)});
     }
     // Água que corre no canal.
-    const m=P(o,76,720);if(seen(m,view,80))for(let i=0;i<20;i++){const k=(t*.6+i/20)%1,x=42+k*88,q=P(o,x,720+(h(i)-.5)*15+Math.sin(x*.05)*3);if(Math.hypot(x-BASIN.x,720-BASIN.y)<BASIN.r-14)continue;dot(g,q.x,q.y,i%3?'#5fb4b4':'#dcfaf0',2+i%4);}
+    const m=P(o,76,720),z=P(o,0,0);if(calha&&seen(m,view,80))root.AuroraAgua.pinta(g,calha,z.x,z.y,t,{corre:[26,26],nitida:true});
     // Chão molhado entre as colunas: cintilações deitadas que cortam os reflexos.
     for(let i=0;i<60;i++){const x=60+h(i,5)*440,y=292+h(i,6)*280,q=P(o,x,y),k=Math.sin(t*1.1+i*2.3);if(k<.35||!seen(q,view,6))continue;g.globalAlpha=(k-.35)*.6;dot(g,q.x-4,q.y,i%5?'#4f9aa0':'#c8f0e6',5+i%6,1);}
     g.globalAlpha=1;

@@ -48,7 +48,7 @@
     });
   }
   I.prepareWorld=w=>{
-    const trial=params.get('prototipo');if(['salao','cisterna','orquidario','adega'].includes(trial))w.prototype=trial; // andares de teste das salas grandes (long-hall.js)
+    const trial=params.get('prototipo');if(['salao','cisterna','orquidario','adega','guarda'].includes(trial))w.prototype=trial; // andares de teste das salas grandes (long-hall.js)
     M.prepare(w,chapter);
     if(fromKalandra&&!w.preview&&!w.prototype)Campaign.enterChapter(w);
     // ?pet=nivea nos andares de teste; no capítulo, o companheiro escolhido na Incubadora.
@@ -437,6 +437,8 @@
         g.fillRect(Math.round(q.x),Math.round(q.y),size,size);
       }
     }
+    // A névoa da nevasca, em novelos pintados, e lascas que correm no meio dela.
+    root.AuroraStrikeFx?.sopro(g,(u,lado,z)=>{const a=angle+lado*fan*.42,d=8+reach*.98*u,p=at(a,d);return point(o,p.x,p.y,M.elevation(p.x,p.y)+z);},t,seed,I.reduced);
     // 4) Flocos carregados pela rajada, com redemoinho e brilho.
     const flakes=I.reduced?8:30;
     for(let i=0;i<flakes;i++){
@@ -457,6 +459,7 @@
     g.globalAlpha=1;
   }
   function skillCharge(g,w,o) {
+    root.AuroraStrikeFx?.load(w.hero.skill==='frost'?'water':'fire');
     if(w.hero.skill==='frost')return frostCharge(g,w,o);
     const h=w.hero,s=root.AuroraTuning.skills[h.skill];
     const k=Math.min(1,h.t/s.windup),fire=h.skill==='whirlwind';
@@ -476,10 +479,11 @@
     if(f.skill==='frost')return frostEffect(g,w,o,f);
     const s=root.AuroraTuning.skills[f.skill],k=Math.min(1,f.t/s.fxLife);
     if(k>=1)return;
+    if(f.skill==='whirlwind'&&root.AuroraStrikeFx?.anel(g,w.hero,point(o,f.x,f.y+8,M.elevation(f.x,f.y+8)),f.t,s.recover,I.reduced))return;
     const angle=Math.atan2(f.dir.y,f.dir.x),y=f.y+8;
     const ease=n=>{n=Math.max(0,Math.min(1,n));return n*n*(3-2*n);};
     g.save();A.floorPath(g,o);g.clip();
-    if(f.skill==='whirlwind') {
+    if(f.skill==='whirlwind') { // reserva, enquanto o anel pintado não carregou
       const strength=ease(f.t/.12)*(1-ease((f.t-(s.recover-.14))/.25));
       const radius=s.reach*(.28+.72*ease(f.t/.18));
       const turn=angle+f.t*13;
@@ -555,7 +559,7 @@
       if(e.dying>=0)continue;
       const cfg=C.enemyTuning(e);
       // Todo bote corpo a corpo mostra sua faixa no chão (os da Floresta também: Lobo, Javali, Vespa, Louva, Guardião).
-      const lunger=['eco','espinheiro','caramujo'].includes(e.type)||(w.room.forest&&cfg.lungeSpeed&&!cfg.idle);
+      const lunger=['eco','espinheiro','caramujo','escudeiro'].includes(e.type)||(w.room.forest&&cfg.lungeSpeed&&!cfg.idle);
       if(lunger && e.state==='windup'){
         const k=Math.min(1,e.t/cfg.windup),dm=Math.hypot(e.dir.x,e.dir.y)||1,d={x:e.dir.x/dm,y:e.dir.y/dm};
         // A investida do javali segue até bater: a faixa vai até onde ele vai parar.
@@ -651,7 +655,7 @@
     const calm=!!(forest||root.AuroraHall?.plan(w.room)?.calm)&&!w.room.dark;w.room.recede=calm;
     if(calm&&!w.battle){g.fillStyle=forest?'rgba(6,9,26,.16)':'rgba(6,9,26,.3)';g.fillRect(-20,-20,view.w+40,view.h+40);}
     root.AuroraTurnBattleArt?.under(g,w,o,view,I.reduced);
-    if(w.hero.state==='skill'&&!w.hero.skillReleased)skillCharge(g,w,o);
+    if(w.hero.state==='skill'&&!w.hero.skillReleased&&!w.battle?.act?.cena)skillCharge(g,w,o);
     const hero={...w.hero,screen:point(o,w.hero.x,w.hero.y,M.elevation(w.hero.x,w.hero.y)+root.AuroraGardenTraversal.height(w.hero.platform))},list=[];
     const actors=[hero,...w.enemies.filter(e=>e.dying<0).map(e=>({...e,screen:point(o,e.x,e.y,M.elevation(e.x,e.y))}))];
     const corpos=I.corpos=new Map(); // na luta: como redesenhar cada figura, para o que gira passar por trás dela
@@ -708,7 +712,7 @@
       if(dawn && dawn.t<.44 && !I.reduced)root.AuroraDawnArt.echoes(g,h,dawn.t,time);
       R.drawHero(g,h,I.reduced?w.time:time,R.runeOf(w));
       g.restore();
-      if(!['dead','sinking'].includes(w.hero.state)){lit=h;if(w.battle)corpos.set(w.hero,g=>R.drawHero(g,{...h,echo:true},I.reduced?w.time:time,R.runeOf(w)));}
+      if(!['dead','sinking'].includes(w.hero.state)){lit=h;if(w.battle||w.hero.state==='skill')corpos.set(w.hero,g=>R.drawHero(g,{...h,echo:true},I.reduced?w.time:time,R.runeOf(w)));}
     }});
     let lit=null;
     list.sort((a,b)=>a.depth-b.depth);for(const it of list)it.draw();

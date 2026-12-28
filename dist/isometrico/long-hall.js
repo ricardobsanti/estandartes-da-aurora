@@ -57,6 +57,7 @@
   };
   function build(w,archive){
     const Ch=Chapter();
+    if(w.prototype==='guarda'){Ch.build(w,archive,'glasshouse');w.floor.start=[...w.floor.rooms.values()].find(r=>r.id==='antechamber');if(w.hero?.learnedSkills)w.hero.learnedSkills=['whirlwind','frost'];return;}
     if(w.prototype==='adega'){Ch.build(w,archive,'glasshouse');w.floor.start=[...w.floor.rooms.values()].find(r=>r.id==='vines');if(w.hero?.learnedSkills)w.hero.learnedSkills=['whirlwind','frost'];return;}
     if(w.prototype==='orquidario'){Ch.build(w,archive,'glasshouse');w.floor.start=[...w.floor.rooms.values()].find(r=>r.id==='trellis');if(w.hero?.learnedSkills)w.hero.learnedSkills=['whirlwind','frost'];return;}
     if(w.prototype==='cisterna'){Ch.build(w,archive,'archive');w.floor.start=[...w.floor.rooms.values()].find(r=>r.id==='cistern');if(w.hero?.learnedSkills)w.hero.learnedSkills=['whirlwind','frost'];return;}

@@ -22,7 +22,7 @@
     polygon(g,o,[[x0,y0,z+h],[x1,y0,z+h],[x1,y1,z+h],[x0,y1,z+h]],pal[0],'#2c4047');
     line(g,o,[[x0,y1,z+h],[x0,y0,z+h],[x1,y0,z+h]],'#9ca58d');
   }
-  async function load(){await Promise.all(Object.entries(files).map(async([key,name])=>{
+  async function load(){await root.AuroraPecas?.pronta;await Promise.all(Object.entries(files).map(async([key,name])=>{
     const im=new Image();await new Promise((yes,no)=>{im.onload=yes;im.onerror=()=>no(new Error('Falha na pedra: '+name));im.src='assets/mrpi/'+name+'.png';});
     const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);const a=g.getImageData(0,0,c.width,c.height);
     for(let i=0;i<a.data.length;i+=4){a.data[i]=Math.round(a.data[i]*.83);a.data[i+1]=Math.round(a.data[i+1]*.91);a.data[i+2]=Math.round(a.data[i+2]*.96);}g.putImageData(a,0,0);images[key]=c;
@@ -200,67 +200,19 @@
     line(g,o,[clasp(-1.9,-1.15),clasp(-1.9,.8),clasp(1.85,.8)],'#dfbb7d');
   }
 
-  function brazier(g0,o0,p,time){
-    const {x,y}=p,z=M.elevation(x,y),lit=p.lit!==false;
-    let rim,inside;
-    bakedAt(g0,o0,`braseiro-a|${lit}`,x,y,z,64,(g,o)=>{
-    const oct=[[-.55,-1],[.55,-1],[1,-.55],[1,.55],[.55,1],[-.55,1],[-1,.55],[-1,-.55]];
-    const ring=(r,h)=>oct.map(([a,b])=>[x+a*r,y+b*r,z+h]);
-    const shade=['#775746','#9c6d4b','#9b704b','#805442','#b88852','#aa7750','#775342','#6b514a'];
-    function tier(r1,h1,r2,h2,top,colors){
-      const lower=ring(r1,h1),upper=ring(r2,h2);
-      for(const i of [2,3,4,5]){
-        const j=(i+1)%8;
-        polygon(g,o,[lower[i],lower[j],upper[j],upper[i]],colors[i],'#443c3d');
-      }
-      if(top)polygon(g,o,upper,top,'#514b43');
-      return upper;
-    }
-    const slate=['#6b7273','#545e63','#51606a','#3f4b57','#5d6c73','#58616a','#4d5960','#536467'];
-    tier(10.5,0,10.5,2.5,'#74797a',slate);
-    tier(10.5,2.5,7.5,5.5,'#949587',slate);
-    tier(6,5.5,5,8.5,'#9b805a',shade);
-    tier(4.8,8.5,4,20.5,'#847b6d',slate);
-    tier(4,20.5,6.1,23.5,'#a78e62',shade);
-    tier(6.1,23.5,10.5,29,null,shade);
-    tier(10.5,29,11,31.5,'#b89766',shade);
-    polygon(g,o,ring(8.5,31.3),'#3f3036','#6e4e3a');
-    const coal=ring(6.4,30);
-    polygon(g,o,coal,'#513638');
-    for(const [dx,dy,c] of [[-4,1,'#dc7e37'],[4,-1,'#ec9e48'],[1,3,'#9b5139'],[-1,-4,'#ffbd55']]){
-      const q=P(o,x+dx,y+dy,z+30.7);
-      L.dot(g,q.x,q.y,lit?c:['#4a4448','#5a5355','#3c3639','#6b6262'][Math.abs(dx)%4],2);
-    }
-    });
-    {const oct=[[-.55,-1],[.55,-1],[1,-.55],[1,.55],[.55,1],[-.55,1],[-1,.55],[-1,-.55]],ring=(r,h)=>oct.map(([a,b])=>[x+a*r,y+b*r,z+h]);rim=ring(11,31.5);inside=ring(8.5,31.3);}
-    const g=g0,o=o0;
-    const flame=P(o,x,y,z+31);
+  function brazier(g,o,p,time){
+    const q=P(o,p.x,p.y,M.elevation(p.x,p.y)),lit=p.lit!==false,Pc=root.AuroraPecas,fase=(p.x*.37+p.y*.61)%1;
+    Pc.put(g,'braseiro',lit?1:0,q.x,q.y);
     if(lit){
       // Recém-aceso: a chama cresce e estala em fagulhas.
       const age=p.litAt!==undefined?time-p.litAt:9;
-      if(age<.6){g.save();g.globalAlpha=Math.min(1,age/.25);}
-      L.ember(g,flame.x,flame.y,time);
-      if(age<.6)g.restore();
+      g.save();if(age<.6)g.globalAlpha=Math.min(1,age/.25);Pc.fogo(g,q.x,q.y-29,time,fase);g.restore();
     }else{
       // Apagado: brasas frias e um fio de fumaça.
-      for(let i=0;i<5;i++){const k=(time*.35+i*.2)%1;g.globalAlpha=(1-k)*.35;L.dot(g,flame.x+Math.sin(time*1.7+i*2)*2*k,flame.y-3-k*16,'#8c8f99',1+(i%2),1);}
+      for(let i=0;i<5;i++){const k=(time*.35+i*.2)%1;g.globalAlpha=(1-k)*.35;L.dot(g,q.x+Math.sin(time*1.7+i*2)*2*k,q.y-34-k*16,'#8c8f99',1+(i%2),1);}
       g.globalAlpha=1;
     }
-    bakedAt(g0,o0,'braseiro-b',x,y,z,64,(g,o)=>{
-    for(const i of [2,3,4,5]){
-      const j=(i+1)%8;
-      polygon(g,o,[rim[i],rim[j],inside[j],inside[i]],i===4?'#d0a679':'#a87b53');
-      line(g,o,[rim[i],rim[j]],i===4?'#e2bd81':'#bd9463');
-      const [a,b,c]=rim[i];
-      const q=P(o,a,b,c-1);
-      L.dot(g,q.x,q.y,'#704e41');
-    }
-    // O anel do braseiro e o pé dividem os mesmos eixos das pedras do piso.
-    line(g,o,[rim[7],rim[0],rim[1]],'#e6b681');
-    const seal=P(o,x,y+4.2,z+15.5);
-    L.dot(g,seal.x,seal.y-1,'#c19b66',1,3);
-    L.dot(g,seal.x-1,seal.y,'#c19b66',3);
-    });
+    Pc.put(g,'braseiro',2,q.x,q.y);
   }
 
   function desk(g0,o0,p){
@@ -290,10 +242,7 @@
     if(p.kind==='urn'||p.kind==='urnSmall'){L.urn(g,q.x,q.y,p.kind==='urnSmall');return;}
     if(p.kind==='rubble'){native(g,'rubble',q,10);return;}
     if(p.kind==='sarc'){
-      bakedAt(g,o,'sarcofago',p.x,p.y,z,64,(g,o)=>{
-      box(g,o,p.x,p.y,44,22,17,z);box(g,o,p.x,p.y,47,25,4,z+17,['#87938b','#5e7478','#415c69']);
-      line(g,o,[[p.x-13,p.y-7,z+21.2],[p.x+13,p.y-7,z+21.2],[p.x+13,p.y+7,z+21.2],[p.x-13,p.y+7,z+21.2],[p.x-13,p.y-7,z+21.2]],'#455f66');
-      line(g,o,[[p.x-8,p.y,z+21.5],[p.x+8,p.y,z+21.5]],'#b1b99f');line(g,o,[[p.x,p.y-5,z+21.5],[p.x,p.y+5,z+21.5]],'#b1b99f');});T.trim(g,o,p,time);return;
+      root.AuroraPecas.put(g,'tumulo',0,q.x,q.y);return;
     }
     if(p.kind==='brazier'){brazier(g,o,p,time);return;}
     if(p.kind==='fountain')T.fountain(g,o,p,time);

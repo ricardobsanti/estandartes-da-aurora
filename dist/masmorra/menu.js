@@ -56,6 +56,11 @@
       text: 'Come as folhas das parreiras e os cacos dos vitrais. Com o tempo, a casca aprende a guardar luz.',
       tip: 'Quando ele some dentro da casca, saia da faixa marcada no chão. Depois de rolar, ele demora a pôr a cabeça para fora: é a hora de atacar.',
     },
+    escudeiro: {
+      name: 'Escudeiro Vazio', element: 'Aço / Roseira', pace: 'Médio', moves: 'Aponta a lança e avança em linha reta',
+      text: 'Armadura da antiga guarda dos jardineiros. Lá dentro não há ninguém: só raízes que decoraram o posto.',
+      tip: 'A lança alcança longe. Role para o lado quando ele a deitar e ataque enquanto ele a recolhe.',
+    },
     esporeira: {
       name: 'Esporeira', element: 'Veneno / Esporo', pace: 'À distância', moves: 'Disparo de esporo luminoso',
       text: 'Fungo errante que se enraíza para lançar esporos luminosos.',

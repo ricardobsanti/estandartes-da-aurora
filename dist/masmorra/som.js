@@ -24,9 +24,9 @@
     'rugido-pedra', 'rugido-fera', 'rugido-lamina', 'rugido-fundo', 'queda-chefe', 'tesoura-1', 'tesoura-2', 'asas', 'petalas', 'raizes', 'impulso', 'chamado', 'carga'];
   const MUSIC = { explore: 'musica-masmorra', dark: 'musica-sombra', battle: 'musica-chefe', boss: 'musica-chefe' };
   // De que é feito quem apanha, e a voz de cada chefe.
-  const BODY = { sentinela: 'pedra', ermitao: 'casca', cascudo: 'casca', regente: 'vidro', ceifeira: 'vidro', caracol: 'vidro', caramujo: 'vidro', espinheiro: 'lenho', esporeira: 'lenho', tocoVivo: 'lenho',
+  const BODY = { sentinela: 'pedra', ermitao: 'casca', cascudo: 'casca', regente: 'vidro', ceifeira: 'vidro', caracol: 'vidro', caramujo: 'vidro', cavaleiro: 'pedra', escudeiro: 'pedra', espinheiro: 'lenho', esporeira: 'lenho', tocoVivo: 'lenho',
     javaliCasca: 'lenho', guardiaoPonte: 'lenho', cervalAntigo: 'lenho', vespaAmbar: 'vidro' };
-  const VOICE = { vigia: ['rugido-pedra', .92], ermitao: ['rugido-pedra', 1.12], moreia: ['rugido-fundo', 1], ceifeira: ['rugido-lamina', 1.06], caracol: ['rugido-fundo', 1.18], regente: ['rugido-lamina', .84], cervalAntigo: ['rugido-fera', .92] };
+  const VOICE = { vigia: ['rugido-pedra', .92], ermitao: ['rugido-pedra', 1.12], moreia: ['rugido-fundo', 1], ceifeira: ['rugido-lamina', 1.06], caracol: ['rugido-fundo', 1.18], cavaleiro: ['rugido-pedra', .8], regente: ['rugido-lamina', .84], cervalAntigo: ['rugido-fera', .92] };
   let started = false, amb = null, mood = null, foot = 0, last = { x: 0, y: 0, walk: 0 }, roomRef = null;
   const rnd = (a, b) => a + Math.random() * (b - a);
   const pick = list => list[Math.floor(Math.random() * list.length)];
@@ -130,7 +130,7 @@
     heroHurt(ev) {
       const strong = ev.heavy || ev.damage >= 20;
       if (strong) s('ferida-grave', .72); um('ferida', 3, strong ? .4 : .62);
-      if (ev.battle && ev.heavy) ({ ermitao: () => s('terra-parte', .4), moreia: () => s('agua-explode', .4), ceifeira: () => s('quebra', .3, { rate: 1.2 }), caracol: () => { s('terra-parte', .34); s('quebra', .34); } })[ev.enemy]?.();
+      if (ev.battle && ev.heavy) ({ ermitao: () => s('terra-parte', .4), moreia: () => s('agua-explode', .4), ceifeira: () => s('quebra', .3, { rate: 1.2 }), caracol: () => { s('terra-parte', .34); s('quebra', .34); }, cavaleiro: () => { s('terra-parte', .32); um('lamina', 4, .3, { rate: .8 }); } })[ev.enemy]?.();
       K.dip(strong ? .3 : .5, strong ? .26 : .14);
     },
     heroDied() { s('ferida-grave', .8, { rate: .8 }); s('dano-heroi', .4, { rate: .7 }); setMood(null); },
@@ -254,6 +254,10 @@
         // Caracol-Vitral: vidro que fecha, casca que rola, mosto e luz.
         shut: () => { s('casca', .5, { rate: .85 }); s('trava', .3, { rate: .7 }); }, rev: () => { s('casco-rola', .5, { rate: 1.25 }); s('carga', .3, { rate: 1.3 }); }, roll: () => { s('casco-rola', .62, { rate: .95 }); s('impulso', .5, { rate: .9 }); },
         bounce: () => { s('impulso', .36, { rate: 1.3 }); um('golpe-vidro', 3, .3); }, spit: () => { s('bolhas', .4, { rate: 1.5 }); s('impulso', .34, { rate: 1.3 }); }, gulp: () => s('bolhas', .4, { rate: .8 }),
+        // Cavaleiro Roseira: aço pesado, raízes e a rosa que se abre.
+        lower: () => { um('golpe-pedra', 3, .24, { rate: .7 }); s('raizes', .3, { rate: 1.2 }); }, gallop: () => { s('impulso', .56, { rate: .8 }); for (let i = 0; i < 4; i++) um('peso', 2, .16 + i * .05, { rate: 1.3, at: now() + i * .1 }); }, pierce: () => s('lamina-pesada', .5, { rate: 1.15 }), sweep: () => { s('lamina-pesada', .56, { rate: .82 }); air(3200, 420, .1, .3); },
+        vines: () => s('raizes', .5, { rate: 1.1 }), whip: () => { air(5200, 900, .12, .1); um('lamina', 4, .32, { rate: 1.45 }); s('raizes', .2, { rate: 1.6 }); }, crack: () => { s('terra-parte', .5, { rate: .9 }); s('raizes', .44, { rate: .8 }); }, thorn: () => { s('raizes', .4, { rate: 1.4 }); um('golpe-lenho', 3, .3, { rate: 1.1 }); },
+        cage: () => { s('raizes', .56, { rate: .7 }); s('carga', .4, { rate: .8 }); }, rosebloom: () => { s('petalas', .56, { rate: .8 }); s('luz-explode', .34, { rate: .9 }); }, oath: () => { s('chamado', .5, { rate: .8 }); um('peso', 2, .4, { rate: .7 }); },
         beam: () => { s('magia', .36, { rate: 1.1 }); E.bell(sfx(), 84, now(), .05, 0, 1); }, spiral: () => { s('luz-explode', .26, { rate: .7 }); s('carga', .4, { rate: .9 }); }, burst: () => { s('quebra', .55, { rate: .95 }); s('vento-corta', .4); },
       })[ev.id]?.();
     },
@@ -266,7 +270,7 @@
     // Fúria: a voz do chefe, o peso, e a trilha cede um instante.
     bossPhase(ev) {
       um('peso', 2, .55, { rate: .85 }); roar(ev.enemy, .7, ev.phase >= 3 ? .88 : .96, now() + .08);
-      if (ev.garden || ['ceifeira', 'caracol'].includes(ev.enemy)) s('quebra', .3, { rate: 1.2 });
+      if (ev.garden || ['ceifeira', 'caracol', 'cavaleiro'].includes(ev.enemy)) s('quebra', .3, { rate: 1.2 });
       K.dip(.3, .7);
     },
     ringWave() { s('selo', .3, { rate: .7 }); thud(65, .2, .5); air(400, 120, .08, .7); },

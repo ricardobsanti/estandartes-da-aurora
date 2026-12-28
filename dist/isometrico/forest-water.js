@@ -9,19 +9,14 @@
   for(let i=0;i<5;i++){const u=lo+28+(hi-lo-56)*(i+.3)/5;if(Math.abs(u-(axis?192:256))<40)continue;list.push({...sample(room,u,(i%2?1:-1)*.74,1),u,r:4+i%2,seed:i});}
   rocksCache.set(room,list);return list;
  }
+ const leitos=new WeakMap();
  function surface(g,o,w,t){
-  const A=root.AuroraRoomArt,P=A.point,room=w.room,{axis,lo,hi}=range(room),span=hi-lo,level=room.forest.level??1,flow=23+level*19;
+  const A=root.AuroraRoomArt,P=A.point,room=w.room,{axis,lo,hi}=range(room),level=room.forest.level??1,flow=23+level*19;
   g.save();
-  // Coherent trails advect downstream rather than independent blinking dots.
-  for(let i=0;i<58;i++){
-   const u=lo+(i*23.7+t*flow)%span,f=(hash(i,room.gx)-.5)*1.76,life=.4+.6*Math.sin((u-lo)/span*Math.PI);g.globalAlpha=life*(i%5?.3:.65);g.fillStyle=i%5?'#78bcb9':'#c6e1d0';
-   for(let n=0;n<3+i%3;n++){const a=sample(room,Math.min(hi,u+n*2),f+Math.sin(t*.7+i+n*.5)*.015),q=P(o,a.x,a.y);g.fillRect(q.x,q.y,n%2?2:1,1);}
-  }
-  // Bank foam follows the actual waterline at the current sluice level.
-  for(let side of [-1,1])for(let i=0;i<24;i++){
-   const u=lo+(i*19+t*flow*.62)%span,a=sample(room,u,side*.98),q=P(o,a.x,a.y);g.globalAlpha=.35+.15*Math.sin(t+i);g.fillStyle=i%4?'#8dc8c1':'#d3e6d4';g.fillRect(q.x,q.y,2+i%2,1);
-  }
-  g.globalAlpha=1;
+  // A mesma água dos outros cenários, no leito do rio; o recorte acompanha o nível da comporta em degraus.
+  const Ag=root.AuroraAgua,L=Math.round(level*16),z=P(o,0,0);if(!leitos.has(room))leitos.set(room,new Map());const m=leitos.get(room);
+  if(!m.has(L)){const a=[],b=[],E=root.AuroraRoomModel.B,ini=Math.min(lo,axis?E.y0:E.x0),fim=Math.max(hi,axis?E.y1:E.x1)+6;for(let u=ini;u<=fim;u+=5)for(const [l,f]of[[a,-1],[b,1]]){const p=sample(room,u,f,L/16),q=P(o,p.x,p.y);l.push([q.x-z.x,q.y-z.y]);}m.set(L,Ag.superficie([...a,...b.reverse()]));}
+  Ag.pinta(g,m.get(L),z.x,z.y,t,{pal:'bosque',nitida:level>.3,corre:axis?[-flow,flow]:[flow,flow],anda:Ag.pisa(w,o,z,(x,y)=>root.AuroraForest.wet(room,x,y))});
   for(const rock of rocks(room)){
    const x=rock.x,y=rock.y,r=rock.r;A.polygon(g,o,[[x-r,y],[x-2,y-r],[x+r,y-r*.5],[x+r,y+2],[x,y+r]],'#4e7274','#244f5c');A.line(g,o,[[x-r+1,y],[x-2,y-r+1],[x+r-1,y-r*.5]],'#98aba0');
    const bed=root.AuroraForest.river(room,rock.u),distance=Math.abs((axis?x:y)-bed.center);if(distance>bed.half+r)continue;
@@ -56,18 +51,9 @@
  function fall(g,o,room,t,points){
   if(!room.forest.water||!points.length)return;const A=root.AuroraRoomArt,P=A.point,L=root.AuroraLumen,style=room.forest.design?.fall||'ribbon',length=style==='veil'?132:style==='threads'?95:94,center=P(o,...points[Math.floor(points.length/2)]);
   g.save();
-  const qs=points.map(p=>P(o,...p));let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
-  for(const q of qs){x0=Math.min(x0,q.x);x1=Math.max(x1,q.x);y0=Math.min(y0,q.y);y1=Math.max(y1,q.y);}
-  x0=Math.floor(x0)-12;y0=Math.floor(y0)-8;softBegin(x0,y0,Math.ceil(x1)+14-x0,Math.ceil(y1)+Math.max(length,80)+8-y0);
-  for(const [i,p]of points.entries()){
-   const q=qs[i],drop=length*(.78+hash(i,room.gx)*.22),opacity=style==='threads'?(i%3?.28:.7):style==='veil'?.43:.62;
-   for(let y=1;y<drop;y+=4){const bend=Math.sin(t*2-y*.045+i*.3)*Math.max(0,y-12)*.018;softRect(Math.round(q.x+bend),q.y+y,1,4,i%3?'#5aa8b8':'#78c5c9',opacity*(1-y/drop)**.8);}
-   const age=(t*.95+i*.137)%1,y=age*age*drop;softRect(q.x,Math.round(q.y+y),1,3+Math.floor(age*4),i%4?'#a0dad3':'#d5eee0',(1-age)*.85);
-   // The lip stays on the projected sill, including diagonal shoreline pixels.
-   softRect(q.x,q.y-1,2,2,(i+Math.floor(t*9))%4?'#abd8cc':'#e1ecda',.8);
-   if(i%4===0){const a=(t*1.25+i*.17)%1;softRect(Math.round(q.x+Math.sin(i*2)*a*8),Math.round(q.y-5*Math.sin(a*Math.PI)+a*a*70),1,2,'#c5e6db',(1-a)*.8);}
-  }
-  softEnd(g);
+  // Lençol pintado (agua.js): cada coluna sai do seu ponto na soleira e se desfaz no vazio.
+  const n=points.length,c=root.AuroraAgua.queda('bosque'+room.id+room.gx,n,length,t,{pal:'bosque',some:true,rasga:style==='veil'?.4:style==='threads'?1:.6,pe:0,veu:style==='veil'});
+  for(const [i,p]of points.entries()){const q=P(o,...p),x=Math.round(q.x);g.drawImage(c,i,0,1,length,x,Math.round(q.y),1,length);if(i&&x-Math.round(P(o,...points[i-1]).x)>1)g.drawImage(c,i,0,1,length,x-1,Math.round(q.y),1,length);}
   g.globalAlpha=1;L.glow(g,center.x,center.y+length*.6,25,'#77bcc4',.07);
   for(let i=0;i<15;i++){const a=(t*.35+i*.067)%1;g.globalAlpha=(1-a)*.3;g.fillStyle='#8fc9d0';g.fillRect(Math.round(center.x+(hash(i,2)-.5)*points.length*1.2+a*Math.sin(i)*9),Math.round(center.y+length*.48+a*40),1,2);}
   g.restore();
