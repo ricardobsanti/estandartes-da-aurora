@@ -16,7 +16,9 @@
   };
   PAL.bosque={s:['#2f4248','#25353e','#1c2a35','#15202b','#0f1822'],e:['#233239','#1b2830','#151f28','#101821','#0b1119'],
     strata:'#40565a',crack:'#0e1620',ink:'#090f18',lip:'#4c6658',root:'#54443c',drip:'#4f7478',moss:['#1b3630','#2f5644','#527a54'],ivyCool:true,glint:'#8fb4b4'};
-  const palOf=room=>{if(room?.mata)return PAL.bosque;const id=root.auroraDungeon?.world?.floor?.id;return PAL[id==='glasshouse'?'glasshouse':'archive'];};
+  PAL.cinza={s:['#403a3e','#322d32','#272329','#1d1a20','#151318'],e:['#322c30','#262226','#1c191e','#151318','#0f0d12'],
+    strata:'#544a48',crack:'#120f14',ink:'#0c0a0e',lip:'#6a5e58',root:'#3a2c28',drip:'#5a3a30',moss:['#2a2426','#3e3434','#564844'],ivyCool:false,glint:'#c8643a'};
+  const palOf=room=>{if(room?.mata)return PAL[room.mata.biome==='cinza'?'cinza':'bosque'];const id=root.auroraDungeon?.world?.floor?.id;return PAL[id==='glasshouse'?'glasshouse':'archive'];};
 
   /* Perfil da quilha: mais funda perto da quina da frente (o ponto mais baixo da ilha), em saliências largas. */
   const macio=(u,seed)=>{const i=Math.floor(u),f=u-i,s=f*f*(3-2*f);return hash(i,seed)*(1-s)+hash(i+1,seed)*s;};
@@ -89,7 +91,7 @@
     return{canvas:c,origin:o,tips,pal};
   }
   function keel(g,o,room){
-    const pal=palOf(room),key=room.id+'|'+(pal===PAL.glasshouse?'g':pal===PAL.bosque?'b':'a');let k=keels.get(key);
+    const pal=palOf(room),key=room.id+'|'+(pal===PAL.glasshouse?'g':pal===PAL.bosque?'b':pal===PAL.cinza?'c':'a');let k=keels.get(key);
     if(!k){k=bakeKeel(room,pal);keels.set(key,k);if(keels.size>40)keels.delete(keels.keys().next().value);}
     g.drawImage(k.canvas,o.x-k.origin.x,o.y-k.origin.y);return k;
   }

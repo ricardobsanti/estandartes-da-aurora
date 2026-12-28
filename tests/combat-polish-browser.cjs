@@ -64,7 +64,7 @@ const server=fork(path.join(root,'tools/serve.cjs'),[],{env:{...process.env,PORT
   await page.evaluate(()=>{AuroraCombat.step=savedStep;const w=auroraDungeon.world;w.hero.state='move';w.hero.t=0;w.fx=[];w.progression.points=2;w.hero.learnedSkills=[];});
   await page.keyboard.press('i');await page.waitForFunction(()=>AuroraMenu.isOpen);
   await page.evaluate(()=>AuroraMenu.setTab('techniques'));
-  // Uma lista e um cursor, como no Pátio (0.57.2): só o que dá para escolher, as setas trocam e Enter aprende.
+  // Uma lista e um cursor, como no Pátio (0.58.0): só o que dá para escolher, as setas trocam e Enter aprende.
   const chosen=()=>page.locator('.tech-opt[aria-checked="true"]'),points=()=>page.evaluate(()=>auroraDungeon.world.progression.points);
   assert.equal(await page.locator('.tech-opt').count(),2);assert.equal(await chosen().count(),1);assert.equal(await chosen().getAttribute('data-technique'),'whirlwind');
   assert.doesNotMatch(await page.locator('#menuPages').innerText(),/\?\?\?/);

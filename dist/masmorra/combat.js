@@ -732,6 +732,7 @@
     if (!p) return;
     if (p.echo && e.dying < 0) (world.echoes ||= []).push({ e, room: world.room, damage: Math.max(1, Math.round(damage * p.echo)), arma: step.arma, dir: { ...h.attackDir }, t: .2 });
     if (!step.heavy || h.hits.size > 1) return;
+    if (p.burn && e.dying < 0) { if (!(e.burn > 0)) e.burnTick = .5; e.burn = p.burn.time; e.burnPower = p.burn.power; }
     if (p.heal && h.hp < h.maxHp) {
       const before = h.hp; h.hp = Math.min(h.maxHp, h.hp + p.heal);
       world.fx.push({ kind: 'heal', x: h.x, y: h.y - 26, value: h.hp - before, t: 0 });
@@ -963,10 +964,11 @@
     e.burn -= dt; e.burnTick -= dt;
     if (e.burnTick > 0) return;
     e.burnTick += 0.5;
-    e.hp = Math.max(0, e.hp - 3);
+    const queima = e.burnPower || 3;
+    e.hp = Math.max(0, e.hp - queima);
     e.showBar = true;
     e.chipDelay = TUNING.enemyBar.chipDelay;
-    world.fx.push({ kind: 'number', x: e.x + 6, y: e.y - 30, value: 3, color: 'enemy', t: 0 });
+    world.fx.push({ kind: 'number', x: e.x + 6, y: e.y - 30, value: queima, color: 'enemy', t: 0 });
     world.events.push({ type: 'burn', enemy: e.type });
     if (e.hp <= 0) {
       e.burn = 0;

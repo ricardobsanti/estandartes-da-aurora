@@ -17,7 +17,7 @@
   I.scrollTarget=P.target;
   const Campaign=root.AuroraCampaign, params=new URLSearchParams(location.search), fromKalandra=params.get('jornada')==='kalandra';
   const state=Campaign.read(), wanted=params.get('capitulo');
-  const chapter=fromKalandra&&state.prologue&&Campaign.unlocked(state,wanted)?wanted:params.get('prototipo')==='clareira'?'forest':'archive';
+  const chapter=fromKalandra&&state.prologue&&Campaign.unlocked(state,wanted)?wanted:['clareira','carvoaria'].includes(params.get('prototipo'))?'forest':'archive';
   const displayTitle=Campaign.CHAPTERS[chapter].title;
   I.title=displayTitle;
   I.portalArrival=fromKalandra&&params.get('entrada')==='portal';
@@ -48,7 +48,7 @@
     });
   }
   I.prepareWorld=w=>{
-    const trial=params.get('prototipo');if(['salao','cisterna','orquidario','adega','guarda','clareira'].includes(trial))w.prototype=trial; // andares de teste das salas grandes (long-hall.js)
+    const trial=params.get('prototipo');if(['salao','cisterna','orquidario','adega','guarda','clareira','carvoaria'].includes(trial))w.prototype=trial; // andares de teste das salas grandes (long-hall.js)
     M.prepare(w,chapter);
     if(fromKalandra&&!w.preview&&!w.prototype)Campaign.enterChapter(w);
     // ?pet=nivea nos andares de teste; no capítulo, o companheiro escolhido na Incubadora.
@@ -744,7 +744,7 @@
     for(const e of w.enemies){
       if(e.boss||w.battle||root.AuroraTurnBattle?.isBoss(e.type))continue;
       const q=point(o,e.x,e.y,M.elevation(e.x,e.y));
-      R.drawEnemyBar(g,{...e,x:q.x,y:q.y,barLift:root.AuroraForestCreatures.barLift(e.type)||{guardiaoPonte:96,louvaOrquidea:65,loboMusgo:44,javaliCasca:51,sapoRibeiro:57,vespaAmbar:62,tocoVivo:57,sentinela:51,cascudo:39,ourico:41,mariposa:54,ninho:43,larva:22}[e.type]||46});
+      R.drawEnemyBar(g,{...e,x:q.x,y:q.y,barLift:root.AuroraForestCreatures.barLift(e.type)||{guardiaoPonte:96,louvaOrquidea:65,loboMusgo:44,javaliCasca:51,sapoRibeiro:57,vespaAmbar:62,tocoVivo:57,sentinela:51,cascudo:39,ourico:41,fagulha:62,mariposa:54,ninho:43,larva:22}[e.type]||46});
     }
     // Na câmera próxima os textos ficam para depois da lente (battleText), nítidos.
     root.AuroraWeaponFx?.draw(g,w,o,I.reduced);

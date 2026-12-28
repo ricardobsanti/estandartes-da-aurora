@@ -2,13 +2,15 @@
 
 RPG indie de fantasia em pixel art para navegador, com suporte a **PC (teclado/mouse e controles Xbox e PlayStation)** e **celular em paisagem**.
 
-- **Versão atual:** `0.57.2`
+- **Versão atual:** `0.58.0`
 - **Execução local:** `npm run dev` → http://127.0.0.1:4173/
 - **Publicação:** GitHub Actions testa e publica `dist/` no GitHub Pages (`.github/workflows/pages.yml`).
 
 ---
 
 ## Atualizações recentes
+- **0.58.0** — Segunda sala grande do Capítulo III: a Carvoaria Velha, onde os carvalhos cortados viraram carvão. Três fornos de barro, um deles ainda aceso, a pilha comprida de lenha, a carroça abandonada e uma leira de brasas que parte o pátio ao meio, tudo em cinza e brasa, com troncos queimados no lugar das paredes. No meio da roda de cinza dorme o que parece ser uma tora: é a Serpente-Fornalha, sétimo mini-chefe do jogo, com 145 quadros próprios e quatro golpes. Ela corre pelo chão feito fogo, solta os olhos do corpo, fecha um anel de chamas e, em fúria, bebe os lumes que a Aurora guardou. Com ela vem a Fagulha, um toro que a fogueira esqueceu de terminar, com dois golpes só dela. Peças novas: a Língua de Brasa, que deixa o alvo queimando, e o Manto de Fuligem.
+
 - **0.57.2** — A escolha de habilidade ficou simples, igual às estações do Pátio: uma lista só com o que dá para aprender, uma faixa na opção escolhida, o que ela faz na página ao lado e um único botão. As setas ou o direcional trocam, Enter ou A aprende. Saíram a árvore de elementos e as vagas com "???".
 
 - **0.57.1** — Correção: em algumas partidas o baú do Arquivo das Marés era sorteado sobre o ponto de chegada do portal, e a Aurora ficava presa nele. A chegada agora é reservada em todos os capítulos e, se algum objeto cercar a Aurora, ela se solta ao andar. Depois da fala da Iara, um analógico que não volta ao centro também não trava mais o controle.

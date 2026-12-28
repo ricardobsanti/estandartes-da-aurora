@@ -64,9 +64,13 @@
     // Dorme de olhos fechados num galho quebrado (perch: altura do poleiro), igual a um pedaço dele. Enfurecida, vira toco e devolve o que sentiu.
     urutau:{name:'Mãe-da-Lua',short:'Mãe-da-Lua',hp:760,speed:2,first:2,approach:34,radius:15,height:118,hit:[-2,72],num:100,perch:35,boss:true,prize:'penaLua',fem:true,material:'ichor',rage:'A Mãe-da-Lua abre os olhos!',
       pattern:['rapina','canto','noite'],fury:['toco','rapina','noite','canto'],furyAt:.5},
+    // Dorme enrolado como tora queimada. Enfurecido, bebe os lumes que a Aurora guardou e devolve em fogo.
+    fornalha:{name:'Serpente-Fornalha',short:'Serpente',hp:810,speed:2,first:2,approach:44,radius:17,height:88,hit:[-4,34],num:78,boss:true,prize:'linguaBrasa',material:'ichor',rage:'Os olhos da Serpente-Fornalha se acendem!',
+      pattern:['rastro','olhos','anel'],fury:['engole','rastro','anel','olhos'],furyAt:.5},
     escudeiro:{name:'Escudeiro Vazio',short:'Escudeiro',hp:74,speed:3,first:2,approach:62,radius:10,height:56,hit:[0,26],num:44,material:'stone',pattern:['trinca','queda']},
     caramujo:{name:'Caramujo',short:'Caramujo',hp:66,speed:3,first:2,approach:26,radius:10,height:40,hit:[0,18],material:'stone',pattern:['piao','bolha']},
     ourico:{name:'Ouriço-Folha',short:'Ouriço',hp:80,speed:3,first:2,approach:38,radius:10,height:42,hit:[0,17],material:'ichor',pattern:['toca','outono']},
+    fagulha:{name:'Fagulha',short:'Fagulha',hp:84,speed:3,first:2,approach:30,radius:9,height:56,hit:[0,24],num:46,material:'ichor',pattern:['pulo','brasas']},
     espinheiro:{name:'Espinheiro',short:'Espinheiro',hp:62,speed:3,first:2,approach:34,radius:10,height:40,hit:[0,18],material:'ichor',pattern:['zigue','raiz']},
     esporeira:{name:'Esporeira',short:'Esporeira',hp:56,speed:3,first:3,approach:26,radius:10,height:40,hit:[0,20],material:'ichor',pattern:['nevoa','esporo']},
     mariposa:{name:'Mariposa',short:'Mariposa',hp:36,speed:3,first:2,approach:20,radius:9,height:40,material:'ichor',pattern:['espiral','po']},
@@ -98,6 +102,11 @@
     noite:{name:'Noite Fechada',cast:2,ranged:true,locks:['corte','brasa','luz'],furyLocks:['corte','brasa','gelo','luz'],hits:BossMoves.TIMES.noite.hit,damage:[8,8,8,19]},
     // Imóvel, sente metade e guarda na memória; no fim devolve parte (echo: [fração, mínimo, máximo]).
     toco:{name:'Vira Toco',note:'Memória',cast:2,ranged:true,armor:.5,warn:'Virou toco!',echo:[.3,10,30],locks:['brasa','corte','brasa'],hold:'frozen',hits:BossMoves.TIMES.toco.hit,damage:[10]},
+    rastro:{name:'Rastro de Brasa',hits:BossMoves.TIMES.rastro.hit,damage:[14,17],heavy:true},
+    olhos:{name:'Cem Olhos',note:'Olhos',ranged:true,hits:BossMoves.TIMES.olhos.hit,damage:[7,8,8,12]},
+    anel:{name:'Anel de Fogo',cast:2,ranged:true,locks:['gelo','corte','gelo'],furyLocks:['gelo','corte','luz','gelo'],hits:BossMoves.TIMES.anel.hit,damage:[8,8,8,21]},
+    // Bebe todos os lumes guardados: cada um soma lume[0] e lume[1] ao dano dos dois golpes.
+    engole:{name:'Engole a Luz',note:'Luz',cast:2,ranged:true,locks:['luz','corte','gelo','luz'],hold:'maw',lume:[1,3],hits:BossMoves.TIMES.engole.hit,damage:[8,13]},
     ...Escort.MOVES, // dois golpes para cada monstro da guarda (escort-moves.js)
     esporo:{name:'Esporo',ranged:true,hits:BossMoves.TIMES.esporo.hit,damage:[8]},
     clarao:{name:'Clarão do Abismo',cast:2,locks:['corte','gelo','corte'],furyLocks:['corte','gelo','luz','corte'],
@@ -119,7 +128,7 @@
   function erguer(w,b,scale){
     for(const f of caidos(b)){
       const e=f.e;e.hp=e.chip=Math.max(1,Math.round(e.maxHp*.5*scale));Object.assign(e,{dying:-1,burst:false,chilled:0,hitAt:-9});if(!w.enemies.includes(e))w.enemies.push(e);
-      Object.assign(f,{dead:false,cast:null,stagger:0,recoil:0,wait:2,slowed:false,erguido:.8});foeAt(f,f.home.x,f.home.y,unit(b.home.x-f.home.x,b.home.y-f.home.y));
+      Object.assign(f,{dead:false,cast:null,stagger:0,burn:0,recoil:0,wait:2,slowed:false,erguido:.8});foeAt(f,f.home.x,f.home.y,unit(b.home.x-f.home.x,b.home.y-f.home.y));
     }
   }
 
@@ -601,11 +610,15 @@
   }
   // Impacto próprio da arma no corpo do monstro.
   const armaFx=(w,f,arma,more)=>Cb().hitFx?.(w,arma,f.e,f.def.hit?.[1]??15,{dx:f.def.hit?.[0]??0,...more});
-  // Dom da arma no golpe final do Atacar: a onda fere os outros, a pena devolve vida.
+  // Dom da arma no golpe final do Atacar: a onda fere os outros, a pena devolve vida, a brasa continua queimando.
+  function arder(w,b){
+    for(const f of alive(b))if(f.burn>0){f.burn--;damageFoe(w,b,f,f.burnPower,{type:'brasa',quieto:true},false);armaFx(w,f,'linguaBrasa',{volta:true});f.e.burn=f.burn;w.events.push({type:'burnTick'});}
+  }
   function gift(w,b,s,atk){
     const main=s.foes[0];
     if(s.dom.wave)for(const f of alive(b))if(f!==main){damageFoe(w,b,f,Math.max(1,Math.round(atk*s.power*s.dom.wave.mult)),{type:'corte',quieto:true},false);armaFx(w,f,s.arma);}
     if(s.dom.heal)heal(w,w.hero.maxHp*.04);
+    if(s.dom.burn&&!main.dead){main.burn=main.e.burn=s.dom.burn.turns;main.burnPower=Math.max(1,Math.round(atk*s.dom.burn.mult));}
   }
   function land(w,b,s){
     const atk=heroAttack(w),h=w.hero;
@@ -695,7 +708,7 @@
       if(b.who==='pet'&&b.again){b.again=false;b.bonus=true;b.turn++;return command(w,b,'hero');}
       b.bonus=false;
     }
-    b.turn++;
+    b.turn++;arder(w,b);
     for(const f of alive(b)){if(f.cast)f.cast.turns--;else f.wait--;}
     b.queue=alive(b).filter(f=>f.cast?f.cast.turns<=0:f.wait<=0);
     nextFoe(w,b);

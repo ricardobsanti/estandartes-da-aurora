@@ -33,6 +33,7 @@
     vespaAmbar: ['Âmbar / Ferrão', 'Guarda a seiva endurecida das árvores velhas e ataca do alto.'],
     tocoVivo: ['Madeira / Semente', 'Um toco antigo que despertou zangado e arremessa sementes pesadas.'],
     ourico: ['Folha / Espinho', 'Cada outono ele troca os espinhos pelas folhas que caem. Mora nos tocos da clareira, onde o chão ainda cheira a serragem.'],
+    fagulha: ['Lenha / Brasa', 'Um toro que a fogueira esqueceu de terminar. Anda à noite pela carvoaria atrás de quem lhe deu o fogo.'],
     louvaOrquidea: ['Flor / Lâmina', 'Esconde-se entre as orquídeas e espera, às vezes por uma estação inteira.'],
     guardiaoPonte: ['Madeira / Pedra', 'O velho protetor da ponte. Lento, mas cada golpe derruba árvores.'],
     cervalAntigo: ['Chuva / Natureza', 'O espírito das cachoeiras, guardião da última lembrança da chuva.'],

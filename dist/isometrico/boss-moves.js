@@ -1,6 +1,6 @@
 /* Encenação dos golpes dos mini-chefes e da guarda deles na batalha por turnos (0.53), no mesmo molde de
  * companion-moves.js: cada golpe é uma cena, com preparo, silêncio curto, impacto e volta.
- *  - quem luta aqui usa state 'cena' com clip [nome, 0 a 1] e lift (altura do chão), lidos por ceifeira-art.js, caracol-art.js, cavaleiro-art.js e urutau-art.js;
+ *  - quem luta aqui usa state 'cena' com clip [nome, 0 a 1] e lift (altura do chão), lidos por ceifeira-art.js, caracol-art.js, cavaleiro-art.js, urutau-art.js e fornalha-art.js;
  *  - cam diz o ponto do chão que a câmera olha; cine, se as tarjas fecham;
  *  - os efeitos são uma "cena" de strike-fx.js presa ao relógio da ação.
  * Só lógica, sem desenho: turn-battle.js entrega as ferramentas em create(). */
@@ -32,6 +32,11 @@
     canto:{rel:[.6,.94],hit:[1,1.34,1.86,2.2],volta:1.43,end:2.9},
     noite:{up:.34,gone:.84,rel:[.9,1.22,1.54],hit:[1.16,1.48,1.8,2.7],dive:2.42,back:3.14,home:3.84,end:4.02},
     toco:{solta:.5,hit:[.98],end:2},
+    // Serpente-Fornalha
+    rastro:{sink:.34,near:1,up:1.2,hit:[1.5,2.08],tail:1.74,dive:2.34,out:2.56,home:3.14,end:3.4},
+    olhos:{rel:[.5,.62,.74,.86],roda:1.3,hit:[1.72,2,2.28,2.66],end:3.2},
+    anel:{sopro:.3,fecha:.74,hit:[1.1,1.46,1.82,2.72],ergue:2.1,end:3.5},
+    engole:{lumes:.12,fecha:.92,desce:1.02,ergue:1.52,solta:1.84,hit:[2.02,2.5],end:3.3},
     ...Escort.TIMES, // a guarda dos mini-chefes
   };
   function create(K){
@@ -242,6 +247,66 @@
           idleFoe(w,b,f);
         },cam:t=>t<X.solta?{x:home.x,y:home.y,z:78,zoom:1.24,rate:4}:t<1.5?{x:lerp(home.x,h.x,.75),y:lerp(home.y,h.y,.75),z:28,zoom:1.12,rate:9}:null,cine:t=>t<1.3};
       },
+      /* ----- Serpente-Fornalha ----- */
+      // Rastro de Brasa: afunda nas próprias chamas, corre em curvas pelo chão, ergue-se ao lado da Aurora, morde e varre com a cauda.
+      rastro(w,b,f){
+        const X=TIMES.rastro,home=f.home,h=b.home,s=(home.x-home.y)-(h.x-h.y)<0?-1:1,stop={x:h.x+s*39-2,y:h.y-s*39-2},toward=unit(h.x-stop.x,h.y-stop.y),casa=unit(h.x-home.x,h.y-home.y);
+        const d=unit(stop.x-home.x,stop.y-home.y),rota=(k,l)=>{const c=Math.sin(k*Math.PI*3)*l*Math.sin(Math.PI*k)**.5;return{x:lerp(home.x,stop.x,k)-d.y*c,y:lerp(home.y,stop.y,k)+d.x*c};};
+        const via=[0,1].map(v=>Array.from({length:41},(_,i)=>v?rota(1-i/40,-15):rota(i/40,24))),em=(p,k)=>p[Math.round(clamp(k)*40)];
+        const some=p=>{foeAt(f,p.x,p.y,toward);cena(f,'sink',.99);f.e.hide=true;};
+        const cues=[cue(0,()=>{scene(w,b,f,'fornalha_rastro',X,{stop,via,element:'fire'});sfx(w,'emberSink');}),cue(X.sink,()=>sfx(w,'emberRun')),cue(X.near,()=>sfx(w,'emberRise')),cue(X.hit[0]-.05,()=>sfx(w,'emberBite')),cue(X.tail,()=>sfx(w,'emberTail')),cue(X.dive,()=>sfx(w,'emberSink')),cue(X.home,()=>sfx(w,'emberRise'))];
+        return{end:X.end,strikes:blocks(f,'rastro'),cues,pose(w,t){
+          if(t<X.sink){foeAt(f,home.x,home.y,casa);return cena(f,'sink',t/X.sink);}
+          if(t<X.near)return some(em(via[0],smooth(span(t,X.sink,X.near))));
+          if(t<X.dive){foeAt(f,stop.x,stop.y,toward);
+            if(t<X.up)return cena(f,'sink',1-span(t,X.near,X.up));
+            if(t<X.hit[0]-.08)return cena(f,'raise',span(t,X.up,X.hit[0]-.1));
+            if(t<X.tail)return cena(f,'strike',span(t,X.hit[0]-.08,X.tail));
+            return cena(f,'tail',span(t,X.tail-.06,X.dive));}
+          if(t<X.out){foeAt(f,stop.x,stop.y,toward);return cena(f,'sink',span(t,X.dive,X.out));}
+          if(t<X.home)return some(em(via[1],smooth(span(t,X.out,X.home))));
+          if(t<X.end-.02){foeAt(f,home.x,home.y,casa);return cena(f,'sink',1-span(t,X.home,X.end-.02));}
+          idleFoe(w,b,f);
+        },cam:t=>t<X.sink?{x:home.x,y:home.y,z:30,zoom:1.18,rate:5}:t<X.near?{x:lerp(f.e.x,h.x,.4),y:lerp(f.e.y,h.y,.4),z:14,zoom:1.12,rate:8}:t<X.dive+.1?{x:lerp(h.x,stop.x,.4),y:lerp(h.y,stop.y,.4),z:32,zoom:t<X.hit[0]?1.26:1.2,rate:8}:null};
+      },
+      // Cem Olhos: quatro olhos se soltam do corpo, rodeiam a Aurora por trás e pela frente e caem sobre ela um a um.
+      olhos(w,b,f){
+        const X=TIMES.olhos,home=f.home,h=b.home,toward=unit(h.x-home.x,h.y-home.y);
+        const cues=[cue(0,()=>{scene(w,b,f,'fornalha_olhos',X,{element:'fire'});sfx(w,'eyesOpen');}),...X.rel.map(t=>cue(t,()=>sfx(w,'eyeFly'))),...X.hit.map(t=>cue(t-.16,()=>sfx(w,'eyeDart')))];
+        return{end:X.end,strikes:blocks(f,'olhos'),cues,pose(w,t){
+          foeAt(f,home.x,home.y,toward);
+          if(t<X.rel[0])return cena(f,'open',t/X.rel[0]);
+          if(t<X.hit[3]+.1)return cena(f,'gaze',(t*1.25)%1);
+          if(t<X.hit[3]+.4)return cena(f,'open',1-span(t,X.hit[3]+.1,X.hit[3]+.4));
+          idleFoe(w,b,f);
+        },cam:t=>t<X.rel[0]?{x:home.x,y:home.y,z:44,zoom:1.24,rate:4}:t<X.roda?{x:lerp(home.x,h.x,.6),y:lerp(home.y,h.y,.6),z:32,zoom:1.08,rate:6}:t<X.hit[3]+.3?{x:h.x,y:h.y,z:28,zoom:t<X.hit[2]+.1?1.22:1.3,rate:6}:null};
+      },
+      // Anel de Fogo (golpe em preparo): uma cobra de chamas dá voltas na Aurora, aperta três vezes e se ergue de uma vez.
+      anel(w,b,f,scale){
+        const X=TIMES.anel,home=f.home,h=b.home,toward=unit(h.x-home.x,h.y-home.y);
+        const cues=[cue(0,()=>{scene(w,b,f,'fornalha_anel',X,{element:'fire'});sfx(w,'emberBreath');}),cue(X.sopro,()=>sfx(w,'emberRun')),...X.hit.slice(0,3).map(t=>cue(t-.06,()=>sfx(w,'ringTight'))),cue(X.ergue,()=>sfx(w,'emberBreath')),cue(X.hit[3]-.05,()=>sfx(w,'emberBurst'))];
+        return{end:X.end,strikes:blocks(f,'anel',scale),cues,pose(w,t){
+          foeAt(f,home.x,home.y,toward);
+          if(t<.86)return cena(f,'release',t/.86);
+          if(t<X.ergue)return cena(f,'casting',(t*1.1)%1);
+          if(t<X.hit[3]-.1)return cena(f,'raise',span(t,X.ergue,X.hit[3]-.14));
+          if(t<X.hit[3]+.5)return cena(f,'release',.2+.8*span(t,X.hit[3]-.1,X.hit[3]+.5));
+          idleFoe(w,b,f);
+        },cam:t=>t<X.sopro?{x:home.x,y:home.y,z:40,zoom:1.18,rate:6}:t<X.fecha?{x:lerp(home.x,h.x,.6),y:lerp(home.y,h.y,.6),z:24,zoom:1.08,rate:6}:t<X.hit[3]+.6?{x:h.x,y:h.y,z:t<X.ergue?22:46,zoom:t<X.ergue?1.24:t<X.hit[3]?1.32:1.18,rate:t<X.hit[3]?4:11}:null,cine:t=>t<X.hit[3]+.4};
+      },
+      // Engole a Luz (golpe em preparo): bebe os lumes que a Aurora guardou, e o que bebeu volta em fogo.
+      engole(w,b,f,scale){
+        const X=TIMES.engole,home=f.home,h=b.home,toward=unit(h.x-home.x,h.y-home.y),n=b.lumes,[d0,d1]=MOVES.engole.damage,[m0,m1]=MOVES.engole.lume;
+        const cues=[cue(0,()=>{scene(w,b,f,'fornalha_engole',X,{element:'fire',lumes:n});sfx(w,'lightDrink');}),cue(X.lumes,()=>{b.lumes=0;b.boost=0;}),cue(X.desce,()=>sfx(w,'lightGulp')),cue(X.solta,()=>sfx(w,'emberBreath')),cue(X.hit[1]-.05,()=>sfx(w,'emberBurst'))];
+        return{end:X.end,strikes:[d0+m0*n,d1+m1*n].map((damage,i)=>strike('block',X.hit[i],{foe:f,damage,scale,tome:i,heavy:!!i})),cues,pose(w,t){
+          foeAt(f,home.x,home.y,toward);
+          if(t<X.desce-.08)return cena(f,'maw',(t*1.6)%1);
+          if(t<X.ergue)return cena(f,'gulp',span(t,X.desce-.08,X.ergue));
+          if(t<X.solta)return cena(f,'raise',span(t,X.ergue,X.solta-.04));
+          if(t<X.hit[1]+.5)return cena(f,'release',t<X.hit[1]?.12+.4*span(t,X.solta,X.hit[1]):.52+.48*span(t,X.hit[1],X.hit[1]+.5));
+          idleFoe(w,b,f);
+        },cam:t=>t<X.fecha?{x:lerp(home.x,h.x,.55),y:lerp(home.y,h.y,.55),z:34,zoom:1.08,rate:4}:t<X.solta?{x:home.x,y:home.y,z:40,zoom:1.32,rate:4}:t<X.hit[1]+.5?{x:h.x,y:h.y,z:24,zoom:1.16,rate:10}:null,cine:t=>t<X.hit[1]+.3};
+      },
       // Esporeira da guarda: finca os pés, incha e cospe um esporo em arco.
       esporo(w,b,f){
         const X=TIMES.esporo,home=f.home,h=b.home,toward=unit(h.x-home.x,h.y-home.y);
@@ -251,7 +316,8 @@
     };
     Object.assign(M,Escort.create({cue,foeAt,idleFoe,unit,blocks,cena,scene,sfx}));
     // Fecha-se em botão: dobra as asas e fica assim (hold) até florescer ou ser interrompida.
-    const PREP={toco:t=>t<.7?['freeze',t/.7]:['frozen',(t*.8)%1],broto:t=>t<.7?['fold',t/.7]:['bud',(t*.8)%1],casca:t=>t<.5?['tuck',t/.5]:['shut',(t*.8)%1],
+    const PREP={anel:t=>t<.5?['cast',t/.5]:['casting',(t*1.1)%1],engole:t=>t<.55?['inhale',t/.55]:['maw',(t*1.1)%1],
+      toco:t=>t<.7?['freeze',t/.7]:['frozen',(t*.8)%1],broto:t=>t<.7?['fold',t/.7]:['bud',(t*.8)%1],casca:t=>t<.5?['tuck',t/.5]:['shut',(t*.8)%1],
       juramento:t=>t<.6?['kneel',t/.6]:['vow',(t*1.1)%1],roseiral:t=>t<.3?['lift',t/.3]:t<.6?['plant',(t-.3)/.3]:['casting',(t*1.1)%1]};
     // Câmera de quem não traz a sua: mostra quem ataca e desliza até a Aurora na hora do golpe.
     function camera(b,f,act){

@@ -334,6 +334,12 @@
    for(let i=1;i<9;i++){g.globalAlpha=(1-i/9)*Math.min(1,p.t*8);g.fillStyle=i<4?'#f2d58a':'#b9682c';g.fillRect(Math.round(q.x-d.x/n*i*2.4),Math.round(q.y-9-d.y/n*i*2.4),i<4?2:1,1);}
    g.restore();Fx.put(g,'wild','folha',16+Math.floor(p.t*22)%16,q.x,q.y-9);return true;
   }
+  if(p.skin==='forestEmber'){ // brasa cuspida: miolo claro, casca de carvão e um fio de faíscas
+   const n=Math.hypot(d.x,d.y)||1,x=Math.round(q.x),y=Math.round(q.y-9);g.save();
+   for(let i=1;i<11;i++){g.globalAlpha=(1-i/11)*Math.min(1,p.t*8);g.fillStyle=i<3?'#ffc45c':i<7?'#e8602c':'#7c1c20';g.fillRect(Math.round(x-d.x/n*i*2.3+Math.sin(p.t*30+i)*(i>4?1:0)),Math.round(y-d.y/n*i*2.3-(i>6?1:0)),i<5?2:1,i<5?2:1);}
+   g.globalAlpha=1;g.fillStyle='#1c1216';g.fillRect(x-3,y-2,6,4);g.fillRect(x-2,y-3,4,6);g.fillStyle='#d2461c';g.fillRect(x-2,y-2,4,4);g.fillStyle='#ffc45c';g.fillRect(x-1,y-2,2,3);g.fillStyle='#fff6d0';g.fillRect(x-1,y-1+(Math.floor(p.t*18)&1),1,1);
+   g.restore();return true;
+  }
 g.save();g.translate(q.x,q.y-9);g.rotate(angle);g.imageSmoothingEnabled=false;
   if(p.skin==='forestArrow'){g.fillStyle='#6c502f';g.fillRect(-11,-1,15,2);g.fillStyle='#e5d5a0';g.fillRect(2,-2,4,4);g.fillStyle='#cbd9a4';g.fillRect(-10,-3,3,6);}
   else{g.fillStyle=p.skin==='forestRain'?'#9be9e4':'#a9d37b';g.fillRect(-5,-2,9,4);g.fillStyle='#efffd9';g.fillRect(0,-1,4,2);g.fillStyle='#6a9971';g.fillRect(-9,-1,4,2);}

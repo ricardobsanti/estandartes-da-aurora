@@ -6,6 +6,7 @@
  *  - caramujo: vira pião em volta da Aurora; ou sopra uma bolha de mosto;
  *  - ouriço: some numa toca de folhas e rompe ao lado dela; ou atira os espinhos, que caem do alto;
  *  - escudeiro: três estocadas curtas; ou salta e desce com a lança.
+ *  - fagulha: pula de um pé no outro, dá uma cabeçada, quica por cima dela e volta; ou incha e cospe brasas que quicam.
  * Só lógica: os quadros são os de monster-art.js (state 'cena') e os efeitos, os de escort-fx.js. */
 (function(root){
   'use strict';
@@ -24,6 +25,8 @@
     bolha:{sopra:.3,rel:.86,hit:[2.02],end:2.6},
     toca:{dig:.3,gone:.62,near:1.36,hit:[1.6],land:1.96,dive:2.1,out:2.24,home:2.74,end:3.02},
     outono:{curl:.36,rel:.66,hit:[1.22,1.46,1.86],open:1.98,end:2.36},
+    pulo:{passo:[0,.32,.64],dur:.3,arma:.96,hit:[1.26,1.7],cai:1.7,back:1.94,home:2.5,end:2.58},
+    brasas:{rel:[.58,.74,.9],quica:.36,hit:[1.22,1.44,1.84],end:2.4},
     trinca:{go:.56,hit:[.98,1.2,1.68],back:1.94,home:2.48,end:2.56},
     queda:{crouch:.42,dive:1.02,hit:[1.26],back:1.62,home:2.1,end:2.2},
   };
@@ -35,6 +38,7 @@
     nevoa:{name:'Névoa de Pólen',ranged:true,damage:[4,5]},
     piao:{name:'Pião de Casca',damage:[4,6]},bolha:{name:'Bolha de Mosto',ranged:true,damage:[10]},
     toca:{name:'Toca de Folhas',damage:[10]},outono:{name:'Rajada de Outono',ranged:true,damage:[3,3,4]},
+    pulo:{name:'Pulo de Brasa',damage:[4,7]},brasas:{name:'Cuspe de Fagulhas',ranged:true,damage:[3,3,4]},
     trinca:{name:'Três Estocadas',damage:[3,3,5]},queda:{name:'Queda de Lança',damage:[11]},
   };
   for(const id in MOVES)MOVES[id].hits=TIMES[id].hit;
@@ -182,6 +186,33 @@
           if(t<X.end-.04)return cena(f,'recover',span(t,X.open,X.end-.04));
           idleFoe(w,b,f);
         },t=>t<X.rel+.16?{x:home.x,y:home.y,z:22+30*span(t,X.rel,X.rel+.16),zoom:1.16,rate:6}:t<X.hit[2]+.3?{x:h.x,y:h.y,z:34,zoom:1.18,rate:6}:null);
+      },
+      // Três pulos em zigue-zague, a cabeçada, e o quique por cima da Aurora: cai do outro lado e bate de novo.
+      pulo(w,b,f){
+        const X=TIMES.pulo,{home,h,toward,lado}=palco(b,f),perto=aoLado(home,h,34),d=unit(h.x-perto.x,h.y-perto.y),la={x:h.x+d.x*30,y:h.y+d.y*30},de={x:-d.x,y:-d.y};
+        const pts=[home,mix(home,perto,.36),mix(home,perto,.7),perto];for(const [i,s]of[[1,24],[2,-22]])pts[i]={x:pts[i].x+lado.x*s,y:pts[i].y+lado.y*s};
+        const volta=[la,{x:h.x+lado.x*44,y:h.y+lado.y*44},mix(perto,home,.5),home];
+        return ato(f,'pulo',[cue(0,()=>scene(w,b,f,'pulo',X,{pts,la,volta,element:'fire'})),...X.passo.map(t=>cue(t,()=>sfx(w,'emberHop'))),cue(X.arma,()=>sfx(w,'crouch')),cue(X.hit[0]-.04,()=>sfx(w,'emberBite')),cue(X.hit[0]+.06,()=>sfx(w,'bounce')),cue(X.cai-.03,()=>sfx(w,'emberPop')),...[0,1,2].map(i=>cue(X.back+i*.187,()=>sfx(w,'emberHop')))],(w,t)=>{
+          const pula=(a,c,u,z,face)=>{const p=mix(a,c,smooth(u));foeAt(f,p.x,p.y,face);cena(f,'walk',(u+.1)%1,arco(u,z));};
+          if(t<X.arma){const i=X.passo.filter(p=>t>=p).length-1;return pula(pts[i],pts[i+1],span(t,X.passo[i],X.passo[i]+X.dur),20,toward);}
+          if(t<X.hit[0]-.12){foeAt(f,perto.x,perto.y,d);return cena(f,'windup',span(t,X.arma,X.hit[0]-.14));}
+          if(t<X.hit[0]+.04){const u=span(t,X.hit[0]-.12,X.hit[0]);foeAt(f,perto.x+d.x*13*u,perto.y+d.y*13*u,d);return cena(f,'lunge',u);}
+          if(t<X.cai){const u=span(t,X.hit[0]+.04,X.cai),a={x:perto.x+d.x*13,y:perto.y+d.y*13},p=mix(a,la,u);foeAt(f,p.x,p.y,u<.55?d:de);return cena(f,u<.7?'recover':'lunge',u<.7?.2+u*.5:(u-.7)*3,arco(u,74));}
+          if(t<X.back){foeAt(f,la.x,la.y,de);return cena(f,'recover',.3+.6*span(t,X.cai,X.back));}
+          if(t<X.home){const k=span(t,X.back,X.home)*3,i=Math.min(2,Math.floor(k));return pula(volta[i],volta[i+1],k-i,18,toward);}
+          idleFoe(w,b,f);
+        },t=>t<X.arma?{x:lerp(f.e.x,h.x,.4),y:lerp(f.e.y,h.y,.4),z:16,zoom:1.1,rate:6}:t<X.back?{x:h.x,y:h.y,z:28,zoom:1.18,rate:7}:null);
+      },
+      // Enche as bochechas até quase rachar e cospe três brasas: cada uma quica no chão antes de chegar.
+      brasas(w,b,f){
+        const X=TIMES.brasas,{home,h,toward}=palco(b,f);
+        return ato(f,'brasas',[cue(0,()=>{scene(w,b,f,'brasas',X,{element:'fire'});sfx(w,'puff');}),...X.rel.map(t=>cue(t,()=>sfx(w,'emberSpit'))),...X.rel.map(t=>cue(t+X.quica,()=>sfx(w,'emberHop'))),...X.hit.map(t=>cue(t-.03,()=>sfx(w,'emberPop')))],(w,t)=>{
+          const k=span(t,.3,X.rel[0]),treme=t<X.rel[0]?Math.sin(t*66)*1.4*k:0;foeAt(f,home.x+treme,home.y-treme,toward);
+          if(t<X.rel[0]-.02)return cena(f,'incha',t/(X.rel[0]-.02));
+          if(t<X.rel[2]+.24){const u=(t-X.rel[0]+.02)%.16/.16;return cena(f,'cuspe',t<X.rel[2]+.14?u*.6:.6+.39*span(t,X.rel[2]+.14,X.rel[2]+.24));}
+          if(t<X.rel[2]+.7)return cena(f,'recover',span(t,X.rel[2]+.24,X.rel[2]+.7));
+          idleFoe(w,b,f);
+        },t=>t<X.rel[0]?{x:home.x,y:home.y,z:28,zoom:1.18,rate:5}:t<X.hit[2]+.25?{x:h.x,y:h.y,z:20,zoom:1.14,rate:6}:null);
       },
       // Chega em guarda e dá três estocadas: duas rápidas, uma pausa que engana e a última com o corpo todo.
       trinca(w,b,f){

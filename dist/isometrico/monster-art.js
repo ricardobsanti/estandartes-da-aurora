@@ -3,7 +3,7 @@
 (function(root){
   'use strict';
   const M=root.AuroraRoomModel,Sheets=root.AuroraBossSheets,ATLAS=Sheets.ATLAS,R=Math.round,TAU=Math.PI*2,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
-  const TYPES=['cascudo','mariposa','ninho','larva','espinheiro','caramujo','esporeira','eco','sentinela','escudeiro','ourico'],has=t=>TYPES.includes(t);
+  const TYPES=['cascudo','mariposa','ninho','larva','espinheiro','caramujo','esporeira','eco','sentinela','escudeiro','ourico','fagulha'],has=t=>TYPES.includes(t);
   const hash=n=>{const s=Math.sin(n*127.1+11.7)*43758.5453;return s-Math.floor(s);};
   const load=()=>Promise.all(TYPES.map(t=>Sheets.load(t).done));
   const dot=(g,x,y,c,w=1,h=w)=>{g.fillStyle=c;g.fillRect(R(x),R(y),w,h);};
@@ -16,7 +16,7 @@
     p.moving=time-p.at<.09;return p;
   }
   // Volta completa do passo, em unidades do salão.
-  const STRIDE={cascudo:30,espinheiro:36,caramujo:24,escudeiro:34,esporeira:28,larva:13,ourico:26};
+  const STRIDE={cascudo:30,espinheiro:36,caramujo:24,escudeiro:34,esporeira:28,larva:13,ourico:26,fagulha:34};
   function pick(type,e,time,reduced,p={run:0,moving:false}){
     const C=ATLAS[type].clips,cfg=root.AuroraCombat?.enemyTuning(e)||{},s=e.state,id=e.id||0,t=e.t||0;
     const at=(k,u)=>C[k][0]+Math.min(C[k][1]-1,Math.floor(clamp(u)*C[k][1]));
@@ -60,7 +60,7 @@
     if(v){const x=M.worldToScreen(v).x;if(Math.abs(x)>.12||p.flip===undefined)p.flip=x<0;}
     return !!p.flip;
   }
-  const SHADE={cascudo:17,mariposa:8,ninho:20,larva:9,espinheiro:19,caramujo:17,esporeira:14,eco:11,sentinela:18,escudeiro:16,ourico:15};
+  const SHADE={cascudo:17,mariposa:8,ninho:20,larva:9,espinheiro:19,caramujo:17,esporeira:14,eco:11,sentinela:18,escudeiro:16,ourico:15,fagulha:13};
   function shadow(g,x,y,r){if(r<1)return;g.fillStyle='rgba(4,10,22,.5)';g.beginPath();g.ellipse(R(x),R(y),r,r*.34,0,0,TAU);g.fill();}
 
   function draw(g,e,q,w,reduced){
@@ -88,7 +88,7 @@
   function behind(g,type,e,q,x,y,d,time){
     if(type==='cascudo'&&e.state==='roll'){const f=M.worldToScreen(e.face||e.dir||{x:0,y:1});
       for(let i=0;i<9;i++){const k=(time*5+i/9)%1;dot(g,q.x-f.x*(9+k*26)+(hash(i)-.5)*13,q.y-1-k*(5+8*hash(i*3)),i%3?'#8ba6a6':'#ffd28a',k<.45?2:1);}}
-    const trail={mariposa:['dive','#c9b6e0','#7a5cae',-23],eco:['lunge','#b78ae0','#5b3a8c',-20],espinheiro:['lunge','#93bf66','#5c9354',-9],caramujo:['lunge','#f09a80','#8a3a54',-9],escudeiro:['lunge','#ffa890','#b83044',-24],ourico:['lunge','#c8b45c','#8a5a30',-9],larva:['lunge','#f6a8a4','#a83c66',-6]}[type];
+    const trail={mariposa:['dive','#c9b6e0','#7a5cae',-23],eco:['lunge','#b78ae0','#5b3a8c',-20],espinheiro:['lunge','#93bf66','#5c9354',-9],caramujo:['lunge','#f09a80','#8a3a54',-9],escudeiro:['lunge','#ffa890','#b83044',-24],ourico:['lunge','#c8b45c','#8a5a30',-9],fagulha:['lunge','#ffc45c','#d2461c',-16],larva:['lunge','#f6a8a4','#a83c66',-6]}[type];
     if(trail&&e.state===trail[0]){g.save();for(let i=0;i<16;i++){const k=((time*3.4+hash(i))%1),s=(hash(i*5)-.5)*18;g.globalAlpha=(1-k)*.8;dot(g,x-d.x*(8+k*38)-d.y*s*.6,y+trail[3]-d.y*(8+k*38)*.6+s*.6,trail[1+(i&1)],k<.35?2:1);}g.restore();}
   }
   function front(g,type,e,q,x,y,flip,time,reduced,cfg){
@@ -117,6 +117,7 @@
       const k=e.t/.2,a0=e.aim?M.worldToScreen({x:e.aim.x-e.x,y:e.aim.y-e.y}):{x:1,y:0},a=Math.atan2(a0.y,a0.x),cy=type==='sentinela'?-27:-19;
       g.save();g.globalAlpha=1-k*.7;for(let i=0;i<12;i++){const b=a+(hash(i)-.5)*1.5,r=8+k*(16+16*hash(i*3));dot(g,x+Math.cos(b)*r,y+cy+Math.sin(b)*r*.8,['#ffffff','#fff1ba',type==='sentinela'?'#74e6d6':'#f0a8ac'][i%3],k<.5?2:1);}g.restore();
     }
+    if(type==='fagulha'){glow(g,x,y-46,26,'#ff8a3c',e.dying>=0?0:.24+.06*Math.sin(time*9+e.id));if(!reduced)for(let i=0;i<4;i++){const k=(time*(1+.4*hash(i))+hash(i+e.id))%1;dot(g,x-7+hash(i*3)*16+Math.sin(k*7+i)*3,y-54-k*24,k<.5?'#ffc45c':'#d2461c',k<.35?2:1);}}
     if(type==='eco'&&e.state==='windup')glow(g,x+s*2,y-30,18,'#c890ff',.36*clamp(e.t/cfg.windup));
   }
   // Os olhos das mariposas acendem mesmo fora da luz.
@@ -129,7 +130,7 @@
   /* ---------- A queda: tomba, repousa e se desfaz em fagulhas da própria cor ---------- */
   const DOWN=.4,REST=.62,GONE=1.15;
   const EMBER={cascudo:['#86c8b4','#4f9c98','#ec8a48','#cdeed2'],mariposa:['#b99ad4','#8a6ab8','#ffc050','#f0e6d2'],ninho:['#ec9ca4','#c86288','#ffd8cc','#96386e'],larva:['#f6a8a4','#dc6c86','#ffdccc','#a83c66'],
-    espinheiro:['#93bf66','#5c9354','#c4955a','#d4e892'],caramujo:['#ea7268','#b23a52','#ffcc6c','#c490d8'],escudeiro:['#a0b0b8','#6d7f94','#b83044','#d8e0da'],ourico:['#c8894a','#8a5a30','#d8c070','#6f7a3a'],esporeira:['#f0a8ac','#cf6f94','#ffc050','#93bf66'],eco:['#a474c4','#74469c','#4ce0c0','#f6ecc8'],sentinela:['#9db4ac','#6b8890','#74e6d6','#f8dc9c']};
+    espinheiro:['#93bf66','#5c9354','#c4955a','#d4e892'],caramujo:['#ea7268','#b23a52','#ffcc6c','#c490d8'],escudeiro:['#a0b0b8','#6d7f94','#b83044','#d8e0da'],ourico:['#c8894a','#8a5a30','#d8c070','#6f7a3a'],fagulha:['#ffc45c','#f0782a','#4a4242','#8c2018'],esporeira:['#f0a8ac','#cf6f94','#ffc050','#93bf66'],eco:['#a474c4','#74469c','#4ce0c0','#f6ecc8'],sentinela:['#9db4ac','#6b8890','#74e6d6','#f8dc9c']};
   function fall(e,w,p){
     const list=w.fallen||(w.fallen=[]);if(list.some(c=>c.id===e.id&&c.room===w.room&&w.time-c.at<GONE))return;
     list.push({type:e.type,id:e.id,x:e.x,y:e.y,air:e.type==='mariposa'?(e.fly??20)-20:0,flip:!!p.flip,at:w.time,room:w.room});
@@ -149,7 +150,7 @@
   const POSE={mariposa:'flap',larva:'crawl',eco:'float'},pose=t=>POSE[t]||'idle';
   const portrait=(g,type,size)=>has(type)&&Sheets.portrait(g,type,size,pose(type));
   // Recorte de 24 px para a fila de turnos: canto do rosto medido a partir dos pés.
-  const HEAD={cascudo:[8,-34],mariposa:[-12,-44],espinheiro:[14,-34],caramujo:[6,-34],escudeiro:[-9,-57],ourico:[7,-25],esporeira:[-12,-37],eco:[-12,-42],sentinela:[-12,-39],ninho:[-12,-42],larva:[6,-20]};
+  const HEAD={cascudo:[8,-34],mariposa:[-12,-44],espinheiro:[14,-34],caramujo:[6,-34],escudeiro:[-9,-57],ourico:[7,-25],fagulha:[-12,-46],esporeira:[-12,-37],eco:[-12,-42],sentinela:[-12,-39],ninho:[-12,-42],larva:[6,-20]};
   function face(g,type){const im=Sheets.cell(type,pose(type));if(!im)return false;const [x,y]=HEAD[type];g.save();g.translate(24,0);g.scale(-1,1);g.drawImage(im,im.anchor[0]+x,im.anchor[1]+y,24,24,0,0,24,24);g.restore();return true;}
   root.AuroraMonsterArt={TYPES,has,load,draw,eyes,fallen,drawFallen,portrait,face,pick};
 })(window);

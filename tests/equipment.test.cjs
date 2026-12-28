@@ -3,7 +3,7 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),fs=requir
 const C=require('../dist/masmorra/combat.js'),M=require('../dist/isometrico/room-model.js'),Items=require('../dist/masmorra/items.js'),Bag=require('../dist/santuario/bag.js'),T=require('../dist/masmorra/tuning.js');
 require('../dist/isometrico/long-hall.js');
 const TB=require('../dist/isometrico/turn-battle.js'),DT=1/60,none={};
-const PREMIOS={ermitao:['salao','quebraCasco'],moreia:['cisterna','sabreMare'],ceifeira:['orquidario','laminaPetala'],caracol:['adega','espadaVitral'],cavaleiro:['guarda','lancaRoseira'],urutau:['clareira','penaLua']};
+const PREMIOS={ermitao:['salao','quebraCasco'],moreia:['cisterna','sabreMare'],ceifeira:['orquidario','laminaPetala'],caracol:['adega','espadaVitral'],cavaleiro:['guarda','lancaRoseira'],urutau:['clareira','penaLua'],fornalha:['carvoaria','linguaBrasa']};
 const NOVOS=Object.entries(Items.NEW_ITEMS).filter(([,d])=>d.unique).map(([id])=>id);
 // Aurora diante de um boneco que não reage; o acaso do crítico fica desligado.
 function treino(arma,combo=0,longe=26){
@@ -16,10 +16,10 @@ function treino(arma,combo=0,longe=26){
 }
 test('cada peça nova tem nome, texto, ícone e efeito próprios; toda arma tem ritmo e dom',()=>{
  global.window=global;require('../dist/masmorra/icons.js');const nomes=new Set();
- assert.equal(NOVOS.length,9);
+ assert.equal(NOVOS.length,11);
  for(const id of NOVOS){const d=Bag.items[id];assert.equal(d.name,Items.NEW_ITEMS[id].name);assert.ok(d.description.endsWith('.'));assert.ok(!nomes.has(d.name));nomes.add(d.name);
   const icon=globalThis.AuroraIcons.ITEMS[id];assert.equal(icon.map.length,12);assert.ok(icon.map.every(r=>r.length===12&&[...r].every(c=>c==='.'||icon.pal[c])),id+' tem ícone inteiro');
-  if(d.type==='weapon'){assert.ok(d.gift.endsWith('.'));const p=T.weapons[id];assert.ok(p.wave||p.energy||p.echo||p.crit||p.tip||p.heal,id+' tem dom');}}
+  if(d.type==='weapon'){assert.ok(d.gift.endsWith('.'));const p=T.weapons[id];assert.ok(p.wave||p.energy||p.echo||p.crit||p.tip||p.heal||p.burn,id+' tem dom');}}
  const fx=fs.readFileSync(path.join(__dirname,'../dist/isometrico/weapon-fx.js'),'utf8'),som=fs.readFileSync(path.join(__dirname,'../dist/masmorra/som.js'),'utf8');
  for(const [id,d]of Object.entries(Bag.items))if(d.type==='weapon'&&id!=='starter'){assert.ok(T.weapons[id],id+' tem ritmo');assert.match(fx,new RegExp('\\n    '+id+':\\{(el|luz)'));assert.match(som,new RegExp('\\n    '+id+': \\{ corta'));}
 });
@@ -31,7 +31,7 @@ test('cada mini-chefe deixa a sua arma; quem já a tem recebe uma gema',()=>{
    const l=w.loot.find(l=>l.id===arma);if(l)assert.ok(Number.isFinite(l.x+l.y));}}
 });
 test('salas grandes guardam uma peça única no baú, sem repetir a que a Aurora já tem',()=>{
- for(const [page,table,id]of [['cisterna','cisternChest','conchaSonora'],['adega','cellarChest','capaParreira'],['clareira','groveChest','colarAvela']]){
+ for(const [page,table,id]of [['cisterna','cisternChest','conchaSonora'],['adega','cellarChest','capaParreira'],['clareira','groveChest','colarAvela'],['carvoaria','kilnChest','mantoFuligem']]){
   const w=C.createWorld(7);w.prototype=page;M.prepare(w);const chest=w.room.props.find(p=>p.chest);assert.equal(chest.lootTable,table);
   C.openChest(w,chest);assert.ok(w.loot.some(l=>l.id===id));w.loot=[];assert.ok(Bag.add(w.bag,id));C.openChest(w,chest);assert.ok(!w.loot.some(l=>l.id===id));assert.ok(w.loot.some(l=>l.id==='gem'));}
  const bag={slots:[null],equipment:{weapon:'starter'}};assert.deepEqual(Items.fresh(bag,[{id:'penaLua',qty:1},{id:'coin',qty:3}]),[{id:'penaLua',qty:1},{id:'coin',qty:3}]);
@@ -44,6 +44,12 @@ test('dons na exploração: onda, pétala, ponta, energia e cura, cada um só na
  {const perto=treino('lancaRoseira',0,20),longe=treino('lancaRoseira',0,42);perto.bate();longe.bate();assert.ok(perdeu(longe.e)>perdeu(perto.e)*1.15,'a ponta fere mais');}
  {const mare=treino('sabreMare'),base=treino('starter');mare.bate();base.bate();assert.ok(mare.h.energy>=base.h.energy+T.weapons.sabreMare.energy);}
  {const lua=final('penaLua'),base=final('runeblade');assert.equal(lua.h.hp,50+T.weapons.penaLua.heal);assert.equal(base.h.hp,50);}
+});
+test('Língua de Brasa: o golpe final deixa chamas que ferem aos poucos e depois se apagam',()=>{
+ const t=treino('linguaBrasa',2),P=T.weapons.linguaBrasa.burn;t.bate(60);const base=treino('runeblade',2);base.bate(60);assert.ok(!(base.e.burn>0));
+ t.w.bag.equipment.weapon='starter';for(let i=0;i<30&&!(t.e.burn>0);i++)C.step(t.w,{move:{x:0,y:0}},DT);assert.ok(t.e.burn>0,'pegou fogo');assert.equal(t.e.burnPower,P.power);assert.ok(!(t.o.burn>0),'só o alvo');
+ const antes=t.e.hp;for(let i=0;i<60*(P.time+1);i++){C.step(t.w,{move:{x:0,y:0}},DT);Object.assign(t.e,{state:'stagger',t:-999});}
+ const perda=antes-t.e.hp;assert.ok(perda>=P.power*3&&perda<=P.power*Math.ceil(P.time/.5),'perda '+perda);assert.ok(!(t.e.burn>0));
 });
 test('dons nos turnos: a onda alcança os outros, a pétala corta de novo e a lança quebra uma trava a mais',()=>{
  function ataca(arma,prep){const w=C.createWorld(7);w.prototype='salao';M.prepare(w);w.bag.equipment.weapon=arma;const e=w.enemies.find(e=>e.type==='ermitao');Object.assign(w.hero,{x:e.x-90,y:e.y+90,state:'move',maxHp:1000,hp:500});w.events=[];TB.check(w);const b=w.battle;for(let i=0;i<900&&b.phase!=='command';i++)TB.step(w,none,DT);

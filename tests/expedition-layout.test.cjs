@@ -23,15 +23,22 @@ test('Capítulo II: as salas grandes ficam no lugar e só o mini-chefe abre a sa
   assert.equal(g.gx+','+g.gy,'3,1');assert.deepEqual(g.exitLocks,{s:true});assert.equal(D.neighbor(w.floor,g,'s').id,'heart');}
 });
 test('Capítulo III: a Clareira dos Carvalhos fica no lugar, no caminho de todos, e só o mini-chefe abre a saída',()=>{
- for(let seed=1;seed<=20;seed++){const w=world(seed,'forest'),large=[...w.floor.rooms.values()].filter(r=>r.bounds);assert.deepEqual(large.map(r=>r.id),['grove']);const [r]=large;
+ for(let seed=1;seed<=20;seed++){const w=world(seed,'forest'),large=[...w.floor.rooms.values()].filter(r=>r.bounds);assert.deepEqual(large.map(r=>r.id).sort(),['grove','kiln']);const r=large.find(r=>r.id==='grove');
   assert.equal(r.gx+','+r.gy,'2,0');assert.deepEqual(r.exitLocks,{e:true});assert.ok(r.miniboss&&r.roam&&r.encounterPlan.protected&&r.mata);
   // Sem passar por ela não se chega aos selos nem ao Cerval.
   const seen=new Set(),q=[w.floor.start];while(q.length){const s=q.shift();if(seen.has(s.id))continue;seen.add(s.id);if(s===r)continue;for(const d of Object.keys(s.doors))q.push(D.neighbor(w.floor,s,d));}
   assert.ok(seen.has('grove'));for(const id of ['seedCircle','seasons','warden','elder'])assert.equal(seen.has(id),false,id+' semente '+seed);}
 });
+test('Capítulo III: a Carvoaria Velha guarda a passagem para o fim da mata, e só a Serpente-Fornalha abre a saída',()=>{
+ for(let seed=1;seed<=20;seed++){const w=world(seed,'forest'),r=[...w.floor.rooms.values()].find(r=>r.id==='kiln');
+  assert.equal(r.gx+','+r.gy,'4,1');assert.deepEqual(r.exitLocks,{s:true});assert.ok(r.miniboss&&r.roam&&r.encounterPlan.protected&&r.mata);
+  assert.equal(D.neighbor(w.floor,r,'s').id,'lastGate');assert.ok(Object.keys(r.doors).some(d=>D.neighbor(w.floor,r,d).id==='seasons'));
+  const seen=new Set(),q=[w.floor.start];while(q.length){const s=q.shift();if(seen.has(s.id))continue;seen.add(s.id);if(s===r||s.id==='rootVault')continue;for(const d of Object.keys(s.doors))q.push(D.neighbor(w.floor,s,d));} // o relicário é o atalho secreto das comportas
+  assert.ok(seen.has('kiln'));assert.equal(seen.has('lastGate'),false);assert.equal(seen.has('elder'),false);}
+});
 test('comportas e plataformas secretas conservam dependências em vinte florestas e estufas diferentes',()=>{
  for(let seed=1;seed<=20;seed++){
-  let w=world(seed,'forest');const clareira=[...w.floor.rooms.values()].find(r=>r.id==='grove');assert.deepEqual(clareira.exitLocks,{e:true});clareira.exitLocks={};const reached=new Set(),queue=[w.floor.start];while(queue.length){const r=queue.shift();if(reached.has(r.id))continue;reached.add(r.id);for(const dir of Object.keys(r.doors))if(!r.exitLocks?.[dir])queue.push(D.neighbor(w.floor,r,dir));}assert.ok(reached.has('seedCircle'));assert.ok(reached.has('seasons'));assert.ok(reached.has('warden'));
+  let w=world(seed,'forest');const clareira=[...w.floor.rooms.values()].find(r=>r.id==='grove');assert.deepEqual(clareira.exitLocks,{e:true});clareira.exitLocks={};const carvoaria=[...w.floor.rooms.values()].find(r=>r.id==='kiln');assert.deepEqual(carvoaria.exitLocks,{s:true});carvoaria.exitLocks={};const reached=new Set(),queue=[w.floor.start];while(queue.length){const r=queue.shift();if(reached.has(r.id))continue;reached.add(r.id);for(const dir of Object.keys(r.doors))if(!r.exitLocks?.[dir])queue.push(D.neighbor(w.floor,r,dir));}assert.ok(reached.has('seedCircle'));assert.ok(reached.has('seasons'));assert.ok(reached.has('warden'));
   for(const gate of F.gates){const r=[...w.floor.rooms.values()].find(r=>r.id===gate[0]),next=[...w.floor.rooms.values()].find(r=>r.id===gate[1]);assert.equal(Math.abs(r.gx-next.gx)+Math.abs(r.gy-next.gy),1);}
   F.activate(w,'nascente');F.activate(w,'cascata');F.update(w,5.3);for(const r of w.floor.rooms.values())assert.ok(!Object.values(r.exitLocks).some(Boolean));
   w=world(seed,'glasshouse');for(const id of ['dew','prism']){const r=[...w.floor.rooms.values()].find(r=>r.id===id),platform=r.traversal.platforms.find(p=>p.secret),next=D.neighbor(w.floor,r,platform.secret);assert.ok(next.secret);}

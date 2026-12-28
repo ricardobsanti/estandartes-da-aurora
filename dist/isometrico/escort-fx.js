@@ -36,6 +36,38 @@
     sparks(g,c.x,c.y,v,{n:22,c:['#17304f','#2f6a78','#5aa8a8','#9be0d0','#e2fff4','#ffffff'],v:170,seed:7});poeira(g,q.x,q.y+2,v,10,70,8);poeira(g,lerp(s.x,o.x,.6),lerp(s.y,o.y,.6),t-X.hit[0]-.36,7,40,3);
   };
 
+  /* ---------- Fagulha ---------- */
+  const BRASA=['#2a0c12','#7c1c1c','#d2461c','#ff9a34','#ffe08a','#ffffff'];
+  // Foguinho que fica no chão onde ela pisou: cresce, tremula e se apaga aos poucos.
+  function foguinho(g,x,y,v,seed,alto=13){if(v<0||v>.95)return;const k=v/.95,H=alto*sai(v*9)*(1-k)**.8;dot(g,x-5,y,'rgba(10,6,10,.5)',11,2);dot(g,x-4,y,BRASA[k<.4?3:k<.7?2:1],8,1);if(H>2)root.AuroraStrikeFx.kit.lingua(g,x,y,H,3.6*(1-k*.5),v+seed,seed);if(H>5)root.AuroraStrikeFx.kit.lingua(g,x+4,y+1,H*.6,2.4,v+seed,seed+2);}
+  under.pulo=(g,f,t,E)=>{ // o fio de fogo que ela deixa fica atrás do corpo
+    if(t<f.T.home&&f.quem.state==='cena')for(const p of trilha(f,E,t,.3)){const k=(t-p.t)/.3;if(R(p.t*60)%2)tuft(g,'fire',p.x+(h(p.t*90)-.5)*7,p.y-p.z-22-6*k,.35+k*.6,R(p.t*60));}
+    const X=f.T,pisa=[[f.pts[1],X.passo[0]+X.dur],[f.pts[2],X.passo[1]+X.dur],[f.pts[3],X.passo[2]+X.dur],[f.la,X.cai],[f.volta[1],X.back+.187],[f.volta[2],X.back+.373]];
+    pisa.forEach(([p,at],i)=>{const s=E.p(p);foguinho(g,s.x,s.y+1,t-at,i+1,i===3?19:13);});
+  };
+  over.pulo=(g,f,t,E)=>{
+    const X=f.T,q=E.p(f.c),a=E.p(f.pts[3]),l=E.p(f.la),d=lado(a,q);
+    const v=t-X.hit[0];if(v>=0){estrela(g,q.x-d*4,q.y-19,v,BRASA,1);sparks(g,q.x-d*4,q.y-19,v,{n:16,c:BRASA,v:125,seed:4,up:50});}
+    const z=t-X.hit[1];if(z>=0){estrela(g,q.x+d*6,q.y-12,z,BRASA,1.3);once(g,'fire','estouroP',lerp(q.x,l.x,.4),lerp(q.y,l.y,.4)+3,z,20);sparks(g,q.x,q.y-14,z,{n:20,c:BRASA,v:150,seed:6,up:70});ring(g,l.x,l.y+2,6+46*sai(z*2.4),2+18*sai(z*2.4),BRASA[z<.12?4:2],.2+z*1.6,3,z<.12?2:1);}
+  };
+  const QUIQUE=[[-.34,-9],[-.4,9],[-.3,1]];
+  function brasa(f,E,i,t){ // da boca ao chão, do chão ao peito dela
+    const X=f.T,o=E.p(f.home),q=E.p(f.c),d=lado(o,q),rel=X.rel[i],bate=rel+X.quica,hit=X.hit[i],c={x:lerp(q.x,o.x,-QUIQUE[i][0]),y:lerp(q.y,o.y,-QUIQUE[i][0])+QUIQUE[i][1]};
+    if(t<bate){const k=span(t,rel,bate);return[lerp(o.x+d*11,c.x,k),lerp(o.y-24,c.y,k)-Math.sin(k*Math.PI)*(24+7*i)];}
+    const k=span(t,bate,hit);return[lerp(c.x,q.x,k),lerp(c.y,q.y-18,k)-Math.sin(k*Math.PI)*(i===2?62:34)];
+  }
+  under.brasas=(g,f,t,E)=>{const X=f.T;X.rel.forEach((r,i)=>{const [x,y]=brasa(f,E,i,r+X.quica);foguinho(g,x,y+1,t-r-X.quica,i+3,11);if(t>r&&t<X.hit[i]){const [px]=brasa(f,E,i,t),q=E.p(f.c),k=t<r+X.quica?y:lerp(y,q.y,span(t,r+X.quica,X.hit[i]));dot(g,px-3,k,'rgba(8,6,12,.45)',7,2);}});};
+  over.brasas=(g,f,t,E)=>{
+    const X=f.T,o=E.p(f.home),q=E.p(f.c),d=lado(o,q);
+    if(t<X.rel[0])for(let i=0;i<14;i++){const u=(t*2.4+h(i))%1,a=h(i*3)*TAU;dot(g,o.x+Math.cos(a)*(1-u)*30,o.y-26+Math.sin(a)*(1-u)*22,BRASA[u<.5?2:4],u>.6?2:1);}
+    X.rel.forEach((r,i)=>{
+      const v=t-r;if(v>=0&&v<.3)burst(g,'fire',o.x+d*21,o.y-22,v,{n:3,v:26,flat:.7,rise:4,life:.24,seed:i+2,r0:1});
+      const b=t-r-X.quica,[cx,cy]=brasa(f,E,i,r+X.quica);if(b>=0)sparks(g,cx,cy-1,b,{n:9,c:BRASA,v:70,up:70,seed:i+4,life:.4});
+      if(v>=0&&t<X.hit[i]){const p=[];for(let j=7;j>=0;j--)p.push(brasa(f,E,i,Math.max(r,t-j*.02)));fita(g,p,i===2?8:6,[BRASA[1],BRASA[2],BRASA[3]]);const [x,y]=p.at(-1);put(g,'fire','orbe',(Math.floor(t*24)+i*2)%6,x,y);}
+      const z=t-X.hit[i];if(z>=0){estrela(g,q.x-d*3,q.y-18,z,BRASA,i===2?1.35:.9);sparks(g,q.x-d*3,q.y-18,z,{n:i===2?20:11,c:BRASA,v:i===2?150:105,seed:i+7,up:50});if(i===2)once(g,'fire','estouroP',q.x,q.y+2,z,20);}
+    });
+  };
+
   /* ---------- Mariposa ---------- */
   over.espiral=(g,f,t,E)=>{
     const X=f.T,q=E.p(f.c),L=trilha(f,E,t,.62);

@@ -119,7 +119,7 @@ test('impacto guarda direção e intensidade para reação visual sem repetir da
 });
 
 
-test('23 composições distintas mantêm marcos em terra firme e portas livres',()=>{
+test('22 composições distintas mantêm marcos em terra firme e portas livres',()=>{
  const w=world(),signatures=new Set(),bridges=new Set(),falls=new Set();
  for(const r of pequenas(w)){
   const d=r.forest.design;assert.ok(d,r.id);bridges.add(d.bridge);falls.add(d.fall);
@@ -128,7 +128,7 @@ test('23 composições distintas mantêm marcos em terra firme e portas livres',
   for(const p of props){assert.ok(!F.wet(r,p.x,p.y),r.id);for(const dir of Object.keys(r.doors)){const q=D.DOOR[dir];assert.ok(Math.hypot(p.x-q.x,p.y-q.y)>p.r+25,r.id);}}
   assert.ok(!r.props.some(p=>['forestShelter','forestWaypost','forestSupply'].includes(p.kind)),r.id);
  }
- assert.equal(signatures.size,22);assert.equal(bridges.size,3);assert.equal(falls.size,4);
+ assert.equal(signatures.size,21);assert.equal(bridges.size,3);assert.equal(falls.size,4);
 });
 
 
@@ -227,7 +227,7 @@ test('bases sólidas bloqueiam varreduras rápidas de Aurora e monstros em todas
    assert.ok((end.x-c.x)*dx+(end.y-c.y)*dy<0,r.id+': atravessou '+p.kind);checks++;
   }
  }
- assert.ok(checks>700,checks);
+ assert.ok(checks>650,'varreduras: '+checks);
 });
 
 test('pontes oferecem caminho contínuo para os maiores raios terrestres, com água alta ou baixa',()=>{

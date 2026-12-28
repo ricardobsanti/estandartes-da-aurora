@@ -67,7 +67,7 @@
   }g.restore();
  }
  function profile(room,hero){
-  if(room?.mata){const R=root.AuroraGroveRoom.RAVINA,h=hero||{x:0,y:0},d=Math.max(0,R.x0-h.x,h.x-R.x1);return{flow:.012+.026*Math.exp(-d/110),foam:.012*Math.exp(-d/80),fall:.03*Math.exp(-Math.hypot(h.x-494,h.y-72)/240)};}
+  if(room?.mata&&room.id!=='grove')return{flow:0,foam:0,fall:0};if(room?.mata){const R=root.AuroraGroveRoom.RAVINA,h=hero||{x:0,y:0},d=Math.max(0,R.x0-h.x,h.x-R.x1);return{flow:.012+.026*Math.exp(-d/110),foam:.012*Math.exp(-d/80),fall:.03*Math.exp(-Math.hypot(h.x-494,h.y-72)/240)};}
   if(!room?.forest)return{flow:0,foam:0,fall:0};const f=room.forest,level=f.level??1,source=room.props.some(p=>['forestSpring','forestSource','forestWaterfall'].includes(p.kind));
   if(!f.water)return{flow:source ? .014 : 0,foam:source ? .005 : 0,fall:0};
   const {axis,hi}=range(room),h=hero||{x:256,y:192},u=axis?h.y:h.x,r=root.AuroraForest.river(room,u),distance=Math.max(0,Math.abs((axis?h.x:h.y)-r.center)-r.half),near=Math.exp(-distance/90),lip=Math.exp(-Math.abs(hi-u)/160);

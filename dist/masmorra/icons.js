@@ -568,6 +568,16 @@
       map: ['.........kk.','.......kkwwk','......kwwldk','.....kwlkdk.','....kwlkddk.','...kwlkdmk..',
         '...klkddk...','..klkdmk....','..kkdkk.....','..kbk.......','.kbk........','.kk.........'],
     },
+    linguaBrasa: {
+      pal: { k: INK, w: '#fff6d0', l: '#ffc45c', d: '#f06a24', m: '#a82c1c', b: '#4a3a3c', g: '#8a7468' },
+      map: ['........k.k.','.......kwkwk','.......klklk','......kllldk','.....kwlddk.','....kwlldmk.',
+        '...kwlldmk..','...klldmk...','.kkkddmk....','.kgkkkk.....','kbgk........','kkk.........'],
+    },
+    mantoFuligem: {
+      pal: { k: INK, l: '#8a7a78', m: '#5c4e50', d: '#38303a', r: '#d2461c', g: '#ffb04a' },
+      map: ['...kk..kk...','..klmkkmlk..','.klmmkkmmlk.','.kmkmmmmkmk.','.kmlmmmmldk.','klmmmkkmmmdk',
+        'kmmmdkkdmmdk','kmdmmmmmmddk','kdmmdmmdmmdk','.kdrgddrgdk.','..krkrrkrk..','...k.kk.k...'],
+    },
     conchaSonora: {
       pal: { k: INK, w: '#fff0d8', l: '#f0b8a0', d: '#c07c7c', m: '#7c4a64', g: '#62e0d0' },
       map: ['....kkkk....','..kkwwllkk..','.kwwlmmlldk.','.kwmmllmldk.','kwlmlwlmdldk','kwlmldmmdldk',

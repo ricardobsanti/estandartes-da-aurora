@@ -18,6 +18,7 @@
     laminaPetala:['#3a1238','#8c3468','#d8689c','#ffa8c4','#ffe4ec','#ffffff'],
     espadaVitral:['#241040','#5c2c8c','#a45cd0','#ffc870','#fff0c0','#ffffff'],
     lancaRoseira:['#30081a','#7c1830','#c43a48','#f47c68','#ffd4bc','#ffffff'],
+    linguaBrasa:['#2a0c12','#7c1c1c','#d2461c','#ff9a34','#ffe08a','#ffffff'],
     penaLua:['#1e1a3c','#4c4a84','#8c90c4','#d8d4e4','#fff8dc','#ffffff'],
   };
   /* Peças pequenas, sem contorno pesado, no molde das runas: nascem miúdas, abrem, escurecem, encolhem e viram um
@@ -82,6 +83,12 @@
   // Lua fina atrás do golpe final: cresce, mingua e se apaga.
   function crescente(g,q,t,c){const k=t/.8;if(k>=1)return;const r=R(19*sai(k*2.6)),mingua=clamp((k-.35)/.65),cor=k<.3?[2,4,5]:k<.55?[2,3,4]:k<.78?[1,2,3]:[1,1,2];
     for(let y=-r;y<=r;y++){const b=Math.sqrt(r*r-y*y),larg=(1-(y/r)**2)*r*.34*(1-mingua),L=R(larg);if(L<1)continue;const x=q.x-b,yy=q.y+y-4*k;dot(g,x-1,yy,c[cor[0]],1,1);dot(g,x,yy,c[cor[2]],Math.max(1,R(L*.45)),1);dot(g,x+R(L*.45),yy,c[cor[1]],Math.max(1,L-R(L*.45)),1);}}
+  // Línguas de fogo que lambem o alvo: sobem, se partem no alto, avermelham e viram fumaça. frente: só as que ficam adiante do corpo.
+  function lambe(g,q,t,seed,n,alto,larg){const c=TOM.linguaBrasa;
+    for(let i=0;i<n;i++){const s=(t-h(i*3+seed)*.16)/(.62+.3*h(i*7+seed));if(s<0||s>=1)continue;const x0=q.x+((i+.5)/n*2-1)*larg,H=R((alto*(.55+.6*h(i*5+seed)))*sai(s*3)*(1-clamp((s-.45)/.55)**2)),sobe=s*s*10,cai=s<.4?0:s<.62?1:s<.82?2:3;
+      for(let j=0;j<H;j++){const k=j/H,w=Math.max(1,R((1-k)*3.6*(1-s*.45))),x=x0+Math.sin(j*.42-t*13+i*2)*k*3.4,y=q.pe+1-j-sobe;if(s>.5&&h(j+i*9+seed)<(s-.5)*1.5)continue;
+        dot(g,x-w/2-1,y,c[Math.max(1,2-cai)],w+2,1);dot(g,x-w/2,y,c[Math.max(1,(k<.45?4:3)-cai)],w,1);if(w>2&&k<.4&&s<.4)dot(g,x-1,y,c[5],1,1);}
+      if(s>.55){const u=(s-.55)/.45;dot(g,x0+Math.sin(s*9+i)*3,q.pe-H-8-u*20,u<.5?c[2]:'#4a4044',u<.6?2:1);}}}
   // Corte fino da pétala que volta.
   function risco(g,q,t,c,f){const k=t/.42;if(k>=1)return;const s=f.seed%2?1:-1;for(let i=-13;i<=13;i++){const u=(i+13)/26;if(u>k*3.4||u<k*1.7-.7)continue;const y=R(-i*.62*s-Math.cos(i/13*1.5)*4),m=Math.abs(i)<7&&k<.5?2:1;dot(g,q.x+i,q.y+y+m,c[k<.5?2:1]);dot(g,q.x+i,q.y+y,c[k<.35?5:k<.6?4:3],1,m);}}
   const fagulhas=(g,q,t,f,id,n,more)=>sparks(g,q.x,q.y,t,{n,c:TOM[id],v:80,seed:f.seed,up:24,grav:40,life:.6,...more});
@@ -100,6 +107,8 @@
     espadaVitral:{luz:'#ffc870',solta:vidro,n:5,sobe:16,peso:20,vida:.65,bate(g,q,t,f){fagulhas(g,q,t,f,'espadaVitral',f.crit?14:8);roda(g,q,t,f.seed,vidro,{n:f.crit?12:f.heavy?9:5,r:f.crit?36:f.heavy?29:20,gira:-.18,sobe:14,peso:16,vida:.95});}},
     lancaRoseira:{luz:'#f47c68',solta:uma('lancaRoseira',['petala','espinho'],5),n:4,sobe:16,peso:4,vida:.75,bate(g,q,t,f){fagulhas(g,q,t,f,'lancaRoseira',8);if(f.heavy)espinhos(g,q,t,f.seed);roda(g,q,t,f.seed,uma('lancaRoseira',['rosa','petala','petala2'],3),{n:f.heavy?7:4,r:f.heavy?26:19,gira:-.25,sobe:24,balanca:4,vida:1.05});}},
     penaLua:{luz:'#fff2c4',solta:uma('penaLua',['pena','estrela'],3),n:4,sobe:14,peso:4,vida:.85,bate(g,q,t,f){fagulhas(g,q,t,f,'penaLua',7,{v:60});if(f.heavy)crescente(g,q,t,TOM.penaLua);roda(g,q,t,f.seed,uma('penaLua',['pena','estrela','pena'],2),{n:f.heavy?8:4,r:f.heavy?28:20,gira:.1,sobe:22,peso:12,balanca:6,vida:1.15});}},
+    linguaBrasa:{luz:'#ff9a34',solta:uma('linguaBrasa',['brasa'],8),n:7,sobe:30,peso:-30,vida:.75,bate(g,q,t,f){if(f.volta){lambe(g,q,t,f.seed,4,17,11);roda(g,q,t,f.seed,uma('linguaBrasa',['brasa'],8),{n:3,r:13,sobe:26,balanca:3,vida:.9});return;}
+      fagulhas(g,q,t,f,'linguaBrasa',10,{grav:-20});if(f.heavy)lambe(g,q,t,f.seed,8,31,20);roda(g,q,t,f.seed,uma('linguaBrasa',['brasa'],8),{n:f.heavy?10:5,r:f.heavy?27:19,gira:.16,sobe:32,peso:-10,balanca:4,vida:1.1});}},
   };
 
   const carrega=()=>{}; // as peças são pintadas aqui: não há folha para esperar
