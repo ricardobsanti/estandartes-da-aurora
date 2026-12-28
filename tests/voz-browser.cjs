@@ -35,7 +35,10 @@ const url='http://127.0.0.1:4190/isometrico/sala.html?jornada=kalandra&entrada=p
   await page.evaluate(()=>{testPad.buttons[0]={pressed:false,value:0}});await page.waitForTimeout(120);
   await press();await layer.waitFor({state:'hidden'});await page.waitForTimeout(250);
   const after=await state();assert.ok(after.time>frozen.time);assert.deepEqual([after.x,after.y,after.state],[frozen.x,frozen.y,'move']);
-  await page.evaluate(()=>{testPad.buttons[0]={pressed:false,value:0};testPad.axes[0]=0;});
+  // Um analógico gasto, que nunca volta ao centro, não prende a Aurora depois da conversa (0.57.1).
+  await page.evaluate(()=>{testPad.id='DualSense Wireless Controller';testPad.buttons[0]={pressed:false,value:0};testPad.axes[0]=.3;});await page.waitForTimeout(700);
+  const drift=await state();assert.ok(Math.hypot(drift.x-after.x,drift.y-after.y)>3,'a Aurora anda com o analógico fora do centro');
+  await page.evaluate(()=>{testPad.axes[0]=0;});
   assert.equal(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)).voice,KEY),true);
   assert.equal(await page.evaluate(()=>auroraDungeon.world.campaignRun.revision===AuroraCampaign.read().revision),true,'a expedição continua valendo');
   await page.reload();await page.waitForFunction(()=>window.auroraDungeon?.running);await page.waitForTimeout(5000);assert.ok(await layer.isHidden(),'uma vez por jogo');

@@ -2,12 +2,15 @@
 (function(root){
  'use strict';
  const D=root.AuroraDungeon||require('../masmorra/dungeon.js'),C=root.AuroraCombat||require('../masmorra/combat.js');
+ const ARRIVAL={x:268,y:268};
  const hash=(s)=>Array.from(s).reduce((n,c)=>(Math.imul(n,31)+c.charCodeAt(0))>>>0,17);
  const rng=(room,key)=>D.rng((room.populationSeed||0)^hash(key));
  function segment(p,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((p.x-a[0])*dx+(p.y-a[1])*dy)/(dx*dx+dy*dy||1)));return Math.hypot(p.x-a[0]-dx*t,p.y-a[1]-dy*t);}
  function reserved(room,p,radius=6){
   const F=root.AuroraForest,dirs=new Set([...Object.keys(room.doors),...(room.traversal?.platforms||[]).map(p=>p.secret).filter(Boolean)]);
   for(const dir of dirs){const d=D.DOOR[dir];if(Math.hypot(p.x-d.x,p.y-d.y)<radius+66)return true;}
+  // Onde a Aurora chega pelo portal: um baú sorteado ali a prendia logo no começo (0.57.1).
+  if(room.arrival&&Math.hypot(p.x-room.arrival.x,p.y-room.arrival.y)<radius+44)return true;
   if(room.forest&&F.onBridge(room,p.x,p.y,-radius-18))return true;
   if(room.gap&&p.y>room.gap.near-radius-14&&p.y<room.gap.far+radius+14)return true;
   for(const deck of room.traversal?.platforms||[])if(segment(p,deck.from,deck.to||deck.from)<Math.max(deck.w,deck.d)/2+radius+16)return true;
@@ -35,12 +38,13 @@
  function routeGuard(room){
   const base={...room,props:[...room.props]},pairs=[];
   for(const radius of [6,room.forest?15:12]){
-   const anchors=Object.keys(room.doors).map(dir=>D.entryPoint(D.OPPOSITE[dir])).filter(p=>!D.blockedLocal(base,p.x,p.y,radius,false));
+   const anchors=Object.keys(room.doors).map(dir=>D.entryPoint(D.OPPOSITE[dir])).concat(room.arrival||[]).filter(p=>!D.blockedLocal(base,p.x,p.y,radius,false));
    for(let i=0;i<anchors.length;i++)for(let j=i+1;j<anchors.length;j++)if(D.findPath(base,anchors[i],anchors[j],radius).length)pairs.push([anchors[i],anchors[j],radius]);
   }
   return point=>{const trial={...base,props:[...base.props,{...point,footprint:{w:29,d:20}}]};return pairs.every(([a,b,radius])=>D.findPath(trial,a,b,radius).length>0);};
  }
  function prepare(w){
+  const first=w.floor.start;if(first&&!first.bounds)first.arrival={...ARRIVAL};
   for(const room of w.floor.rooms.values()){
    if(room.populationReady)continue;room.populationSeed=(w.floor.seed>>>0)^hash(room.id);room.populationReady=true;room.populationReward=0;room.populationDrop=0;
    const occupied=[];
@@ -71,5 +75,5 @@
   }
   const point=choose(w.room,'drop-safe:'+(w.room.populationDrop||0),3);if(point)Object.assign(item,point);item.vx=item.vy=0;
  }
- const api={prepare,reserved,safe,choose,rewardPoint,settle};root.AuroraExpeditionPopulation=api;if(typeof module!=='undefined')module.exports=api;
+ const api={ARRIVAL,prepare,reserved,safe,choose,rewardPoint,settle};root.AuroraExpeditionPopulation=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window==='undefined'?globalThis:window);

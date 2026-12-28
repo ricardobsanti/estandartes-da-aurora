@@ -24,7 +24,7 @@
     parent.append(layer);
     const fala = layer.querySelector('.mentor-line'), next = layer.querySelector('button'), canvas = layer.querySelector('canvas'), veu = document.createElement('canvas');
     const reduced = matchMedia('(prefers-reduced-motion:reduce)'), held = new Set(), blocked = new Set();
-    let open = false, release = false, line = 0, time = 0, spoken = 0, before = null;
+    let open = false, release = false, line = 0, time = 0, spoken = 0, until = 0, before = null;
     // O retrato chega falhado, como a voz: some em faixas e volta, linha a linha.
     function face() {
       root.KalandraArrivalArt?.portrait(canvas, time, 'talk', reduced.matches, { talk: Math.max(1.6, Math.min(6.5, LINES[line].length * .045)) });
@@ -47,7 +47,7 @@
     function advance() {
       if (!open) return;
       if (++line < LINES.length) { show(); return; }
-      open = false; release = true; layer.hidden = true;
+      open = false; release = true; until = performance.now() + 700; layer.hidden = true;
       document.body.classList.remove('voz-open');
       onBlock?.(false); onEnd?.();
       if (before?.isConnected) before.focus?.({ preventScroll: true });
@@ -72,8 +72,9 @@
     function pad(frame) {
       if (open) { if (frame.tap?.a || frame.tap?.b || frame.tap?.menu) advance(); return true; }
       if (!release) return false;
-      if (!Object.values(frame.held || {}).some(Boolean) && Math.hypot(frame.stick?.x || 0, frame.stick?.y || 0) < .01) release = false;
-      return true;
+      // Só espera soltar o botão que fechou a fala; um analógico gasto, que nunca centra, não pode prender o jogo.
+      if (!Object.values(frame.held || {}).some(Boolean) || performance.now() > until) release = false;
+      return release;
     }
     root.addEventListener('keydown', e => {
       if (e.altKey || e.ctrlKey || e.metaKey) return;

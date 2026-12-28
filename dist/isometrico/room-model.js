@@ -66,7 +66,7 @@
     const trial=w.prototype&&(root.AuroraLongHall||require('./long-hall.js'));
     if(trial)trial.build(w,room);else Chapter.build(w,room,chapterId);
     setRoom(w.floor.start);
-    C.enterRoom(w,w.floor.start,trial?startDir(w):null);if(!trial)Object.assign(w.hero,{x:268,y:268,face:'up'});w.dirToWorld=screenToWorld;
+    C.enterRoom(w,w.floor.start,trial?startDir(w):null);if(!trial)Object.assign(w.hero,(root.AuroraExpeditionPopulation||require('./expedition-population.js')).ARRIVAL,{face:'up'});C.freeHero(w);w.dirToWorld=screenToWorld;
     w.studyLights=Chapter.lights(w);
     w.portal=null;w.finished=false;
   }

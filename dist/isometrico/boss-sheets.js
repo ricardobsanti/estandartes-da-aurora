@@ -2,7 +2,7 @@
  * pelo estado do combate e a queda, que fica em cena depois que o chefe sai da lista de inimigos. Nada aqui muda a luta. */
 (function(root){
   'use strict';
-  const M=root.AuroraRoomModel,V='?v=0.57.0',R=Math.round,TAU=Math.PI*2,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+  const M=root.AuroraRoomModel,V='?v=0.57.1',R=Math.round,TAU=Math.PI*2,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
   const ATLAS=root.AuroraBossAtlas,loaded={},cells={},hash=n=>{const s=Math.sin(n*127.1+11.7)*43758.5453;return s-Math.floor(s);};
   function load(type){
     if(loaded[type])return loaded[type];

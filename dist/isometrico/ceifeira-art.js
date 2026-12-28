@@ -10,7 +10,7 @@
 
   /* ---------- Corpo ---------- */
   const W=120,H=112,COLS=12,AX=69,AY=95,CLIPS={sleep:[0,8],wake:[8,15],idle:[23,10],fury:[33,8],walk:[41,8],raise:[49,5],cut1:[54,3],cut2:[57,4],back:[61,4],squat:[65,4],fly:[69,6],dive:[75,2],land:[77,7],cast:[84,5],casting:[89,8],release:[97,7],fold:[104,5],bud:[109,6],bloom:[115,8],stagger:[123,6],hurt:[129,1],dying:[130,8]};
-  Art.register('ceifeira',{sheet:{w:W,h:H,cols:COLS,ax:AX,ay:AY,clips:CLIPS,src:'assets/ceifeira.png?v=0.57.0',head:[-26,-86],face:[33,14]},draw,light});
+  Art.register('ceifeira',{sheet:{w:W,h:H,cols:COLS,ax:AX,ay:AY,clips:CLIPS,src:'assets/ceifeira.png?v=0.57.1',head:[-26,-86],face:[33,14]},draw,light});
   function pick(e,f,time,reduced){
     const t=e.t||0,at=(id,k)=>CLIPS[id][0]+Math.min(CLIPS[id][1]-1,Math.floor(clamp(k)*CLIPS[id][1])),loop=(id,fps)=>CLIPS[id][0]+(reduced?0:Math.floor(time*fps)%CLIPS[id][1]),st=e.state;
     if(e.dying>=0)return at('dying',e.dying/1.1);

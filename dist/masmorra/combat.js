@@ -99,6 +99,25 @@
     return e;
   }
 
+  /* Regra: a Aurora nunca fica presa. Se nenhum lado estiver livre, ela vai para o ponto mais próximo de
+     onde se chega a uma porta. Encostar numa parede não conta: dali ela sempre sai. */
+  const SIDES = Array.from({ length: 8 }, (_, i) => ({ x: Math.cos(i * Math.PI / 4), y: Math.sin(i * Math.PI / 4) }));
+  function freeHero(world) {
+    const h = world.hero, room = world.room, r = TUNING.hero.radius;
+    if (h.platform) return false;
+    if (SIDES.some(d => !D.blockedLocal(room, h.x + d.x * 2, h.y + d.y * 2, r, world.doorsOpen))) return false;
+    const doors = Object.keys(room.doors).filter(d => room.doors[d]).map(d => D.entryPoint(D.OPPOSITE[d]));
+    let spare = null;
+    for (let ring = 4; ring <= 160; ring += 4) for (let i = 0; i < 24; i++) {
+      const a = i / 24 * Math.PI * 2, x = h.x + Math.cos(a) * ring, y = h.y + Math.sin(a) * ring;
+      if (D.blockedLocal(room, x, y, r + 1, false)) continue;
+      if (!doors.length || doors.some(p => D.findPath(room, { x, y }, p, r).length)) { h.x = x; h.y = y; return true; }
+      spare = spare || { x, y };
+    }
+    if (spare) Object.assign(h, spare);
+    return !!spare;
+  }
+
   function enterRoom(world, room, fromDir) {
     world.room = room;
     world.finishBeat = null;
@@ -116,6 +135,7 @@
     world.fx = [];
     // Sala de exploração (roam): as portas ficam abertas mesmo com inimigos pela sala.
     world.doorsOpen = room.cleared || !!room.roam;
+    freeHero(world);
     world.doorAnim = world.doorsOpen ? 1 : 0;
     world.grace = TUNING.roomGrace;
     world.portal = room.type === 'exit' && room.cleared ? { x: D.W / 2, y: (D.INNER.y0 + D.INNER.y1) / 2, t: 1 } : null;
@@ -1270,6 +1290,14 @@
   }
 
   // Retorna a direção de saída quando o herói atravessa uma porta aberta.
+  /* Rede de segurança: encostou e não saiu do lugar por um instante? Confere se algo a cercou. */
+  function release(world, input, dt, from) {
+    const h = world.hero, m = input.move;
+    if (h.state !== 'move' || h.platform || world.battle || !m || Math.hypot(m.x, m.y) < .2 || Math.hypot(h.x - from.x, h.y - from.y) > .05) { h.stuckT = 0; return; }
+    if ((h.stuckT = (h.stuckT || 0) + dt) < .3) return;
+    h.stuckT = 0; freeHero(world);
+  }
+
   function step(world, input, dt) {
     dt = Math.min(dt, 1 / 20);
     world.events = [];
@@ -1295,8 +1323,10 @@
     terrain?.advance(world,dt,dt*timeScale(world));
     const heroDt = dt * (world.hero.state === 'attack' && world.hero.attackStep?.dash
       ? 1 - (1-TUNING.dash.heroSlow)*dashEnvelope(world) : 1);
+    const from = { x: world.hero.x, y: world.hero.y };
     updateHero(world,input,heroDt);
     terrain?.footing(world);
+    release(world,input,heroDt,from);
     const sdt = dt * timeScale(world);
     world.timeScale = timeScale(world);
     world.time += sdt;
@@ -1320,7 +1350,7 @@
     return world.doorsOpen && h.state!=='jump' && h.state!=='sinking' && h.state!=='dead' && !world.finishBeat ? D.exitDirection(world.room,h.x,h.y) : null;
   }
 
-  const api = { registerEnemy, AI, updateFx, updateEco, spawnEnemy, updateSentinela, splatter, swingFx, hitFx, spawnLoot, dropLoot, openChest, spawnRewardChest, heroLantern, timeScale, dashEnvelope, skillEnvelope, spinProgress, gainEnergy, knowsSkill, knownSkills, selectedSkill, swapSkill, canAfford, enemyTuning, sentinelVolley, createWorld, createHero, createBag, heroStats, enterRoom, step, hurtHero, damageEnemy, faceOf, FACE_VEC, rollSpeed };
+  const api = { freeHero, registerEnemy, AI, updateFx, updateEco, spawnEnemy, updateSentinela, splatter, swingFx, hitFx, spawnLoot, dropLoot, openChest, spawnRewardChest, heroLantern, timeScale, dashEnvelope, skillEnvelope, spinProgress, gainEnergy, knowsSkill, knownSkills, selectedSkill, swapSkill, canAfford, enemyTuning, sentinelVolley, createWorld, createHero, createBag, heroStats, enterRoom, step, hurtHero, damageEnemy, faceOf, FACE_VEC, rollSpeed };
   root.AuroraCombat = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window === 'undefined' ? globalThis : window);
