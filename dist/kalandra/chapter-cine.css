@@ -20,3 +20,18 @@
 @media(max-height:480px) { :is(.chapter-cine,.intro-cine) .cine-subtitle { bottom:40px;font-size:17px;line-height:1.25;width:88%; } .chapter-cine .cine-skip { font-size:11px;bottom:8px; } }
 
 #cine { image-rendering:pixelated; }
+
+/* Títulos dos filmes: mesma letra da legenda. A Pixelify junta "fi"/"fl" numa ligadura que parece outra letra. */
+.cine-subtitle, .cine-title { font-variant-ligatures:none; }
+.cine-title { position:absolute; z-index:2; left:50%; bottom:9%; width:90%; transform:translateX(-50%); text-align:center; pointer-events:none; opacity:0; transition:opacity .6s;
+ font-family:Pixelify,monospace; color:#f4ecd6; text-shadow:0 2px #120d16,2px 0 #120d16,-2px 0 #120d16,0 -2px #120d16; }
+.cine-title.is-on { opacity:1; }
+.cine-title small, .cine-title strong, .cine-title span { display:block; font-weight:400; }
+.cine-title small { color:#ffe3a4; font-size:clamp(20px,2.9vw,46px); }
+.cine-title strong, .cine-title span { font-size:clamp(15px,1.9vw,30px); }
+.cine-title i { display:none; }
+.cine-title[data-chapter="forest"] { left:64.5%; bottom:auto; top:7%; width:33%; transform:none; }
+.cine-title[data-chapter="forest"] small { font-size:clamp(12px,1.55vw,26px); }
+.cine-title[data-chapter="forest"] strong { color:#ffe3a4; font-size:clamp(22px,4vw,66px); line-height:1; margin:.12em 0 .16em; }
+.cine-title[data-chapter="forest"] i { display:block; width:78%; height:2px; margin:0 auto .5em; background:#f2cf88; }
+.cine-title[data-chapter="forest"] span { font-size:clamp(13px,1.7vw,28px); }

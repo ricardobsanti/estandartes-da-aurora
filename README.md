@@ -2,13 +2,15 @@
 
 RPG indie de fantasia em pixel art para navegador, com suporte a **PC (teclado/mouse e controles Xbox e PlayStation)** e **celular em paisagem**.
 
-- **Versão atual:** `0.59.0`
+- **Versão atual:** `0.60.0`
 - **Execução local:** `npm run dev` → http://127.0.0.1:4173/
 - **Publicação:** GitHub Actions testa e publica `dist/` no GitHub Pages (`.github/workflows/pages.yml`).
 
 ---
 
 ## Atualizações recentes
+- **0.60.0** — O prólogo e os encerramentos dos capítulos foram refeitos como filmes em anime, com o traço em pixel art do jogo. São quatro: o prólogo (55 s), o fim do Arquivo das Marés (63 s), o fim dos Jardins de Vidro (63 s) e, pela primeira vez, o fim da Floresta dos Ecos (1 min 30 s). Todas as falas são dubladas em japonês, com legendas em português: Aurora, Iara, Orven e um narrador, e a boca de quem fala segue a voz. A trilha é orquestral, com um tema por capítulo e efeitos gravados, e cada filme termina baixando o som aos poucos. Os filmes ocupam a tela inteira, sem as faixas pretas, com enquadramento próprio para cada plano em telas largas. "Rever cenas" ganhou o Capítulo III. Movimento reduzido e falhas de vídeo continuam com os planos ilustrados, agora também na Floresta.
+
 - **0.59.0** — Terceira sala grande do Capítulo III: a Aldeia Afogada. As cachoeiras mudaram de leito e a lagoa subiu até os beirais; anda-se pelo que sobrou, entre passarelas, lápides e uma capela sem telhado, à luz de velas. Na praça dorme um monte de limo: é o Sapo-Sineiro, oitavo mini-chefe, que engoliu o sino da torre. Ele toca de boca fechada, enrola a Aurora na corda do sino, salta para fora da vista e, em fúria, para de se mexer, conta os golpes que leva e devolve uma badalada por golpe. Com ele vem o Cincerro, um sino de gado com alguém dentro. Duas peças novas: a Voz do Sino, cujo golpe final ressoa duas vezes, e o Guizo do Barqueiro. Os Capítulos II e III ganharam um acampamento: um planetinha solto entre as estrelas, só com o que importa. Na cozinha, o que se junta no caminho vira tônico, Poção de Energia ou Essência da Alvorada (C ou o clique do analógico direito para beber; na batalha por turnos, em Itens), e a forja de campo melhora o que a Aurora está usando sem voltar ao Pátio. A fogueira cura uma vez, e o acampamento é o ponto de retorno: se a Aurora cair depois de passar por ele, pode voltar para lá com a expedição como estava, em vez de recomeçar o capítulo. Por isso ele fica sempre depois da metade do caminho até o chefe. Todos os itens da bolsa agora têm miniatura.
 
 - **0.58.0** — Segunda sala grande do Capítulo III: a Carvoaria Velha, onde os carvalhos cortados viraram carvão. Três fornos de barro, um deles ainda aceso, a pilha comprida de lenha, a carroça abandonada e uma leira de brasas que parte o pátio ao meio, tudo em cinza e brasa, com troncos queimados no lugar das paredes. No meio da roda de cinza dorme o que parece ser uma tora: é a Serpente-Fornalha, sétimo mini-chefe do jogo, com 145 quadros próprios e quatro golpes. Ela corre pelo chão feito fogo, solta os olhos do corpo, fecha um anel de chamas e, em fúria, bebe os lumes que a Aurora guardou. Com ela vem a Fagulha, um toro que a fogueira esqueceu de terminar, com dois golpes só dela. Peças novas: a Língua de Brasa, que deixa o alvo queimando, e o Manto de Fuligem.

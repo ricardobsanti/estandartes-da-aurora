@@ -291,8 +291,8 @@
   }
   function iaraDialog(){}
   function filmSubtitle(t){
-    const index=art||film?shot:shot>=3?shot+1:shot;
-    const cue=root.AuroraChapterTracks?.current(chapterId,index,t),box=el.querySelector('.cine-subtitle');
+    const index=art||film?shot:chapterId==='forest'?5:shot>=3?shot+1:shot;
+    const cue=root.AuroraChapterTracks?.current(trackId(),index,t),box=el.querySelector('.cine-subtitle');
     box.hidden=!cue;
     if(!cue){box.textContent='';box.removeAttribute('data-speaker');return;}
     if(box.textContent!==cue.text){box.textContent=cue.text;box.dataset.speaker=cue.speaker;box.setAttribute('aria-label',(cue.speaker?cue.speaker+': ':'')+cue.text);}
@@ -453,6 +453,9 @@
     ],
   };
 
+  // A Floresta nasceu como filme: sem filme nem folha, resta só o cartão de conclusão.
+  STORIES.forest=[{dur:6.8,draw(t){sky('#020409','#06081a','#0c0a22','#140c26');starfield(t,80,'#d8ccff',.8);cue('e1',t,.2,'title');titleCard(t,...TITLE.forest);}}];
+
   /* ---------- Modo folha ilustrada (igual à intro) ---------- */
   const PW=768,PH=512,PANEL=[[0,0],[768,0],[0,512],[768,512]];
   const BASE=(document.currentScript?.src||location.href).replace(/[^/]*$/,'')+'assets/';
@@ -461,16 +464,31 @@
    * O vídeo é o relógio: imagem, som e legenda nunca se desencontram. Os planos ilustrados acima
    * continuam valendo para movimento reduzido e como reserva se o vídeo falhar ou travar. */
   const FILM={
-    archive:{src:'capitulo-archive.mp4?v=0.41.0',start:[0,6.6,13,20,25.6,34.6],end:40.8},
-    glasshouse:{src:'capitulo-glasshouse.mp4?v=0.41.0',start:[0,6.6,13.2,20.2,25.8,36.8],end:43.6},
+    archive:{src:'capitulo-archive.mp4?v=0.60.0',start:[0, 4.6, 9.8, 12.8, 15.6, 21.4, 26.6, 31.0, 36.6, 41.6, 46.6, 52.2],end:62.6,focus:[0.2, 0.3, 0.3, 0.5, 0.1, 0.3, 0.2, 0.4, 0.3, 0.5, 0.2, 0.15],still:[0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5],title:[3.2, 9]},
+    glasshouse:{src:'capitulo-glasshouse.mp4?v=0.60.0',start:[0, 5.0, 9.4, 14.0, 19.4, 24.0, 29.0, 34.8, 38.4, 47.0, 52.2],end:62.6,focus:[0.5, 0.3, 0.7, 0.6, 0.2, 0.1, 0, 0.1, 0.2, 0.6, 0.4],still:[0, 0, 0, 1, 1, 2, 2, 3, 4, 4, 5],title:[3.2, 9]},
+    forest:{src:'capitulo-forest.mp4?v=0.60.0',start:[0.0, 5.0, 11.0, 15.2, 20.8, 24.8, 28.0, 36.0, 41.4, 45.0, 50.4, 54.4, 60.8, 68.4, 70.8],end:89.6,focus:[0.5, 0.2, 0.2, 0.5, 0.5, 0.5, 0.5, 0.3, 0.5, 0.7, 0.95, 0, 0.2, 0.9, 0.5],still:[0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 3, 4, 5, 5],title:[3.6, 15.2]},
   };
+  const TITLE={
+    archive:['CAPÍTULO I CONCLUÍDO','Arquivo das Marés','Próximo destino: os Jardins de Vidro'],
+    glasshouse:['CAPÍTULO II CONCLUÍDO','Jardins de Vidro','Continua…'],
+    forest:['CAPÍTULO III CONCLUÍDO','Floresta dos Ecos','Continua…'],
+  };
+  const endingFile=id=>id==='forest'?'capitulo-forest-fim.png?v=0.60.0':'capitulos-epilogos.png?v=0.38.10';
+  // Planos do filme: `focus` escolhe o que fica no quadro em telas largas; `still` é o plano ilustrado equivalente.
+  function filmStory(id){
+    const F=FILM[id],last=F.start.length-1;
+    return F.start.map((at,i)=>({dur:(F.start[i+1]??F.end)-at,sheet:true,kind:i===last?'conclusion':TRACK(id+'_video',i)?.some(c=>c.speaker==='Iara')?'dialogue':'story',draw(t){filmFrame(F.focus[i]);if(i===last)filmTitle(t>=F.title[0]&&t<F.title[1]);}}));
+  }
+  const TRACK=(id,i)=>root.AuroraChapterTracks?.TRACKS[id]?.[i];
+  const trackId=()=>film?chapterId+'_video':chapterId;
+  function filmTitle(on){const box=el?.querySelector('.cine-title');if(box&&box.classList.contains('is-on')!==on)box.classList.toggle('is-on',on);}
   let video=null,film=false,vLast=-1,vStall=0;
   const ready={};
   // Pré-carregamento (sala do chefe): o filme e as folhas já estão no cache quando o capítulo termina.
   function prefetch(id){
     if(!FILM[id]||reduced.matches||ready[id]||running)return;
     const v=document.createElement('video');v.preload='auto';v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');v.src=BASE+FILM[id].src;v.load?.();
-    ready[id]={video:v,art:loadArt('capitulo-'+id+'.png'),ending:loadArt('capitulos-epilogos.png?v=0.38.10')};
+    ready[id]={video:v,art:loadArt('capitulo-'+id+'.png'),ending:loadArt(endingFile(id))};
   }
   function filmVideo(id){
     const pre=ready[id];delete ready[id];
@@ -492,23 +510,23 @@
   function stopFilm(){if(!video)return;try{video.pause();video.removeAttribute('src');video.load();}catch{}video=null;}
   function toIllustrated(){
     if(!film)return;
-    const t=running?Math.max(0,video.currentTime-FILM[chapterId].start[shot]):0;
-    film=false;stopFilm();
+    const still=FILM[chapterId].still[Math.max(0,shot)]||0;
+    film=false;stopFilm();filmTitle(false);
     if(!running)return;
-    if(art){shotAt=clock-t;if(el)el.dataset.render=story[shot].sheet?'illustrated':'procedural';}
+    if(loading)return; // a arte ainda está chegando: start() decide
+    if(art){story=[...SHEETS[chapterId],...endingPlans(chapterId)];go(still);}
     else{story=STORIES[chapterId];go(0);}
     try{K()?.startMusic?.(2.5,'musica-patio',14,.8);}catch{}
   }
-  // Quadro do filme no lugar da folha: mesma moldura (entre as faixas de cinema), pixels nítidos.
-  function filmFrame(){
+  // O filme preenche a tela sem as faixas; o corte nunca passa de 16% da altura (ou da largura, em telas altas).
+  function filmFrame(focus=.5){
     if(!video||video.readyState<2)return;
-    const bar=bars(),sc=Math.max(W/1536,(H-2*bar)/1024),w=1536*sc,h=1024*sc;
-    const y=clamp(H/2-.5*h,H-bar-h,bar);
-    pg.imageSmoothingEnabled=sc<1;pg.drawImage(video,(W-w)/2,y,w,h);pg.imageSmoothingEnabled=false;
+    const fit=Math.min(W/1536,H/1024),sc=Math.min(Math.max(W/1536,H/1024),fit*1.19),w=1536*sc,h=1024*sc;
+    pg.fillStyle='#000';pg.fillRect(0,0,W,H);
+    pg.imageSmoothingEnabled=true;pg.drawImage(video,(W-w)/2,h>H?(H-h)*focus:(H-h)/2,w,h);pg.imageSmoothingEnabled=false;
   }
   // Quadro com câmera (zoom, foco, inclinação) na camada de baixo; devolve o mapeador para a tela.
   function panel(i,z,fx,fy,rot=0,source=art){
-    if(film&&(video?.readyState>=2||!source)){filmFrame();const bar=bars(),sc=Math.max(W/PW,(H-2*bar)/PH);return(x,y)=>({x:W/2+(x-.5)*PW*sc,y:H/2+(y-.5)*PH*sc});}
     if(reduced.matches){z=1.04;fx=.5;fy=.5;rot=0;}
     const [sx0,sy0]=PANEL[i],sc=Math.max(W/PW,(H-2*bars())/PH)*z;
     let tx=W/2-fx*PW*sc,ty=H/2-fy*PH*sc;tx=clamp(tx,W-PW*sc,0);ty=clamp(ty,H-bars()-PH*sc,bars());
@@ -579,10 +597,15 @@
       }},
     ],
   };
+  SHEETS.forest=[8,7.2,7.2,6.4].map((dur,i)=>({dur,sheet:true,draw(t,dt){
+    panel(i,lerp(1.02,1.14,ease(t/dur)),.5,i===3?.3:.5);
+    if(i===1)screenSparks(dt,20,[0,0,W,H*.6],'#bfeaf0',false);
+    cue('f'+i,t,.3,['vigia-fase','bolhas','chime','low'][i]);
+  }}));
   function endingPlans(id){
-    const index=id==='archive'?0:2;
+    const index=id==='glasshouse'?2:0;
     return [
-      {dur:id==='archive'?9:11,sheet:true,kind:'dialogue',draw(t,dt){
+      {dur:id==='archive'?9:id==='forest'?8:11,sheet:true,kind:'dialogue',draw(t,dt){
         const map=endingArt?panel(index,lerp(1.01,1.07,ease(t/11)),.5,.49,0,endingArt):panel(3,1.02,.5,.5);
         screenSparks(dt,reduced.matches?0:7,[W*.12,H*.12,W*.88,H*.6],'#aee8dc');
         cue('iara',t,.3,'low');
@@ -592,7 +615,7 @@
         if(!film){pg.save();pg.fillStyle='#060919';pg.globalAlpha=.38;pg.fillRect(0,0,W,H);pg.restore();}
         screenSparks(dt,reduced.matches?0:5,[W*.1,H*.15,W*.9,H*.8],id==='archive'?'#b7ffd2':'#cab9ff');
         cue('end-title',t,.2,'title');
-        titleCard(t,id==='archive'?'CAPÍTULO I CONCLUÍDO':'CAPÍTULO II CONCLUÍDO',id==='archive'?'Arquivo das Marés':'Jardins de Vidro',id==='archive'?'Próximo destino: os Jardins de Vidro':'Continua…');
+        titleCard(t,...TITLE[id]);
       }}
     ];
   }
@@ -633,14 +656,14 @@
     let t;
     if(film){
       const ct=video.currentTime,F=FILM[chapterId];
-      if(ct===vLast&&!video.ended){vStall+=dt;if(vStall>6)toIllustrated();}else vStall=0;
+      if(ct===vLast&&!video.ended){vStall+=dt;if(vStall>12)toIllustrated();}else vStall=0;
       vLast=ct;
       if(film){
         if(video.ended||ct>=F.end-.04){finish();return;}
         let idx=0;while(idx<story.length-1&&ct>=F.start[idx+1])idx++;
         while(shot<idx)go(shot+1);
         t=Math.max(0,ct-F.start[shot]);
-      }else t=clock-shotAt;
+      }else{if(!running)return;t=clock-shotAt;}
     }else{
       t=clock-shotAt;
       if(t>=story[shot].dur){go(shot+1);if(!running)return;t=0;}
@@ -648,8 +671,8 @@
     sceneTime=t;
     // Camada de cima (texto) é limpa e recebe as faixas de cinema; o quadro pinta pixels em b e texto em g.
     g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
-    const bar=bars();g.fillStyle='#000';g.fillRect(0,0,W,bar);g.fillRect(0,H-bar,W,bar);
-    pg.setTransform(dpr,0,0,dpr,0,0);pg.fillStyle='#000';pg.fillRect(0,0,W,H);
+    const bar=film?0:bars();g.fillStyle='#000';g.fillRect(0,0,W,bar);g.fillRect(0,H-bar,W,bar);
+    pg.setTransform(dpr,0,0,dpr,0,0);if(!film){pg.fillStyle='#000';pg.fillRect(0,0,W,H);} // esperando dados, o último quadro do filme fica na tela
     shake=Math.max(0,shake-dt*2);
     const fade=film?0:1-ease(t/.45);
     if(story[shot].sheet){
@@ -694,13 +717,13 @@
     running=true;
     // o vídeo nasce dentro do gesto do jogador, para poder tocar com som
     film=!!FILM[id]&&!reduced.matches&&!!document.createElement('video').canPlayType?.('video/mp4');
-    if(film){filmVideo(id);story=[...SHEETS[id],...endingPlans(id)];}
     const pre=ready[id],token=++playToken;
+    if(film){filmVideo(id);story=filmStory(id);}
     // A cena aparece na hora (tela preta com "segure para pular") e já aceita pular enquanto a arte carrega.
     mount();loading=true;clock=0;hold=0;holding=false;padPrev=true;padHold=0;last=performance.now();raf=requestAnimationFrame(waitFrame);
-    Promise.all([pre?.art||loadArt('capitulo-'+id+'.png'),pre?.ending||loadArt('capitulos-epilogos.png?v=0.38.10')]).then(([img,ending])=>{
+    Promise.all([pre?.art||loadArt('capitulo-'+id+'.png'),pre?.ending||loadArt(endingFile(id))]).then(([img,ending])=>{
       if(!running||token!==playToken)return;
-      art=img;endingArt=ending;if(img||film)story=[...SHEETS[id],...endingPlans(id)];
+      art=img;endingArt=ending;story=film?filmStory(id):img?[...SHEETS[id],...endingPlans(id)]:STORIES[id];
       loading=false;cancelAnimationFrame(raf);start();
     });
     return true;
@@ -717,7 +740,8 @@
   }
   function mount(){
     el=document.createElement('section');el.className='chapter-cine';el.setAttribute('aria-label','Cena de encerramento do capítulo');
-    el.innerHTML='<canvas class="cine-pix"></canvas><canvas class="cine-text"></canvas><p class="sr-only" aria-live="polite"></p><p class="cine-subtitle" aria-live="polite" hidden></p><div class="cine-skip"><span class="cine-ring"></span><span class="cine-hint">Segure para pular</span></div>';
+    el.innerHTML='<canvas class="cine-pix"></canvas><canvas class="cine-text"></canvas><p class="sr-only" aria-live="polite"></p><p class="cine-subtitle" aria-live="polite" hidden></p>'+(film?'<div class="cine-title" data-chapter="'+chapterId+'"><small></small><strong></strong><i></i><span></span></div>':'')+'<div class="cine-skip"><span class="cine-ring"></span><span class="cine-hint">Segure para pular</span></div>';
+    if(film){const box=el.querySelector('.cine-title');['small','strong','span'].forEach((q,i)=>{box.querySelector(q).textContent=TITLE[chapterId][i];});}
     document.body.append(el);
     pix=el.querySelector('.cine-pix');pg=pix.getContext('2d');
     view=el.querySelector('.cine-text');g=view.getContext('2d');

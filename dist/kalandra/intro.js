@@ -19,9 +19,16 @@
   let grain, voiceCue=false;
   /* Filme animado (desenho por partes, com som próprio). O roteiro procedural abaixo continua
    * valendo para movimento reduzido e como reserva se o vídeo falhar ou travar. */
-  const VIDEO_SRC = 'kalandra/assets/prologo-animado.mp4';
-  const VSTART = [0, 3, 9, 13.5, 17, 20.4], VEND = 26;   // início de cada plano no filme
-  const VFOCUS = [.5, .45, .42, .45, .5, .55];             // foco vertical do enquadramento
+  const VIDEO_SRC = 'kalandra/assets/prologo-animado.mp4?v=0.60.0';
+  const VSTART = [0, 5.2, 10.6, 15.0, 18.4, 21.3, 24.0, 27.3, 31.5, 37.7, 41.3, 45.3], VEND = 54.7;   // início de cada plano no filme
+  const VFOCUS = [0.3, 0.3, 0.4, 0.3, 0.5, 0.3, 0.2, 0.2, 0.4, 0.5, 0.15, 0.5];             // o que fica no quadro em telas largas (0 topo, 1 base)
+  // Planos do filme; `still` é o quadro equivalente do roteiro desenhado.
+  const VSHOTS = [
+    { id: 'open', still: 0, cue: 'night' }, { id: 'night', still: 1 }, { id: 'sleep', still: 1 }, { id: 'desk', still: 1 },
+    { id: 'crack', still: 2, cue: 'crack' }, { id: 'wake', still: 2 }, { id: 'light', still: 2 }, { id: 'rift', still: 3, cue: 'rift' },
+    { id: 'fall', still: 4, cue: 'arrival' }, { id: 'land', still: 5, cue: 'impact' }, { id: 'where', still: 5 }, { id: 'kalandra', still: 5 },
+  ];
+  const shots = () => film ? VSHOTS : SHOTS;
   let video = null, film = false, vLast = -1, vStall = 0;
   const track = () => film ? 'prologue_video' : 'prologue';
   function filmVideo() {
@@ -34,9 +41,10 @@
   }
   function toProcedural() {
     if (!film) return;
+    const still = VSHOTS[shotIndex]?.still;
     film = false;
     try { video.pause(); } catch {}
-    if (running && !blocks && shotIndex >= 0 && shotIndex < SHOTS.length) { shotStart = clock; S.prologueCue(SHOTS[shotIndex].id); }
+    if (running && !blocks && still !== undefined) goto(still);
   }
   function startFilm() {
     video.play()?.catch(() => {
@@ -46,14 +54,24 @@
     });
   }
   function drawFilm(i, t, dt) {
-    if (SHOTS[i].id === 'rift' && t >= .9 && !voiceCue) { voiceCue = true; el.dispatchEvent(new CustomEvent('intro-cue', { detail: { kind: 'cry', shot: 'rift', at: .9 } })); }
-    if (SHOTS[i].id === 'open' || SHOTS[i].id === 'fall') { SHOTS[i].draw(t, dt); return; }
+    if (VSHOTS[i].id === 'rift' && t >= .25 && !voiceCue) { voiceCue = true; el.dispatchEvent(new CustomEvent('intro-cue', { detail: { kind: 'cry', shot: 'rift', at: .25 } })); }
     if (video.readyState < 2) return;
-    const sc = Math.max(W / 1536, H / 1024), w = 1536 * sc, h = 1024 * sc;
-    const y = clamp(H / 2 - VFOCUS[i] * h, H - h, 0);
-    g.imageSmoothingEnabled = sc < 1;
-    g.drawImage(video, (W - w) / 2, y, w, h);
+    const fit = Math.min(W / 1536, H / 1024), sc = Math.min(Math.max(W / 1536, H / 1024), fit * 1.19), w = 1536 * sc, h = 1024 * sc;
+    fill('#000');
+    g.imageSmoothingEnabled = true;
+    g.drawImage(video, (W - w) / 2, h > H ? (H - h) * VFOCUS[i] : (H - h) / 2, w, h);
     g.imageSmoothingEnabled = false;
+    if (VSHOTS[i].id === 'open') openTitle(ease((t - .7) / .5) * (1 - ease((t - 3.7) / .5)));
+  }
+  // "TERRA · 00h47" sobre a cidade, com a mesma letra e o mesmo contorno da legenda.
+  function openTitle(a) {
+    if (a <= 0) return;
+    g.save(); g.globalAlpha = a; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.lineJoin = 'round'; g.strokeStyle = '#120d16';
+    const big = clamp(W * .029, 22, 46), small = clamp(W * .019, 16, 30), y = H * .89;
+    for (const [text, size, color, at] of [['TERRA · 00h47', big, '#ffe3a4', y - small * 1.35], ['uma noite como qualquer outra', small, '#f4ecd6', y]]) {
+      g.font = font(size); g.lineWidth = Math.max(4, size * .14); g.strokeText(text, W / 2, at); g.fillStyle = color; g.fillText(text, W / 2, at);
+    }
+    g.restore();
   }
 
   /* ---------- Desenho básico ---------- */
@@ -96,7 +114,7 @@
     if(box.textContent!==line.text){box.textContent=line.text;box.dataset.speaker=line.speaker;box.setAttribute('aria-label',(line.speaker?line.speaker+': ':'')+line.text);}
   }
   function soundCue(kind,action){
-    if(!film)action();el.dataset.cue=kind;el.dispatchEvent(new CustomEvent('intro-cue',{detail:{kind,shot:SHOTS[shotIndex]?.id,at:0}}));
+    if(!film)action();el.dataset.cue=kind;el.dispatchEvent(new CustomEvent('intro-cue',{detail:{kind,shot:shots()[shotIndex]?.id,at:0}}));
   }
   function speedLines(cx, cy, alpha, count = 46, inner = .2) {
     if(reduced.matches)return;
@@ -288,7 +306,7 @@
     } },
     { id: 'land', dur: 6.6, enter() {
       soundCue('impact',()=>S.thump()); shake = 1.2;
-      if (!film) for (let i = 0; i < 26; i++) emit({ kind: 'dust', x: W * (.32 + Math.random() * .2), y: H * .9, vx: (Math.random() - .5) * 700, vy: -80 - Math.random() * 200, gravity: 260, size: 6 + Math.random() * 12, life: 1.4 + Math.random() });
+      for (let i = 0; i < 26; i++) emit({ kind: 'dust', x: W * (.32 + Math.random() * .2), y: H * .9, vx: (Math.random() - .5) * 700, vy: -80 - Math.random() * 200, gravity: 260, size: 6 + Math.random() * 12, life: 1.4 + Math.random() });
     }, draw(t) {
       shake = Math.max(0, 1.2 - t * 2.4);
       // depois do susto, Aurora olha ao redor: a câmera vai para os lados
@@ -311,7 +329,7 @@
       const d = Math.hypot(x / W - .45, y / H - .7);
       blocks.push({ x, y, size, delay: d * .55 + rnd(x * 7 + y) * .35, vx: (x / W - .5) * 300 + (Math.random() - .5) * 120, vy: -120 - Math.random() * 160, rot: (Math.random() - .5) * 4 });
     }
-    shotIndex = SHOTS.length; shotStart = clock;el.dataset.shot='transition';
+    shotIndex = shots().length; shotStart = clock;el.dataset.shot='transition';
     S.stopScene(.6);
     onReveal?.();
   }
@@ -332,17 +350,19 @@
       g.drawImage(snapshot, b.x * sw, b.y * sw, b.size * sw, b.size * sw, -b.size / 2, -b.size / 2, b.size, b.size);
       g.restore();
     }
-    letterbox(1 - ease(t / .8));
+    if (!film) letterbox(1 - ease(t / .8));
     if (!alive && t > 1) finish();
   }
 
   /* ---------- Laço principal ---------- */
   function goto(i) {
-    if (i >= SHOTS.length) { shatter(); return; }
+    const plan = shots();
+    if (i >= plan.length) { shatter(); return; }
     shotIndex = i; shotStart = clock; sceneTime=0;particles = [];voiceCue=false;
-    el.dataset.shot=SHOTS[i].id;el.dataset.index=String(i);$('intro-subtitle').hidden=true;$('intro-subtitle').textContent='';
-    if (!film) S.prologueCue(SHOTS[i].id);
-    SHOTS[i].enter?.();
+    el.dataset.shot=plan[i].id;el.dataset.index=String(i);$('intro-subtitle').hidden=true;$('intro-subtitle').textContent='';
+    if (film) { if (plan[i].cue) soundCue(plan[i].cue); return; }
+    S.prologueCue(plan[i].id);
+    plan[i].enter?.();
   }
   let padSkip = false;
   function frame(now) {
@@ -355,13 +375,13 @@
     if (film) {
       // o relógio é o próprio vídeo: imagem, som e legenda nunca se desencontram
       const ct = video.currentTime;
-      if (ct === vLast && !video.ended) { vStall += dt; if (vStall > 6) toProcedural(); } else vStall = 0;
+      if (ct === vLast && !video.ended) { vStall += dt; if (vStall > 12) toProcedural(); } else vStall = 0;
       vLast = ct;
     }
     if (film) {
       const ct = video.currentTime;
-      if (video.ended || ct >= VEND - .04) { goto(SHOTS.length); raf = requestAnimationFrame(frame); return; }
-      let idx = 0; while (idx < SHOTS.length - 1 && ct >= VSTART[idx + 1]) idx++;
+      if (video.ended || ct >= VEND - .04) { goto(VSHOTS.length); raf = requestAnimationFrame(frame); return; }
+      let idx = 0; while (idx < VSHOTS.length - 1 && ct >= VSTART[idx + 1]) idx++;
       while (shotIndex < idx) goto(shotIndex + 1);
       t = Math.max(0, ct - VSTART[shotIndex]);
     } else {
@@ -371,10 +391,9 @@
     sceneTime=t;
     g.save();
     g.imageSmoothingEnabled = false;
-    fill('#000');
-    if (film) drawFilm(shotIndex, t, dt); else SHOTS[shotIndex].draw(t, dt);
-    stepParticles(dt); drawParticles();
-    vignette(film ? .45 : .75); filmGrain(); letterbox(film ? .5 : 1);subtitle(t);
+    if (film) drawFilm(shotIndex, t, dt);   // o filme já traz a própria luz: sem vinheta, grão nem faixas por cima
+    else { fill('#000'); SHOTS[shotIndex].draw(t, dt); stepParticles(dt); drawParticles(); vignette(.75); filmGrain(); letterbox(1); }
+    subtitle(t);
     g.restore();
     raf = requestAnimationFrame(frame);
   }
@@ -393,9 +412,9 @@
   let lastInput = 0;
   function advance() {
     lastInput = clock;
-    if (blocks || shotIndex >= SHOTS.length) return;
+    if (blocks || shotIndex >= shots().length) return;
     const next = shotIndex + 1;
-    if (film && next < SHOTS.length) { video.currentTime = VSTART[next] + .001; vLast = -1; vStall = 0; }
+    if (film && next < VSHOTS.length) { video.currentTime = VSTART[next] + .001; vLast = -1; vStall = 0; }
     goto(next);
   }
   function finish() {

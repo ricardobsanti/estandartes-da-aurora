@@ -174,7 +174,7 @@
 .memories header>span,.memories small { color:#7a5a3c;letter-spacing:.2em; }
 .memories h1 { color:#5e374c;font-size:clamp(24px,4vw,40px);margin:8px 0 12px; }
 .memories p { color:#7a5a3c;line-height:1.5;margin:0; }
-.memories-cards { display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;margin:26px 0; }
+.memories-cards { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin:26px 0; }
 .memories-cards button { position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-width:0;padding:10px 10px 16px;
   background:#f9e9c4;border:1px solid #a37b51;color:#4a2c1e;font:inherit;cursor:pointer;box-shadow:3px 4px 0 #4a2c1e38;transform:rotate(-.7deg);transition:transform .16s,box-shadow .16s; }
 .memories-cards button:nth-child(2) { transform:rotate(.7deg); }
@@ -185,8 +185,10 @@
 .memory-art { display:block;width:100%;aspect-ratio:3/2;background-size:200% 200%;image-rendering:pixelated;border:1px solid #7a5a3c;box-sizing:border-box; }
 .memory-archive { background-image:url('kalandra/assets/capitulo-archive.png'); }
 .memory-glasshouse { background-image:url('kalandra/assets/capitulo-glasshouse.png'); }
-.memories strong { color:#2c1810;font-size:clamp(20px,2.8vw,27px);font-weight:400; }
-.memories-cards button>span { align-self:flex-end;margin:3px 2px 0;padding:5px 9px;color:#a8443a;border:2px solid #a8443a;box-shadow:0 0 0 2px #f9e9c4,0 0 0 3px #a8443a;transform:rotate(-3deg);font-size:15px; }
+.memory-forest { background-image:url('kalandra/assets/capitulo-forest.png'); }
+.memories-cards button:nth-child(3) { transform:rotate(-.5deg); }
+.memories strong { color:#2c1810;text-align:left;font-size:clamp(20px,2.8vw,27px);font-weight:400; }
+.memories-cards button>span { align-self:flex-end;margin:auto 2px 0;padding:5px 9px;color:#a8443a;border:2px solid #a8443a;box-shadow:0 0 0 2px #f9e9c4,0 0 0 3px #a8443a;transform:rotate(-3deg);font-size:15px; }
 .memories footer { display:flex;justify-content:space-between;align-items:center;gap:20px;border-top:2px solid #4a2c1e59;padding-top:18px; }
 .memories-back { position:relative;padding:9px 26px;border:0;border-bottom:2px solid #7a5a3c66;background:transparent;color:#4a2c1e;font:inherit;cursor:pointer; }
 .memories-back:is(:hover,:focus-visible) { color:#8a2e2e;background:#c9935a3d;box-shadow:inset 0 -2px #a8443a; }

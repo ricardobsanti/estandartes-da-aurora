@@ -1,7 +1,8 @@
 const {chromium}=require('@playwright/test'),{fork}=require('node:child_process'),path=require('node:path'),fs=require('node:fs'),assert=require('node:assert/strict');
 const server=fork(path.resolve(__dirname,'../tools/serve.cjs'),[],{env:{...process.env,PORT:'4195'},stdio:'pipe'});
 (async()=>{await new Promise(r=>server.stdout.once('data',r));const browser=await chromium.launch({executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'});try{
- const page=await browser.newPage({viewport:{width:1280,height:800}}),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('http://127.0.0.1:4195/?abertura=0');
+ const page=await browser.newPage({viewport:{width:1280,height:800}}),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.route('**/*.mp4*',r=>r.abort()); // sem o filme: confere a reserva ilustrada
+ await page.goto('http://127.0.0.1:4195/?abertura=0');
  const stats=await page.evaluate(async()=>{
   const img=new Image();img.src='kalandra/assets/capitulos-epilogos.png';await img.decode();
   const sample=t=>{const c=AuroraChapterMotion.render(img,0,'ending',t,{talking:true});return new Uint8ClampedArray(c.getContext('2d').getImageData(0,0,768,512).data)};

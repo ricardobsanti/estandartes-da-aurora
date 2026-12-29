@@ -16,7 +16,7 @@ const server=fork(path.resolve(__dirname,'../tools/serve.cjs'),[],{env:{...proce
   await page.waitForTimeout(400);
   await page.screenshot({path:process.env.AURORA_SCREENSHOT||'C:/Users/ricar/.codex/visualizations/2026/11/25/01a21333-b822-7303-bd77-00aad0238bf8/memories.png'});
   const before=await page.evaluate(()=>localStorage.getItem('estandartes-kalandra:v1'));
-  for(const id of ['archive','glasshouse']){
+  for(const id of ['archive','glasshouse','forest']){
    await page.locator(`[data-memory="${id}"]`).click();
    await page.waitForFunction(()=>AuroraChapterCine.running&&AuroraChapterCine.sheet);
    await page.waitForTimeout(500);
@@ -27,7 +27,7 @@ const server=fork(path.resolve(__dirname,'../tools/serve.cjs'),[],{env:{...proce
   }
   await page.keyboard.press('Escape');await page.locator('.memories').waitFor({state:'hidden'});
   await page.waitForFunction(()=>document.activeElement.id==='replay-chapters');
-  console.log('OK duas cenas em campanha nova, retorno à galeria, foco e progresso preservados');
+  console.log('OK três cenas em campanha nova, retorno à galeria, foco e progresso preservados');
   await page.evaluate(()=>{window.testPad={index:0,id:'Xbox Wireless Controller',mapping:'standard',connected:true,axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};Object.defineProperty(navigator,'getGamepads',{value:()=>[testPad]});});
   if(await page.locator('#optionsSheet').isVisible())await page.locator('[data-oclose]').click();
   await page.locator('#open-options').click();await page.locator('[data-otab=cenas]').click();await page.locator('#replay-chapters').click();
