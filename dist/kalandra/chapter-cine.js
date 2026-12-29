@@ -464,16 +464,16 @@
    * O vídeo é o relógio: imagem, som e legenda nunca se desencontram. Os planos ilustrados acima
    * continuam valendo para movimento reduzido e como reserva se o vídeo falhar ou travar. */
   const FILM={
-    archive:{src:'capitulo-archive.mp4?v=0.60.0',start:[0, 4.6, 9.8, 12.8, 15.6, 21.4, 26.6, 31.0, 36.6, 41.6, 46.6, 52.2],end:62.6,focus:[0.2, 0.3, 0.3, 0.5, 0.1, 0.3, 0.2, 0.4, 0.3, 0.5, 0.2, 0.15],still:[0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5],title:[3.2, 9]},
-    glasshouse:{src:'capitulo-glasshouse.mp4?v=0.60.0',start:[0, 5.0, 9.4, 14.0, 19.4, 24.0, 29.0, 34.8, 38.4, 47.0, 52.2],end:62.6,focus:[0.5, 0.3, 0.7, 0.6, 0.2, 0.1, 0, 0.1, 0.2, 0.6, 0.4],still:[0, 0, 0, 1, 1, 2, 2, 3, 4, 4, 5],title:[3.2, 9]},
-    forest:{src:'capitulo-forest.mp4?v=0.60.0',start:[0.0, 5.0, 11.0, 15.2, 20.8, 24.8, 28.0, 36.0, 41.4, 45.0, 50.4, 54.4, 60.8, 68.4, 70.8],end:89.6,focus:[0.5, 0.2, 0.2, 0.5, 0.5, 0.5, 0.5, 0.3, 0.5, 0.7, 0.95, 0, 0.2, 0.9, 0.5],still:[0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 3, 4, 5, 5],title:[3.6, 15.2]},
+    archive:{src:'capitulo-archive.mp4?v=0.61.0',start:[0, 4.6, 9.8, 12.8, 15.6, 21.4, 26.6, 31.0, 36.6, 41.6, 46.6, 52.2],end:62.6,focus:[0.2, 0.3, 0.3, 0.5, 0.1, 0.3, 0.2, 0.4, 0.3, 0.5, 0.2, 0.15],still:[0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5],title:[3.2, 9]},
+    glasshouse:{src:'capitulo-glasshouse.mp4?v=0.61.0',start:[0, 5.0, 9.4, 14.0, 19.4, 24.0, 29.0, 34.8, 38.4, 47.0, 52.2],end:62.6,focus:[0.5, 0.3, 0.7, 0.6, 0.2, 0.1, 0, 0.1, 0.2, 0.6, 0.4],still:[0, 0, 0, 1, 1, 2, 2, 3, 4, 4, 5],title:[3.2, 9]},
+    forest:{src:'capitulo-forest.mp4?v=0.61.0',start:[0.0, 5.0, 11.0, 15.2, 20.8, 24.8, 28.0, 36.0, 41.4, 45.0, 50.4, 54.4, 60.8, 68.4, 70.8],end:89.6,focus:[0.5, 0.2, 0.2, 0.5, 0.5, 0.5, 0.5, 0.3, 0.5, 0.7, 0.95, 0, 0.2, 0.9, 0.5],still:[0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 3, 4, 5, 5],title:[3.6, 15.2]},
   };
   const TITLE={
     archive:['CAPÍTULO I CONCLUÍDO','Arquivo das Marés','Próximo destino: os Jardins de Vidro'],
     glasshouse:['CAPÍTULO II CONCLUÍDO','Jardins de Vidro','Continua…'],
     forest:['CAPÍTULO III CONCLUÍDO','Floresta dos Ecos','Continua…'],
   };
-  const endingFile=id=>id==='forest'?'capitulo-forest-fim.png?v=0.60.0':'capitulos-epilogos.png?v=0.38.10';
+  const endingFile=id=>id==='forest'?'capitulo-forest-fim.png?v=0.61.0':'capitulos-epilogos.png?v=0.38.10';
   // Planos do filme: `focus` escolhe o que fica no quadro em telas largas; `still` é o plano ilustrado equivalente.
   function filmStory(id){
     const F=FILM[id],last=F.start.length-1;

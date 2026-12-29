@@ -1,11 +1,11 @@
-// Batalha por turnos no navegador. Uso: node tests/turn-battle-browser.cjs [ermitao|moreia|ceifeira|caracol|cavaleiro|urutau|fornalha|sineiro] (sem nome, todas
-// ao mesmo tempo, cada uma no seu processo). O mini-chefe desperta quando a Aurora chega à arena, a câmera
+// Batalha por turnos no navegador. Uso: node tests/turn-battle-browser.cjs [ermitao|moreia|ceifeira|caracol|cavaleiro|urutau|fornalha|sineiro] (sem nome, todas,
+// uma de cada vez: juntas, disputam o processador e a medida de fluidez deixa de valer). O mini-chefe desperta quando a Aurora chega à arena, a câmera
 // se aproxima, o painel do caderno aparece ao lado dela, o teclado navega e, apertando Enter no instante
 // dos golpes, a Aurora vence; depois a exploração volta com o HUD de sempre.
 const WHO={ermitao:{page:'salao',from:{x:740,y:330},key:'KeyD',foes:['ermitao','cascudo','cascudo']},moreia:{page:'cisterna',from:{x:262,y:512},key:'KeyS',foes:['moreia','mariposa','mariposa']},ceifeira:{page:'orquidario',from:{x:790,y:300},key:'KeyD',foes:['ceifeira','espinheiro','esporeira']},caracol:{page:'adega',from:{x:596,y:300},key:'KeyS',foes:['caracol','caramujo','caramujo']},cavaleiro:{page:'guarda',from:{x:436,y:196},key:'KeyA',foes:['cavaleiro','escudeiro','escudeiro']},urutau:{page:'clareira',from:{x:752,y:330},key:'KeyD',foes:['urutau','ourico','ourico']},fornalha:{page:'carvoaria',from:{x:250,y:530},key:'KeyD',foes:['fornalha','fagulha','fagulha']},sineiro:{page:'aldeia',from:{x:150,y:560},key:'KeyD',foes:['sineiro','cincerro','cincerro']}};
 const {chromium}=require('@playwright/test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{fork}=require('node:child_process');
 const name=process.argv[2];
-if(!name){for(const id of Object.keys(WHO))fork(__filename,[id]).on('exit',c=>{if(c)process.exitCode=1;});return;}
+if(!name){const ids=Object.keys(WHO),next=()=>{const id=ids.shift();if(id)fork(__filename,[id]).on('exit',c=>{if(c)process.exitCode=1;next();});};next();return;}
 const who=WHO[name],PORT={ermitao:'4194',moreia:'4195',ceifeira:'4196',caracol:'4197',cavaleiro:'4198',urutau:'4199',fornalha:'4200',sineiro:'4201'}[name],out='art/turn-battle-'+name;fs.mkdirSync(out,{recursive:true});
 const server=fork(path.resolve(__dirname,'../tools/serve.cjs'),[],{env:{...process.env,PORT},stdio:'pipe'});
 const U='http://127.0.0.1:'+PORT;

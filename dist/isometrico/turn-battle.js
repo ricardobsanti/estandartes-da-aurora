@@ -181,7 +181,7 @@
     const camera=slotOf(focus,def.camera||[0,-12]);
     const p=w.pet,ally=p?{p,def:Pets.PETS[p.id],home:slotOf(focus,def.pet||[def.hero[0]+48,def.hero[1]+30]),from:{x:p.x,y:p.y},rest:0}:null;
     if(p)Object.assign(p,{state:'idle',t:0,moving:false,z:0,fairy:true});
-    w.battle={phase:'intro',t:0,time:0,focus,home,camera,start:{x:h.x,y:h.y},foes,boss:foes[0],ally,who:'hero',shield:0,guard:null,tide:0,again:false,bonus:false,bond:0,
+    w.battle={phase:'intro',t:0,time:0,focus,home,camera,start:{x:h.x,y:h.y},foes,boss:foes[0],ally,who:'hero',shield:0,guard:null,tide:0,again:false,bonus:false,bond:w.testBond?BOND.max:0,
       menu:{level:'root',index:0,sub:0,target:0,pet:0},boost:0,lumes:0,act:null,queue:[],fx:[],zoom:0,turn:0,
       away:null,banner:{kicker:'Mini-chefe',text:title,t:0},brace:0,react:null,freeze:0,surprise:!!opts.surprise,
       stats:{timedHits:0,timedBlocks:0,locks:0,interrupts:0},title,pending:null};
@@ -440,9 +440,15 @@
   const Script=Moves.create({strike,cue,heroAt,heroIdle,petAt,petIdle,sideOf,faceToward,fromScreen,alive,dry,unit});
   function jointAct(w,b,foe){
     const a=b.ally,J=Pets.JOINTS[a.def.element];
-    b.bond=0;b.bonus=true;if(a.rest)a.rest--; // vale pela vez dos dois
+    b.bond=w.testBond?BOND.max:0;b.bonus=true;if(a.rest)a.rest--; // vale pela vez dos dois
     b.banner={kicker:'Golpe conjunto',text:J.name,t:0};
-    return{kind:'joint',duo:true,element:a.def.element,...Script.petJoint(w,b,foe)};
+    const act={kind:'joint',duo:true,element:a.def.element,...Script.petJoint(w,b,foe)};
+    // Com filme: os dois erguem o golpe e seguram, a faixa conta a cena, e a luta retoma com ele já caindo.
+    if(root.AuroraJointFilm?.has(a.def.id)){
+      const X=Moves.JOINT[a.def.element],film=act.film={hold:.8,from:Math.max(X.ready,X.hit[0]-.5),done:false},{cam,cine}=act,meio={x:(b.home.x+b.boss.e.x)/2,y:(b.home.y+b.boss.e.y)/2,z:22,zoom:1,rate:6};
+      act.cam=t=>film.done?cam(t):meio;act.cine=t=>film.done?cine(t):true;
+    }
+    return act;
   }
   const AID={
     warmth(w){heal(w,w.hero.maxHp*.28);},
@@ -864,6 +870,8 @@
       const a=b.act;
       if(input?.press)pressAct(w,b);
       dt*=a.tempo?.(a.t)??1;
+      if(a.film&&!a.film.done)dt=Math.min(dt,Math.max(0,a.film.hold-a.t));
+      else if(a.film&&a.t<a.film.from)a.t=a.film.from;
       a.t+=dt;
       for(const c of a.cues)if(!c.done&&a.t>=c.at){c.done=true;c.fn(w,b);}
       a.pose(w,a.t);

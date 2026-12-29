@@ -140,7 +140,7 @@
       const C={w,b,a,p,h,id,X,c0,c,A,B,u,dir,face,side,list,foe,step,hero,pet,abre,volta,perto,arena,hit,chefe,par};
       const R=DUO[el](C);
       const last=X.hit.at(-1);
-      R.cues.unshift(cue(0,()=>{push(b,{id:'joint_'+el,element:el,foe:el==='wind'?foe:null,list,home:{...b.home},pet:{...a.home},c,boss:{x:chefe.x,y:chefe.y},T:X});w.events.push({type:'jointStart',element:el});}),
+      R.cues.unshift(cue(0,()=>{push(b,{id:'joint_'+el,element:el,foe:el==='wind'?foe:null,list,home:{...b.home},pet:{...a.home},c,boss:{x:chefe.x,y:chefe.y},T:X});if(!b.act?.film)w.events.push({type:'jointStart',element:el});}),
         cue(.78,()=>w.events.push({type:'specialReady',battle:true})),big(last));
       return{...R,cam:t=>t<X.ready?perto(1.42,4):R.cam(t),cine:t=>t<last+.62};
     }

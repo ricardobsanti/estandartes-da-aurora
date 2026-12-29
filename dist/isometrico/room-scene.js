@@ -53,6 +53,7 @@
     if(fromKalandra&&!w.preview&&!w.prototype)Campaign.enterChapter(w);
     // ?pet=nivea nos andares de teste; no capítulo, o companheiro escolhido na Incubadora.
     root.AuroraCompanion?.attach(w,w.campaignRun?.companion||(w.prototype?params.get('pet'):null));if(w.pet)root.AuroraCompanionArt?.load();
+    w.testBond=!!w.prototype&&params.has('laco'); // ?laco: nos andares de teste, o Laço fica sempre cheio
     cache.clear();
   };
   const point=(o,x,y,z=0)=>A.point(o,x,y,z);

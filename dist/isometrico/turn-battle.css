@@ -165,4 +165,12 @@ body.touch #turnBattle .tb-keys { display:none; }
 #turnBattle.cine .tb-bar { translate:0 0; }
 #turnBattle.cine :is(.tb-boss,.tb-party,.tb-order) { opacity:0; }
 #turnBattle.cine .tb-tip { display:none; }
+#turnBattle.filme .tb-bar.top { translate:0 -102%; }
+#turnBattle.filme .tb-bar.low { translate:0 102%; }
+/* Faixa diagonal do filme: sempre a largura inteira, centrada, por cima da luta e abaixo da pausa. */
+#jointFilm { position:fixed; z-index:8; left:50%; top:50%; width:max(100vw,calc(100vh*16/9)); aspect-ratio:16/9; translate:-50% -50%; pointer-events:none; }
+#jointFilm[hidden], #jointLine[hidden] { display:none; }
+#jointLine { position:fixed; z-index:9; left:50%; bottom:7%; translate:-50% 0; width:90%; margin:0; text-align:center; pointer-events:none; font:400 clamp(20px,2.3vw,40px)/1.2 Pixelify,monospace; font-variant-ligatures:none; color:#ffe3a4;
+ text-shadow:0 3px #120d16,3px 0 #120d16,-3px 0 #120d16,0 -3px #120d16,2px 2px #120d16,-2px 2px #120d16,2px -2px #120d16,-2px -2px #120d16; }
+@media (orientation:portrait) { #jointFilm { width:150vw; } }
 @media (prefers-reduced-motion:reduce) { #turnBattle .tb-bar { transition:none; } }

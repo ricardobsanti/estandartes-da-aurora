@@ -125,10 +125,12 @@
     if(!warmed)warm(w,ctx.view);
     const b=w?.battle;
     document.body.classList.toggle('in-battle',!!b);
-    if(!b){if(!el.classList.contains('warming'))set(el,'hidden',true);lastOrder='';return;}
+    if(!b){root.AuroraJointFilm?.update(w,false);if(!el.classList.contains('warming'))set(el,'hidden',true);lastOrder='';return;}
     set(el,'hidden',false);
     const shown=b.zoom>.5&&!['outro'].includes(b.phase);
     el.classList.toggle('shown',shown);
+    root.AuroraJointFilm?.update(w,!!root.auroraDungeon?.paused);
+    el.classList.toggle('filme',!!b.act?.film&&!b.act.film.done);
     el.classList.toggle('cine',shown&&!!b.act?.cine?.(b.act.t)); // golpe conjunto: tarjas fechadas e folhas recolhidas
     // Mini-chefe no alto.
     const be=b.boss.e;

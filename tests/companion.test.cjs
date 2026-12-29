@@ -120,3 +120,13 @@ test('encenação: quadros existem, a cena anda com o relógio da ação, a câm
     assert.ok(Math.hypot(w.hero.x-b.home.x,w.hero.y-b.home.y)<1&&Math.hypot(w.pet.x-b.ally.home.x,w.pet.y-b.ally.home.y)<1,tag+' de volta ao lugar');
   }
 });
+test('golpe conjunto: todo companheiro tem o seu filme, com o arquivo no lugar e as duas falas da Aurora',()=>{
+  const fs=require('node:fs'),path=require('node:path'),{FILMS,has}=require('../dist/isometrico/joint-film.js');
+  assert.deepEqual(Object.keys(FILMS).sort(),[...IDS].sort());
+  for(const id of IDS){
+    const f=FILMS[id],P=Pets.PETS[id],file=path.join(__dirname,'../dist/isometrico',f.src.split('?')[0]);
+    assert.ok(has(id)&&fs.statSync(file).size>500000,id);assert.ok(f.end>3&&f.end<4,id);
+    assert.deepEqual(f.lines.map(l=>l[2]),[`Vamos, ${P.pet}!`,`${Pets.JOINTS[P.element].name}!`],id);
+    assert.ok(f.lines.every(l=>l[0]<l[1]&&l[1]<f.end),id);
+  }
+});
