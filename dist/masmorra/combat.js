@@ -119,6 +119,7 @@
   }
 
   function enterRoom(world, room, fromDir) {
+    if (world.room !== room) root.AuroraRefugio?.guarda(world); // quem sai do acampamento tem para onde voltar
     world.room = room;
     world.finishBeat = null;
     world.dashBeat = null;
@@ -442,6 +443,7 @@
     if (input.roll) h.rollBuffer = TUNING.roll.buffer;
     // Poção, Alvorada e pulo também ficam guardados por um instante (antes duravam um quadro só).
     h.potionBuffer = Math.max(0, (h.potionBuffer || 0) - dt);
+    h.brewBuffer = Math.max(0, (h.brewBuffer || 0) - dt);
     h.specialBuffer = Math.max(0, (h.specialBuffer || 0) - dt);
     h.jumpBuffer = Math.max(0, (h.jumpBuffer || 0) - dt);
     bufferActions(h, input);
@@ -535,6 +537,7 @@
     }
 
     if (h.state === 'potion') {
+      if (h.brew && !h.healed && h.t >= H.potion.healAt) { h.healed = true; root.AuroraCamp.drink(world, h.brew); }
       if (!h.healed && h.t >= H.potion.healAt) {
         h.healed = true;
         const before = h.hp;
@@ -542,7 +545,7 @@
         world.fx.push({ kind: 'heal', x: h.x, y: h.y - 26, value: h.hp - before, t: 0 });
         world.events.push({ type: 'healed' });
       }
-      if (h.t >= H.potion.duration) { h.state = 'move'; h.t = 0; }
+      if (h.t >= H.potion.duration) { h.state = 'move'; h.t = 0; h.brew = null; }
       return;
     }
 
@@ -629,11 +632,23 @@
       h.potionBuffer = 0;
       if (Bag.count(world.bag, 'tonic') > 0 && h.hp < h.maxHp) {
         Bag.remove(world.bag, 'tonic', 1);
-        h.state = 'potion'; h.t = 0; h.healed = false;
+        h.state = 'potion'; h.t = 0; h.healed = false; h.brew = null;
         world.events.push({ type: 'potion' });
         return;
       }
       world.events.push({ type: 'denied', reason: h.hp >= h.maxHp ? 'Vida cheia' : 'Sem tônicos' });
+    }
+    // Frasco de energia da cozinha do acampamento: o mesmo gesto do tônico.
+    if (input.brew || h.brewBuffer > 0) {
+      const id = root.AuroraCamp?.brewFor(world), full = h.energy >= TUNING.special.max;
+      h.brewBuffer = 0;
+      if (id && !full) {
+        Bag.remove(world.bag, id, 1);
+        h.state = 'potion'; h.t = 0; h.healed = false; h.brew = id;
+        world.events.push({ type: 'potion' });
+        return;
+      }
+      if (id) world.events.push({ type: 'denied', reason: 'Energia cheia' });
     }
     const mv = input.move;
     const m = Math.min(1, Math.hypot(mv.x, mv.y));
@@ -714,6 +729,7 @@
 
   function bufferActions(h, input) {
     if (input.potion) h.potionBuffer = 0.25;
+    if (input.brew) h.brewBuffer = 0.25;
     if (input.special) h.specialBuffer = 0.25;
     if (input.jump && h.state !== 'jump') h.jumpBuffer = 0.25;
   }
@@ -733,6 +749,7 @@
     if (p.echo && e.dying < 0) (world.echoes ||= []).push({ e, room: world.room, damage: Math.max(1, Math.round(damage * p.echo)), arma: step.arma, dir: { ...h.attackDir }, t: .2 });
     if (!step.heavy || h.hits.size > 1) return;
     if (p.burn && e.dying < 0) { if (!(e.burn > 0)) e.burnTick = .5; e.burn = p.burn.time; e.burnPower = p.burn.power; }
+    if (p.toll && e.dying < 0) p.toll.forEach((mult, i) => (world.echoes ||= []).push({ e, room: world.room, damage: Math.max(1, Math.round(damage * mult)), arma: step.arma, dir: { ...h.attackDir }, t: .32 * (i + 1), toll: i + 1 }));
     if (p.heal && h.hp < h.maxHp) {
       const before = h.hp; h.hp = Math.min(h.maxHp, h.hp + p.heal);
       world.fx.push({ kind: 'heal', x: h.x, y: h.y - 26, value: h.hp - before, t: 0 });
@@ -743,14 +760,14 @@
       if (damageEnemy(world, o, Math.max(1, Math.round(damage * p.wave.mult)), 90, { x: dx / d, y: dy / d }, { hitstop: 0, ambient: true }) !== false) hitFx(world, step.arma, o, 10);
     }
   }
-  // Pétalas que voltam: cada uma corta sozinha, um instante depois.
+  // Pétalas que voltam e toques que ressoam: cada um fere sozinho, um instante depois.
   function updateEchoes(world, dt) {
     if (!world.echoes?.length) return;
     for (const q of world.echoes) {
       if ((q.t -= dt) > 0 || q.room !== world.room || q.e.dying >= 0 || !world.enemies.includes(q.e)) continue;
       if (damageEnemy(world, q.e, q.damage, 0, q.dir, { hitstop: 0, ambient: true, weight: .5 }) !== false) {
-        hitFx(world, q.arma, q.e, enemyTuning(q.e).impactZ ?? 14, { volta: true });
-        world.events.push({ type: 'petalReturn' });
+        hitFx(world, q.arma, q.e, enemyTuning(q.e).impactZ ?? 14, { volta: true, toque: q.toll });
+        world.events.push(q.toll ? { type: 'tollReturn', n: q.toll } : { type: 'petalReturn' });
       }
     }
     world.echoes = world.echoes.filter(q => q.t > 0 && q.room === world.room);

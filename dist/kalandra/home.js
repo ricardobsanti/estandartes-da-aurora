@@ -397,7 +397,7 @@
   const XP = ['archive', 'glasshouse', 'forest'], ROMAN = ['I', 'II', 'III'];
   const XP_INFO = {
     archive: { rooms: 10, boss: 'Vigia do Selo', text: 'Salas alagadas sob a biblioteca da maré e um selo que alguém ainda guarda.' },
-    glasshouse: { rooms: 15, boss: 'Regente das Raízes', text: 'Uma estufa tomada por trepadeiras, com vidraças a saltar e uma semente acesa no coração.' },
+    glasshouse: { rooms: 16, boss: 'Regente das Raízes', text: 'Uma estufa tomada por trepadeiras, com vidraças a saltar e uma semente acesa no coração.' },
     forest: { rooms: 23, boss: 'Cerval das Cachoeiras', text: 'Clareiras, rios e ruínas de uma floresta antiga que esqueceu a chuva.' },
   };
   let book = null;

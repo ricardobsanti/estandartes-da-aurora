@@ -9,7 +9,7 @@
   const hex=c=>{const n=parseInt(c.slice(1),16);return[n>>16,n>>8&255,n&255];};
   const STONE=['#121826','#222c40','#364358','#526174','#738290','#9aa8ae','#c4ccca'],RUG=['#1c0814','#3a0f22','#5c1a30','#7c2c3c','#a04c4c'],ROSE=['#300a1c','#5c152a','#902838','#c04a4a','#e89078'],STEEL=['#151a2c','#283149','#45546e','#6d7f94','#a0b0b8','#d8e0da'],GRAVEL=['#10151f','#1c2532','#2b3646','#3f4c5c'],OAK=['#16121e','#2a2130','#45333e','#634a4e','#866660'];
   const S=STONE.map(hex),C=RUG.map(hex),G=GOLD.map(hex),V=GRAVEL.map(hex),A=STEEL.map(hex),grain=(x,y)=>h(F(x/3),F(y/3),9);
-  const sheet=new Image();let ready=false;sheet.onload=()=>{ready=true;};sheet.src=new URL('assets/guarda.png?v=0.58.0',src).href;
+  const sheet=new Image();let ready=false;sheet.onload=()=>{ready=true;};sheet.src=new URL('assets/guarda.png?v=0.59.0',src).href;
   function put(g,name,i,x,y){if(!ready)return;const [sx,sy,w,hh,dx,dy]=Atlas[name][i];g.drawImage(sheet,sx,sy,w,hh,R(x)+dx,R(y)+dy,w,hh);}
   let world=null; // a sala em curso: as armaduras olham para a Aurora
 

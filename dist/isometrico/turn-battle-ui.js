@@ -42,6 +42,8 @@
     whirlwind:'M3 2h9v2H3v7h8V7H7v2H5V5h8v8H1V4h2z',
     frost:'M7 1h2v4l3-3 2 2-3 3h4v2h-4l3 3-2 2-3-3v4H7v-4l-3 3-2-2 3-3H1V7h4L2 4l2-2 3 3z',
     tonic:'M6 1h4v2H9v2h1v1h1v1h1v7H4V7h1V6h1V5h1V3H6zM5 9v3h6V9z',
+    energyPotion:'M6 1h4v2H9v2h1v1h1v1h1v7H4V7h1V6h1V5h1V3H6zM8 7H7v2H6v1h1v3h1v-2h2v-1H8z',
+    dawnEssence:'M6 1h4v2H9v2h1v1h1v1h1v7H4V7h1V6h1V5h1V3H6zM7 7v2H5v1h2v3h2v-3h2V9H9V7z',
     fire:'M7 0h2v2h1v2h2v2h1v6h-1v2h-2v1H6v-1H4v-2H3V7h1V5h2V3h1zM7 7v2H6v3h1v1h2v-1h1V9H9V7z',
     water:'M7 1h2v2h1v2h1v2h1v5h-1v2H9v1H7v-1H5v-2H4V7h1V5h1V3h1zM6 9v2h1v1h2v-1H8v-1H7V9z',
     wind:'M8 2h4v1h1v3h-1v1H1V5h9V4H8zM1 8h13v1h1v3h-1v1h-4v-2h3v-1H1zM1 11h7v1h1v2H8v1H5v-2h2z',
@@ -63,11 +65,11 @@
     const c=TB.commands(w),m=b.menu;
     if(m.level==='root'&&b.who==='pet')return{title:'Vez '+b.ally.def.of,level:'root',index:m.pet,list:c.pet.map(r=>({id:r.id==='petStrike'?b.ally.def.element:r.id,label:r.label,ok:r.ok,info:r.ok?r.hint:r.reason,extra:''}))};
     if(m.level==='root')return{title:'Vez da Aurora',level:'root',index:m.index,list:c.root.map(r=>({id:r.id,label:r.label,ok:r.ok,info:r.ok?r.hint:r.reason,
-      extra:r.id==='dawn'?Math.floor(w.hero.energy)+'/'+T.special.max:r.id==='items'?'×'+c.items[0].qty:''}))};
+      extra:r.id==='dawn'?Math.floor(w.hero.energy)+'/'+T.special.max:r.id==='items'?'×'+c.items.reduce((n,i)=>n+i.qty,0):''}))};
     if(m.level==='skills')return{title:'Técnicas',level:'skills',index:m.sub,list:c.skills.map(s=>({id:s.id,label:s.label,ok:s.ok,
       info:(s.ok?(s.target==='all'?'Brasa em todos os inimigos':'Gelo num inimigo: atrasa a vez dele'):s.reason)+' · custa '+s.cost+' de energia',extra:String(s.cost)}))};
     if(m.level==='items')return{title:'Itens',level:'items',index:m.sub,list:c.items.map(i=>({id:i.id,label:i.label,ok:i.ok,
-      info:i.ok?'Recupera '+T.hero.potion.heal+' de vida':i.reason,extra:'×'+i.qty}))};
+      info:i.ok?i.info:i.reason,extra:'×'+i.qty}))};
     const list=TB.targets(b);
     return{title:'Escolha o alvo',level:'target',index:m.target,list:list.map(f=>({id:'target',label:f.tag,ok:true,
       info:f.cast?'Preparando '+TB.MOVES[f.cast.move].name+': quebre as travas':'Age em '+f.wait+(f.wait===1?' turno':' turnos'),extra:f.e.hp+'/'+f.e.maxHp}))};

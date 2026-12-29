@@ -34,6 +34,7 @@
     tocoVivo: ['Madeira / Semente', 'Um toco antigo que despertou zangado e arremessa sementes pesadas.'],
     ourico: ['Folha / Espinho', 'Cada outono ele troca os espinhos pelas folhas que caem. Mora nos tocos da clareira, onde o chão ainda cheira a serragem.'],
     fagulha: ['Lenha / Brasa', 'Um toro que a fogueira esqueceu de terminar. Anda à noite pela carvoaria atrás de quem lhe deu o fogo.'],
+    cincerro: ['Bronze / Eco', 'Os barqueiros penduravam guizos na proa. Quando os barcos se foram, eles aprenderam a andar.'],
     louvaOrquidea: ['Flor / Lâmina', 'Esconde-se entre as orquídeas e espera, às vezes por uma estação inteira.'],
     guardiaoPonte: ['Madeira / Pedra', 'O velho protetor da ponte. Lento, mas cada golpe derruba árvores.'],
     cervalAntigo: ['Chuva / Natureza', 'O espírito das cachoeiras, guardião da última lembrança da chuva.'],
@@ -118,11 +119,12 @@
   }
 
   function open(world, tab, options = {}) {
-    state.mapOnly = !!options.mapOnly;
+    state.mapOnly = !!options.mapOnly || tab === 'station'; state.station = options.station || null; state.pick = null;
     state.onClose = options.onClose;
     $('menuTabs').hidden = state.mapOnly;
     state.world = world;
     state.mapRoom = world.room;
+    if (!tab && state.tab === 'station') tab = 'bag';
     if (tab) {
       state.tab = tab;
       state.focus = 0; state.recycleArmed = null;
@@ -182,7 +184,7 @@
   }
 
   function statsWith(bag) {
-    const s = C.heroStats({ bag, hero: state.world.hero });
+    const s = C.heroStats({ bag, hero: state.world.hero, gear: state.world.gear });
     s.energy = Math.max(0, Bag.stats(bag).regen - 5); // bônus de energia por golpe vindo do talismã
     return s;
   }
@@ -230,7 +232,7 @@
     if (!it) return null;
     if (it.from === 'equip') return 'Guardar na mochila';
     if (['weapon', 'armor', 'charm'].includes(it.def.type)) return 'Equipar';
-    if (it.id === 'tonic') return 'Beber';
+    if (it.def.type === 'use') return 'Beber';
     return null;
   }
 
@@ -252,11 +254,11 @@
         state.pulse = it.def.type;
         state.focus = 20 + EQUIP.findIndex((e) => e.type === it.def.type); // o cursor acompanha o item até o espaço
       } else msg = 'Não foi possível equipar';
-    } else if (it.id === 'tonic') {
-      if (state.onUse) state.onUse('tonic');
+    } else if (it.def.type === 'use') {
+      if (state.onUse) state.onUse(it.id);
       ok = true;
     } else {
-      msg = 'Material: leve aos artesãos da superfície.';
+      msg = 'Material.';
     }
     if (msg) flash(msg, ok);
     render();
@@ -301,7 +303,7 @@
         <div class="equip">${EQUIP.map((e, k) => {
           const id = bag.equipment[e.type];
           const def = id && Bag.items[id];
-          return `<div class="eq-row" data-type="${e.type}"><button class="slot eq${id ? ' full' : ' empty'}${state.pulse === e.type ? ' pulse' : ''}" data-e="${k}" aria-label="${e.label}${id ? ': ' + def.name : ' vazio'}">${id ? Icons.item(id) : `<span class="ghost">${Icons.ui(e.type === 'weapon' ? 'sword' : e.type === 'armor' ? 'bag' : 'star')}</span>`}</button><div class="eq-label"><small>${e.label}</small><span>${def ? def.name : 'vazio'}</span><em>${def ? statText(def) : ''}</em></div></div>`;
+          return `<div class="eq-row" data-type="${e.type}"><button class="slot eq${id ? ' full' : ' empty'}${state.pulse === e.type ? ' pulse' : ''}" data-e="${k}" aria-label="${e.label}${id ? ': ' + def.name : ' vazio'}">${id ? Icons.item(id) : `<span class="ghost">${Icons.ui(e.type === 'weapon' ? 'sword' : e.type === 'armor' ? 'bag' : 'star')}</span>`}</button><div class="eq-label"><small>${e.label}</small><span>${def ? def.name + (state.world.gear?.[id]?.rank ? ' +' + state.world.gear[id].rank : '') : 'vazio'}</span><em>${def ? statText(def) : ''}</em></div></div>`;
         }).join('')}</div>
       </div>
       <ul class="stats">
@@ -346,7 +348,7 @@
     }
     const d = it.def;
     const extra = EQUIPPABLE.includes(d.type) ? bonusText(d) : '';
-    const effect = EQUIPPABLE.includes(d.type) ? [statText(d), extra].filter(Boolean).join(' · ') : d.id === 'tonic' ? 'Recupera 35 de vida' : '';
+    const effect = EQUIPPABLE.includes(d.type) ? [statText(d), extra].filter(Boolean).join(' · ') : it.id === 'tonic' ? 'Recupera 35 de vida' : d.type === 'use' ? '+' + root.AuroraTuning.hero.brews[it.id] + ' de energia' : '';
     const label = actionLabel();
     const stones = it.from === 'slot' ? Bag.recycleValue(it.id) : 0;
     const touch = document.body.classList.contains('touch');
@@ -375,7 +377,7 @@
       </div>
       ${compare || `<p>${d.description}</p>`}
       ${d.gift ? `<p class="gift"><b>Dom</b> ${d.gift}</p>` : ''}
-      ${btns ? `<div class="detail-actions">${btns}</div>` : '<p class="hint">Material de forja: leve aos artesãos da superfície.</p>'}`;
+      ${btns ? `<div class="detail-actions">${btns}</div>` : ''}`;
     const btn = $('detailAct');
     if (btn) btn.addEventListener('click', () => act());
     const recBtn = $('detailRecycle');
@@ -622,13 +624,62 @@
     right.querySelector('.tech-learn')?.addEventListener('click', learnTechnique);
   }
 
+  // ---------- Acampamento: forja de campo e cozinha (masmorra/acampamento.js) ----------
+  // A mesma regra das outras escolhas: lista à esquerda, um cursor, detalhe à direita, Enter/A confirma.
+  const Camp = root.AuroraCamp, SLOT_NAME = { weapon: 'Arma', armor: 'Traje' };
+  const stationKeys = () => state.station === 'forge' ? Camp.SLOTS : Camp.RECIPES.map(r => r.id);
+  const stationOk = id => state.station === 'forge' ? Camp.piece(state.world, id).ok : Camp.recipe(state.world, id).ok;
+  const have = (id, n, tem) => `<li class="${tem < n ? 'lack' : ''}"><span class="mini">${Icons.item(id)}</span><span>${id === 'coin' ? 'Moedas' : Bag.items[id].name}</span><b>${tem}/${n}</b></li>`;
+  function choosePick(id) {
+    if (id === state.pick) return;
+    root.AuroraSound?.ui('hover'); state.pick = id; state.focus = stationKeys().indexOf(id); render();
+  }
+  function useStation() {
+    if (performance.now() < (state.learnAt || 0)) return;
+    const id = state.pick, forge = state.station === 'forge';
+    if (!(forge ? Camp.forge(state.world, id) : Camp.cook(state.world, id))) { root.AuroraSound?.ui('deny'); return; }
+    root.AuroraSound?.camp?.(state.station); state.pulse = id; render();
+    const el = document.querySelector('#menuPages .camp-plate'); el?.classList.add('done');
+    state.pulse = null;
+  }
+  function renderStation(left, right) {
+    const w = state.world, forge = state.station === 'forge', keys = stationKeys();
+    if (!keys.includes(state.pick)) state.pick = keys.find(stationOk) || keys[0];
+    state.focus = keys.indexOf(state.pick);
+    const pad = root.AuroraGamepad?.active, enter = pad ? root.AuroraGamepad.label('a') : 'Enter';
+    const row = id => {
+      const p = forge ? Camp.piece(w, id) : Camp.recipe(w, id), on = id === state.pick;
+      const name = forge ? (p.def ? p.def.name + (p.rank ? ` +${p.rank}` : '') : 'Nada equipado') : p.def.name;
+      const sub = forge ? SLOT_NAME[id] : `No cinto: ${p.have}`;
+      return `<button type="button" class="tech-opt camp-opt${p.ok ? '' : ' off'}" role="radio" aria-checked="${on}" tabindex="${on ? 0 : -1}" data-pick="${id}">
+        <i class="camp-art">${forge ? (p.def ? Icons.item(p.id) : '') : Icons.item(id)}</i><span><b>${name}</b><small>${sub}</small></span></button>`;
+    };
+    left.innerHTML = `<header><h2>${Camp.STATIONS[state.station].title}</h2><span class="count"><b class="gold">${w.bag.gold}</b> moedas</span></header>
+      <div class="tech-list" role="radiogroup" aria-label="${Camp.STATIONS[state.station].title}">${keys.map(row).join('')}</div>`;
+    const p = forge ? Camp.piece(w, state.pick) : Camp.recipe(w, state.pick), G = Camp.GAIN;
+    const change = (label, a, b) => `<li><span>${label}</span><b>${a}<i>▸</i><em>${b}</em></b></li>`;
+    const max = forge && p.rank >= Camp.MAX_RANK;
+    const gains = !forge || !p.def || max ? '' : `<ul class="camp-need">${state.pick === 'weapon' ? change('Ataque', shown(p.def) + p.rank * G.attack, shown(p.def) + (p.rank + 1) * G.attack)
+      : change('Defesa', (p.def.defense || 0) + p.rank * G.defense, (p.def.defense || 0) + (p.rank + 1) * G.defense) + change('Vida', w.hero.maxHp, w.hero.maxHp + G.vitality)}</ul>`;
+    const need = forge ? (p.def && !max ? have('coin', p.cost.coin, p.have.coin) + have('ore', p.cost.ore, p.have.ore) : '') : p.need.map(q => have(q.id, q.n, q.have)).join('');
+    right.innerHTML = `<header><h2>${p.def ? p.def.name : 'Nada equipado'}</h2></header>
+      <article class="tech-detail camp-detail" data-station="${state.station}">
+        <div class="camp-plate"><i></i>${p.def ? Icons.item(forge ? p.id : state.pick) : ''}${forge ? `<span class="camp-rank">${Array.from({ length: Camp.MAX_RANK }, (_, i) => `<b class="${i < p.rank ? 'on' : ''}"></b>`).join('')}</span>` : ''}</div>
+        ${forge ? gains : `<p>${p.def.description}</p>`}
+        ${need ? `<ul class="camp-need">${need}</ul>` : ''}
+        <button type="button" class="tech-learn" tabindex="-1" ${p.ok ? '' : 'disabled'}>${p.ok ? `${forge ? 'Forjar' : 'Preparar'}<kbd>${enter}</kbd>` : p.reason}</button>
+      </article>`;
+    left.querySelectorAll('.camp-opt').forEach(o => o.addEventListener('click', () => choosePick(o.dataset.pick)));
+    right.querySelector('.tech-learn').addEventListener('click', useStation);
+  }
+
   // ---------- Renderização e foco ----------
 
   function render(flip) {
     if (!state.world) return;
     document.querySelectorAll('#menuTabs .tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === state.tab));
     const left = $('pageLeft'), right = $('pageRight');
-    ({ bag: renderBag, bestiary: renderBestiary, map: renderMap, records: renderRecords, techniques: renderTechniques, options: renderOptions })[state.tab](left, right);
+    ({ bag: renderBag, bestiary: renderBestiary, map: renderMap, records: renderRecords, techniques: renderTechniques, station: renderStation, options: renderOptions })[state.tab](left, right);
     if (flip) {
       const pages = $('menuPages');
       pages.classList.remove('flip');
@@ -644,7 +695,7 @@
     if (state.tab === 'map') return [...document.querySelectorAll('#menuPages .map-room')];
     if (state.tab === 'bestiary') return [...document.querySelectorAll('#menuPages .beast')];
     if (state.tab === 'options') return [...document.querySelectorAll('#menuPages .opt')];
-    if (state.tab === 'techniques') return [...document.querySelectorAll('#menuPages .tech-opt')];
+    if (state.tab === 'techniques' || state.tab === 'station') return [...document.querySelectorAll('#menuPages .tech-opt')];
     if (state.tab === 'records') return [...document.querySelectorAll('#menuPages .record-entry:not(:disabled)')];
     return [];
   }
@@ -667,7 +718,7 @@
       cursor.hidden = true;
       return;
     }
-    if(state.tab==='techniques') {
+    if(state.tab==='techniques'||state.tab==='station') {
       if(!fromScroll)el.focus({preventScroll:true});
       cursor.hidden=true;return;
     }
@@ -719,8 +770,9 @@
       cmds.push([pad ? lbl('x') : 'R', 'Organizar', 'sort']);
     }
     if (state.tab === 'techniques' && canLearn()) cmds.push([pad ? lbl('a') : 'Enter', 'Aprender', 'learn']);
+    if (state.tab === 'station' && stationOk(state.pick)) cmds.push([pad ? lbl('a') : 'Enter', state.station === 'forge' ? 'Forjar' : 'Preparar', 'station']);
     if(!state.mapOnly)cmds.push([pad ? lbl('lb') : 'Q', 'Aba anterior', 'prev'], [pad ? lbl('rb') : 'E', 'Próxima aba', 'next']);
-    cmds.push([pad ? lbl('b') : state.mapOnly ? 'Esc' : 'I', state.mapOnly ? 'Voltar à pausa' : 'Fechar', 'close']);
+    cmds.push([pad ? lbl('b') : state.mapOnly ? 'Esc' : 'I', state.tab === 'station' ? 'Fechar' : state.mapOnly ? 'Voltar à pausa' : 'Fechar', 'close']);
     const bar = $('menuCommands');
     bar.innerHTML = cmds.map(([k, label, id]) => `<button class="cmd" data-c="${id}">${touch ? '' : `<kbd>${k}</kbd>`}<span>${label}</span></button>`).join('');
     bar.querySelectorAll('.cmd').forEach((b) => b.addEventListener('click', () => command(b.dataset.c)));
@@ -729,6 +781,7 @@
   function command(c) {
     if (c === 'act') act();
     else if (c === 'learn') learnTechnique();
+    else if (c === 'station') useStation();
     else if (c === 'recycle') recycleFocused();
     else if (c === 'sort') { Bag.sort(state.world.bag); state.focus = 0; flash('Mochila organizada', true); render(); }
     else if (c === 'prev') cycleTab(-1);
@@ -740,6 +793,7 @@
     const list = focusables();
     if (!list.length) return;
     if (state.tab === 'techniques') { chooseTechnique(list[(state.focus + dy + dx + list.length) % list.length].dataset.technique); return; }
+    if (state.tab === 'station') { choosePick(list[(state.focus + dy + dx + list.length) % list.length].dataset.pick); return; }
     if (state.tab === 'bag') {
       let f = state.focus;
       if (f < 20) {
@@ -777,6 +831,7 @@
     if (code === 'KeyJ' || code === 'Enter' || code === 'Space') {
       if (state.tab === 'bag') act();
       else if (state.tab === 'techniques') learnTechnique();
+      else if (state.tab === 'station') useStation();
       else focusables()[state.focus]?.click();
       return true;
     }
@@ -784,7 +839,7 @@
       if (state.tab === 'bag') recycleFocused();
       return true;
     }
-    if (code === 'KeyR') { command('sort'); return true; }
+    if (code === 'KeyR') { if (state.tab === 'bag') command('sort'); return true; }
     if (code === 'KeyI' || code === 'KeyB' || code === 'Escape' || code === 'KeyL' || code === 'Tab') { close(); return true; }
     return true; // demais teclas não chegam ao jogo com o diário aberto
   }

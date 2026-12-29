@@ -101,7 +101,7 @@
   if(family==='chest'&&!p.opened){const v=A.point(o,p.x+12,p.y+8,z+17),phase=(t*.27+hash(p.x,p.y))%1;if(phase<.12){g.save();g.globalAlpha*=Math.sin(phase/.12*Math.PI)*.8;dot(g,v.x,v.y,'#f5dfa3',2,1);dot(g,v.x,v.y-1,'#ffedc2');g.restore();}}
   if(family==='record'){const v=A.point(o,p.x+7,p.y+5,z+26),curl=reduced?0:Math.round(Math.sin(t*1.6+p.x)*.65);dot(g,v.x,v.y-1-curl,'#f6eac5',3,1);dot(g,v.x+2,v.y-curl,'#a49b7d');}
   if(family==='water'&&p.healing){dot(g,q.x-2,q.y-5,p.used?'#68796f':'#b8e4d5',5,2);dot(g,q.x,q.y-6,p.used?'#536961':'#e1efba');}
-  const interactive=!!(p.chest&&!p.opened||p.record||p.healing&&!p.used||p.kind==='brazier'&&p.lit===false||p.kind==='forestSluice');
+  const interactive=!!(p.chest&&!p.opened||p.record||p.healing&&!p.used||p.station||p.kind==='brazier'&&p.lit===false||p.kind==='forestSluice');
   if(interactive&&w&&Math.hypot(p.x-w.hero.x,p.y-w.hero.y)<44){
    const f=p.footprint||{w:18,d:16},a=f.w/2+3,b=f.d/2+3;g.save();g.globalAlpha*=.45;for(const [dx,dy]of [[-a,-b],[a,b]])A.line(g,o,[[p.x+dx-Math.sign(dx)*5,p.y+dy,z+.2],[p.x+dx,p.y+dy,z+.2],[p.x+dx,p.y+dy-Math.sign(dy)*5,z+.2]],colors[family]||'#ced2a2');g.restore();
   }

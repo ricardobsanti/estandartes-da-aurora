@@ -9,7 +9,7 @@ test('população varia nos três capítulos, conserva as quantidades e começa 
    const w=world(seed,id);seen.add(JSON.stringify(positions(w)));
    for(const room of w.floor.rooms.values())M.withRoom(room,()=>{
     assert.equal(room.spawns.length,source[room.id]?.spawns.length||0);assert.equal(room.props.filter(p=>p.chest).length,room.id==='archive'?1:source[room.id].props.filter(p=>p[0]==='chest').length);
-    if(room.miniboss)return; // salas grandes têm posições escolhidas à mão (iso-room.test.cjs confere os pontos livres)
+    if(room.miniboss||room.ilha)return; // salas grandes e acampamentos têm posições escolhidas à mão (iso-room.test.cjs confere os pontos livres)
     for(const s of room.spawns){const radius=C.enemyTuning(s).radius;assert.equal(P.reserved(room,s,radius),false,id+': '+room.id);assert.equal(D.blockedLocal(room,s.x,s.y,radius,false),false,id+': '+room.id);}
     for(const chest of room.props.filter(p=>p.chest)){const free={...room,props:room.props.filter(p=>p!==chest)};assert.equal(P.reserved(room,chest,22),false,room.id);assert.equal(D.blockedLocal(free,chest.x,chest.y,22,false),false,room.id);}
     for(let i=0;i<room.spawns.length;i++)for(let j=i+1;j<room.spawns.length;j++){const a=room.spawns[i],b=room.spawns[j];assert.ok(Math.hypot(a.x-b.x,a.y-b.y)>=C.enemyTuning(a).radius+C.enemyTuning(b).radius+10,room.id);}

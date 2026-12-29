@@ -31,7 +31,7 @@
   }
 
   // Salas grandes com arte própria (piso, enfeites, vida) e os vãos que elas trazem: cada uma no seu arquivo.
-  const BIG={deep:'AuroraCistern',palm:'AuroraPalm',cellar:'AuroraCellar',guard:'AuroraGuard',grove:'AuroraGrove',kiln:'AuroraKiln'},BAYS={lancetas:'AuroraGuard',tapete:'AuroraGuard',armas:'AuroraGuard',garrafas:'AuroraCellar',vitral:'AuroraCellar',sluice:'AuroraCistern',estufa:'AuroraPalm',lua:'AuroraPalm'},big=room=>BIG[room.theme]&&root[BIG[room.theme]];
+  const BIG={deep:'AuroraCistern',palm:'AuroraPalm',cellar:'AuroraCellar',guard:'AuroraGuard',grove:'AuroraGrove',kiln:'AuroraKiln',hamlet:'AuroraHamlet',campMata:'AuroraCampArt',campVidro:'AuroraCampArt'},BAYS={lancetas:'AuroraGuard',tapete:'AuroraGuard',armas:'AuroraGuard',garrafas:'AuroraCellar',vitral:'AuroraCellar',sluice:'AuroraCistern',estufa:'AuroraPalm',lua:'AuroraPalm'},big=room=>BIG[room.theme]&&root[BIG[room.theme]];
 
   /* ---------- Paredes ---------- */
   function wallSheet(len,bays,seed){
@@ -168,6 +168,8 @@
       bays:{n:[[0,100,'blind'],[100,196,'garrafas'],[196,292,'garrafas'],[292,390,'blind'],[390,514,'vitral'],[514,613,'blind']],w:[[0,85,'garrafas'],[85,153,'door'],[153,249,'blind'],[249,320,'garrafas'],[320,392,'blind']]}},
     grove:{wall:112,calm:[.70,.98,1.10],lift:1.2,stone:ST.moss,floor:()=>root.AuroraGrove.tone,bays:{n:[],w:[]}},
     kiln:{wall:112,calm:[1.06,.95,.95],lift:1.16,stone:ST.bronze,floor:()=>root.AuroraKiln.tone,bays:{n:[],w:[]}},
+    hamlet:{wall:126,calm:[.92,1.05,1.0],lift:1.12,stone:ST.bronze,floor:()=>root.AuroraHamlet.tone,bays:{n:[],w:[]}},
+    campMata:{calm:[1,1,1],bays:{n:[],w:[]}},campVidro:{calm:[1,1,1],bays:{n:[],w:[]}}, // o planetinha se desenha sozinho (camp-art.js)
     guard:{wall:112,calm:[.86,.97,1.19],stone:ST.steel,floor:()=>root.AuroraGuard.tone,
       bays:{n:[[0,110,'armas'],[110,220,'lancetas'],[220,300,'blind'],[300,380,'blind'],[380,460,'blind'],[460,540,'blind'],[540,613,'blind']],w:[[0,28,'slit'],[28,142,'tapete'],[142,222,'blind'],[222,302,'blind'],[302,392,'blind']]}},
     archive:{calm:[.84,1,1.22],stone:ST.sea,n:['books','sea','blind'],w:['blind','books'],floor:()=>parquet(PAL.deck)},
@@ -357,7 +359,7 @@
   }
   function link2(g,x,y,v){if(v){dot(g,x-2,y-6,INK,5,12);dot(g,x-1,y-5,IRON[4],1,10);dot(g,x,y-5,IRON[2],2,10);}else{dot(g,x-5,y-5,INK,11,10);dot(g,x-4,y-6,INK,9,12);dot(g,x-4,y-5,IRON[3],9,10);dot(g,x-4,y-5,IRON[4],7,2);dot(g,x+3,y-3,IRON[1],2,7);dot(g,x-1,y-2,INK,3,4);}}
   const DRAW={hallPillar:pillar,hallGlobe:globe,hallShelf:shelf,hallDesk:desk,hallLight:lighthouse,hallBoat:boat,hallSkull:skull};
-  function prop(g,o,p,t){const f=DRAW[p.kind];if(f)f(g,P(o,p.x,p.y),p,t);else if(p.kind==='hallChain')chain(g,o,p,t);else if(p.kind==='hallRib')rib(g,o,p,p.front);else if(p.kind==='hallSpine')spine(g,o,p);}
+  function prop(g,o,p,t){const f=DRAW[p.kind];if(f)f(g,P(o,p.x,p.y,root.AuroraRoomModel?.elevation(p.x,p.y)||0),p,t);else if(p.kind==='hallChain')chain(g,o,p,t);else if(p.kind==='hallRib')rib(g,o,p,p.front);else if(p.kind==='hallSpine')spine(g,o,p);}
 
   /* ---------- Vida: água, peixes, feixes, lustres, farol, correntes em primeiro plano ---------- */
   function floorLive(g,w,o,t,view){

@@ -29,7 +29,7 @@ const server=fork(path.resolve(__dirname,'../tools/serve.cjs'),[],{env:{...proce
  console.log('OK sombras projetadas, ilhas oscilantes, poças, abrigo e arcos nas duas orientações');
  console.log('OK 8 folhas/140 quadros, transparência, barras, marcha pela distância, parada e movimento reduzido');
  const enter=async id=>{await p.evaluate(id=>{const w=auroraDungeon.world;AuroraCombat.enterRoom(w,[...w.floor.rooms.values()].find(r=>r.id===id),null);w.hero.invul=999;Object.assign(w.hero,AuroraForest.safePoint(w.room,240,247,7));w.roomBanner=null;},id);await p.waitForTimeout(1100)};
- for(const id of ['forestEntry','fernTrail','lanternCamp','hollow','falls','warden','elder']){await enter(id);await p.screenshot({path:out+'/forest-polish-'+id+'.png'});}
+ for(const id of ['forestEntry','fernTrail','oldRuins','hollow','falls','warden','elder']){await enter(id);await p.screenshot({path:out+'/forest-polish-'+id+'.png'});}
  // Os encontros mudam a cada expedição: basta uma sala em que o lobo ou o javali ande de verdade.
  let moving=[];for(const id of ['hollow','den','fernTrail','lastGate']){await enter(id);moving=await p.evaluate(()=>auroraDungeon.world.enemies.filter(e=>e.forestTravel>1).map(e=>e.type));if(moving.includes('loboMusgo')||moving.includes('javaliCasca'))break;}assert.ok(moving.includes('loboMusgo')||moving.includes('javaliCasca'),moving.join());
  await p.evaluate(()=>{const w=auroraDungeon.world,e=window.alvo=w.enemies.find(e=>e.type==='loboMusgo'||e.type==='javaliCasca');AuroraCombat.damageEnemy(w,e,1,30,{x:1,y:0});});await p.waitForTimeout(500);assert.ok(await p.evaluate(()=>alvo.hp<alvo.maxHp&&alvo.state!=='stagger'));

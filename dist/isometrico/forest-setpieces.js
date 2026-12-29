@@ -12,13 +12,11 @@
  riverBend:[[[88,104,1],[440,282,0]],[[1,409,113],[8,125,284]],'rope','river','ribbon'],
  rootBridge:[[[84,100,2],[438,292,3]],[[15,176,85],[7,412,111]],'root','roots','threads'],
  ferry:[[[92,285,1],[429,104,1]],[[8,125,106],[1,420,287]],'rope','landing','split'],
- lanternCamp:[[[76,285,0],[450,286,3]],[[0,270,312],[13,414,104],[8,131,285]],'rope','camp','ribbon'],
  warden:[[[70,113,3],[443,281,2]],[[5,132,87],[3,418,98],[4,115,279]],'stone','arena','veil'],
  highCanopy:[[[65,113,0],[120,286,2],[450,285,0]],[[7,401,98],[11,140,100]],'root','canopy','threads'],
  falls:[[[78,287,1],[439,116,2]],[[14,125,104],[9,413,285]],'stone','terrace','veil'],
  hollow:[[[65,110,2],[448,280,2],[423,104,3]],[[7,130,282],[13,143,100],[11,420,287]],'root','hollow','threads'],
  den:[[[73,281,3],[451,100,3]],[[7,132,102],[8,418,284]],'root','thorns','split'],
- cistern:[[[73,112,1],[447,285,1]],[[9,125,280],[3,416,104]],'stone','cistern','split'],
  seasons:[[[70,287,2],[450,108,0]],[[6,125,99],[5,417,284]],'stone','seasons','veil'],
  lastGate:[[[74,285,2],[447,285,2]],[[15,146,90],[14,417,104]],'stone','gate','split'],
  elder:[[[75,281,0],[447,105,0]],[[5,123,101],[6,416,280]],'stone','crown','veil'],
@@ -29,7 +27,6 @@
  const designs=Object.fromEntries(Object.entries(rows).map(([id,[trees,landmarks,bridge,ground,fall]])=>[id,{id,trees,landmarks,bridge,ground,fall}]));
  function apply(room){
   const d=designs[room.id];if(!d)return;room.forest.design=d;
-  if(room.id==='lanternCamp'){const source=room.props.find(p=>p.kind==='forestSpring');if(source)Object.assign(source,{x:125,y:82});}
   room.props=room.props.filter(p=>!['forestTree','forestRuin','forestShelter','forestWaypost','forestSupply','forestLog','forestFern','forestLantern'].includes(p.kind));
   const free=(x,y,r)=>(root.AuroraForestLayout||require('./forest-layout.js')).contains(room.boundary,x,y,r)&&!(room.forest.water&&root.AuroraForest.wet(room,x,y))&&!Object.keys(room.doors).some(dir=>{const p={n:[256,36],s:[256,348],w:[-24,192],e:[536,192]}[dir];return Math.hypot(x-p[0],y-p[1])<r+29;})&&!room.props.some(p=>p.blockers?.length&&Math.hypot(x-p.x,y-p.y)<r+(p.r||8)+8)&&!room.spawns.some(e=>Math.hypot(e.x-x,e.y-y)<r+10+20);
   const add=(kind,x,y,r,height,variant)=>{const at=[[x,y],[x-36,y],[x+36,y],[x,y-30],[x,y+30],[x-28,y+25],[x+28,y-25]].find(([a,b])=>free(a,b,r));if(at)room.props.push({kind,x:at[0],y:at[1],r,height,variant,blockers:[[0,0,r]]});};

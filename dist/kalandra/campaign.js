@@ -209,16 +209,48 @@
     function fall(world) {
       const run = world?.campaignRun, state = read();
       if (!run?.start || run.fallen || run.revision !== state.revision || run.created !== state.created) return false;
-      run.fallen = true;
+      run.fallen = true; run.shadowBefore = copy(state.shadow || null); run.fallRevision = state.revision;
       const now = carried(world.bag), items = [];
       for (const [id, qty] of Object.entries(now)) {
         const more = qty - (run.start.items[id] || 0);
-        if (more > 0 && id !== 'tonic' && !Bag.items[id]?.quest) items.push({ id, qty: more });
+        if (more > 0 && Bag.items[id]?.type !== 'use' && !Bag.items[id]?.quest) items.push({ id, qty: more });
       }
       const gold = Math.max(0, count(world.bag.gold) - run.start.gold);
       if (!world.ultimaSala || !gold && !items.length) return false;
       state.shadow = { chapter: run.id, room: world.ultimaSala, gold, items };
       save(state);
+      run.fallRevision = state.revision;
+      return true;
+    }
+    /* Ela acorda no acampamento (refugio.js): o que já levava ao sair de lá volta com ela, e a sombra fica só com o que veio depois. */
+    function wake(fallen, world) {
+      const run = fallen?.campaignRun, back = world?.campaignRun, state = read();
+      if (!run?.fallen || !back || run.fallRevision !== state.revision || run.created !== state.created) return false;
+      const had = carried(world.bag), items = [];
+      for (const [id, qty] of Object.entries(carried(fallen.bag))) {
+        const more = qty - (had[id] || 0);
+        if (more > 0 && Bag.items[id]?.type !== 'use' && !Bag.items[id]?.quest) items.push({ id, qty: more });
+      }
+      const gold = Math.max(0, count(fallen.bag.gold) - count(world.bag.gold));
+      const lost = fallen.ultimaSala && (gold || items.length);
+      state.shadow = lost ? { chapter: run.id, room: fallen.ultimaSala, gold, items } : run.shadowBefore || null;
+      save(state);
+      if (lost) { world.sombra = copy(state.shadow); back.shadowDone = false; }
+      back.revision = state.revision;
+      return true;
+    }
+    /* Forja de campo, no acampamento: o nível novo já fica no save. O que ela trouxe do Pátio e gastou ali também sai do Pátio. */
+    function fieldForge(world, id) {
+      const run = world?.campaignRun, state = read();
+      if (!run || run.fallen || run.revision !== state.revision || run.created !== state.created) return false;
+      state.gear[id] = { rune: null, ...state.gear[id], rank: Math.min(MAX_RANK, count(world.gear?.[id]?.rank)) };
+      if (run.start && state.bag) {
+        const gold = run.start.gold - count(world.bag.gold), ore = (run.start.items.ore || 0) - Bag.count(world.bag, 'ore');
+        if (gold > 0) { state.bag.gold = Math.max(0, state.bag.gold - gold); run.start.gold -= gold; }
+        if (ore > 0) { Bag.remove(state.bag, 'ore', Math.min(ore, Bag.count(state.bag, 'ore'))); run.start.items.ore -= ore; }
+      }
+      save(state);
+      run.revision = state.revision;
       return true;
     }
     function hearVoice(world = null) {
@@ -324,7 +356,7 @@
       let n = 0; try { n = Number(s?.getItem(SLOT_KEY)); } catch { /* sem armazenamento */ }
       if (Number.isInteger(n) && n >= 1 && n <= SLOTS_MAX) { slot = n; break; }
     }
-    return { get slot() { return slot; }, slots, select, settle, remove, read, finishPrologue, acceptMantle, enterChapter, fall, hearVoice, canReturn, returnFromChapter, equipment, improve, incubate, hatch, setCompanion,
+    return { get slot() { return slot; }, slots, select, settle, remove, read, finishPrologue, acceptMantle, enterChapter, fall, wake, hearVoice, fieldForge, canReturn, returnFromChapter, equipment, improve, incubate, hatch, setCompanion,
       PETS, RUNES, FORGE, MAX_RANK, INCUBATION_MS, CHAPTERS, unlocked, owns };
   }
 

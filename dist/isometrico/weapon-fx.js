@@ -19,6 +19,7 @@
     espadaVitral:['#241040','#5c2c8c','#a45cd0','#ffc870','#fff0c0','#ffffff'],
     lancaRoseira:['#30081a','#7c1830','#c43a48','#f47c68','#ffd4bc','#ffffff'],
     linguaBrasa:['#2a0c12','#7c1c1c','#d2461c','#ff9a34','#ffe08a','#ffffff'],
+    vozSino:['#10201e','#27584e','#5c9c84','#dcc078','#fff0c8','#ffffff'],
     penaLua:['#1e1a3c','#4c4a84','#8c90c4','#d8d4e4','#fff8dc','#ffffff'],
   };
   /* Peças pequenas, sem contorno pesado, no molde das runas: nascem miúdas, abrem, escurecem, encolhem e viram um
@@ -35,6 +36,7 @@
     pena:[['....5','..444','.4343','43..','2...'],['..5','.43','2..']],
     estrela:[['..4..','.454.','45554','.454.','..4..'],['.4.','454','.4.']],
     espinho:[['..5','.44','.33','22.'],['.4','3.']],
+    sino:[['..4..','.345.','.345.','34454','..2..'],['.4.','345','.2.']],
     rosa:[['.343.','34543','.4354','.232.'],['.43','34.']],
   };
   // k: idade de 0 a 1. A cor desce a rampa junto com o tamanho, então nenhuma peça some acesa.
@@ -91,6 +93,12 @@
       if(s>.55){const u=(s-.55)/.45;dot(g,x0+Math.sin(s*9+i)*3,q.pe-H-8-u*20,u<.5?c[2]:'#4a4044',u<.6?2:1);}}}
   // Corte fino da pétala que volta.
   function risco(g,q,t,c,f){const k=t/.42;if(k>=1)return;const s=f.seed%2?1:-1;for(let i=-13;i<=13;i++){const u=(i+13)/26;if(u>k*3.4||u<k*1.7-.7)continue;const y=R(-i*.62*s-Math.cos(i/13*1.5)*4),m=Math.abs(i)<7&&k<.5?2:1;dot(g,q.x+i,q.y+y+m,c[k<.5?2:1]);dot(g,q.x+i,q.y+y,c[k<.35?5:k<.6?4:3],1,m);}}
+  /* Som que se vê: arcos dos dois lados do alvo, abrindo um atrás do outro. Cada arco afina, falha em pontos e escurece antes de sumir. */
+  function ressoa(g,q,t,c,r,seed,n=3){
+    for(let j=0;j<n;j++){const k=(t-j*.11)/(.62+j*.06);if(k<0||k>=1)continue;const R0=9+r*sai(k),ab=.95-.35*k,N=R(R0*1.7),tom=k<.22?4:k<.48?3:k<.74?2:1;
+      for(const lado of[-1,1])for(let i=0;i<=N;i++){const u=i/N*2-1;if(h(i*3+j*17+seed+(lado>0?5:0))<k*1.35-.45-(1-Math.abs(u))*.25)continue;const a=u*ab,x=q.x+lado*Math.cos(a)*R0,y=q.y+Math.sin(a)*R0*.86,m=Math.abs(u)<.6&&k<.55?2:1;
+        dot(g,x+lado,y+1,c[Math.max(0,tom-2)],m,1);dot(g,x,y,c[Math.max(1,tom-(Math.abs(u)>.75?1:0)-(j>1?1:0))],m,1);}}
+  }
   const fagulhas=(g,q,t,f,id,n,more)=>sparks(g,q.x,q.y,t,{n,c:TOM[id],v:80,seed:f.seed,up:24,grav:40,life:.6,...more});
 
   /* solta: o que sai da lâmina no corte (n peças, sobe, peso) · bate: o estouro no alvo. */
@@ -107,6 +115,8 @@
     espadaVitral:{luz:'#ffc870',solta:vidro,n:5,sobe:16,peso:20,vida:.65,bate(g,q,t,f){fagulhas(g,q,t,f,'espadaVitral',f.crit?14:8);roda(g,q,t,f.seed,vidro,{n:f.crit?12:f.heavy?9:5,r:f.crit?36:f.heavy?29:20,gira:-.18,sobe:14,peso:16,vida:.95});}},
     lancaRoseira:{luz:'#f47c68',solta:uma('lancaRoseira',['petala','espinho'],5),n:4,sobe:16,peso:4,vida:.75,bate(g,q,t,f){fagulhas(g,q,t,f,'lancaRoseira',8);if(f.heavy)espinhos(g,q,t,f.seed);roda(g,q,t,f.seed,uma('lancaRoseira',['rosa','petala','petala2'],3),{n:f.heavy?7:4,r:f.heavy?26:19,gira:-.25,sobe:24,balanca:4,vida:1.05});}},
     penaLua:{luz:'#fff2c4',solta:uma('penaLua',['pena','estrela'],3),n:4,sobe:14,peso:4,vida:.85,bate(g,q,t,f){fagulhas(g,q,t,f,'penaLua',7,{v:60});if(f.heavy)crescente(g,q,t,TOM.penaLua);roda(g,q,t,f.seed,uma('penaLua',['pena','estrela','pena'],2),{n:f.heavy?8:4,r:f.heavy?28:20,gira:.1,sobe:22,peso:12,balanca:6,vida:1.15});}},
+    vozSino:{luz:'#dcc078',solta:uma('vozSino',['sino','estrela'],3),n:4,sobe:16,peso:26,vida:.75,bate(g,q,t,f){if(f.volta){const u=f.toque||1;ressoa(g,q,t,TOM.vozSino,u>1?15:24,f.seed,u>1?1:2);roda(g,q,t,f.seed,uma('vozSino',['sino'],3),{n:u>1?1:3,r:15,sobe:16,balanca:4,vida:.8});return;}
+      fagulhas(g,q,t,f,'vozSino',9,{v:70});ressoa(g,q,t,TOM.vozSino,f.heavy?34:14,f.seed,f.heavy?3:1);if(f.heavy)onda(g,q,t,TOM.vozSino,28,f.seed);roda(g,q,t,f.seed,uma('vozSino',['sino','estrela'],3),{n:f.heavy?7:3,r:f.heavy?27:18,gira:.12,sobe:20,peso:20,balanca:5,vida:1});}},
     linguaBrasa:{luz:'#ff9a34',solta:uma('linguaBrasa',['brasa'],8),n:7,sobe:30,peso:-30,vida:.75,bate(g,q,t,f){if(f.volta){lambe(g,q,t,f.seed,4,17,11);roda(g,q,t,f.seed,uma('linguaBrasa',['brasa'],8),{n:3,r:13,sobe:26,balanca:3,vida:.9});return;}
       fagulhas(g,q,t,f,'linguaBrasa',10,{grav:-20});if(f.heavy)lambe(g,q,t,f.seed,8,31,20);roda(g,q,t,f.seed,uma('linguaBrasa',['brasa'],8),{n:f.heavy?10:5,r:f.heavy?27:19,gira:.16,sobe:32,peso:-10,balanca:4,vida:1.1});}},
   };

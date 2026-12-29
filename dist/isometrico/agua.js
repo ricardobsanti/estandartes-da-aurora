@@ -12,6 +12,7 @@
     mare:['#0c2836','#123a4a','#1c5464','#3c8c98','#94d6d4','#f0fffa'],
     jardim:['#0f2f36','#16444a','#22646a','#4c9c94','#a8dfc8','#f4fff0'],
     bosque:['#12303a','#1a4650','#2a6670','#5a9ea0','#b4dcd0','#f2fff4'],
+    brejo:['#0a1c20','#102a2c','#183a38','#2e5c50','#7ea486','#e4eec0'],
     fonte:['#103644','#1a5264','#2a7888','#58b4c0','#aee8e4','#ffffff'],
   };
   const ALFA=[.84,.78,.74,.82,.94,1],BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16-.5);
@@ -36,12 +37,13 @@
 
   /* ---------- Superfície ---------- */
   // pts: contorno em pontos da tela, contados da origem que será passada a pinta(). fura: contornos que ficam secos.
-  function superficie(pts,{fura=[]}={}){
+  // onde(x, y): filtro opcional, para formas que um contorno só não descreve.
+  function superficie(pts,{fura=[],onde=null}={}){
     tabelas();let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const [x,y]of pts){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
     x0=F(x0)-1;y0=F(y0)-1;const w=Math.ceil(x1)+2-x0,h=Math.ceil(y1)+2-y0,d=new Float32Array(w*h);
     const risca=(p,v)=>{for(let y=0;y<h;y++){const Y=y+y0+.5,xs=[];for(let i=0,j=p.length-1;i<p.length;j=i++){const [ax,ay]=p[i],[bx,by]=p[j];if(ay>Y!==by>Y)xs.push(ax+(Y-ay)/(by-ay)*(bx-ax));}
       xs.sort((a,b)=>a-b);for(let k=0;k+1<xs.length;k+=2)for(let x=Math.max(0,Math.ceil(xs[k]-x0-.5));x<w&&x+x0+.5<xs[k+1];x++)d[y*w+x]=v;}};
-    risca(pts,99);for(const p of fura)risca(p,0);
+    risca(pts,99);for(const p of fura)risca(p,0);if(onde)for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(d[y*w+x]&&!onde(x+x0+.5,y+y0+.5))d[y*w+x]=0;
     // Distância até a margem, no plano do chão (um ponto na vertical da tela vale dois).
     const at=(x,y)=>x<0||y<0||x>=w||y>=h?0:d[y*w+x];
     for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(d[y*w+x])d[y*w+x]=Math.min(d[y*w+x],at(x-1,y)+1,at(x,y-1)+2,at(x-1,y-1)+2.24,at(x+1,y-1)+2.24);

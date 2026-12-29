@@ -40,6 +40,9 @@
     linguaBrasa: { name: 'Língua de Brasa', type: 'weapon', icon: 'sword', rarity: 'Raro', attack: 35, unique: true,
       description: 'A ponta da língua da Serpente-Fornalha, fria no cabo e acesa no fio.',
       gift: 'O golpe final deixa o alvo em chamas por algum tempo.' },
+    vozSino: { name: 'Voz do Sino', type: 'weapon', icon: 'sword', rarity: 'Raro', attack: 36, unique: true,
+      description: 'Fundida com a borda do sino que a aldeia tocava nas cheias. Ainda guarda a última hora.',
+      gift: 'O golpe final ressoa e fere mais duas vezes, cada vez mais baixo.' },
     conchaSonora: { name: 'Concha Sonora', type: 'charm', icon: 'magic', rarity: 'Incomum', energy: 3, unique: true,
       description: 'Quem a encosta no ouvido escuta a cisterna cheia, como era antes. Concede +3 de energia de Alvorada por golpe.' },
     capaParreira: { name: 'Capa da Parreira', type: 'armor', icon: 'hero', rarity: 'Incomum', defense: 5, unique: true,
@@ -48,6 +51,10 @@
       description: 'Avelãs da primeira lua do outono. Os ouriços juram que dão sorte. Concede +6 de energia de Alvorada por golpe.' },
     mantoFuligem: { name: 'Manto de Fuligem', type: 'armor', icon: 'hero', rarity: 'Raro', defense: 7, unique: true,
       description: 'O avental de quem cuidava dos fornos. Nem o fogo quis ficar com ele. Reduz o dano recebido em 7.' },
+    guizoBarqueiro: { name: 'Guizo do Barqueiro', type: 'charm', icon: 'magic', rarity: 'Raro', energy: 7, unique: true,
+      description: 'Pendia da proa do último barco a deixar a aldeia. Concede +7 de energia de Alvorada por golpe.' },
+    energyPotion: { name: 'Poção de Energia', type: 'use', icon: 'potion', rarity: 'Incomum', description: 'Seiva fervida com um eco que não quis ir embora. Devolve duas cartas de energia.' },
+    dawnEssence: { name: 'Essência da Alvorada', type: 'use', icon: 'potion', rarity: 'Raro', description: 'A gema se desfez na seiva quente e deixou a luz para trás. Enche toda a energia.' },
     bone: { name: 'Osso Antigo', type: 'material', icon: 'bone', rarity: 'Material', description: 'Restos de quem guardou a cripta antes de você. Os artesãos sabem o que fazer com ele.' },
     shroud: { name: 'Mortalha Rúnica', type: 'material', icon: 'cloth', rarity: 'Incomum', description: 'Tecido gasto com runas ainda quentes. Usado para encantar trajes.' },
     gem: { name: 'Gema da Aurora', type: 'material', icon: 'gem', rarity: 'Raro', description: 'Uma luz presa em cristal. Rara e muito valiosa.' },
@@ -89,6 +96,8 @@
     lancaRoseira: { crit: 12, luck: 3 },
     penaLua: { crit: 16, luck: 5, atkSpeed: 6 },
     linguaBrasa: { crit: 15, luck: 4, atkSpeed: 5 },
+    vozSino: { crit: 14, luck: 5, atkSpeed: 4 },
+    guizoBarqueiro: { crit: 13, luck: 10, atkSpeed: 9 },
     mantoFuligem: { crit: 6, luck: 4, atkSpeed: 4 },
     conchaSonora: { crit: 8, luck: 4, atkSpeed: 4 },
     capaParreira: { crit: 5, luck: 3, atkSpeed: 3 },
@@ -111,7 +120,7 @@
   };
 
   // Baús das salas grandes: o sorteio de sempre e mais uma peça que só existe ali.
-  Object.assign(TABLES, { cisternChest: [...TABLES.chest, ['conchaSonora', 1]], cellarChest: [...TABLES.chest, ['capaParreira', 1]], groveChest: [...TABLES.chest, ['colarAvela', 1]], kilnChest: [...TABLES.chest, ['mantoFuligem', 1]] });
+  Object.assign(TABLES, { cisternChest: [...TABLES.chest, ['conchaSonora', 1]], cellarChest: [...TABLES.chest, ['capaParreira', 1]], groveChest: [...TABLES.chest, ['colarAvela', 1]], kilnChest: [...TABLES.chest, ['mantoFuligem', 1]], hamletChest: [...TABLES.chest, ['guizoBarqueiro', 1]] });
   // Peça única que a Aurora já tem não se repete: no lugar dela vem uma gema.
   const fresh = (bag, drops) => drops.map(d => Bag.items[d.id]?.unique && (Bag.count(bag, d.id) || Object.values(bag.equipment).includes(d.id)) ? { id: 'gem', qty: 1 } : d);
 

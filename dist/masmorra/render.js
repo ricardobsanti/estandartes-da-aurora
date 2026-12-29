@@ -73,8 +73,8 @@
       Promise.all(Array.from({ length: 16 }, (_, i) => img('tile-' + i + '.png'))).then((a) => (assets.tiles = a)),
       img('idle.png').then((a) => (assets.idle = a)),
       // 0.53: corpo e rastros num par de folhas (tools/hero-frames/aurora.py); medidas em hero-atlas.js
-      img('aurora.png?v=0.58.0').then((a) => (assets.aurora = a)),
-      img('aurora-fx.png?v=0.58.0').then((a) => (assets.auroraFx = a)),
+      img('aurora.png?v=0.59.0').then((a) => (assets.aurora = a)),
+      img('aurora-fx.png?v=0.59.0').then((a) => (assets.auroraFx = a)),
       img('echo.png').then((a) => (assets.echo = a)),
       img('fire.png').then((a) => (assets.fire = a)),
     ]);
@@ -663,8 +663,8 @@
     const t = h.t;
     const x = Math.round(h.x) + 7, y = Math.round(h.y) - 20 - (t > 0.23 ? 9 : 0);
     g.fillStyle = '#e8d7b4'; g.fillRect(x, y - 3, 2, 2);
-    g.fillStyle = '#d9423f'; g.fillRect(x - 1, y - 1, 4, 5);
-    g.fillStyle = '#ff9a8a'; g.fillRect(x, y, 1, 2);
+    g.fillStyle = h.brew === 'dawnEssence' ? '#4f9ed0' : h.brew ? '#e0962c' : '#d9423f'; g.fillRect(x - 1, y - 1, 4, 5);
+    g.fillStyle = h.brew === 'dawnEssence' ? '#d8faff' : h.brew ? '#ffe08a' : '#ff9a8a'; g.fillRect(x, y, 1, 2);
   }
 
   // ---------- Inimigos ----------

@@ -74,10 +74,10 @@ test('fora dos capítulos (masmorra avulsa) nada muda',()=>{
  Object.assign(w.hero,{hp:100,invul:0,state:'move'});C.hurtHero(w,20,w.hero.x+10,w.hero.y,{type:'eco'});assert.equal(100-w.hero.hp,Math.max(1,20-C.heroStats(w).defense));
 });
 
-test('capítulos têm 10, 15 e 23 salas, com enigma no meio do percurso e totens mais longos na Floresta',()=>{
+test('capítulos têm 10, 16 e 23 salas, com enigma no meio do percurso e totens mais longos na Floresta',()=>{
  const forest=world('forest'),totems=['seedCircle','seasons'].map(id=>[...forest.floor.rooms.values()].find(r=>r.id===id));
  assert.deepEqual(totems.map(r=>r.forest.puzzle),[[1,2,1,0],[0,1,2,1]],'a ordem das Estações é a inversa do Círculo');
- for(const [id,size,puzzle,middle] of [['archive',10,'mirror',true],['glasshouse',15,'spectrum',true],['forest',23,'seasons',false]]){
+ for(const [id,size,puzzle,middle] of [['archive',10,'mirror',true],['glasshouse',16,'spectrum',true],['forest',23,'seasons',false]]){
   const w=world(id);assert.equal(w.floor.rooms.size,size,id);
   // Na Floresta, as passagens submersas mudam o percurso; lá basta o selo das Estações existir.
   if(!middle){assert.ok([...w.floor.rooms.values()].find(r=>r.id===puzzle).sealed);continue;}

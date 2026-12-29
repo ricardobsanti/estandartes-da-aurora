@@ -62,7 +62,7 @@
 #summary section * { text-shadow:none; }
 #summary h1 { margin:.1em 0 .25em; font:clamp(34px,4.4vw,50px)/1 Pixelify,monospace; color:#5e374c; }
 #summary p { margin:0 0 8px; color:#6a4a30; font:15px/1.4 Pixelify,monospace; }
-#summary p[hidden], #summary .items[hidden] { display:none; }
+#summary p[hidden], #summary .items[hidden], #summary .game-menu [hidden] { display:none; }
 #summary .items { display:flex; flex-wrap:wrap; justify-content:center; gap:4px 14px; margin:0 0 8px; color:var(--ink); font:15px Pixelify,monospace; }
 #summary .items li { margin:0; }
 #summary .summary-stats { display:flex; justify-content:center; gap:22px; margin:0 0 12px; color:#7a5a3c; font-size:13px; letter-spacing:.08em; }

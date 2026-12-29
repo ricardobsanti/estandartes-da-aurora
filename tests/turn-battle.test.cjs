@@ -289,7 +289,7 @@ test('Juramento da Guarda: só com escudeiro caído; levanta os dois com metade 
 });
 
 test('salas de teste: a Aurora nasce numa porta de verdade, em lugar livre, e consegue andar até o mini-chefe',()=>{
- for(const [page,boss]of [['salao','ermitao'],['cisterna','moreia'],['orquidario','ceifeira'],['adega','caracol'],['guarda','cavaleiro'],['clareira','urutau'],['carvoaria','fornalha']]){
+ for(const [page,boss]of [['salao','ermitao'],['cisterna','moreia'],['orquidario','ceifeira'],['adega','caracol'],['guarda','cavaleiro'],['clareira','urutau'],['carvoaria','fornalha'],['aldeia','sineiro']]){
   const w=C.createWorld(7);w.prototype=page;M.prepare(w);const from={x:w.hero.x,y:w.hero.y},e=w.enemies.find(e=>e.type===boss),R=w.room.miniboss.trigger;
   assert.equal(D.blockedLocal(w.room,from.x,from.y,T.hero.radius,false),false,page+': nasce livre');
   assert.ok(Object.keys(w.room.doors).some(d=>w.room.doors[d]&&Math.hypot(D.DOOR[d].x-from.x,D.DOOR[d].y-from.y)<60),page+': nasce numa porta');
@@ -323,7 +323,7 @@ test('Vira Toco: imóvel sente metade, guarda na memória e devolve parte, dentr
 });
 
 // Golpes de quem acompanha os mini-chefes (0.56): dois por espécie, e nenhum repetido entre elas.
-const PAGINAS={salao:'ermitao',cisterna:'moreia',orquidario:'ceifeira',adega:'caracol',guarda:'cavaleiro',clareira:'urutau',carvoaria:'fornalha'};
+const PAGINAS={salao:'ermitao',cisterna:'moreia',orquidario:'ceifeira',adega:'caracol',guarda:'cavaleiro',clareira:'urutau',carvoaria:'fornalha',aldeia:'sineiro'};
 function lutaEm(page,antes){const w=C.createWorld(7);w.prototype=page;M.prepare(w);const e=w.enemies.find(e=>e.type===PAGINAS[page]);Object.assign(w.hero,{x:e.x-90,y:e.y+60,state:'move',maxHp:9999,hp:9999});antes?.(w,e);w.events=[];assert.ok(TB.check(w),page);untilPhase(w,'command');return w;}
 function golpeDe(w,f,move){const b=w.battle,def=f.def;for(const o of b.foes)o.wait=99;f.def={...def,pattern:[move]};f.step=0;f.wait=1;
  b.phase='act';b.act={hero:true,t:0,end:0,strikes:[],cues:[],pose(){}};let last=w.hero.hp,hits=0,moved=0,lift=0;
@@ -333,7 +333,7 @@ test('monstros comuns: cada espécie tem dois golpes só dela, e os iguais não 
  const comuns=Object.entries(TB.FOES).filter(([,d])=>!d.boss),donos=new Map();
  for(const [tipo,d]of comuns){assert.equal(new Set(d.pattern).size,2,tipo+' tem dois golpes');for(const m of d.pattern){assert.ok(TB.MOVES[m]?.name,m);assert.ok(!donos.has(m),m+' é de '+donos.get(m)+' e de '+tipo);donos.set(m,tipo);}}
  const nomes=Object.values(TB.MOVES).map(m=>m.name).filter(Boolean);assert.equal(new Set(nomes).size,nomes.length,'nomes sem repetição');
- for(const page of ['salao','cisterna','adega','guarda','clareira','carvoaria']){const [a,b]=lutaEm(page).battle.foes.filter(f=>!f.def.boss);assert.equal(a.type,b.type);assert.notEqual(a.def.pattern[a.step%2],b.def.pattern[b.step%2],page+': começam diferente');}
+ for(const page of ['salao','cisterna','adega','guarda','clareira','carvoaria','aldeia']){const [a,b]=lutaEm(page).battle.foes.filter(f=>!f.def.boss);assert.equal(a.type,b.type);assert.notEqual(a.def.pattern[a.step%2],b.def.pattern[b.step%2],page+': começam diferente');}
 });
 test('monstros comuns: cada golpe acerta nos instantes marcados e termina no lugar, no chão e à vista',()=>{
  for(const page of Object.keys(PAGINAS)){const w=lutaEm(page),vistos=new Set();
@@ -358,6 +358,25 @@ test('Engole a Luz: leva todos os lumes, e cada um que leva deixa o golpe mais f
  function BM_run(w,f){const b=w.battle;for(const o of b.foes)o.wait=99;f.cast={move:'engole',turns:1,total:2,locks:[{type:'gelo',broken:false}]};b.phase='act';b.act={hero:true,t:0,end:0,strikes:[],cues:[],pose(){}};for(let i=0;i<400&&b.act?.foe!==f;i++)TB.step(w,none,DT);const act=b.act;for(let i=0;i<30;i++)TB.step(w,none,DT);return act;}
  const vazio=golpe(0),cheio=golpe(4),d=a=>a.act.strikes.map(s=>s.damage),[m0,m1]=TB.MOVES.engole.lume;
  assert.deepEqual(d(vazio),TB.MOVES.engole.damage);assert.deepEqual(d(cheio),[TB.MOVES.engole.damage[0]+4*m0,TB.MOVES.engole.damage[1]+4*m1]);assert.equal(cheio.b.lumes,0,'bebeu tudo');
+});
+// Aldeia Afogada (0.59): o Sapo-Sineiro conta os golpes que leva enquanto espera.
+test('Aldeia Afogada: todos lutam em lugar livre e só se anda na terra e nas passarelas',()=>{
+ const w=lutaEm('aldeia'),b=w.battle,B=w.room.bounds;assert.deepEqual(b.foes.map(f=>f.tag),['Sineiro','Cincerro A','Cincerro B']);
+ for(const p of [b.home,...b.foes.map(f=>f.home)]){assert.ok(p.x>B.x0+20&&p.x<B.x1-20&&p.y>B.y0+20&&p.y<B.y1-20);assert.equal(D.blockedLocal(w.room,p.x,p.y,8,false),false,'lugar livre '+JSON.stringify(p));}
+ for(const s of w.room.spawns)if(s.type!=='sineiro')assert.equal(D.blockedLocal(w.room,s.x,s.y,8,false),false,'monstro em lugar livre '+s.type);
+ for(const [x,y,livre]of [[495,190,true],[495,300,false],[782,370,true],[700,370,false],[470,560,true],[470,480,false],[470,630,false]])assert.equal(!D.blockedLocal(w.room,x,y,6,false),livre,x+','+y);
+});
+test('Sapo-Sineiro: cada golpe acerta nos instantes marcados, e ele sempre volta ao lugar, no chão e à vista',()=>{
+ const w=lutaEm('aldeia');
+ for(const [move,hits,release]of [['badalada',3],['lingua',2],['mergulho',2],['dobre',4,true]]){const s=strikeNow(w,move,release),e=w.battle.boss.e;assert.equal(s.hits,hits,move);assert.deepEqual(TB.MOVES[move].hits,BM.TIMES[move].hit);
+  assert.equal(s.far>40,move==='mergulho',move);assert.ok(!e.hide,move+': à vista');assert.equal(e.lift||0,0,move);assert.ok(Math.hypot(e.x-w.battle.boss.home.x,e.y-w.battle.boss.home.y)<1);}
+});
+test('Hora Cheia: bate uma vez para cada golpe que levou enquanto esperava, até cinco',()=>{
+ for(const [toques,n]of [[0,1],[1,1],[3,3],[5,5],[9,5]]){const w=lutaEm('aldeia'),b=w.battle,f=b.boss;for(const o of b.foes)o.wait=99;f.cast={move:'hora',toques,turns:1,total:2,locks:[{type:'luz',broken:false}]};b.phase='act';b.act={hero:true,t:0,end:0,strikes:[],cues:[],pose(){}};
+  for(let i=0;i<400&&b.act?.foe!==f;i++)TB.step(w,none,DT);assert.equal(b.act?.foe,f);assert.equal(b.act.strikes.length,n,toques+' golpes');assert.equal(f.toques,0);}
+ // Na luta de verdade: cada corte da Aurora durante a espera conta.
+ const w=lutaEm('aldeia'),b=w.battle,f=b.boss;f.fury=true;f.step=0;f.wait=1;for(const o of b.foes)if(o!==f)o.wait=99;for(let i=0;i<900&&!f.cast;i++)TB.step(w,attacker('cincerro')(w),DT);assert.equal(f.cast?.move,'hora');untilPhase(w,'command');assert.equal(f.cast.toques||0,0);
+ f.cast.locks=[{type:'luz',broken:false}];f.cast.turns=9;b.menu.index=0;b.lastTarget=f;TB.step(w,{confirm:true},DT);TB.step(w,{confirm:true},DT);const cortes=b.act.strikes.length;for(let i=0;i<900&&b.phase!=='command';i++)TB.step(w,none,DT);assert.equal(f.cast.toques,cortes);
 });
 test('Língua de Brasa nos turnos: o alvo queima por dois turnos, sem somar chamas, e pode cair queimando',()=>{
  const w=lutaEm('carvoaria',w=>{w.bag.equipment.weapon='linguaBrasa';}),b=w.battle,f=b.boss,P=T.weapons.linguaBrasa.burn;for(const o of b.foes)o.wait=99;

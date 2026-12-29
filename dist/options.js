@@ -33,12 +33,12 @@
     teclado: [
       ['Mover', [['W', 'A', 'S', 'D']]], ['Atacar', [['J'], ['Clique']]], ['Pular', [['V']]], ['Rolar', [['Espaço'], ['Shift']]],
       ['Defender', [['L'], ['Clique dir.']]], ['Alvorada', [['K']]], ['Técnica', [['Q']]], ['Trocar técnica', [['R']]],
-      ['Tônico', [['E']]], ['Interagir', [['F']]], ['Diário', [['I'], ['Tab']]], ['Pausa', [['Esc']]],
+      ['Tônico', [['E']]], ['Poção de energia', [['C']]], ['Interagir', [['F']]], ['Diário', [['I'], ['Tab']]], ['Pausa', [['Esc']]],
     ],
     controle: [
       ['Mover', [['Analógico esquerdo']]], ['Atacar', [['X']]], ['Rolar', [['A']]], ['Pular', [['B']]],
       ['Defender', [['LB']]], ['Alvorada', [['RB']]], ['Técnica', [['RT']]], ['Trocar técnica', [['Y']]],
-      ['Tônico', [['LT']]], ['Interagir', [['A'], ['LS']]], ['Diário', [['View']]], ['Pausa', [['Menu ☰']]],
+      ['Tônico', [['LT']]], ['Poção de energia', [['RS']]], ['Interagir', [['A'], ['LS']]], ['Diário', [['View']]], ['Pausa', [['Menu ☰']]],
     ],
     toque: [
       ['Mover', [['Joystick']]], ['Atacar', [['Espada']]], ['Pular', [['Pular']]], ['Rolar', [['Rolar']]],

@@ -255,7 +255,7 @@
   }
   g.restore();
  }
- function hasBrook(room){return ['spring','hollow','highCanopy','lanternCamp'].includes(room.id)&&room.props.some(p=>['forestSpring','forestSource'].includes(p.kind));}
+ function hasBrook(room){return ['spring','hollow','highCanopy'].includes(room.id)&&room.props.some(p=>['forestSpring','forestSource'].includes(p.kind));}
  function brookPoints(room){return root.AuroraForest.brookPoints(room);}
  function drips(g,o,room,t){
   if(hasBrook(room)){const end=brookPoints(room).at(-1);for(let n=-4;n<=4;n++){const x=end[0]+n,y=root.AuroraForestLayout.shore(room,x,true),q=P(o,x,y);for(let k=0;k<42;k+=3){g.save();g.globalAlpha=(1-k/45)*.6;g.fillStyle=(k+t*31+n*2)%13<4?'#b8e5d7':'#579eae';g.fillRect(q.x,q.y+k,1,3);g.restore();}}}
@@ -333,6 +333,12 @@
    const Fx=root.AuroraStrikeFx,n=Math.hypot(d.x,d.y)||1;Fx.load('wild');g.save();
    for(let i=1;i<9;i++){g.globalAlpha=(1-i/9)*Math.min(1,p.t*8);g.fillStyle=i<4?'#f2d58a':'#b9682c';g.fillRect(Math.round(q.x-d.x/n*i*2.4),Math.round(q.y-9-d.y/n*i*2.4),i<4?2:1,1);}
    g.restore();Fx.put(g,'wild','folha',16+Math.floor(p.t*22)%16,q.x,q.y-9);return true;
+  }
+  if(p.skin==='forestToll'){ // toque de guizo: três arcos que se abrem para trás, o da frente mais claro
+   const n=Math.hypot(d.x,d.y)||1,ux=d.x/n,uy=d.y/n,pulso=Math.floor(p.t*12)%3;g.save();
+   for(let j=3;j>=0;j--){const r=7-j,cx=q.x-ux*j*5,cy=q.y-9-uy*j*5,cor=['#fff0c8','#dcc078','#5c9c84','#27584e'][Math.min(3,j+(j&&pulso===j-1?-1:0))];g.globalAlpha=(1-j*.2)*Math.min(1,p.t*8);
+    for(let i=-6;i<=6;i++){const a=i/6*1.15,ca=Math.cos(a),sa=Math.sin(a),x=Math.round(cx+(ux*ca-uy*sa)*r),y=Math.round(cy+(uy*ca+ux*sa)*r*.9);if(j>1&&(i+j)%2)continue;g.fillStyle='#10201e';g.fillRect(x-1,y+1,2,1);g.fillStyle=cor;g.fillRect(x,y,j<2&&Math.abs(i)<4?2:1,j<2?2:1);}}
+   g.restore();return true;
   }
   if(p.skin==='forestEmber'){ // brasa cuspida: miolo claro, casca de carvão e um fio de faíscas
    const n=Math.hypot(d.x,d.y)||1,x=Math.round(q.x),y=Math.round(q.y-9);g.save();

@@ -19,7 +19,9 @@
   autumn:{leaf:'34141e 662428 a23e2c d66a34 f2a04c fcdc88',bark:'1e1620 3a2830 5e4240 88644e b48e68',mist:'2c1c34 54304a 8c4c50 cc8660',soil:'2a2028 443030 684636 926440 c08e52',path:'3a2c34 5c464a 866a60 b4967c',bloom:'ffd06a fff0c4 ff7e52'},
   cave:{leaf:'161a34 28305c 44508c 6a7cc0 9cb4ea dcecff',bark:'14162a 262a48 3e446a 5e688e 8a98b4',mist:'0c1024 161c40 283468 4c58a0',soil:'161a30 242a48 363e62 505c84 7886a8',path:'20243c 363c5a 545c7e 7c88a4',bloom:'7af0e4 e2b0ff fff0ff'},
   // Mata queimada: a folhagem virou fumaça, o tronco virou carvão; só a brasa guarda cor.
-  cinza:{leaf:'131014 1f1a1e 2f2729 443838 5e4c48 80685c',bark:'0f0d12 1d1a20 302b30 4a4242 6c605a',mist:'2a1c20 47302e 6e4a40 9a6c54',soil:'1a171b 2a2528 40383a 5a4e4c 7a6c64',path:'221c20 3a3032 564846 78685e',bloom:'ff9a4c ffd88a d2461c'}
+  cinza:{leaf:'131014 1f1a1e 2f2729 443838 5e4c48 80685c',bark:'0f0d12 1d1a20 302b30 4a4242 6c605a',mist:'2a1c20 47302e 6e4a40 9a6c54',soil:'1a171b 2a2528 40383a 5a4e4c 7a6c64',path:'221c20 3a3032 564846 78685e',bloom:'ff9a4c ffd88a d2461c'},
+  // Brejo: água parada, folha encharcada e névoa que não vai embora.
+  brejo:{leaf:'0a1618 13262a 1e3c38 30563f 4c7050 84986a',bark:'14141a 26262a 403e3c 5e5a4e 88826a',mist:'0e2024 183438 28504e 4c7a6c',soil:'101c1e 1a2c2c 283f3a 3c5548 5c7258',path:'20282a 363e3c 525a50 7a7e68',bloom:'d8dca8 f4f4d0 a8c890'}
  };
  const EXTRA={
   moon:{leaf:'1a1640 322a6c 5648a0 8470d0 baa6f0 f0e6ff',bark:'20203a 40405e 6a6c8c 9a9eb8 d4d8e4',mist:'141a44 242e70 4a58a4 92a4dc',soil:'181c40 262e5a 3a4678 586a9c 8a9cc4',bloom:'fff4c0 ffffff c0f0ff'},
@@ -42,13 +44,11 @@
   riverBend:{n:['bloom','fall','trunks','lanterns'],w:['fall','eyes'],c:['fall','bloom']},
   rootBridge:{n:['roots','eyes','roots','fall'],w:['roots','mush'],c:['roots','roots']},
   ferry:{n:['lanterns','bloom','house','eyes'],w:['house','lanterns'],c:['fall','lanterns'],ground:'boards'},
-  lanternCamp:{n:['lanterns','house','lanterns','hives'],w:['house','lanterns'],c:['lanterns','house'],ground:'camp'},
   warden:{tint:'blood',n:['arch','stag','stag','arch'],w:['roots','arch'],c:['gate','stag'],ground:'slabs'},
   highCanopy:{n:['house','sky','sky','house'],w:['sky','lanterns'],c:['sky','house'],ground:'boards'},
   falls:{n:['fall','fall','gate','fall'],w:['fall','fall'],c:['fall','fall'],ground:'wet'},
   hollow:{n:['house','eyes','hives','mush'],w:['roots','house'],c:['house','eyes']},
   den:{tint:'thorn',n:['thorns','eyes','thorns','roots'],w:['thorns','eyes'],c:['eyes','thorns']},
-  cistern:{n:['arch','fall','arch','roots'],w:['fall','arch'],c:['fall','arch'],ground:'wet'},
   seasons:{seasons:true,n:['bloom','trunks','hives','gate'],w:['mush','stag'],c:['gate','trunks'],ground:'mosaic'},
   lastGate:{tint:'amber',n:['arch','gate','gate','stag'],w:['arch','stag'],c:['gate','gate'],ground:'slabs'},
   elder:{tint:'crown',n:['fall','stag','stag','fall'],w:['fall','gate'],c:['gate','fall'],ground:'mosaic'},
@@ -69,7 +69,7 @@
   const add=(side,len,list,mid)=>{const n=list.length+1,w=len/n;let k=0;for(let i=0;i<n;i++){const center=i===mid,door=center&&room.doors[side];bays.push({side,a:R(i*w),b:R((i+1)*w),m:R((i+.5)*w),kind:door?'door':center?cfg.c[side==='n'?0:1]:list[k++],i});}};
   if(room.mata)for(const side of['n','w'])room.mata.bays[side].forEach(([a,b,kind],i)=>bays.push({side,a,b,m:R((a+b)/2),kind,i}));
   else{add('n',R((B.x1-B.x0)*2/3),cfg.n,2);add('w',R((B.y1-B.y0)*2/3),cfg.w,1);}
-  for(const b of bays){const light={lanterns:[['#ffbe6a',50,34]],house:[['#ffc070',36,34]],mush:[['#6ef0d8',26,34]],crystal:[['#a894ff',30,38]],hives:[['#ffc24e',44,34]],gate:[['#bfe4ff',48,40]],sky:[['#d8ffd0',52,42]],arch:[['#c8dcb8',44,30]],fall:[['#8fe4f0',30,34]],lua:[['#e4f0f4',62,60]],fumo:[['#ff9a5c',52,64]],bloom:[['#ffc4e0',50,24]]}[b.kind];
+  for(const b of bays){const light={lanterns:[['#ffbe6a',50,34]],house:[['#ffc070',36,34]],mush:[['#6ef0d8',26,34]],crystal:[['#a894ff',30,38]],hives:[['#ffc24e',44,34]],gate:[['#bfe4ff',48,40]],sky:[['#d8ffd0',52,42]],arch:[['#c8dcb8',44,30]],fall:[['#8fe4f0',30,34]],lua:[['#e4f0f4',62,60]],fumo:[['#ff9a5c',52,64]],vila:[['#c8e0b8',58,56]],bloom:[['#ffc4e0',50,24]]}[b.kind];
    for(const [color,v,r]of light||[]){const u=b.m*1.5;lights.push({x:b.side==='n'?B.x0+u:B.x0+2,y:b.side==='n'?B.y0+2:B.y0+u,z:v,side:b.side,r,color});}}
   const out={seed,bays,lights,cfg};plans.set(id,out);return out;
  }
@@ -152,6 +152,23 @@
    for(let u=b.a;u<b.b;u++){const t=17+7*Math.sin(u*.05+n)+4*Math.sin(u*.17);for(let v=0;v<t;v++)s.px(u,v,v>t-2?p.leaf[1]:p.leaf[0]);}
    for(const [x,w,t]of[[-46,4,70],[-31,3,54],[-9,5,82],[13,3,60],[33,5,76],[48,3,50]]){const u0=mx+x;for(let v=0;v<t;v++)for(let q=0;q<w*(1-v/t*.45);q++)s.px(u0+q+Math.sin(v*.05+x)*2,v,p.leaf[0]);for(let i=0;i<4;i++){const v=t*(.42+i*.14),d=i%2?1:-1;line(s,u0+w/2,v,u0+w/2+d*(7+h(i,x)*8),v+8+h(i,w)*7,p.leaf[0],i<2?2:1);}}
    trunk(s,b.a+8,15,p,n,{top:84});trunk(s,b.b-8,14,p,n+3,{top:78});},
+  // Cortina de salgueiros: os galhos descem até a água e escondem o que há atrás.
+  salgueiros(s,b,p,n){const w=b.b-b.a;trunk(s,b.a+w*.3,15,p,n,{knot:30});trunk(s,b.a+w*.82,11,p,n+4);
+   for(let i=0;i<w/2.1;i++){const u=b.a+1+i*2.1,k=h(i,n),l=26+40*k+12*Math.sin(i*.5+n),c=i%3;for(let v=0;v<l;v++){const x=u+Math.sin(v*.07+i)*1.6;s.px(x,88-v,p.leaf[clamp((c?1:2)+(v%5<2?1:0)-(v/l>.8?1:0),0,4)]);if(v%4===i%4)s.px(x+(v%8<4?1:-1),88-v,p.leaf[clamp(c+1,0,4)]);}}
+   for(let u=b.a;u<b.b;u+=4)tuft(s,u,2+F(h(u,n)*5),5,p.leaf,1+F(h(u,2)*2),n);},
+  // Taboal: juncos altos contra a névoa da lagoa.
+  juncos(s,b,p,n){for(let u=b.a;u<b.b;u++)for(let v=0;v<92;v++)s.px(u,v,v<13+2*Math.sin(u*.1+n)?(v%4===F(h(F(u/6),v)*4)?p.mist[2]:p.mist[1]):p.mist[clamp(F(3.4-Math.abs(v-26)/15+Math.sin(u*.05+n)*.4+dither(u,v)),0,3)]);
+   for(let r=0;r<2;r++)for(let i=0;i<(b.b-b.a)/(r?3.6:3);i++){const u=b.a+h(i,r,n)*(b.b-b.a),t=(r?30:24)+h(i,3,n)*(r?40:30),d=(h(i,5,n)-.5)*(r?14:6),c=r?p.leaf[1+i%3]:p.mist[1];for(let v=0;v<t;v++){const x=u+d*(v/t)**2;if(x>=b.a&&x<b.b)s.px(x,v,c);}
+     if(r&&i%3===0)for(let v=t-9;v<t-1;v++)for(let q=-1;q<2;q++){const x=u+d*(v/t)**2+q;if(x>=b.a&&x<b.b)s.px(x,v,p.bark[q<0?3:q?1:2]);}}
+   for(let u=b.a;u<b.b;u+=4)tuft(s,u,1+F(h(u,n)*3),5,p.leaf,1+F(h(u,6)*2),n);},
+  // A outra ponta da lagoa: telhados e uma cruz que ainda aparecem, com o luar gasto da névoa por trás.
+  vila(s,b,p,n){const mx=b.m-10,my=60,L=ramp('6e9a86 9cc0a0 cce0b8');
+   for(let u=b.a;u<b.b;u++)for(let v=0;v<96;v++){const d=Math.hypot((u-mx)*.9,v-my);let c=p.mist[clamp(F(3.5-(d-14)/19+dither(u,v)),0,3)];if(d<13)c=L[clamp(F(2.8-d/13*1.6+dither(u,v)*.7),0,2)];
+     if(v<24){const r=Math.abs(u-mx)<13-v*.2+3*Math.sin(v*1.7)&&v%3;c=r?p.mist[3]:p.mist[clamp(F(1.2+v/24+(h(F(u/7),v)>.8?1:0)),0,2)];}
+     const f=Math.sin(v*.3+Math.sin(u*.05+n)*1.7+u*.01);if(f>.68&&v>28&&d>15&&d<62)c=p.mist[1];s.px(u,v,c);}
+   for(const [x,w,t]of[[-42,26,15],[30,32,19],[4,17,11]]){for(let u=-w/2;u<=w/2;u++){const a=t*(1-Math.abs(u)/(w/2)*.85);for(let v=0;v<a;v++)s.px(b.m+x+u,22+v,v>a-1.6?p.mist[2]:p.leaf[0]);for(let v=1;v<a*.7;v+=2)s.px(b.m+x+u+(v%4?1:0),22-v,p.mist[0]);}}
+   {const x=b.m+27;rect(s,x-1,38,2,15,p.leaf[0]);rect(s,x-4,47,8,2,p.leaf[0]);}rect(s,b.m-44,27,2,3,hex('#e8a848'));
+   for(let u=b.a;u<b.b;u+=4)if(h(u,n)>.35)tuft(s,u,1+F(h(u,n)*4),4,p.leaf,F(h(u,6)*2),n);trunk(s,b.a+7,13,p,n,{top:86});trunk(s,b.b-7,12,p,n+3,{top:86});},
   // Clareira nas copas: céu aberto, pontes de corda e outras casas ao longe.
   sky(s,b,p,n){for(let u=b.a;u<b.b;u++)for(let v=0;v<92;v++)s.px(u,v,v<18+Math.sin(u*.21)*5+h(u,n)*2?p.leaf[1]:v<28+Math.sin(u*.13+2)*7?p.leaf[2]:p.mist[clamp(F(1.6+(v-30)/34+dither(u,v)),1,3)]);
    for(const [x,y,w]of[[-14,74,15],[12,64,19],[2,82,10]])for(let u=-w/2;u<w/2;u++)for(let v=0;v<4*Math.cos(u/w*2.6);v++)s.px(b.m+x+u,y+v,v>1?hex('#f4fff0'):hex('#bfe8dc'));
@@ -159,7 +176,7 @@
    for(let u=b.a;u<b.m+9;u++){const t=(u-b.a)/(b.m+9-b.a),v=37-Math.sin(t*Math.PI)*7;rect(s,u,v,1,2,u%3?p.bark[3]:p.bark[1]);s.px(u,v+7,p.bark[4]);if(u%5===0)rect(s,u,v+1,1,6,p.bark[2]);}
    rect(s,b.a,0,b.b-b.a,4,p.bark[2]);rect(s,b.a,3,b.b-b.a,1,p.bark[4]);for(let u=b.a+2;u<b.b;u+=9)rect(s,u,4,2,13,p.bark[3]);rect(s,b.a,16,b.b-b.a,2,p.bark[4]);rect(s,b.a,15,b.b-b.a,1,INK);}
  };
- const ABERTO={sky:1,lua:1,fumo:1,cinzas:1};
+ const ABERTO={sky:1,lua:1,fumo:1,cinzas:1,juncos:1,vila:1};
  function sheet(room,side){
   const {bays,seed,cfg}=plan(room),list=bays.filter(b=>b.side===side),len=list[list.length-1].b,s=buffer(len),base=colors(room);
   const pal=b=>cfg.seasons?SEASON[side==='n'?Math.min(3,b.i-(b.i>1?1:0)):(b.i?3:0)]:base;
@@ -244,6 +261,9 @@
     const pe=R(b.m),y=qy+F(pe/2)+29;for(const [w,n]of[[20,16],[30,10]])root.AuroraAgua.espirro(g,s>0?qx+pe:qx-pe-1,y,w,t+n,{pal:'bosque',alto:10,n,aneis:n>12?2:0});glow(b.m,-20,34,'#a8e4f0',.16+.02*Math.sin(t*3));}
    if(b.kind==='lua'){const u=b.m+6;glow(u,56,70,'#dcecf4',.2+.02*Math.sin(t*.6));glow(u,56,34,'#f4fbf4',.26);for(let i=0;i<3;i++){const k=(t*.02+i*.37)%1,x=b.a+8+k*(b.b-b.a-20),v=40+i*13;for(let j=0;j<26;j++)if((j*7+i)%5<3)put(x+j-13,v+(j%7<3?1:0),1,1,'rgba(200,220,232,.28)');}}
    if(b.kind==='fumo'){glow(b.m+4,52,62,'#ff8a48',.2+.02*Math.sin(t*.5));for(let i=0;i<4;i++){const k=(t*.016+i*.27)%1,x=b.a+4+k*(b.b-b.a-30),v=34+i*11;for(let j=0;j<30;j++)if((j*5+i)%7<4)put(x+j-10,v+(j%9<4?1:0),1,1,'rgba(92,58,50,.42)');}}
+   if(b.kind==='vila'){glow(b.m-10,60,50,'#c8e4c0',.17+.02*Math.sin(t*.5));glow(b.m-43,28,9,'#ffb85c',.3+.08*Math.sin(t*5));for(let i=0;i<7;i++){const k=Math.sin(t*1.3+i*1.9);if(k>.2)put(b.m-19+i*3+k*2,3+i*2.6,3,1,'#cce0b8');}
+    for(let i=0;i<3;i++){const k=(t*.013+i*.34)%1,x=b.a+4+k*(b.b-b.a-34),v=30+i*13;for(let j=0;j<32;j++)if((j*5+i)%7<4)put(x+j-10,v+(j%9<4?1:0),1,1,'rgba(140,176,156,.3)');}}
+   if(b.kind==='juncos')for(let i=0;i<3;i++){const on=Math.sin(t*(.7+i*.2)+i*2.1+seed);if(on>.2){const u=b.a+14+((i*31+seed)%Math.max(8,b.b-b.a-28)),v=20+i*13+Math.sin(t*.6+i)*4;glow(u,v,8,'#cfe87a',.28*on);put(u,v,1,1,'#f0ffc0');}}
    if(b.kind==='queimada'){const w=b.b-b.a;for(const [m,q]of[[.22,7],[.72,3]])glow(b.a+w*m,12+q,20,'#ff6a2c',.12+.07*Math.sin(t*1.4+m*20+seed));for(let i=0;i<3;i++){const k=(t*.17+i*.37+h(i,seed))%1;put(b.a+w*(.2+.5*h(i,3))+Math.sin(k*6+i)*4,10+k*62,1,1,k<.5?'#ffb050':'#b8401c');}}
    if(b.kind==='lanterns')for(let i=0;i<5;i++){const row=i%2,f=(i+1)/6,u=b.a+10+(b.b-b.a-20)*f,v=(row?63:78)-Math.sin(f*Math.PI)*(row?10:13)-9,sw=R(Math.sin(t*1.5+i*1.9+seed)*1.4),c=[['#ffd982','#f08c3c'],['#ffe6a8','#e86c50'],['#fff0b8','#eab04a']][i%3];put(u,v+7,1,3,'#8a5a30');put(u-3+sw,v,7,7,c[1]);put(u-2+sw,v+1,4,5,c[0]);put(u-3+sw,v+6,7,1,'#4a2c22');put(u-3+sw,v-1,7,1,'#4a2c22');put(u+sw,v-4,1,3,'#f0bf76');glow(u+sw,v+3,17,'#ffb45c',.2+.04*Math.sin(t*4+i));}
    if(b.kind==='eyes')for(let i=0;i<3;i++){const n=Math.sin(t*.7+i*2.3+seed),open=n>-.55&&(t*.9+i*1.7+seed)%4>.16;if(!open)continue;const u=b.m-13+i*10,v=[25,41,15][i],c=['#ffd76a','#8ff2d2','#ff9e7a'][(i+seed)%3];put(u,v,2,2,c);put(u+5,v,2,2,c);put(u,v+1,1,1,'#ffffff');put(u+5,v+1,1,1,'#ffffff');}

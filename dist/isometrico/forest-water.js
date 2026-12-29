@@ -67,6 +67,7 @@
   }g.restore();
  }
  function profile(room,hero){
+  if(room?.id==='hamlet'){const h=hero||{x:0,y:0},d=Math.min(Math.hypot(h.x-980,Math.max(0,Math.abs(h.y-370)-70)),Math.hypot(h.y-660,Math.max(0,Math.abs(h.x-470)-90)));return{flow:.008+.01*Math.exp(-Math.max(0,380-h.x)/90),foam:.01*Math.exp(-d/90),fall:.03*Math.exp(-d/170)};}
   if(room?.mata&&room.id!=='grove')return{flow:0,foam:0,fall:0};if(room?.mata){const R=root.AuroraGroveRoom.RAVINA,h=hero||{x:0,y:0},d=Math.max(0,R.x0-h.x,h.x-R.x1);return{flow:.012+.026*Math.exp(-d/110),foam:.012*Math.exp(-d/80),fall:.03*Math.exp(-Math.hypot(h.x-494,h.y-72)/240)};}
   if(!room?.forest)return{flow:0,foam:0,fall:0};const f=room.forest,level=f.level??1,source=room.props.some(p=>['forestSpring','forestSource','forestWaterfall'].includes(p.kind));
   if(!f.water)return{flow:source ? .014 : 0,foam:source ? .005 : 0,fall:0};

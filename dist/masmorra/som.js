@@ -8,7 +8,7 @@
 (function (root) {
   'use strict';
   const K = root.KalandraAudio;
-  if (!K?.engine) { root.AuroraSound = { start() {}, events() {}, frame() {}, ui() {}, pause() {}, stop() {} }; return; }
+  if (!K?.engine) { root.AuroraSound = { start() {}, events() {}, frame() {}, ui() {}, camp() {}, pause() {}, stop() {} }; return; }
   const E = K.engine;
   const SET = ['passo-1', 'passo-2', 'passo-3', 'passo-4', 'passo-5', 'moedas', 'moeda', 'gema', 'magia', 'casca', 'portal', 'trava',
     'vinheta-sucesso', 'vinheta-objetivo', 'vinheta-local', 'vinheta-curta', 'vinheta-eclosao', 'ui-foco', 'ui-clique', 'ui-abrir', 'ui-fechar', 'ui-negado',
@@ -16,7 +16,7 @@
     'bloqueio', 'aparar', 'rolar', 'morte-eco', 'eco-ataque', 'eco-dor', 'disparo', 'projetil-estoura', 'pinca', 'casco-rola', 'casco-bloqueio',
     'casco-racha', 'mariposa-grito', 'mariposa-morte', 'larva', 'ninho-pulso', 'larva-nasce', 'ninho-morte', 'vigia-rugido', 'vigia-fase',
     'porta-fecha', 'corrente', 'porta-abre', 'bau', 'tonico', 'bolhas', 'acender', 'lancas', 'alvorada', 'giro-brasa', 'sopro-gelo', 'atordoa',
-    'selo', 'ambiente-fogo', 'ambiente-caverna',
+    'selo', 'ambiente-fogo', 'ambiente-caverna', 'bigorna', 'forja',
     'lamina-1', 'lamina-2', 'lamina-3', 'lamina-4', 'lamina-pesada', 'golpe-carne-1', 'golpe-carne-2', 'golpe-carne-3', 'golpe-carne-4',
     'golpe-pedra-1', 'golpe-pedra-2', 'golpe-pedra-3', 'golpe-vidro-1', 'golpe-vidro-2', 'golpe-vidro-3', 'golpe-lenho-1', 'golpe-lenho-2', 'golpe-lenho-3',
     'golpe-casca-1', 'golpe-casca-2', 'peso-1', 'peso-2', 'critico', 'ferida-1', 'ferida-2', 'ferida-3', 'ferida-grave', 'guarda-1', 'guarda-2', 'aparada', 'quebra',
@@ -24,9 +24,9 @@
     'rugido-pedra', 'rugido-fera', 'rugido-lamina', 'rugido-fundo', 'queda-chefe', 'tesoura-1', 'tesoura-2', 'asas', 'petalas', 'raizes', 'impulso', 'chamado', 'carga'];
   const MUSIC = { explore: 'musica-masmorra', dark: 'musica-sombra', battle: 'musica-chefe', boss: 'musica-chefe' };
   // De que é feito quem apanha, e a voz de cada chefe.
-  const BODY = { sentinela: 'pedra', ermitao: 'casca', cascudo: 'casca', regente: 'vidro', ceifeira: 'vidro', caracol: 'vidro', caramujo: 'vidro', cavaleiro: 'pedra', escudeiro: 'pedra', espinheiro: 'lenho', esporeira: 'lenho', tocoVivo: 'lenho', urutau: 'lenho', ourico: 'lenho', fagulha: 'lenho', fornalha: 'casca',
+  const BODY = { sentinela: 'pedra', ermitao: 'casca', cascudo: 'casca', regente: 'vidro', ceifeira: 'vidro', caracol: 'vidro', caramujo: 'vidro', cavaleiro: 'pedra', escudeiro: 'pedra', espinheiro: 'lenho', esporeira: 'lenho', tocoVivo: 'lenho', urutau: 'lenho', ourico: 'lenho', fagulha: 'lenho', cincerro: 'casca', fornalha: 'casca',
     javaliCasca: 'lenho', guardiaoPonte: 'lenho', cervalAntigo: 'lenho', vespaAmbar: 'vidro' };
-  const VOICE = { vigia: ['rugido-pedra', .92], ermitao: ['rugido-pedra', 1.12], moreia: ['rugido-fundo', 1], ceifeira: ['rugido-lamina', 1.06], caracol: ['rugido-fundo', 1.18], cavaleiro: ['rugido-pedra', .8], urutau: ['rugido-fera', 1.34], fornalha: ['rugido-fundo', .82], regente: ['rugido-lamina', .84], cervalAntigo: ['rugido-fera', .92] };
+  const VOICE = { vigia: ['rugido-pedra', .92], ermitao: ['rugido-pedra', 1.12], moreia: ['rugido-fundo', 1], ceifeira: ['rugido-lamina', 1.06], caracol: ['rugido-fundo', 1.18], cavaleiro: ['rugido-pedra', .8], urutau: ['rugido-fera', 1.34], fornalha: ['rugido-fundo', .82], sineiro: ['rugido-fundo', 1.36], regente: ['rugido-lamina', .84], cervalAntigo: ['rugido-fera', .92] };
   let started = false, amb = null, mood = null, foot = 0, last = { x: 0, y: 0, walk: 0 }, roomRef = null;
   const rnd = (a, b) => a + Math.random() * (b - a);
   const pick = list => list[Math.floor(Math.random() * list.length)];
@@ -42,6 +42,20 @@
   const now = () => E.ctx.currentTime;
   const thud = (f, v, d = .18, at = now()) => E.tone(sfx(), { f, end: f * .45, at, a: .002, d, v });
   const air = (f, to, v, d = .14, at = now(), pan = 0) => E.burst(sfx(), { at, type: 'bandpass', f, to, q: 1.3, a: .004, d, v, pan });
+
+  /* Sino de torre: o zumbido uma oitava abaixo dura mais, a terça menor dá o tom triste e os parciais altos morrem no choque. */
+  function sino(midi, v, len = 3, o = {}) {
+    if (!E.live) return;
+    const f = 440 * 2 ** ((midi - 69) / 12), at = o.at ?? now(), pan = o.pan ?? 0;
+    for (const [m, lv, d] of [[.5, .55, 1.25], [1, 1, 1], [1.19, .55, .72], [1.5, .22, .5], [2, .62, .55], [2.52, .2, .32], [3.01, .16, .24], [4.17, .12, .14], [5.43, .08, .09]])
+      E.tone(sfx(), { f: f * m, at, a: .003, d: len * d, v: v * lv, pan });
+    E.burst(sfx(), { at, type: 'bandpass', f: f * 5, to: f * 2.4, q: 1, a: .001, d: .05, v: v * .8, pan });
+  }
+  // Coaxo: pancadinhas graves muito juntas, que incham e murcham, como o papo do sapo.
+  function coaxo(v, n, f, at = now()) {
+    if (!E.live) return;
+    for (let i = 0; i < n; i++) { const k = Math.sin((i + .6) / n * Math.PI), t = at + i * .034; E.tone(sfx(), { type: 'triangle', f: f * (1 + k * .22), end: f * .7, at: t, a: .003, d: .045, v: v * (.35 + .65 * k) }); E.burst(sfx(), { at: t, type: 'bandpass', f: 520 + 260 * k, q: 4, a: .002, d: .028, v: v * .8 * k }); }
+  }
 
   /* Variações numeradas (nome-1..n) sem repetir a última: a mesma pancada duas vezes seguidas soa falsa. */
   const used = {};
@@ -83,6 +97,7 @@
     espadaVitral: { corta: k => { passa(.38, 1.16, k); E.bell(sfx(), k ? 91 : 88, now(), .014, 0, .4); }, bate: (v, h, crit) => { um('golpe-vidro', 3, (h ? .36 : .24) * v, { rate: 1.12 }); if (crit) { s('quebra', .34 * v, { rate: 1.3 }); E.bell(sfx(), 95, now() + .03, .04 * v, 0, 1); } } },
     lancaRoseira: { corta: k => { passa(.42, .98, k); air(900, 2600, .06, .14); }, pesa: () => { s('lamina-pesada', .56, { rate: .94 }); s('raizes', .34, { rate: 1.15 }); }, bate: (v, h) => { um('golpe-lenho', 3, .22 * v, { rate: 1.05 }); if (h) s('petalas', .3 * v, { rate: .95 }); } },
     linguaBrasa: { corta: k => { passa(.38, 1.02, k); air(700, 2600, .08, .22); }, pesa: () => { s('lamina-pesada', .5, { rate: .96 }); s('fogo-explode', .28, { rate: 1.35 }); }, bate: (v, h) => { s('fogo-explode', (h ? .34 : .16) * v, { rate: h ? 1.15 : 1.6 }); air(500, 180, .05 * v, .3); } },
+    vozSino: { corta: k => { passa(.4, .92, k); sino(k ? 71 : 69, .012, .7); }, pesa: () => { s('lamina-pesada', .52, { rate: .88 }); sino(50, .05, 2.2, { at: now() + .08 }); }, bate: (v, h) => { sino(h ? 57 : 66, (h ? .075 : .026) * v, h ? 2.4 : .9); if (h) um('golpe-pedra', 3, .2 * v, { rate: .8 }); } },
     penaLua: { corta: k => { air(1500, 4200, .05, .16); s('asas', .24, { rate: 1.45 }); passa(.24, 1.3, k); }, pesa: () => { s('asas', .44, { rate: 1.1 }); s('lamina-pesada', .4, { rate: 1.16 }); }, bate: (v, h) => { E.bell(sfx(), h ? 79 : 86, now(), .026 * v, 0, 1.1); if (h) E.bell(sfx(), 91, now() + .06, .02 * v, .2, 1.3); } },
   };
 
@@ -105,6 +120,7 @@
     },
     // Pétala da Lâmina-Pétala que volta: um corte fino, quase só ar.
     burnTick() { s('fogo-explode', .16, { rate: 1.5 }); air(420, 160, .05, .3); },
+    tollReturn(ev) { sino(57, .05 / (ev.n || 1), 1.8 / (ev.n || 1) + .5, { pan: ev.n > 1 ? .25 : -.25 }); },
     petalReturn() { um('lamina', 4, .2, { rate: 1.75 }); s('petalas', .2, { rate: 1.5 }); },
     heavy(ev) {
       if (ARMA[ev?.arma]?.pesa) return ARMA[ev.arma].pesa();
@@ -142,6 +158,7 @@
       if (ev.crit) { s('critico', .5 * v); K.dip(.45, .12); } else if (ev.joint) K.dip(.4, .22); else K.dip(heavy ? .5 : .68, .06);
       if (!ev.joint) MARK[ev.element]?.(v);
       ARMA[ev.arma]?.bate?.(v, heavy, ev.crit);
+      if (ev.enemy === 'cincerro') sino(pick([64, 67, 71]), .045 * v, .9, { pan });
       if (ev.enemy === 'eco' && Math.random() < .5) s('eco-dor', .22, { rate: 1.15 });
       if (ev.enemy === 'larva' || ev.enemy === 'ninho') s('larva', .25, { rate: 1.2 });
     },
@@ -159,18 +176,20 @@
     heroHurt(ev) {
       const strong = ev.heavy || ev.damage >= 20;
       if (strong) s('ferida-grave', .72); um('ferida', 3, strong ? .4 : .62);
-      if (ev.battle && ev.heavy) ({ ermitao: () => s('terra-parte', .4), moreia: () => s('agua-explode', .4), ceifeira: () => s('quebra', .3, { rate: 1.2 }), caracol: () => { s('terra-parte', .34); s('quebra', .34); }, cavaleiro: () => { s('terra-parte', .32); um('lamina', 4, .3, { rate: .8 }); }, urutau: () => { s('asas', .4, { rate: .9 }); s('vento-corta', .34); }, fornalha: () => s('fogo-explode', .4, { rate: .9 }) })[ev.enemy]?.();
+      if (ev.battle && ev.heavy) ({ ermitao: () => s('terra-parte', .4), moreia: () => s('agua-explode', .4), ceifeira: () => s('quebra', .3, { rate: 1.2 }), caracol: () => { s('terra-parte', .34); s('quebra', .34); }, cavaleiro: () => { s('terra-parte', .32); um('lamina', 4, .3, { rate: .8 }); }, urutau: () => { s('asas', .4, { rate: .9 }); s('vento-corta', .34); }, fornalha: () => s('fogo-explode', .4, { rate: .9 }), sineiro: () => { sino(45, .06, 1.8); s('agua-explode', .34, { rate: .85 }); } })[ev.enemy]?.();
       K.dip(strong ? .3 : .5, strong ? .26 : .14);
     },
     heroDied() { s('ferida-grave', .8, { rate: .8 }); s('dano-heroi', .4, { rate: .7 }); setMood(null); },
     shot(ev) {
       if (ev.skin === 'forestEmber') { s('fogo-explode', .2, { rate: 1.7 }); air(900, 300, .06, .16); return; }
+      if (ev.skin === 'forestToll') { sino(74, .03, .8); sino(77, .02, .6, { at: now() + .07 }); return; }
       if (ev.skin === 'forestQuill') { um('lamina', 4, .3, { rate: 1.6 }); s('petalas', .3, { rate: 1.2 }); return; }
       s('disparo', .28, { rate: ev.skin === 'spore' ? .73 : 1.1 });
       if (ev.skin === 'spore') s('toxina', .34);
       if (ev.skin === 'glass') E.bell(sfx(), 84, now(), .06, 0, .5);
     },
     potion() { s('tonico', .45); setTimeout(() => s('bolhas', .3), 180); },
+    brewed(ev) { s('magia', .26, { rate: ev.id === 'dawnEssence' ? 1.05 : 1.45 }); for (let i = 0; i < (ev.id === 'dawnEssence' ? 5 : 3); i++) E.bell(sfx(), 76 + [0, 4, 7, 12, 16][i], now() + i * .07, .026, 0, 1.2); },
     healed() { s('magia', .22, { rate: 1.3 }); E.bell(sfx(), 84, now(), .03, 0, 1.6); },
     coin() { s(pick(['moeda', 'moedas']), .28, { rate: rnd(.95, 1.15) }); },
     pickup(ev) { s(ev.rarity === 'Raro' ? 'gema' : 'trava', ev.rarity === 'Raro' ? .4 : .25); if (ev.rarity === 'Raro') s('vinheta-curta', .25); },
@@ -269,6 +288,7 @@
     trapStrike() { s('lancas', .32, { rate: rnd(.95, 1.1) }); },
     tideRise() { s('bolhas', .3, { rate: .6 }); air(200, 900, .05, 1.6); },
     tideFall() { air(900, 300, .04, 1.4); },
+    campRest() { s('fogo-explode', .2, { rate: .8 }); s('magia', .3, { rate: .8 }); E.bell(sfx(), 74, now(), .04, 0, 2.6); E.bell(sfx(), 81, now() + .16, .03, 0, 2.8); },
     fountain() { s('magia', .4, { rate: .9 }); s('bolhas', .35); E.bell(sfx(), 79, now(), .04, 0, 2.6); E.bell(sfx(), 86, now() + .14, .03, 0, 2.6); },
     battleStart() { s('chamado', .72); K.dip(.4, .9); },
     battleCast(ev) { s('carga', .42, { rate: .95 }); if (foe) roar(foe, .26, 1.18, now() + .1); },
@@ -307,6 +327,16 @@
         emberBite: () => { s('pinca', .5, { rate: .8 }); s('fogo-explode', .3, { rate: 1.3 }); }, emberTail: () => { s('lamina-pesada', .46, { rate: .76 }); air(1800, 260, .13, .32); },
         eyesOpen: () => { for (let i = 0; i < 5; i++) E.bell(sfx(), 62 + [0, 3, 6, 9, 12][i], now() + i * .09, .03, rnd(-.4, .4), .9); s('carga', .24, { rate: .7 }); }, eyeFly: () => { E.bell(sfx(), 74, now(), .03, rnd(-.4, .4), .6); air(500, 1500, .05, .3); }, eyeDart: () => { air(2600, 500, .08, .16); s('fogo-explode', .22, { rate: 1.5, at: now() + .15 }); },
         emberBreath: () => { s('carga', .34, { rate: .75 }); air(180, 1100, .14, .55); }, ringTight: () => { s('fogo-explode', .3, { rate: 1.2 }); s('raizes', .3, { rate: .75 }); }, emberBurst: () => { s('fogo-explode', .62, { rate: .8 }); um('peso', 2, .5, { rate: .8 }); K.dip(.5, .3); },
+        // Sapo-Sineiro e Cincerro: papo, língua, água e bronze. As horas soam sempre na mesma nota; quem conta é o ouvido.
+        croak: () => coaxo(.17, 8, 96), croakLong: () => { coaxo(.22, 17, 72); air(160, 90, .06, .6); },
+        toll: () => sino(50, .085, 2.6), tollBig: () => { sino(43, .13, 3.6); thud(52, .26, .4); K.dip(.5, .3); }, tollHuge: () => { sino(38, .17, 5); sino(50, .05, 3, { at: now() + .05 }); um('peso', 2, .5, { rate: .75 }); K.dip(.35, .7); },
+        hour0: () => sino(50, .075, 2.2), hour1: () => sino(50, .085, 2.3), hour2: () => sino(50, .095, 2.4), hour3: () => sino(50, .105, 2.5),
+        ropeOut: () => { s('bolhas', .3, { rate: 1.5 }); air(700, 3200, .12, .16); }, ropeCoil: () => { s('raizes', .34, { rate: 1.5 }); s('bolhas', .3, { rate: 1.1 }); }, ropePull: () => { air(2800, 500, .12, .24); um('peso', 2, .34, { rate: 1.2 }); },
+        frogLeap: () => { s('impulso', .44, { rate: .85 }); s('agua-explode', .36, { rate: 1.15 }); }, frogLand: () => { s('agua-explode', .6, { rate: .75 }); um('peso', 2, .56, { rate: .78 }); K.dip(.5, .22); }, frogStep: () => { um('peso', 2, .2, { rate: 1.1 }); s('bolhas', .14, { rate: 1.2 }); },
+        ghostBells: () => { for (let i = 0; i < 5; i++) sino(74 + [0, 3, 1, 5, 2][i], .018, .5, { at: now() + i * .075, pan: rnd(-.5, .5) }); air(300, 700, .05, .5); },
+        ghostToll0: () => sino(64, .05, 1.4, { pan: -.35 }), ghostToll1: () => sino(61, .055, 1.5, { pan: .35 }), ghostToll2: () => sino(57, .065, 1.8),
+        count1: () => sino(62, .05, 1), count2: () => sino(65, .05, 1), count3: () => sino(67, .055, 1.1), count4: () => sino(70, .055, 1.2), count5: () => sino(74, .06, 1.4),
+        ding0: () => sino(69, .04, .8, { pan: -.2 }), ding1: () => sino(72, .042, .8, { pan: .2 }), ding2: () => sino(76, .046, 1.1), bonk: () => { sino(47, .09, 1.6); um('golpe-casca', 2, .4, { rate: .8 }); },
         lightDrink: () => { K.dip(.3, 1.5); air(1600, 140, .12, .95); s('magia', .28, { rate: .55 }); }, lightGulp: () => { s('bolhas', .34, { rate: .5 }); thud(48, .3, .5); },
         emberHop: () => { um('golpe-lenho', 3, .2, { rate: 1.45 }); air(800, 300, .04, .1); }, emberPop: () => { s('fogo-explode', .26, { rate: 1.55 }); um('golpe-lenho', 3, .16, { rate: 1.2 }); }, emberSpit: () => { s('disparo', .2, { rate: .8 }); air(1200, 400, .06, .14); },
       })[ev.id]?.();
@@ -406,7 +436,7 @@
     if (amb) {
       // Fogo: soma dos braseiros acesos, mais alto perto de Aurora.
       let fire = 0;
-      for (const p of world.room.props) if (p.kind === 'brazier' && p.lit !== false) fire += Math.max(0, 1 - Math.hypot(p.x - h.x, p.y - h.y) / 230);
+      for (const p of world.room.props) if ((p.kind === 'brazier' && p.lit !== false) || p.kind === 'hallFogueira') fire += Math.max(0, 1 - Math.hypot(p.x - h.x, p.y - h.y) / 230);
       if (!amb.cave && E.has('ambiente-caverna')) amb.cave = E.play('ambiente-caverna', { dest: amb.bus, v: .34, loop: true });
       if (!amb.fireSrc && E.has('ambiente-fogo')) amb.fireSrc = E.play('ambiente-fogo', { dest: amb.fireGain, v: 1, loop: true });
       amb.fireGain.gain.setTargetAtTime(Math.min(.45, fire * .28), now(), .4);
@@ -424,7 +454,13 @@
   function stop() { setMood(null); if (amb) { const a = amb; amb = null; E.ramp(a.bus.gain, 0, now() + 1); setTimeout(() => { for (const n of [a.cave, a.hum, a.water, a.lfo, a.fireSrc]) try { n?.stop(); } catch {} a.bus.disconnect(); }, 1300); } roomRef = null; }
   function events(list) { if (!started || !E.live) return; for (const ev of list) ON[ev.type]?.(ev); }
   function ui(kind) { if (!E.ensure()) return; E.ctx.resume().catch(() => {}); if (!started) { started = true; K.loadSet(SET); } ({ hover: () => s('ui-foco', .1, { vary: .03 }), click: () => s('ui-clique', .3), open: () => s('ui-abrir', .35), close: () => s('ui-fechar', .3), deny: () => s('ui-negado', .25) })[kind]?.(); }
+  // Acampamento: três marteladas com fagulhas, ou o caldo que ferve, pega e brilha.
+  function camp(kind) {
+    if (!E.live) return;
+    if (kind === 'forge') { for (let i = 0; i < 3; i++) { s('bigorna', .42 + i * .1, { at: now() + i * .24, rate: 1 - i * .04 }); air(3200, 900, .05, .16, now() + i * .24); } s('fogo-explode', .2, { rate: 1.3 }); setTimeout(() => s('vinheta-curta', .3), 760); }
+    else { s('bolhas', .5, { rate: .75 }); s('bolhas', .4, { rate: 1.05, at: now() + .22 }); air(300, 1200, .08, .6); s('magia', .22, { rate: 1.2, at: now() + .4 }); for (let i = 0; i < 3; i++) E.bell(sfx(), 79 + [0, 5, 12][i], now() + .5 + i * .09, .03, 0, 1.3); }
+  }
   function pause(on) { K.duck(on ? 2 : 0); if (amb) E.ramp(amb.bus.gain, on ? .35 : 1, now() + .3); }
 
-  root.AuroraSound = { start, stop, events, frame, ui, pause, setMood, get mood() { return mood; }, SET };
+  root.AuroraSound = { start, stop, events, frame, ui, camp, pause, setMood, get mood() { return mood; }, SET };
 })(window);

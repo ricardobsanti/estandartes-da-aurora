@@ -1,6 +1,6 @@
 /* Encenação dos golpes dos mini-chefes e da guarda deles na batalha por turnos (0.53), no mesmo molde de
  * companion-moves.js: cada golpe é uma cena, com preparo, silêncio curto, impacto e volta.
- *  - quem luta aqui usa state 'cena' com clip [nome, 0 a 1] e lift (altura do chão), lidos por ceifeira-art.js, caracol-art.js, cavaleiro-art.js, urutau-art.js e fornalha-art.js;
+ *  - quem luta aqui usa state 'cena' com clip [nome, 0 a 1] e lift (altura do chão), lidos por ceifeira-art.js, caracol-art.js, cavaleiro-art.js, urutau-art.js, fornalha-art.js e sineiro-art.js;
  *  - cam diz o ponto do chão que a câmera olha; cine, se as tarjas fecham;
  *  - os efeitos são uma "cena" de strike-fx.js presa ao relógio da ação.
  * Só lógica, sem desenho: turn-battle.js entrega as ferramentas em create(). */
@@ -37,6 +37,12 @@
     olhos:{rel:[.5,.62,.74,.86],roda:1.3,hit:[1.72,2,2.28,2.66],end:3.2},
     anel:{sopro:.3,fecha:.74,hit:[1.1,1.46,1.82,2.72],ergue:2.1,end:3.5},
     engole:{lumes:.12,fecha:.92,desce:1.02,ergue:1.52,solta:1.84,hit:[2.02,2.5],end:3.3},
+    // Sapo-Sineiro
+    badalada:{toca:[.52,.94,1.62],hit:[.86,1.28,2.02],incha:1.16,end:2.76},
+    lingua:{arma:.34,solta:.44,volta:.72,hit:[.78,1.42],puxa:1.1,larga:1.66,end:2.24},
+    mergulho:{up:.4,gone:.74,dive:1.3,hit:[1.48,2],toca:1.92,back:2.36,home:2.98,end:3.2},
+    dobre:{desce:.16,roda:.86,hit:[1.2,1.58,1.96,3.06],some:2.1,cai:2.66,end:3.96},
+    hora:{abre:.12,toca:.62,hit:[.84,1.24,1.64,2.04,2.6],end:3.5},
     ...Escort.TIMES, // a guarda dos mini-chefes
   };
   function create(K){
@@ -316,7 +322,80 @@
     };
     Object.assign(M,Escort.create({cue,foeAt,idleFoe,unit,blocks,cena,scene,sfx}));
     // Fecha-se em botão: dobra as asas e fica assim (hold) até florescer ou ser interrompida.
-    const PREP={anel:t=>t<.5?['cast',t/.5]:['casting',(t*1.1)%1],engole:t=>t<.55?['inhale',t/.55]:['maw',(t*1.1)%1],
+    const extra={
+      /* ----- Sapo-Sineiro ----- */
+      // Badalada: incha o papo e toca três vezes, a última depois de um fôlego comprido; o som vem pelo chão e levanta a água.
+      badalada(w,b,f){
+        const X=TIMES.badalada,home=f.home,h=b.home,toward=unit(h.x-home.x,h.y-home.y);
+        const cues=[cue(0,()=>{scene(w,b,f,'sineiro_badalada',X,{element:'water'});sfx(w,'croak');}),cue(X.incha,()=>sfx(w,'croakLong')),...X.toca.map((t,i)=>cue(t,()=>sfx(w,i===2?'tollBig':'toll')))];
+        return{end:X.end,strikes:blocks(f,'badalada'),cues,pose(w,t){
+          foeAt(f,home.x,home.y,toward);
+          if(t<X.toca[0])return cena(f,'croak',t/X.toca[0]);
+          for(const i of[0,1])if(t<X.toca[i]+.3)return cena(f,'toll',span(t,X.toca[i],X.toca[i]+.3));
+            else if(i===0&&t<X.toca[1])return cena(f,'croak',.6+.4*span(t,X.toca[0]+.3,X.toca[1]));
+          if(t<X.toca[2])return cena(f,'croak',span(t,X.incha,X.toca[2]-.1));
+          if(t<X.toca[2]+.42)return cena(f,'toll',span(t,X.toca[2],X.toca[2]+.42));
+          if(t<X.end-.16)return cena(f,'calm',span(t,X.toca[2]+.42,X.end-.16));
+          idleFoe(w,b,f);
+        },cam:t=>t<X.toca[0]?{x:home.x,y:home.y,z:30,zoom:1.22,rate:5}:t<X.incha?{x:lerp(home.x,h.x,.6),y:lerp(home.y,h.y,.6),z:22,zoom:1.08,rate:6}:t<X.toca[2]?{x:lerp(home.x,h.x,.32),y:lerp(home.y,h.y,.32),z:28,zoom:1.2,rate:4}:t<X.hit[2]+.4?{x:lerp(home.x,h.x,.75),y:lerp(home.y,h.y,.75),z:20,zoom:1.12,rate:9}:null};
+      },
+      // Língua de Corda: a corda do sino dá duas voltas na Aurora, estica e bate com o peso do sapo.
+      lingua(w,b,f){
+        const X=TIMES.lingua,home=f.home,h=b.home,toward=unit(h.x-home.x,h.y-home.y);
+        const cues=[cue(0,()=>{scene(w,b,f,'sineiro_lingua',X,{element:'water'});sfx(w,'croak');}),cue(X.solta,()=>sfx(w,'ropeOut')),cue(X.hit[0]-.03,()=>sfx(w,'ropeCoil')),cue(X.puxa,()=>sfx(w,'ropePull')),cue(X.hit[1]-.02,()=>sfx(w,'toll')),cue(X.larga,()=>sfx(w,'ropeOut'))];
+        return{end:X.end,strikes:blocks(f,'lingua'),cues,pose(w,t){
+          const puxa=t>X.puxa&&t<X.larga?span(t,X.puxa,X.hit[1])*7:0;foeAt(f,home.x-toward.x*puxa,home.y-toward.y*puxa,toward);
+          if(t<X.arma+.06)return cena(f,'back',t/(X.arma+.06));
+          if(t<X.puxa)return cena(f,'lash',Math.min(.42,span(t,X.arma+.06,X.solta+.16)*.42));
+          if(t<X.larga)return cena(f,'lash',.45+.1*Math.sin(t*40));
+          if(t<X.end-.1)return cena(f,'lash',span(t,X.larga,X.end-.1)*.42+.57);
+          idleFoe(w,b,f);
+        },cam:t=>t<X.solta?{x:home.x,y:home.y,z:34,zoom:1.2,rate:6}:t<X.larga+.1?{x:lerp(h.x,home.x,.3),y:lerp(h.y,home.y,.3),z:24,zoom:t<X.puxa?1.18:1.26,rate:7}:null};
+      },
+      // Salto do Campanário: some no alto, a sombra cresce, cai ao lado da Aurora com a água toda e, já no chão, o sino toca.
+      mergulho(w,b,f){
+        const X=TIMES.mergulho,home=f.home,h=b.home,s=(home.x-home.y)-(h.x-h.y)<0?-1:1,stop={x:h.x+s*55,y:h.y-s*55},toward=unit(h.x-stop.x,h.y-stop.y),casa=unit(h.x-home.x,h.y-home.y);
+        const cues=[cue(0,()=>{scene(w,b,f,'sineiro_mergulho',X,{stop,element:'water'});sfx(w,'crouch');}),cue(X.up,()=>sfx(w,'frogLeap')),cue(X.dive-.1,()=>sfx(w,'dive')),cue(X.hit[0]-.02,()=>sfx(w,'frogLand')),cue(X.toca,()=>sfx(w,'tollBig')),cue(X.back,()=>sfx(w,'frogLeap')),cue(X.home,()=>sfx(w,'frogStep'))];
+        return{end:X.end,strikes:blocks(f,'mergulho'),cues,pose(w,t){
+          if(t<X.up){foeAt(f,home.x,home.y,casa);return cena(f,'crouch',t/(X.up-.04));}
+          if(t<X.dive){const k=smooth(span(t,X.up+.1,X.dive-.1));foeAt(f,lerp(home.x,stop.x,k),lerp(home.y,stop.y,k),casa);return cena(f,'leap',span(t,X.up,X.gone),360*entra(span(t,X.up-.05,X.gone+.1)));}
+          if(t<X.hit[0]){foeAt(f,stop.x,stop.y,toward);const k=span(t,X.dive,X.hit[0]);return cena(f,'drop',k,360*(1-k));}
+          if(t<X.back){foeAt(f,stop.x,stop.y,toward);if(t<X.toca-.14)return cena(f,'land',span(t,X.hit[0],X.toca-.14));if(t<X.toca)return cena(f,'croak',.4+.6*span(t,X.toca-.14,X.toca));return t<X.back-.12?cena(f,'toll',span(t,X.toca,X.back-.12)):cena(f,'crouch',span(t,X.back-.12,X.back));}
+          if(t<X.home){const k=smooth(span(t,X.back,X.home));foeAt(f,lerp(stop.x,home.x,k),lerp(stop.y,home.y,k),casa);return k<.62?cena(f,'leap',k/.62,arco(k,74)):cena(f,'drop',(k-.62)/.38,arco(k,74));}
+          foeAt(f,home.x,home.y,casa);if(t<X.end-.02)return cena(f,'land',.4+.6*span(t,X.home,X.end));
+          idleFoe(w,b,f);
+        },cam:t=>t<X.up+.1?{x:home.x,y:home.y,z:26+60*span(t,X.up,X.up+.1),zoom:1.16,rate:6}:t<X.dive?{x:h.x,y:h.y,z:40,zoom:1.12,rate:5}:t<X.back?{x:lerp(h.x,stop.x,.4),y:lerp(h.y,stop.y,.4),z:20,zoom:t<X.toca?1.26:1.18,rate:11}:null};
+      },
+      // Dobre Fúnebre (golpe em preparo): quatro sinos de névoa rodeiam a Aurora por trás e pela frente e tocam; por fim, um grande cai sobre ela.
+      dobre(w,b,f,scale){
+        const X=TIMES.dobre,home=f.home,h=b.home,toward=unit(h.x-home.x,h.y-home.y);
+        const cues=[cue(0,()=>{scene(w,b,f,'sineiro_dobre',X,{element:'water'});sfx(w,'toll');}),cue(X.desce+.1,()=>sfx(w,'ghostBells')),...X.hit.slice(0,3).map((t,i)=>cue(t-.03,()=>sfx(w,'ghostToll'+i))),cue(X.some,()=>sfx(w,'croakLong')),cue(X.cai,()=>sfx(w,'dive')),cue(X.hit[3]-.02,()=>sfx(w,'tollHuge'))];
+        return{end:X.end,strikes:blocks(f,'dobre',scale),cues,pose(w,t){
+          foeAt(f,home.x,home.y,toward);
+          if(t<.36)return cena(f,'toll',t/.36);
+          if(t<X.some)return cena(f,'casting',(t*1.1)%1);
+          if(t<X.hit[3]-.1)return cena(f,'croak',span(t,X.some,X.cai));
+          if(t<X.hit[3]+.34)return cena(f,'toll',span(t,X.hit[3]-.1,X.hit[3]+.34));
+          if(t<X.end-.1)return cena(f,'calm',span(t,X.hit[3]+.34,X.end-.1));
+          idleFoe(w,b,f);
+        },cam:t=>t<X.desce+.2?{x:home.x,y:home.y,z:34,zoom:1.18,rate:6}:t<X.hit[3]+.5?{x:h.x,y:h.y,z:t<X.some?26:t<X.hit[3]?44:26,zoom:t<X.some?1.2:t<X.hit[3]?1.12:1.3,rate:t<X.hit[3]?5:12}:null,cine:t=>t<X.hit[3]+.5};
+      },
+      // Hora Cheia (golpe em preparo): bate uma vez para cada golpe que levou enquanto esperava, até cinco.
+      hora(w,b,f,scale){
+        const X=TIMES.hora,home=f.home,h=b.home,toward=unit(h.x-home.x,h.y-home.y),n=clamp(f.toques||0,1,X.hit.length),D=MOVES.hora.damage,hit=X.hit.slice(0,n),end=hit[n-1]+.95;f.toques=0;
+        const cues=[cue(0,()=>{scene(w,b,f,'sineiro_hora',{...X,hit},{element:'water',n});sfx(w,'croakLong');}),...hit.map((t,i)=>cue(t-.2,()=>sfx(w,i===n-1?'tollBig':'hour'+i)))];
+        return{end,strikes:hit.map((at,i)=>strike('block',at,{foe:f,damage:D[i],scale,tome:i,heavy:i===n-1&&n>2})),cues,pose(w,t){
+          foeAt(f,home.x,home.y,toward);
+          if(t<hit[0]-.22)return cena(f,'still',(t*2)%1);
+          const i=hit.filter(x=>t>=x-.22).length-1,v=t-hit[i]+.22;
+          if(v<.3)return cena(f,'toll',v/.3);
+          if(i<n-1)return cena(f,'still',(t*2)%1);
+          if(t<end-.08)return cena(f,'calm',span(t,hit[i]+.08,end-.08));
+          idleFoe(w,b,f);
+        },cam:t=>t<hit[0]-.24?{x:home.x,y:home.y,z:32,zoom:1.24,rate:5}:t<hit[n-1]+.4?{x:lerp(h.x,home.x,.22),y:lerp(h.y,home.y,.22),z:24,zoom:1.12+.03*hit.filter(x=>t>=x).length,rate:6}:null,cine:t=>t<hit[n-1]+.4};
+      },
+    };Object.assign(M,extra);
+    const PREP={dobre:t=>t<.5?['cast',t/.5]:['casting',(t*1.1)%1],hora:t=>['still',(t*.9)%1],anel:t=>t<.5?['cast',t/.5]:['casting',(t*1.1)%1],engole:t=>t<.55?['inhale',t/.55]:['maw',(t*1.1)%1],
       toco:t=>t<.7?['freeze',t/.7]:['frozen',(t*.8)%1],broto:t=>t<.7?['fold',t/.7]:['bud',(t*.8)%1],casca:t=>t<.5?['tuck',t/.5]:['shut',(t*.8)%1],
       juramento:t=>t<.6?['kneel',t/.6]:['vow',(t*1.1)%1],roseiral:t=>t<.3?['lift',t/.3]:t<.6?['plant',(t-.3)/.3]:['casting',(t*1.1)%1]};
     // Câmera de quem não traz a sua: mostra quem ataca e desliza até a Aurora na hora do golpe.

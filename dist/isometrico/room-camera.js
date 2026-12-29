@@ -31,12 +31,13 @@
     Object.assign(cam,{room,at:time??null,lead:{x:0,y:0},prev:s},clamp(aim(view,s,{x:0,y:0}),view,ext));
     return out(cam);
   }
-  function follow(cam,room,view,hero,time,reduced=false){
+  // folga: quanto a origem pode passar da borda. Na luta a imagem é ampliada, e a sobra das laterais já fica fora da tela.
+  function follow(cam,room,view,hero,time,reduced=false,folga=0){
     if(cam.room!==room||cam.at==null)return snap(cam,room,view,hero,time);
     if(time==null)return out(cam);
     const dt=time-cam.at;
     if(!(dt>=0&&dt<.5))return snap(cam,room,view,hero,time);
-    const ext=extent(room.bounds,room.wallTop),s=screenOf(hero);
+    const ext=extent(room.bounds,room.wallTop),s=screenOf(hero);ext.left-=folga;ext.right+=folga;
     cam.at=time;
     if(dt>0){
       const vx=(s.x-cam.prev.x)/dt,vy=(s.y-cam.prev.y)/dt;cam.prev=s;

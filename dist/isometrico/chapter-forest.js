@@ -1,4 +1,4 @@
-/* Capítulo III — Floresta dos Ecos. Percurso em três regiões, 23 salas (duas delas grandes, com mini-chefe por turnos) e criaturas próprias. */
+/* Capítulo III — Floresta dos Ecos. Percurso em três regiões, 23 salas (três delas grandes, com mini-chefe por turnos) e criaturas próprias. */
 (function(root){
  'use strict';
  const C=root.AuroraCombat||require('../masmorra/combat.js'),D=root.AuroraDungeon||require('../masmorra/dungeon.js'),T=root.AuroraTuning||require('../masmorra/tuning.js'),Items=root.AuroraItems||require('../masmorra/items.js');
@@ -9,7 +9,7 @@
   shrine:{id:'forest-shrine',title:'A ordem do ano',place:'Santuário das Estações',text:'O ano começou no escuro, correu, abriu-se ao sol e, por fim, choveu. Desde então a floresta espera que alguém se lembre disso.'},
   elder:{id:'forest-elder',title:'A memória das quedas',place:'Coroa das Cachoeiras',text:'O Cerval não protege um tesouro: protege a última lembrança da chuva. Orven chamou isso de descanso. Iara chamaria de esquecimento.'}
  };
- const Layout=root.AuroraForestLayout||require('./forest-layout.js'),Grove=root.AuroraGroveRoom||require('./grove-room.js'),Kiln=root.AuroraKilnRoom||require('./kiln-room.js');records.grove=Grove.record;records.kiln=Kiln.record;
+ const Layout=root.AuroraForestLayout||require('./forest-layout.js'),Grove=root.AuroraGroveRoom||require('./grove-room.js'),Kiln=root.AuroraKilnRoom||require('./kiln-room.js'),Hamlet=root.AuroraHamletRoom||require('./hamlet-room.js'),Camp=root.AuroraCampRoom||require('./camp-room.js'),GRANDES={grove:Grove,kiln:Kiln,hamlet:Hamlet};for(const id in GRANDES)records[id]=GRANDES[id].record;
  const rooms={};
  const defs=[
   ['forestEntry',0,0,'Limiar dos Ecos','moss',[],{calm:true,record:'trail'}],
@@ -20,13 +20,11 @@
   ['riverBend',3,0,'Curva do Rio Cantante','river',['sapoRibeiro','sapoRibeiro','vespaAmbar']],
   ['rootBridge',4,0,'Ponte das Raízes','bridge',['javaliCasca','vespaAmbar','sapoRibeiro'],{record:'bridge'}],
   ['ferry',4,-1,'Travessia do Salgueiro','river',['vespaAmbar','vespaAmbar','tocoVivo']],
-  ['lanternCamp',5,0,'Acampamento das Lanternas','camp',[],{calm:true,heal:true,chest:true}],
   ['warden',5,-1,'Terreiro do Velho Guardião','ruins',['guardiaoPonte'],{miniboss:true}],
   ['highCanopy',6,-1,'Mirante das Copas','canopy',['louvaOrquidea','louvaOrquidea','vespaAmbar','tocoVivo']],
   ['falls',6,0,'Véu das Cachoeiras','falls',['sapoRibeiro','sapoRibeiro','javaliCasca','vespaAmbar']],
   ['hollow',2,1,'Bosque dos Troncos Ocos','autumn',['tocoVivo','tocoVivo','loboMusgo','loboMusgo']],
   ['den',3,1,'Toca dos Espinheiros','autumn',['javaliCasca','javaliCasca','loboMusgo','louvaOrquidea'],{chest:true}],
-  ['cistern',6,1,'Lago das Pedras Antigas','river',['sapoRibeiro','vespaAmbar','tocoVivo','louvaOrquidea','loboMusgo']],
   ['seasons',5,1,'Santuário das Estações','ruins',[],{puzzle:[0,1,2,1],record:'shrine'}],
   ['lastGate',4,2,'Portão da Chuva Perdida','ruins',['loboMusgo','sapoRibeiro','louvaOrquidea','vespaAmbar','tocoVivo','javaliCasca']],
   ['elder',5,2,'Coroa das Cachoeiras','falls',['cervalAntigo'],{boss:true,record:'elder'}],
@@ -34,7 +32,7 @@
   ['moonPool',7,1,'Poço do Luar','spring',['vespaAmbar','louvaOrquidea'],{secret:true,chest:true}],
   ['rootVault',3,2,'Relicário das Raízes','autumn',[],{calm:true,secret:true,chest:true}]
  ];
- const circuitFor=id=>['seedCircle','oldRuins','riverBend','rootBridge','ferry','den','rootVault','lastGate'].includes(id)?'nascente':['seasons','cistern','falls','behindFalls','moonPool','elder'].includes(id)?'cascata':null;
+ const circuitFor=id=>['seedCircle','oldRuins','riverBend','rootBridge','ferry','den','rootVault','lastGate'].includes(id)?'nascente':['seasons','falls','behindFalls','moonPool','elder'].includes(id)?'cascata':null;
  const spots=[[206,133],[353,246],[369,145],[184,250],[286,178],[150,190]];
  for(let i=0;i<defs.length;i++){
   const [key,gx,gy,title,biome,types,extra={}]=defs[i];
@@ -49,9 +47,9 @@
   if(extra.puzzle)for(const [n,[x,y]]of [[151,150],[258,190],[359,244]].entries())props.push(['forestTotem',x,y,{variant:11,symbol:n,height:36}]);
   rooms[key]={gx,gy,title,subtitle:extra.puzzle?'A mata está ouvindo':extra.miniboss?'O velho ainda cobra a travessia':extra.secret?'Um caminho escondido entre as raízes':'Só a água responde',doors:[],theme:'forest-'+biome,ambient:'#b7cc9b',calm:!!extra.calm,sealed:!!extra.puzzle,boss:!!extra.boss,secret:!!extra.secret,props,lights:[{x:444,y:251,z:26,radius:100,color:[240,191,111]}],spawns:types.map((type,n)=>[type,...(extra.boss?[282,176]:extra.miniboss?[285,178]:spots[n]),...(extra.boss?[{boss:true}]:[])]),forest:{circuit:circuitFor(key),water:!!extra.puzzle||['den','lastGate'].includes(key)||['river','bridge','falls'].includes(biome),biome,riverAxis:(gx+gy)%2?'x':'y',puzzle:extra.puzzle||null,miniboss:!!extra.miniboss}};
  }
- // Salas grandes (grove-room.js e kiln-room.js): trazem os próprios limites, objetos e o mini-chefe que guarda a saída.
- for(const [id,def]of [['grove',Grove.GROVE],['kiln',Kiln.KILN]])rooms[id]={...def,doors:[],props:def.props.map(([k,x,y,e])=>e?.record?[k,x,y,{...e,record:records[id]}]:[k,x,y,e])};
- const links=[['forestEntry','fernTrail'],['fernTrail','spring'],['fernTrail','grove'],['seedCircle','oldRuins'],['grove','riverBend'],['grove','hollow'],['hollow','den'],['riverBend','rootBridge'],['riverBend','oldRuins'],['oldRuins','ferry'],['rootBridge','ferry'],['rootBridge','lanternCamp'],['ferry','warden'],['lanternCamp','warden'],['warden','highCanopy'],['highCanopy','falls'],['falls','behindFalls'],['falls','cistern'],['behindFalls','moonPool'],['moonPool','cistern'],['cistern','seasons'],['seasons','kiln'],['kiln','lastGate'],['lastGate','elder'],['lastGate','rootVault'],['den','rootVault']];
+ // Salas grandes (grove-room.js, kiln-room.js e hamlet-room.js): trazem os próprios limites, objetos e o mini-chefe que guarda a saída.
+ for(const [id,def]of [['grove',Grove.GROVE],['kiln',Kiln.KILN],['hamlet',Hamlet.HAMLET],['lanternCamp',Camp.mata]])rooms[id]={...def,doors:[],props:def.props.map(([k,x,y,e])=>e?.record?[k,x,y,{...e,record:records[id]}]:[k,x,y,e])};
+ const links=[['forestEntry','fernTrail'],['fernTrail','spring'],['fernTrail','grove'],['seedCircle','oldRuins'],['grove','riverBend'],['grove','hollow'],['hollow','den'],['riverBend','rootBridge'],['riverBend','oldRuins'],['oldRuins','ferry'],['rootBridge','ferry'],['ferry','warden'],['warden','highCanopy'],['highCanopy','lanternCamp'],['highCanopy','falls'],['falls','behindFalls'],['falls','hamlet'],['behindFalls','moonPool'],['moonPool','hamlet'],['hamlet','seasons'],['seasons','kiln'],['kiln','lastGate'],['lastGate','elder'],['lastGate','rootVault'],['den','rootVault']];
  for(const [a,b]of links){const p=rooms[a],q=rooms[b],dx=q.gx-p.gx,dy=q.gy-p.gy;if(Math.abs(dx)+Math.abs(dy)!==1)throw Error('Passagem florestal inválida: '+a);const d=dx===1?'e':dx===-1?'w':dy===1?'s':'n';p.doors.push(d);q.doors.push({e:'w',w:'e',n:'s',s:'n'}[d]);}
  const enemyData={
   loboMusgo:{label:'Lobos de Musgo',flank:60,hp:96,radius:9,speed:81,sight:300,attackRange:44,windup:.48,lunge:.25,lungeSpeed:275,recover:.65,damage:19,contactRadius:10,knockResist:.15,impactZ:20,material:'ichor'},
@@ -61,6 +59,7 @@
   tocoVivo:{label:'Tocos Vivos',hp:145,radius:11,idle:2,telegraph:.9,recover:.8,projectileSpeed:130,projectileRadius:6,damage:22,range:300,knockResist:.9,impactZ:23,material:'wood',shot:'forestSeed'},
   ourico:{label:'Ouriços-Folha',charge:1.15,dizzy:.7,quills:{fan:.3,speed:176,radius:4,mult:.7},hp:92,radius:9,speed:62,sight:290,attackRange:92,windup:.6,lunge:.42,lungeSpeed:262,recover:.8,damage:18,contactRadius:11,knockResist:.2,impactZ:12,material:'wood'},
   fagulha:{label:'Fagulhas',secondCut:.3,quills:{fan:.34,speed:150,radius:4,mult:.6,skin:'forestEmber'},hp:84,radius:8,speed:74,sight:290,attackRange:74,windup:.52,lunge:.32,lungeSpeed:250,recover:.78,damage:18,contactRadius:11,knockResist:.1,impactZ:20,material:'wood'},
+  cincerro:{label:'Cincerros',secondCut:.3,quills:{fan:.4,speed:140,radius:5,mult:.55,skin:'forestToll'},hp:88,radius:9,speed:66,sight:290,attackRange:76,windup:.56,lunge:.3,lungeSpeed:255,recover:.82,damage:18,contactRadius:11,knockResist:.18,impactZ:20,material:'stone'},
   louvaOrquidea:{label:'Louva-a-deus Orquídea',secondCut:.25,hp:135,radius:10,speed:73,sight:300,attackRange:64,windup:.63,lunge:.35,lungeSpeed:285,recover:.72,damage:24,contactRadius:13,knockResist:.35,impactZ:23,material:'ichor'},
   guardiaoPonte:{label:'Velho Guardião',hp:420,radius:17,speed:39,sight:400,attackRange:84,windup:1,lunge:.42,lungeSpeed:208,recover:1.2,damage:29,contactRadius:21,knockResist:1,impactZ:34,material:'wood'},
   cervalAntigo:{label:'Cerval das Cachoeiras',hp:760,radius:19,idle:.95,telegraph:.85,recover:.8,projectileSpeed:170,projectileRadius:5,damage:25,range:400,knockResist:1,impactZ:43,material:'wood',shot:'forestRain'}
@@ -150,7 +149,7 @@
     e.state='stagger';e.t=0;e.flank=null;e.secondCut=false;},
    parried(w,e,away){if(e.boss)return;e.state='stagger';e.t=-.6;e.vx=-away.x*130;e.vy=-away.y*130;}
   });
-  Items.TABLES[type]=[['coin',1,4,11],['sap',.5],['ore',.35],['tonic',type==='guardiaoPonte'?1:.08]];
+  Items.TABLES[type]=[['coin',1,4,11],['sap',.5],['ore',.35],['ember',.22],['tonic',type==='guardiaoPonte'?1:.08]];
  }
  Items.TABLES.forestChest=[['coin',1,14,23],['tonic',1],['ore',1]];Items.TABLES.forestSecret=[['coin',1,24,35],['gem',1],['tonic',1]];
  Items.TABLES.forestSecret.push(['forestCharm',.55]);Items.TABLES.guardiaoPonte.push(['forestSpear',1]);Items.TABLES.cervalAntigo.push(['forestMantle',1]);
@@ -158,7 +157,7 @@
  function setup(room,def){if(!def)return;room.boundary=Layout.outline(room);for(const p of room.props){p.x=256+(p.x-256)*1.25;p.y=192+(p.y-192)*1.25;if(p.kind==='forestTree')p.height=128;if(p.kind==='forestLog')p.footprint={w:34,d:20};if(p.kind==='forestRuin')p.footprint={w:38,d:15};}for(const e of room.spawns){e.x=256+(e.x-256)*1.25;e.y=192+(e.y-192)*1.25;}room.forest={...def,step:0,solved:false,level:1};(root.AuroraForestSetpieces||require('./forest-setpieces.js')).apply(room);
  for(const p of room.props)if(p.kind==='forestFern')p.blockers=[];}
  // Both ends of every submerged passage stay closed until the water has finished falling.
- const gates=[['den','rootVault','nascente'],['lastGate','rootVault','nascente'],['falls','behindFalls','cascata'],['cistern','moonPool','cascata']];
+ const gates=[['den','rootVault','nascente'],['lastGate','rootVault','nascente'],['falls','behindFalls','cascata'],['hamlet','moonPool','cascata']];
  function prepare(w){
   w.floor.waterworks={nascente:{opened:false,t:0,level:1,beat:0},cascata:{opened:false,t:0,level:1,beat:0}};
   sync(w);
@@ -180,7 +179,7 @@
   for(const r of all)if(r.forest){r.forest.level=w.floor.waterworks[r.forest.circuit]?.level??1;r.exitLocks={};}
   for(const [a,b,circuit]of gates){const p=by(a),q=by(b),dx=q.gx-p.gx,dy=q.gy-p.gy,dir=dx===1?'e':dx===-1?'w':dy===1?'s':'n',locked=!w.floor.waterworks[circuit].opened||w.floor.waterworks[circuit].t<5.2;
    p.exitLocks[dir]=locked;q.exitLocks[D.OPPOSITE[dir]]=locked;
-   if(!locked){p.forest.revealed=true;q.forest.revealed=true;}
+   if(!locked)for(const r of [p,q])if(r.forest)r.forest.revealed=true;
   }
  }
  function activate(w,circuit){
@@ -220,10 +219,10 @@
   if(brookCache.has(room))return brookCache.get(room);const source=room.props.find(p=>['forestSpring','forestSource'].includes(p.kind));if(!source)return[];const sway=n=>(Math.sin(n*.2+room.gx)-Math.sin(room.gx))*11,endX=source.x+sway(49),end=Layout.shore(room,endX,true),pts=Array.from({length:50},(_,n)=>[source.x+sway(n),source.y+(end-source.y)*n/49]);brookCache.set(room,pts);return pts;
  }
  function surface(room,x,y){
-  if(room.mata)return(room.id==='kiln'?Kiln:Grove).surface(x,y);if(!room.forest)return'stone';if(onBridge(room,x,y))return room.forest.design?.bridge==='stone'?'stone':'wood';if(wet(room,x,y))return(room.forest.level??1)<=.13?'water':'deep';
+  if(room.mata)return(GRANDES[room.id]||Grove).surface(x,y);if(!room.forest)return'stone';if(onBridge(room,x,y))return room.forest.design?.bridge==='stone'?'stone':'wood';if(wet(room,x,y))return(room.forest.level??1)<=.13?'water':'deep';
   for(const p of pools(room))if(Math.abs(x-p.x)<p.r*1.2&&Math.abs(y-p.y)<p.r&&Layout.contains(poolOutline(p),x,y))return'water';
-  if(['spring','hollow','highCanopy','lanternCamp'].includes(room.id)){const pts=brookPoints(room);for(let i=1;i<pts.length;i++){const [a,b]=pts[i-1],[c,d]=pts[i],dx=c-a,dy=d-b,k=Math.max(0,Math.min(1,((x-a)*dx+(y-b)*dy)/(dx*dx+dy*dy||1)));if(Math.hypot(x-a-k*dx,y-b-k*dy)<5)return'water';}}
-  return Math.abs(x-256)<23||Math.abs(y-192)<21||['ruins','arena','terrace','camp','cistern','seasons','crown','gate'].includes(room.forest.design?.ground)?'stone':'soil';
+  if(['spring','hollow','highCanopy'].includes(room.id)){const pts=brookPoints(room);for(let i=1;i<pts.length;i++){const [a,b]=pts[i-1],[c,d]=pts[i],dx=c-a,dy=d-b,k=Math.max(0,Math.min(1,((x-a)*dx+(y-b)*dy)/(dx*dx+dy*dy||1)));if(Math.hypot(x-a-k*dx,y-b-k*dy)<5)return'water';}}
+  return Math.abs(x-256)<23||Math.abs(y-192)<21||['ruins','arena','terrace','camp','seasons','crown','gate'].includes(room.forest.design?.ground)?'stone':'soil';
  }
  function contacts(w){
   for(const actor of [w.hero,...w.enemies]){

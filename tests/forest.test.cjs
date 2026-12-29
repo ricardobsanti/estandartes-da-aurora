@@ -49,7 +49,7 @@ test('passagens submersas bloqueiam saída, inclusive por salto/dash, até drena
 test('comportas são independentes, irreversíveis e não recomeçam ao revisitar a sala',()=>{
  const w=world();solve(w,'seedCircle');F.update(w,5.3);assert.ok(Math.abs(w.floor.waterworks.nascente.level-.12)<1e-9);assert.equal(w.floor.waterworks.cascata.level,1);assert.equal(roomBy(w,'falls').exitLocks.e,true);
  C.enterRoom(w,roomBy(w,'seasons'),null);const f=w.room.forest,p=w.room.props.find(p=>p.kind==='forestTotem'&&p.symbol===1);Object.assign(w.hero,{x:p.x,y:p.y+16,state:'move'});Ch.interact(w);assert.equal(f.step,0);assert.equal(w.floor.waterworks.cascata.opened,false);
- solve(w,'seasons');F.update(w,5.3);assert.equal(roomBy(w,'falls').exitLocks.e,false);assert.equal(roomBy(w,'cistern').exitLocks.e,false);assert.equal(F.activate(w,'cascata'),false);
+ solve(w,'seasons');F.update(w,5.3);assert.equal(roomBy(w,'falls').exitLocks.e,false);assert.equal(roomBy(w,'hamlet').exitLocks.e,false);assert.equal(F.activate(w,'cascata'),false);
  C.enterRoom(w,roomBy(w,'seedCircle'),null);F.update(w,.1);assert.equal(w.room.forest.solved,true);assert.ok(Math.abs(w.room.forest.level-.12)<1e-9);
 });
 test('aviso sonoro de início e fim ocorre uma vez por comporta; novo capítulo restaura puzzles',()=>{
@@ -119,7 +119,7 @@ test('impacto guarda direção e intensidade para reação visual sem repetir da
 });
 
 
-test('22 composições distintas mantêm marcos em terra firme e portas livres',()=>{
+test('19 composições distintas mantêm marcos em terra firme e portas livres',()=>{
  const w=world(),signatures=new Set(),bridges=new Set(),falls=new Set();
  for(const r of pequenas(w)){
   const d=r.forest.design;assert.ok(d,r.id);bridges.add(d.bridge);falls.add(d.fall);
@@ -128,7 +128,7 @@ test('22 composições distintas mantêm marcos em terra firme e portas livres',
   for(const p of props){assert.ok(!F.wet(r,p.x,p.y),r.id);for(const dir of Object.keys(r.doors)){const q=D.DOOR[dir];assert.ok(Math.hypot(p.x-q.x,p.y-q.y)>p.r+25,r.id);}}
   assert.ok(!r.props.some(p=>['forestShelter','forestWaypost','forestSupply'].includes(p.kind)),r.id);
  }
- assert.equal(signatures.size,21);assert.equal(bridges.size,3);assert.equal(falls.size,4);
+ assert.equal(signatures.size,19);assert.equal(bridges.size,3);assert.equal(falls.size,4);
 });
 
 
@@ -227,7 +227,7 @@ test('bases sólidas bloqueiam varreduras rápidas de Aurora e monstros em todas
    assert.ok((end.x-c.x)*dx+(end.y-c.y)*dy<0,r.id+': atravessou '+p.kind);checks++;
   }
  }
- assert.ok(checks>650,'varreduras: '+checks);
+ assert.ok(checks>600,'varreduras: '+checks);
 });
 
 test('pontes oferecem caminho contínuo para os maiores raios terrestres, com água alta ou baixa',()=>{

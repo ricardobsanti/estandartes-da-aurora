@@ -1,5 +1,5 @@
 /*
- * Capítulo II — Jardins de Vidro: quinze salas (duas secretas), criaturas e recompensas.
+ * Capítulo II — Jardins de Vidro: dezesseis salas (duas secretas e um acampamento), criaturas e recompensas.
  * No meio do caminho, o Salão do Espectro: o prisma divide a luz branca em três cores e cada
  * flor de vidro só desperta com a sua. Depois dele, o caminho desce em direção ao Regente.
  */
@@ -12,6 +12,7 @@
   const Palm = root.AuroraPalmRoom || require('./palm-room.js');
   const Cellar = root.AuroraCellarRoom || require('./cellar-room.js');
   const Guard = root.AuroraGuardRoom || require('./guard-room.js');
+  const Camp = root.AuroraCampRoom || require('./camp-room.js');
   const id = 'glasshouse';
   const title = 'Jardins de Vidro';
   const guardian = 'Regente das Raízes';
@@ -144,13 +145,15 @@
     },
     fount: {
       gx: 4, gy: 1, title: 'Fonte das Raízes', subtitle: 'Um lugar quieto',
-      doors: ['e', 'w'], calm: true, theme: 'dew', ambient: '#86979b',
+      doors: ['e', 'w', 's'], calm: true, theme: 'dew', ambient: '#86979b',
       props: [['fountain', 256, 104, { healing: true }], ['pedestal', 150, 132, { record: records.fount }],
         ['glassstalk', 96, 120, { big: true }], ['glassstalk', 420, 120], ['glassstalk', 410, 280, { big: true }],
         ['glassstalk', 100, 280], ['brazier', 300, 296], ['brazier', 200, 296]],
       lights: [{ x: 256, y: 104, z: 18, radius: 132, color: [145, 225, 217] }],
       spawns: [],
     },
+    // Desvio de descanso, com forja e cozinha (camp-room.js); quem tem pressa passa reto.
+    camp: Camp.vidro,
     // Terceira sala grande (guard-room.js): o quartel da guarda, com o Cavaleiro Roseira.
     antechamber: { ...Guard.GUARD, props: Guard.GUARD.props.map(([k, x, y, e]) => e?.record ? [k, x, y, { ...e, record: records.guard }] : [k, x, y, e]) },
     heart: {
@@ -263,6 +266,7 @@
     regente: [['coin', 1, 18, 26], ['barkMantle', 1], ['gem', 1]],
     dewChest: [['thornSpear', 1], ['dewCharm', 1], ['tonic', 1]],
     reliquaryChest: [['gem',1],['ore',1],['tonic',1],['coin',1,14,22]],
+    campChest: [['coin', 1, 6, 12], ['sap', 1], ['sap', 1], ['ember', 1], ['ore', 1], ['ore', 1]],
     observatoryChest: [['moonamulet',1],['ember',1],['gem',1],['coin',1,18,28]],
   });
 

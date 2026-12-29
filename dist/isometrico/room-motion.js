@@ -396,6 +396,7 @@
     if (p.reflected) return ['#fff5cb', '#ffc779', '#ae5c37'];
     if (p.skin === 'spore') return ['#fff2ce', '#efb68f', '#a7547d'];
     if (p.skin === 'forestEmber') return ['#fff0b0', '#f68a2c', '#8c2018'];
+    if (p.skin === 'forestToll') return ['#fff0c8', '#dcc078', '#27584e'];
     if (p.skin === 'forestQuill') return ['#fff0bc', '#d9933f', '#7a4420'];
     if (p.skin === 'glass') {
       const tint = root.AuroraGardensArt.palette(p.bossPhase);

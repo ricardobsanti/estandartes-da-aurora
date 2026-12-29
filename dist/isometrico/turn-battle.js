@@ -67,6 +67,10 @@
     // Dorme enrolado como tora queimada. Enfurecido, bebe os lumes que a Aurora guardou e devolve em fogo.
     fornalha:{name:'Serpente-Fornalha',short:'Serpente',hp:810,speed:2,first:2,approach:44,radius:17,height:88,hit:[-4,34],num:78,boss:true,prize:'linguaBrasa',material:'ichor',rage:'Os olhos da Serpente-Fornalha se acendem!',
       pattern:['rastro','olhos','anel'],fury:['engole','rastro','anel','olhos'],furyAt:.5},
+    // Dorme na praça como um monte de limo. Enfurecido, para de se mexer e conta os golpes que leva: bate uma vez para cada um.
+    sineiro:{name:'Sapo-Sineiro',short:'Sineiro',hp:860,speed:2,first:2,approach:48,radius:18,height:80,hit:[2,30],num:72,boss:true,prize:'vozSino',material:'ichor',rage:'O sino bate dentro do Sapo-Sineiro!',
+      pattern:['badalada','lingua','dobre','mergulho'],fury:['hora','mergulho','dobre','badalada','lingua'],furyAt:.5},
+    cincerro:{name:'Cincerro',short:'Cincerro',hp:88,speed:3,first:2,approach:28,radius:9,height:52,hit:[0,24],num:46,material:'stone',pattern:['repique','emborca']},
     escudeiro:{name:'Escudeiro Vazio',short:'Escudeiro',hp:74,speed:3,first:2,approach:62,radius:10,height:56,hit:[0,26],num:44,material:'stone',pattern:['trinca','queda']},
     caramujo:{name:'Caramujo',short:'Caramujo',hp:66,speed:3,first:2,approach:26,radius:10,height:40,hit:[0,18],material:'stone',pattern:['piao','bolha']},
     ourico:{name:'Ouriço-Folha',short:'Ouriço',hp:80,speed:3,first:2,approach:38,radius:10,height:42,hit:[0,17],material:'ichor',pattern:['toca','outono']},
@@ -107,6 +111,12 @@
     anel:{name:'Anel de Fogo',cast:2,ranged:true,locks:['gelo','corte','gelo'],furyLocks:['gelo','corte','luz','gelo'],hits:BossMoves.TIMES.anel.hit,damage:[8,8,8,21]},
     // Bebe todos os lumes guardados: cada um soma lume[0] e lume[1] ao dano dos dois golpes.
     engole:{name:'Engole a Luz',note:'Luz',cast:2,ranged:true,locks:['luz','corte','gelo','luz'],hold:'maw',lume:[1,3],hits:BossMoves.TIMES.engole.hit,damage:[8,13]},
+    badalada:{name:'Badalada',ranged:true,hits:BossMoves.TIMES.badalada.hit,damage:[8,8,14]},
+    lingua:{name:'Língua de Corda',ranged:true,hits:BossMoves.TIMES.lingua.hit,damage:[11,16]},
+    mergulho:{name:'Salto do Campanário',note:'Salto',hits:BossMoves.TIMES.mergulho.hit,damage:[15,17],heavy:true},
+    dobre:{name:'Dobre Fúnebre',note:'Dobre',cast:2,ranged:true,locks:['corte','brasa','corte'],furyLocks:['corte','brasa','luz','corte'],hits:BossMoves.TIMES.dobre.hit,damage:[8,8,8,21]},
+    // Cada golpe que entra durante o preparo vira uma badalada (conta); a de número um sempre toca.
+    hora:{name:'Hora Cheia',note:'Hora',cast:2,ranged:true,conta:true,locks:['gelo','brasa','gelo'],hold:'still',hits:BossMoves.TIMES.hora.hit,damage:[10,9,9,9,12]},
     ...Escort.MOVES, // dois golpes para cada monstro da guarda (escort-moves.js)
     esporo:{name:'Esporo',ranged:true,hits:BossMoves.TIMES.esporo.hit,damage:[8]},
     clarao:{name:'Clarão do Abismo',cast:2,locks:['corte','gelo','corte'],furyLocks:['corte','gelo','luz','corte'],
@@ -196,7 +206,8 @@
   /* ---------- Comandos ---------- */
   const ROOT=['attack','skills','items','dawn'];
   function commands(w){
-    const h=w.hero,known=Cb().knownSkills(h),tonics=Bag().count(w.bag,'tonic');
+    const h=w.hero,known=Cb().knownSkills(h),tonics=Bag().count(w.bag,'tonic'),cheia=h.energy>=T.special.max-1e-6;
+    const frascos=Object.entries(T.hero.brews).map(([id,n])=>({id,label:Bag().items[id]?.name||id,qty:Bag().count(w.bag,id),ok:!cheia,reason:'Energia cheia',info:n>=T.special.max?'Enche toda a energia':'Devolve '+n+' de energia'})).filter(i=>i.qty>0);
     const skills=known.map(id=>{const s=T.skills[id];return{id,label:s.name,cost:s.cost,type:SKILL_TYPE[id],
       target:id==='frost'?'one':'all',ok:h.energy>=s.cost-1e-6,reason:'Energia insuficiente'};});
     const a=w.battle?.ally,reach=a?.def.strike.reach;
@@ -209,12 +220,12 @@
       root:[
         {id:'attack',label:'Atacar',ok:true,hint:'Dois golpes de corte'},
         {id:'skills',label:'Técnicas',ok:skills.length>0,reason:'Nenhuma técnica aprendida',hint:'Gastam energia'},
-        {id:'items',label:'Itens',ok:tonics>0,reason:'Sem tônicos',hint:'Tônico: +'+T.hero.potion.heal+' de vida'},
+        {id:'items',label:'Itens',ok:tonics>0||frascos.length>0,reason:'Sem tônicos',hint:frascos.length?'Frascos do cinto':'Tônico: +'+T.hero.potion.heal+' de vida'},
         {id:'dawn',label:'Alvorada',ok:h.energy>=T.special.max-1e-6,reason:'Energia incompleta',hint:'Luz em todos os inimigos'},
         ...(a?[{id:'joint',label:'Golpe conjunto',ok:w.battle.bond>=BOND.max,reason:Pets.JOINTS[a.def.element].name+': o Laço está em '+Math.floor(w.battle.bond)+'%',hint:Pets.JOINTS[a.def.element].name+': '+Pets.JOINTS[a.def.element].text,one:!!Pets.JOINTS[a.def.element].one}]:[]),
       ],
       skills,
-      items:[{id:'tonic',label:'Tônico',qty:tonics,ok:tonics>0&&h.hp<h.maxHp,reason:tonics?'Vida cheia':'Sem tônicos'}],
+      items:[{id:'tonic',label:'Tônico',qty:tonics,ok:tonics>0&&h.hp<h.maxHp,reason:tonics?'Vida cheia':'Sem tônicos',info:'Recupera '+T.hero.potion.heal+' de vida'},...frascos],
     };
   }
   // Alvos na ordem em que aparecem na tela, da esquerda para a direita.
@@ -300,7 +311,7 @@
     b.lumes-=boost;b.boost=0;b.pending=null;b.menu.level='root';
     b.phase='act';
     b.act=cmd.kind==='attack'?attackAct(w,b,cmd.target,boost):cmd.kind==='skill'?(cmd.id==='frost'?frostAct(w,b,cmd.target,boost):spinAct(w,b,boost)):
-      cmd.kind==='dawn'?dawnAct(w,b):cmd.kind==='joint'?jointAct(w,b,cmd.target):potionAct(w,b);
+      cmd.kind==='dawn'?dawnAct(w,b):cmd.kind==='joint'?jointAct(w,b,cmd.target):potionAct(w,b,cmd.id);
     b.act.hero=true;b.act.t=0;
   }
   function heroAt(w,x,y,face,running=false){
@@ -328,6 +339,8 @@
       arma,dom,final:s.i===segs.length-1}));
     // Pétala que volta: um corte a mais, fraco, depois de cada acerto.
     if(dom.echo)for(const s of strikes)cues.push(cue(s.at+.2,()=>{if(foe.dead)return;damageFoe(w,b,foe,Math.max(1,Math.round(heroAttack(w)*s.power*dom.echo)),{type:'corte',quieto:true},false);armaFx(w,foe,arma,{volta:true});w.events.push({type:'petalReturn'});}));
+    // Sino que ressoa: o golpe final volta duas vezes, cada vez mais baixo.
+    if(dom.toll){const s=strikes[strikes.length-1];dom.toll.forEach((mult,i)=>cues.push(cue(s.at+.25*(i+1),()=>{if(foe.dead)return;damageFoe(w,b,foe,Math.max(1,Math.round(heroAttack(w)*s.power*mult)),{type:'corte',quieto:true},false);armaFx(w,foe,arma,{volta:true,toque:i+1});w.events.push({type:'tollReturn',n:i+1});})));}
     return{kind:'attack',end,strikes,cues,pose(w,t){
       if(t<run){const k=t/run;h.state='move';h.t=0;heroAt(w,lerp(home.x,stop.x,k),lerp(home.y,stop.y,k),face,true);return;}
       if(t<back){
@@ -396,15 +409,16 @@
       if(t<S.charge+S.recover){h.state='special';h.t=t;h.released=t>=S.charge;}else{h.state='move';h.released=false;h.t=0;}
     }};
   }
-  function potionAct(w,b){
-    const h=w.hero,P=T.hero.potion;
-    Bag().remove(w.bag,'tonic',1);
-    const cues=[cue(0,()=>w.events.push({type:'potion'})),cue(P.healAt,()=>{
+  function potionAct(w,b,id='tonic'){
+    const h=w.hero,P=T.hero.potion,brew=T.hero.brews[id]?id:null;
+    Bag().remove(w.bag,id,1);
+    const cues=[cue(0,()=>{h.brew=brew;w.events.push({type:'potion'});}),cue(P.healAt,()=>{
+      if(brew){(root.AuroraCamp||require('../masmorra/acampamento.js')).drink(w,brew);return;}
       const before=h.hp;h.hp=Math.min(h.maxHp,h.hp+P.heal);
       w.fx.push({kind:'heal',x:h.x,y:h.y-26,value:h.hp-before,t:0});w.events.push({type:'healed'});})];
     return{kind:'potion',end:P.duration+.2,strikes:[],cues,pose(w,t){
       heroAt(w,b.home.x,b.home.y,null);
-      if(t<P.duration){h.state='potion';h.t=t;}else{h.state='move';h.t=0;heroIdle(w,b);}
+      if(t<P.duration){h.state='potion';h.t=t;}else{h.state='move';h.t=0;h.brew=null;heroIdle(w,b);}
     }};
   }
 
@@ -502,7 +516,7 @@
   function castRelease(w,b,f){
     const e=f.e,move=f.cast.move,m=MOVES[move],broken=f.cast.locks.filter(l=>l.broken).length,scale=Math.max(.4,1-.2*broken);
     const h=w.hero,strikes=m.hits.map((at,i)=>strike('block',at,{foe:f,damage:m.damage[i],scale,heavy:i===m.hits.length-1,tome:i}));
-    f.eco=f.cast.eco||0;if(Boss.has(move)){f.cast=null;const act=Boss.run(move,w,b,f,scale);act.cues.unshift(cue(0,()=>w.events.push({type:'battleRelease',move})));return act;}
+    f.eco=f.cast.eco||0;f.toques=f.cast.toques||0;if(Boss.has(move)){f.cast=null;const act=Boss.run(move,w,b,f,scale);act.cues.unshift(cue(0,()=>w.events.push({type:'battleRelease',move})));return act;}
     // Os tomos caem do alto: aparecem antes do impacto e o desenho mostra a sombra crescendo.
     const cues=move==='clarao'?strikes.map((s,i)=>cue(Math.max(0,s.at-.3),()=>b.fx.push({kind:'flash',x:h.x,y:h.y,seed:i,big:s.heavy,t:0,life:.75,hit:.3}))):strikes.map((s,i)=>cue(Math.max(0,s.at-.55),()=>b.fx.push({kind:'tome',x:h.x+[-10,9,-4,3][i%4],y:h.y+[4,-6,7,-2][i%4],t:0,life:.98,hit:.55,big:s.heavy})));
     cues.unshift(cue(0,()=>w.events.push({type:'battleRelease',move})));
@@ -574,6 +588,7 @@
     // Fechado na casca: o golpe entra pela metade, e um aviso explica por quê (um por ação).
     const armor=f.cast&&MOVES[f.cast.move].armor;
     if(armor){amount=Math.max(1,Math.round(amount*armor));if(b.act&&!b.act.armored){b.act.armored=true;label(w,above(e,48,f.def.height+30),MOVES[f.cast.move].warn||'Casca fechada!','#e8c8a0');}if(MOVES[f.cast.move].echo)f.cast.eco=(f.cast.eco||0)+amount;}
+    if(f.cast&&MOVES[f.cast.move].conta&&!s.quieto){f.cast.toques=(f.cast.toques||0)+1;e.toqueAt=w.time;w.events.push({type:'foeCue',id:'count'+Math.min(5,f.cast.toques)});}
     const dir=unit(e.x-h.x,e.y-h.y);
     if(s.pet&&!s.joint){const p=b.ally.p;Object.assign(dir,unit(e.x-p.x,e.y-p.y));}
     e.hp=Math.max(0,e.hp-amount);e.hitAt=w.time;e.showBar=true;e.chipDelay=T.enemyBar.chipDelay;f.recoil=.18;f.recoilDir=dir;

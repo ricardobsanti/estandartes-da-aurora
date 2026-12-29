@@ -154,6 +154,7 @@
     // Sala grande: limites e portas próprios; em sala de exploração (roam) as portas não trancam.
     if (def.bounds) Object.assign(room, { bounds: { ...def.bounds }, wallTop: def.wallTop, doorAt: { ...def.doorAt }, roam: !!def.roam });
     if (def.mata) room.mata = def.mata;
+    if (def.ilha) Object.assign(room, { ilha: def.ilha, boundary: (root.AuroraCampRoom || require('./camp-room.js')).contorno(room.doors) }); // planetinha do acampamento
     // Mini-chefe por turnos (turn-battle.js): arena, posições da batalha e quem chega para ajudar.
     if (def.miniboss) {
       room.miniboss = JSON.parse(JSON.stringify(def.miniboss));
@@ -408,6 +409,7 @@
     if (!w?.hazards || !['move', 'guard'].includes(w.hero.state)) return null;
     const forest=root.AuroraForest?.target(w);if(forest)return forest;
     const light = Light.target(w); if (light) return light;
+    const camp = (root.AuroraCamp || (typeof require === 'function' ? require('../masmorra/acampamento.js') : null))?.target(w); if (camp) return camp;
     const h = w.hero, guard = w.room.miniboss;
     if (guard?.gate && w.room.exitLocks?.[guard.gate]) {
       const door = D.DOOR[guard.gate];
@@ -418,7 +420,7 @@
     for (const p of w.room.props) {
       const d = Math.hypot(p.x - h.x, p.y - h.y);
       if (p.kind === 'brazier' && p.lit === false && d < 34) return { text: 'Acender braseiro', act: () => lightBrazier(w, p) };
-      if (p.healing && !p.used && d < 40) return { text: 'Beber da fonte', act: () => drink(w, p) };
+      if (p.healing && !p.used && d < 40) return { text: p.kind === 'hallFogueira' ? 'Descansar' : 'Beber da fonte', act: () => drink(w, p) };
     }
     return null;
   }
@@ -429,7 +431,7 @@
     // A água devolve pouco mais da metade: a fonte ajuda, mas não apaga os erros.
     h.hp = h.chipHp = Math.min(h.maxHp, before + Math.round(h.maxHp * .55));
     w.fx.push({ kind: 'heal', x: h.x, y: h.y - 26, value: h.hp - before, t: 0 });
-    w.events.push({ type: 'fountain' });
+    w.events.push({ type: p.kind === 'hallFogueira' ? 'campRest' : 'fountain' });
     return true;
   }
   function interact(w) {

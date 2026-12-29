@@ -3,7 +3,7 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),fs=requir
 const C=require('../dist/masmorra/combat.js'),M=require('../dist/isometrico/room-model.js'),Items=require('../dist/masmorra/items.js'),Bag=require('../dist/santuario/bag.js'),T=require('../dist/masmorra/tuning.js');
 require('../dist/isometrico/long-hall.js');
 const TB=require('../dist/isometrico/turn-battle.js'),DT=1/60,none={};
-const PREMIOS={ermitao:['salao','quebraCasco'],moreia:['cisterna','sabreMare'],ceifeira:['orquidario','laminaPetala'],caracol:['adega','espadaVitral'],cavaleiro:['guarda','lancaRoseira'],urutau:['clareira','penaLua'],fornalha:['carvoaria','linguaBrasa']};
+const PREMIOS={ermitao:['salao','quebraCasco'],moreia:['cisterna','sabreMare'],ceifeira:['orquidario','laminaPetala'],caracol:['adega','espadaVitral'],cavaleiro:['guarda','lancaRoseira'],urutau:['clareira','penaLua'],fornalha:['carvoaria','linguaBrasa'],sineiro:['aldeia','vozSino']};
 const NOVOS=Object.entries(Items.NEW_ITEMS).filter(([,d])=>d.unique).map(([id])=>id);
 // Aurora diante de um boneco que não reage; o acaso do crítico fica desligado.
 function treino(arma,combo=0,longe=26){
@@ -16,12 +16,22 @@ function treino(arma,combo=0,longe=26){
 }
 test('cada peça nova tem nome, texto, ícone e efeito próprios; toda arma tem ritmo e dom',()=>{
  global.window=global;require('../dist/masmorra/icons.js');const nomes=new Set();
- assert.equal(NOVOS.length,11);
+ assert.equal(NOVOS.length,13);
  for(const id of NOVOS){const d=Bag.items[id];assert.equal(d.name,Items.NEW_ITEMS[id].name);assert.ok(d.description.endsWith('.'));assert.ok(!nomes.has(d.name));nomes.add(d.name);
   const icon=globalThis.AuroraIcons.ITEMS[id];assert.equal(icon.map.length,12);assert.ok(icon.map.every(r=>r.length===12&&[...r].every(c=>c==='.'||icon.pal[c])),id+' tem ícone inteiro');
-  if(d.type==='weapon'){assert.ok(d.gift.endsWith('.'));const p=T.weapons[id];assert.ok(p.wave||p.energy||p.echo||p.crit||p.tip||p.heal||p.burn,id+' tem dom');}}
+  if(d.type==='weapon'){assert.ok(d.gift.endsWith('.'));const p=T.weapons[id];assert.ok(p.wave||p.energy||p.echo||p.crit||p.tip||p.heal||p.burn||p.toll,id+' tem dom');}}
  const fx=fs.readFileSync(path.join(__dirname,'../dist/isometrico/weapon-fx.js'),'utf8'),som=fs.readFileSync(path.join(__dirname,'../dist/masmorra/som.js'),'utf8');
  for(const [id,d]of Object.entries(Bag.items))if(d.type==='weapon'&&id!=='starter'){assert.ok(T.weapons[id],id+' tem ritmo');assert.match(fx,new RegExp('\\n    '+id+':\\{(el|luz)'));assert.match(som,new RegExp('\\n    '+id+': \\{ corta'));}
+});
+test('todo item da bolsa tem miniatura inteira',()=>{
+ global.window=global;require('../dist/masmorra/icons.js');
+ for(const id of Object.keys(Bag.items)){const icon=globalThis.AuroraIcons.ITEMS[id];assert.ok(icon,id+' está sem miniatura');assert.ok(icon.map.length>=10&&icon.map.every(r=>r.length===icon.map[0].length&&[...r].every(c=>c==='.'||icon.pal[c])),id);assert.ok(icon.map.join('').replace(/\./g,'').length>20,id+' tem desenho');}
+});
+test('Voz do Sino: só o golpe final ressoa, duas vezes, cada uma mais fraca',()=>{
+ const P=T.weapons.vozSino.toll,t=treino('vozSino',2),toques=[];t.bate(60);assert.ok(P[0]>P[1]);
+ for(let i=0;i<120;i++){t.w.events=[];const antes=t.e.hp;C.step(t.w,{move:{x:0,y:0}},DT);Object.assign(t.e,{state:'stagger',t:-999});for(const ev of t.w.events)if(ev.type==='tollReturn')toques.push([ev.n,antes-t.e.hp]);}
+ const base=treino('vozSino',0);base.bate(60);assert.equal(base.w.echoes?.length||0,0,'o primeiro golpe não ressoa');
+ assert.deepEqual(toques.map(q=>q[0]),[1,2]);assert.ok(toques[0][1]>toques[1][1]&&toques[1][1]>0);
 });
 test('cada mini-chefe deixa a sua arma; quem já a tem recebe uma gema',()=>{
  for(const [boss,[page,arma]]of Object.entries(PREMIOS)){assert.equal(TB.FOES[boss].prize,arma);
@@ -31,7 +41,7 @@ test('cada mini-chefe deixa a sua arma; quem já a tem recebe uma gema',()=>{
    const l=w.loot.find(l=>l.id===arma);if(l)assert.ok(Number.isFinite(l.x+l.y));}}
 });
 test('salas grandes guardam uma peça única no baú, sem repetir a que a Aurora já tem',()=>{
- for(const [page,table,id]of [['cisterna','cisternChest','conchaSonora'],['adega','cellarChest','capaParreira'],['clareira','groveChest','colarAvela'],['carvoaria','kilnChest','mantoFuligem']]){
+ for(const [page,table,id]of [['cisterna','cisternChest','conchaSonora'],['adega','cellarChest','capaParreira'],['clareira','groveChest','colarAvela'],['carvoaria','kilnChest','mantoFuligem'],['aldeia','hamletChest','guizoBarqueiro']]){
   const w=C.createWorld(7);w.prototype=page;M.prepare(w);const chest=w.room.props.find(p=>p.chest);assert.equal(chest.lootTable,table);
   C.openChest(w,chest);assert.ok(w.loot.some(l=>l.id===id));w.loot=[];assert.ok(Bag.add(w.bag,id));C.openChest(w,chest);assert.ok(!w.loot.some(l=>l.id===id));assert.ok(w.loot.some(l=>l.id==='gem'));}
  const bag={slots:[null],equipment:{weapon:'starter'}};assert.deepEqual(Items.fresh(bag,[{id:'penaLua',qty:1},{id:'coin',qty:3}]),[{id:'penaLua',qty:1},{id:'coin',qty:3}]);

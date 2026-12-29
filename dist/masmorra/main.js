@@ -46,7 +46,7 @@
   let reduced = prefersReduced || !!window.AuroraOptions?.shakeReduced;
   if(Iso)Iso.reduced=reduced;
   window.AuroraOptions?.onChange((id, v) => { if (id === 'shake') { reduced = prefersReduced || v === 'reduced'; if(Iso)Iso.reduced=reduced; } });
-  let menuPotion = false;
+  let menuPotion = false, menuBrew = false;
   let paused = false, deathTimer = null;
   // Pós-processamento: desfoque radial, clarão, coice de câmera e borda vermelha.
   const post = { blur: 0, flash: 0, hurt: 0, chroma: 0, title: 0, punch: { x: 0, y: 0 } };
@@ -111,7 +111,7 @@
   const stick = { x: 0, y: 0, id: null };
   const KEYMAP = {
     KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right',
-    KeyJ: 'attack', KeyK: 'special', KeyQ: 'technique', KeyR: 'swapSkill', KeyF: 'interact', KeyV: 'jump', Space: 'roll', ShiftLeft: 'roll', KeyE: 'potion', KeyL: 'block',
+    KeyJ: 'attack', KeyK: 'special', KeyQ: 'technique', KeyR: 'swapSkill', KeyF: 'interact', KeyV: 'jump', Space: 'roll', ShiftLeft: 'roll', KeyE: 'potion', KeyC: 'brew', KeyL: 'block',
     Enter: 'confirm', NumpadEnter: 'confirm', Backspace: 'back', KeyX: 'back',
   };
   addEventListener('keydown', (e) => {
@@ -271,7 +271,7 @@
   swapButton.addEventListener('pointerdown',e=>{e.preventDefault();pressFx(swapButton);if(running&&!Menu.isOpen)pressed.add('swapSkill');});
 
   const Gamepad = window.AuroraGamepad;
-  const padActions = { a:'roll', x:'attack', rb:'special', rt:'technique', y:'swapSkill', ls:'interact' };
+  const padActions = { a:'roll', x:'attack', rb:'special', rt:'technique', y:'swapSkill', ls:'interact', rs:'brew' };
   let padFrame;
   function pollPad(now) {
     padFrame = Gamepad.read(now);
@@ -342,13 +342,13 @@
     if (pad.x || pad.y) { x = pad.x; y = pad.y; }
     // O diário pausa o mundo; uma poção escolhida nele começa após fechar o livro.
     if (Menu.isOpen) {
-      const input = { move: { x: 0, y: 0 }, attack: false, roll: false, potion: menuPotion };
-      menuPotion = false;
+      const input = { move: { x: 0, y: 0 }, attack: false, roll: false, potion: menuPotion, brew: menuBrew };
+      menuPotion = menuBrew = false;
       pressed.clear();
       return input;
     }
     const input = {
-      move: { x, y }, attack: pressed.has('attack'), roll: pressed.has('roll'), potion: pressed.has('potion') || menuPotion, special: pressed.has('special'),
+      move: { x, y }, attack: pressed.has('attack'), roll: pressed.has('roll'), potion: pressed.has('potion') || menuPotion, brew: pressed.has('brew') || menuBrew, special: pressed.has('special'),
       skill: pressed.has('technique') ? 'technique' : null, swapSkill: pressed.has('swapSkill'),
       interact: pressed.has('interact'), jump: pressed.has('jump'),
       block: keys.has('block') || held.mouseBlock || held.touchBlock || held.padBlock,
@@ -361,7 +361,7 @@
       input.move = { x: w.x * m, y: w.y * m };
       input.faceMove = { x, y };
     }
-    menuPotion = false;
+    menuPotion = menuBrew = false;
     pressed.clear();
     return input;
   }
@@ -371,7 +371,7 @@
     const nav = ['up', 'down', 'left', 'right'].find(k => pressed.has(k)) || null;
     const confirm = ['confirm', 'attack', 'interact', 'roll'].some(k => pressed.has(k));
     const input = { nav, confirm, press: confirm, back: pressed.has('back'), boost: ['boost', 'block', 'swapSkill'].some(k => pressed.has(k)) };
-    pressed.clear(); menuPotion = false;
+    pressed.clear(); menuPotion = menuBrew = false;
     return input;
   }
 
@@ -382,7 +382,7 @@
     resetInput();
     Menu.open(world, tab);
   }
-  Menu.onUse = (id) => { if (id === 'tonic') { menuPotion = true; Menu.close(); } };
+  Menu.onUse = (id) => { if (id === 'tonic') menuPotion = true; else menuBrew = true; Menu.close(); };
   Menu.onRestart = () => start();
 
   // ---------- Avisos ----------
@@ -404,6 +404,7 @@
     for (const ev of events) {
       if (ev.type === 'bossChallenge') toast('O selo se abriu.');
       else if (ev.type === 'bossScroll') toast(world.floor.encounter?.scroll || 'Pergaminho do Selo');
+      else if (ev.type === 'station') { resetInput(); Menu.open(world, 'station', { station: ev.id }); }
       else if (ev.type === 'gardenSecret') toast('Passagem secreta descoberta');
       else if (ev.type === 'gardenRescue') toast('A corrente devolveu Aurora à margem.');
       else if (ev.type === 'eggFound') toast('Um ovo adormecido');
@@ -895,13 +896,17 @@
 
   // ---------- Telas ----------
 
-  function start() {
-    clearTimeout(deathTimer); deathTimer=null; resetInput(); Menu.close(); menuPotion=false;
+  function start() { comeca(null); }
+  // Do acampamento: a mesma expedição, como estava quando ela saiu de lá (refugio.js).
+  function acorda() { const w = window.AuroraRefugio?.volta(world); if (w) comeca(w); else start(); }
+  function comeca(guardado) {
+    clearTimeout(deathTimer); deathTimer=null; resetInput(); Menu.close(); menuPotion=menuBrew=false;
     paused=false; pausePanel.hidden=true; document.body.classList.remove('game-paused');
     toasts.length=0; shake=0; shakeMag=0; Object.assign(post,{blur:0,flash:0,hurt:0,chroma:0,title:0,punch:{x:0,y:0}});
-    preview = null;vozFeita=false;
-    world = C.createWorld(Math.floor(Math.random() * 1e6));
-    if (Iso) { world.dirToWorld = Iso.screenToWorld; Iso.cache.clear(); if(Iso.prepareWorld)Iso.prepareWorld(world); }
+    preview = null;vozFeita=!!guardado;
+    world = guardado || C.createWorld(Math.floor(Math.random() * 1e6));
+    if (guardado) { Iso.cache.clear(); post.blur = .9; post.flash = .35; }
+    else if (Iso) { world.dirToWorld = Iso.screenToWorld; Iso.cache.clear(); if(Iso.prepareWorld)Iso.prepareWorld(world); }
     window.auroraDungeon.world = world;
     R.roomCache.clear();
     if (window.AuroraCripta) window.AuroraCripta.cache.clear();
@@ -921,7 +926,9 @@
     const items = world.bag.slots.filter((s) => s && s.id !== 'tonic');
     const trial = Iso && Iso.isTrial;
     $('summaryTitle').textContent = won ? (trial ? 'Capítulo concluído' : 'Andar concluído') : 'Aurora caiu';
-    $('summaryText').textContent = won ? '' : 'A mochila ficou para trás.';
+    const refugio = !won && !!window.AuroraRefugio?.tem(world), volta = $('campAgain');
+    if (volta) { volta.hidden = !refugio; volta.classList.toggle('primary', refugio); $('again').classList.toggle('primary', !refugio); }
+    $('summaryText').textContent = won ? '' : refugio ? 'A fogueira do acampamento ainda está acesa.' : 'A mochila ficou para trás.';
     $('summaryText').hidden = won;
     window.AuroraSound?.setMood(null);
     const list = $('summaryItems');
@@ -938,11 +945,12 @@
     const visited = [...world.floor.rooms.values()].filter((r) => r.visited).length;
     $('summaryRooms').textContent = `Salas ${visited}/${world.floor.rooms.size}`;
     $('summary').hidden = false;
-    $('again').focus();
+    (refugio && volta ? volta : $('again')).focus();
   }
 
   $('play').addEventListener('click', start);
   $('again').addEventListener('click', start);
+  $('campAgain')?.addEventListener('click', acorda);
   $('fullscreen').addEventListener('click', async () => {
     try {
       if (!document.fullscreenElement) await document.documentElement.requestFullscreen({ navigationUI: 'hide' });

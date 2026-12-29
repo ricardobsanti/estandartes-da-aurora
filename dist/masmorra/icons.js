@@ -92,6 +92,18 @@
         '............',
       ],
     },
+    coin: {
+      pal: { k: INK, w: '#fff6d0', y: '#ffd870', o: '#e0962c', d: '#8a4a1a' },
+      map: ['............', '...kkkkkk...', '..kwyyyyok..', '.kwyyooyyok.', '.kyyodyyyok.', '.kyyodyyyok.', '.kyyodyyyok.', '.kyyodyyyok.', '.kyyyooyydk.', '..kooooodk..', '...kkkkkk...', '............'],
+    },
+    energyPotion: {
+      pal: { k: INK, w: '#f4e6c8', r: '#e0962c', p: '#ffe08a', d: '#8a4a1a', o: '#fff6d0' },
+      map: ['....kkkk....', '....kwwk....', '.....kk.....', '....kwwk....', '...kppppk...', '..krpoprrk..', '..kppporrk..', '..krpporrk..', '..kdrrprdk..', '...kddddk...', '....kkkk....', '............'],
+    },
+    dawnEssence: {
+      pal: { k: INK, g: '#e0a83c', w: '#fff0b8', b: '#7fd8f0', l: '#d8faff', d: '#3a6ab0', v: '#6a4aa0', o: '#ffffff' },
+      map: ['....kkkk....', '....kgwk....', '...kkkkkk...', '...kgwggk...', '..kkblbbkk..', '.kbllobbbdk.', '.kblooolbdk.', '.kbbloobddk.', '..kbbbbddk..', '...kvvvvk...', '..kgggwggk..', '..kkkkkkkk..'],
+    },
     ore: {
       pal: { k: INK, o: '#c46a3a', l: '#f2a06a', d: '#6e3418' },
       map: [
@@ -592,6 +604,35 @@
       pal: { k: INK, g: '#c8a068', w: '#f8e0a8', l: '#cc8a3a', d: '#7c4a24', m: '#5c9a58' },
       map: ['..kkkkkkkk..','.kg......gk.','.k........k.','.kg......gk.','..kk....kk..','.kmmk..kmmk.',
         '.kllkkkkllk.','.kwldmmkwldk','.klldkkkkldk','..kkkwllkkk.','....klldk...','.....kkk....'],
+    },
+  });
+
+  // Tesouros da Floresta: até a 0.58 apareciam com o quadro vazio.
+  Object.assign(ITEMS, {
+    forestSpear: {
+      pal: { k: INK, w: '#e8fff4', l: '#7cdcc4', d: '#2f8f8c', g: '#d8b060', b: '#6a4c34', a: '#8fd8ff' },
+      map: ['.........kkk', '.......kkwwk', '......kwwldk', '.....kwlldk.', '.....klddk..', '..kk.kddgk..',
+        '.kagkkgkk...', '..kkgbk.....', '...kbkk.....', '..kbkkak....', '.kbk.kk.....', '.kk.........'],
+    },
+    forestMantle: {
+      pal: { k: INK, l: '#b4d870', m: '#5f9a50', d: '#2f5f42', g: '#f0b84c', r: '#8a5a34' },
+      map: ['...kk..kk...', '..klmggmlk..', '.klmlkklmlk.', '.kmlmmmmlmk.', '.klmdmmdmlk.', 'kmldmllmdlmk',
+        'klmmldmlmmlk', 'kmdlmmdmldmk', 'kdmmdlmdmmdk', '.kdkrdmrkdk.', '..k.kddk.k..', '.....kk.....'],
+    },
+    forestCharm: {
+      pal: { k: INK, g: '#9a7448', w: '#fff4c0', l: '#ffcc58', d: '#d8842c', m: '#8c4420', v: '#6fae5c' },
+      map: ['...kkkkkk...', '..kg....gk..', '..k......k..', '..kg....gk..', '...kgkkgk...', '..kvvkkvvk..',
+        '...kkllkk...', '...kwlldk...', '..kwlmldmk..', '..klldmddk..', '...kldddk...', '....kkkk....'],
+    },
+    vozSino: {
+      pal: { k: INK, w: '#fff0b8', l: '#e0b860', d: '#a07838', m: '#5e4424', b: '#7a5a3c', t: '#62b0a0', g: '#d0ae78' },
+      map: ['....kkkk....', '...kwlldk...', '...kwltdk...', '..kwllldmk..', '..kltllddk..', '.kwllllddmk.',
+        '.kkkkkkkkkk.', '....kbgk....', '....kgbk....', '....kbgk....', '....kgbk....', '....kkkk....'],
+    },
+    guizoBarqueiro: {
+      pal: { k: INK, w: '#fff0b8', l: '#d8b464', d: '#94713c', m: '#4a3826', g: '#a07c50', t: '#62b0a0' },
+      map: ['...kkkkkk...', '..kg....gk..', '..k......k..', '...kg..gk...', '....kkkk....', '...kwlldk...',
+        '..kwlllldk..', '..kllltldk..', '..kkkkkkkk..', '..kddmmddk..', '...kdkkdk...', '....kkkk....'],
     },
   });
 

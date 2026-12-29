@@ -194,7 +194,7 @@
     const t=reduced?0:w.time;
     for(const f of b.foes)if(!f.dead&&(['cast','casting','release'].includes(f.e.state)||f.cast)){
       const q=P(o,f.e.x,f.e.y,M.elevation(f.e.x,f.e.y)),k=f.e.state==='cast'?clamp((f.e.t||0)/.6):f.e.state==='release'?clamp(1.6-(f.e.t||0)):1;
-      Fx.circle(g,{x:q.x-4,y:q.y-4},f.def.boss?54:28,t,k*(2-k),['ceifeira','caracol','cavaleiro','urutau','fornalha'].includes(f.type)?root.AuroraStrikeFx.tones({caracol:'wine',cavaleiro:'rose',urutau:'moon',fornalha:'fire'}[f.type]||'glass').slice(1):f.fury?Fx.FIRE.slice(1):f.def.swims?Fx.SUN:Fx.ARC);
+      Fx.circle(g,{x:q.x-4,y:q.y-4},f.def.boss?54:28,t,k*(2-k),['ceifeira','caracol','cavaleiro','urutau','fornalha','sineiro'].includes(f.type)?root.AuroraStrikeFx.tones({caracol:'wine',cavaleiro:'rose',urutau:'moon',fornalha:'fire',sineiro:'wild'}[f.type]||'glass').slice(1):f.fury?Fx.FIRE.slice(1):f.def.swims?Fx.SUN:Fx.ARC);
     }
     g.save();beira(g,w,o);for(const f of b.fx)if(f.kind==='scene')root.AuroraStrikeFx.scene(g,f,palco(w,o),'under');g.restore();
     const one=b.phase==='command'&&b.who==='pet'&&b.ally?b.ally.p:h,q=P(o,one.x,one.y,M.elevation(one.x,one.y));
@@ -359,7 +359,7 @@
     let c=faces.get(type);if(c?.done)return c;
     if(!c){c=document.createElement('canvas');c.width=c.height=24;faces.set(type,c);}
     const g=c.getContext('2d');g.imageSmoothingEnabled=false;
-    const [deep,mid]={aurora:['#17343c','#24525a'],moreia:['#0f2c38','#1d4a56'],mariposa:['#2c2140','#46356a'],ermitao:['#3a1a2c','#5c2a38'],ceifeira:['#1c3430','#2e5448'],caracol:['#2c1830','#4c2a4a'],caramujo:['#2c1830','#4c2a4a'],cavaleiro:['#2a1424','#4c2234'],escudeiro:['#2a1424','#4c2234'],urutau:['#1a2038','#34406a'],fornalha:['#2a1a20','#4c2a2a'],fagulha:['#2a1a20','#4c2a2a'],ourico:['#1a2038','#34406a'],espinheiro:['#2a2440','#443a62'],esporeira:['#2a2440','#443a62']}[type]||['#1a2444','#2a3a62'];
+    const [deep,mid]={aurora:['#17343c','#24525a'],moreia:['#0f2c38','#1d4a56'],mariposa:['#2c2140','#46356a'],ermitao:['#3a1a2c','#5c2a38'],ceifeira:['#1c3430','#2e5448'],caracol:['#2c1830','#4c2a4a'],caramujo:['#2c1830','#4c2a4a'],cavaleiro:['#2a1424','#4c2234'],escudeiro:['#2a1424','#4c2234'],urutau:['#1a2038','#34406a'],fornalha:['#2a1a20','#4c2a2a'],fagulha:['#2a1a20','#4c2a2a'],sineiro:['#14282a','#2c4a40'],cincerro:['#14282a','#2c4a40'],ourico:['#1a2038','#34406a'],espinheiro:['#2a2440','#443a62'],esporeira:['#2a2440','#443a62']}[type]||['#1a2444','#2a3a62'];
     const back=()=>{g.fillStyle=deep;g.fillRect(0,0,24,24);g.fillStyle=mid;for(let y=0;y<24;y++)for(let x=(y&1);x<24;x+=2)if(Math.hypot(x-12,y-11)<10)g.fillRect(x,y,1,1);for(let y=5;y<18;y++){const s=Math.round(Math.sqrt(49-(y-11)**2));if(s>0)g.fillRect(12-s,y,s*2,1);}};
     const H=SHEETS[type];
     if(H){const L=build(type),n=H.clips.idle[0];if(!L.ready)return c;back();g.drawImage(L.sheet,n%H.cols*H.w+H.face[0],Math.floor(n/H.cols)*H.h+H.face[1],24,24,0,0,24,24);}

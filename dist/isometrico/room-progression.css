@@ -57,3 +57,28 @@ body.touch #touchActions .skill[hidden] { display:none; }
   .tech-learn { min-height:34px; }
   .tech-opt { min-height:calc(var(--u)*11); }
 }
+/* Acampamento: forja de campo e cozinha usam a mesma lista; o prato à direita mostra o que vai sair do fogo. */
+.camp-art { flex:none;display:grid;place-items:center;width:calc(var(--u)*9.4);height:calc(var(--u)*9.4);background:#2b1f2b;box-shadow:0 0 0 2px #3b252b; }
+.camp-art svg { width:78%;height:78%;image-rendering:pixelated; }
+.camp-opt.off:not([aria-checked="true"]) { opacity:.66; }
+.camp-plate { position:relative;display:grid;place-items:center;height:min(calc(var(--u)*25),20cqh);background:radial-gradient(circle at 50% 70%,#6a3a2a,#33222c 62%,#2b1f2b);border:2px solid #92634a;box-shadow:0 0 0 1px #3b252b; }
+.camp-detail[data-station="kitchen"] .camp-plate { background:radial-gradient(circle at 50% 74%,#35604c,#25303a 60%,#2b1f2b); }
+.camp-plate svg { position:relative;height:76%;aspect-ratio:1;image-rendering:pixelated;animation:camp-bob 1.8s steps(4) infinite alternate; }
+.camp-plate.done svg { animation:camp-done .55s steps(7); }
+.camp-plate.done i { position:absolute;inset:0;background:#ffe7a0;animation:camp-flash .5s steps(6) forwards; }
+.camp-rank { position:absolute;bottom:6px;left:50%;display:flex;gap:6px;translate:-50% 0; }
+.camp-rank b { width:10px;height:10px;rotate:45deg;background:#3b252b;border:2px solid #92634a; }
+.camp-rank b.on { background:#ffc85c;border-color:#fff0b0; }
+.camp-need { display:grid;gap:calc(var(--u)*.7);margin:0;padding:0;list-style:none; }
+.camp-need li { display:flex;align-items:center;gap:.5em;padding-bottom:3px;border-bottom:2px dotted #a8825a80; }
+.camp-need li>span:not(.mini) { flex:1; }
+.camp-need .mini { width:calc(var(--u)*3.8);height:calc(var(--u)*3.8); }
+.camp-need .mini svg { width:100%;height:100%;image-rendering:pixelated; }
+.camp-need b { font-weight:400;color:#2f6a4c; }
+.camp-need .lack b { color:#a02f2a; }
+.camp-need i { margin:0 .4em;font-style:normal;color:#92634a; }
+.camp-need em { font-style:normal; }
+@keyframes camp-bob { to { translate:0 -4px; } }
+@keyframes camp-done { 0% { scale:.6; } 45% { scale:1.28; } 100% { scale:1; } }
+@keyframes camp-flash { from { opacity:.85; } to { opacity:0; } }
+@media (prefers-reduced-motion:reduce) { .camp-plate svg,.camp-plate.done :is(svg,i) { animation:none; }.camp-plate.done i { opacity:0; } }

@@ -6,6 +6,7 @@
  *  - caramujo: vira pião em volta da Aurora; ou sopra uma bolha de mosto;
  *  - ouriço: some numa toca de folhas e rompe ao lado dela; ou atira os espinhos, que caem do alto;
  *  - escudeiro: três estocadas curtas; ou salta e desce com a lança.
+ *  - cincerro: repica o badalo em ondas; ou pula e cai de boca na cabeça da Aurora, como um chapéu.
  *  - fagulha: pula de um pé no outro, dá uma cabeçada, quica por cima dela e volta; ou incha e cospe brasas que quicam.
  * Só lógica: os quadros são os de monster-art.js (state 'cena') e os efeitos, os de escort-fx.js. */
 (function(root){
@@ -27,6 +28,8 @@
     outono:{curl:.36,rel:.66,hit:[1.22,1.46,1.86],open:1.98,end:2.36},
     pulo:{passo:[0,.32,.64],dur:.3,arma:.96,hit:[1.26,1.7],cai:1.7,back:1.94,home:2.5,end:2.58},
     brasas:{rel:[.58,.74,.9],quica:.36,hit:[1.22,1.44,1.84],end:2.4},
+    repique:{toca:[.5,.82,1.22],hit:[.8,1.12,1.6],end:2.2},
+    emborca:{arma:.36,cai:1.02,hit:[1.02,1.5],toca:1.46,back:1.72,home:2.28,end:2.44},
     trinca:{go:.56,hit:[.98,1.2,1.68],back:1.94,home:2.48,end:2.56},
     queda:{crouch:.42,dive:1.02,hit:[1.26],back:1.62,home:2.1,end:2.2},
   };
@@ -39,6 +42,7 @@
     piao:{name:'Pião de Casca',damage:[4,6]},bolha:{name:'Bolha de Mosto',ranged:true,damage:[10]},
     toca:{name:'Toca de Folhas',damage:[10]},outono:{name:'Rajada de Outono',ranged:true,damage:[3,3,4]},
     pulo:{name:'Pulo de Brasa',damage:[4,7]},brasas:{name:'Cuspe de Fagulhas',ranged:true,damage:[3,3,4]},
+    repique:{name:'Repique',ranged:true,damage:[3,3,4]},emborca:{name:'Queda de Bronze',damage:[5,6]},
     trinca:{name:'Três Estocadas',damage:[3,3,5]},queda:{name:'Queda de Lança',damage:[11]},
   };
   for(const id in MOVES)MOVES[id].hits=TIMES[id].hit;
@@ -202,6 +206,29 @@
           if(t<X.home){const k=span(t,X.back,X.home)*3,i=Math.min(2,Math.floor(k));return pula(volta[i],volta[i+1],k-i,18,toward);}
           idleFoe(w,b,f);
         },t=>t<X.arma?{x:lerp(f.e.x,h.x,.4),y:lerp(f.e.y,h.y,.4),z:16,zoom:1.1,rate:6}:t<X.back?{x:h.x,y:h.y,z:28,zoom:1.18,rate:7}:null);
+      },
+      // Sacode o badalo três vezes: cada toque solta uma onda pequena, a última mais aberta.
+      repique(w,b,f){
+        const X=TIMES.repique,{home,h,toward}=palco(b,f);
+        return ato(f,'repique',[cue(0,()=>scene(w,b,f,'repique',X,{element:'water'})),...X.toca.map((t,i)=>cue(t,()=>sfx(w,'ding'+i)))],(w,t)=>{
+          foeAt(f,home.x,home.y,toward);
+          if(t<X.toca[0])return cena(f,'windup',t/X.toca[0]);
+          const i=X.toca.filter(x=>t>=x).length-1;if(t<X.toca[2]+.4)return cena(f,'toca',Math.min(.99,(t-X.toca[i])/.34),arco((t-X.toca[i])/.2,5));
+          if(t<X.end-.06)return cena(f,'recover',span(t,X.toca[2]+.4,X.end-.06));
+          idleFoe(w,b,f);
+        },t=>t<X.toca[0]?{x:home.x,y:home.y,z:24,zoom:1.18,rate:5}:t<X.hit[2]+.25?{x:lerp(home.x,h.x,.7),y:lerp(home.y,h.y,.7),z:20,zoom:1.14,rate:6}:null);
+      },
+      // Pula bem alto, vira a boca para baixo e cai de chapéu na cabeça da Aurora; então o badalo toca lá dentro.
+      emborca(w,b,f){
+        const X=TIMES.emborca,{home,h,dir,toward}=palco(b,f),TOPO=27,cima={x:h.x+1.2,y:h.y+1.2},fim={x:h.x+dir.x*36,y:h.y+dir.y*36};
+        return ato(f,'emborca',[cue(0,()=>{scene(w,b,f,'emborca',X,{element:'water',topo:TOPO});sfx(w,'crouch');}),cue(X.arma,()=>sfx(w,'bounce')),cue(X.cai-.02,()=>sfx(w,'bonk')),cue(X.toca,()=>sfx(w,'ding2')),cue(X.back,()=>sfx(w,'bounce')),cue(X.home,()=>sfx(w,'ding0'))],(w,t)=>{
+          if(t<X.arma){foeAt(f,home.x,home.y,toward);return cena(f,'windup',t/X.arma);}
+          if(t<X.cai){const u=span(t,X.arma,X.cai),p=mix(home,cima,smooth(Math.min(1,u*1.25)));foeAt(f,p.x,p.y,toward);return cena(f,u<.5?'lunge':'fecha',u<.5?u*2:(u-.5)*2*.7,u<.62?96*sai(u/.62):lerp(96,TOPO,entra((u-.62)/.38)));}
+          if(t<X.back){const v=t-X.cai,z=t-X.toca;foeAt(f,cima.x,cima.y,toward);return cena(f,'fecha',.72+.27*Math.abs(Math.sin(t*22)),TOPO+(v<.16?5*Math.sin(v/.16*Math.PI):z>0&&z<.2?3*Math.sin(z/.2*Math.PI):0));}
+          if(t<X.home){const u=span(t,X.back,X.home),k=u<.5?u*2:(u-.5)*2,p=u<.5?mix(cima,fim,k):mix(fim,home,k);foeAt(f,p.x,p.y,toward);return cena(f,'recover',u<.5?k*.5:.5+k*.49,u<.5?lerp(TOPO,0,k)+arco(k,22):arco(k,26));}
+          foeAt(f,home.x,home.y,toward);if(t<X.end-.02)return cena(f,'recover',.9);
+          idleFoe(w,b,f);
+        },t=>t<X.arma?{x:home.x,y:home.y,z:26,zoom:1.16,rate:5}:t<X.back?{x:h.x,y:h.y,z:36,zoom:1.24,rate:7}:null);
       },
       // Enche as bochechas até quase rachar e cospe três brasas: cada uma quica no chão antes de chegar.
       brasas(w,b,f){

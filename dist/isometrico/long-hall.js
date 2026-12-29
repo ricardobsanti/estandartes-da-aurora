@@ -57,6 +57,8 @@
   };
   function build(w,archive){
     const Ch=Chapter();
+    if(['acampamento','estufa'].includes(w.prototype)){const mata=w.prototype==='acampamento';Ch.build(w,archive,mata?'forest':'glasshouse');w.floor.start=[...w.floor.rooms.values()].find(r=>r.id===(mata?'lanternCamp':'camp'));if(w.hero?.learnedSkills)w.hero.learnedSkills=['whirlwind','frost'];return;}
+    if(w.prototype==='aldeia'){Ch.build(w,archive,'forest');w.floor.start=[...w.floor.rooms.values()].find(r=>r.id==='hamlet');if(w.hero?.learnedSkills)w.hero.learnedSkills=['whirlwind','frost'];return;}
     if(w.prototype==='carvoaria'){Ch.build(w,archive,'forest');w.floor.start=[...w.floor.rooms.values()].find(r=>r.id==='kiln');if(w.hero?.learnedSkills)w.hero.learnedSkills=['whirlwind','frost'];return;}
     if(w.prototype==='clareira'){Ch.build(w,archive,'forest');w.floor.start=[...w.floor.rooms.values()].find(r=>r.id==='grove');if(w.hero?.learnedSkills)w.hero.learnedSkills=['whirlwind','frost'];return;}
     if(w.prototype==='guarda'){Ch.build(w,archive,'glasshouse');w.floor.start=[...w.floor.rooms.values()].find(r=>r.id==='antechamber');if(w.hero?.learnedSkills)w.hero.learnedSkills=['whirlwind','frost'];return;}

@@ -235,7 +235,8 @@
       g.restore();
       g.save(); g.translate(0, -s * 0.02); starPath(g, s * 0.3, 0.45); inked(g, '#ffd24a', lw * 0.7); g.restore();
     },
-    potion(g, s, lw, t) {
+    brew(g, s, lw, t) { ICONS.potion(g, s, lw, t, false, ['#ffb93a', '#c8701c']); },
+    potion(g, s, lw, t, on, tom = ['#e83a52', '#b01c3e']) {
       // gargalo e rolha
       roundRect(g, -s * 0.2, -s * 0.78, s * 0.4, s * 0.36, s * 0.06); inked(g, '#cfe6ee', lw);
       roundRect(g, -s * 0.24, -s * 0.98, s * 0.48, s * 0.24, s * 0.08); inked(g, '#a86a3a', lw);
@@ -243,8 +244,8 @@
       g.beginPath(); g.arc(0, s * 0.18, s * 0.62, 0, TAU); g.fillStyle = '#d8eef4'; g.fill();
       g.save(); g.beginPath(); g.arc(0, s * 0.18, s * 0.62, 0, TAU); g.clip();
       const lvl = -s * 0.02 + Math.sin(t * 3) * s * 0.04;
-      g.fillStyle = '#e83a52'; g.beginPath(); g.moveTo(-s, lvl); for (let x = -s; x <= s; x += s * 0.2) g.lineTo(x, lvl + Math.sin(x / s * 6 + t * 5) * s * 0.04); g.lineTo(s, s * 2); g.lineTo(-s, s * 2); g.closePath(); g.fill();
-      g.fillStyle = '#b01c3e'; g.beginPath(); g.ellipse(s * 0.3, s * 0.55, s * 0.55, s * 0.4, 0, 0, TAU); g.fill();
+      g.fillStyle = tom[0]; g.beginPath(); g.moveTo(-s, lvl); for (let x = -s; x <= s; x += s * 0.2) g.lineTo(x, lvl + Math.sin(x / s * 6 + t * 5) * s * 0.04); g.lineTo(s, s * 2); g.lineTo(-s, s * 2); g.closePath(); g.fill();
+      g.fillStyle = tom[1]; g.beginPath(); g.ellipse(s * 0.3, s * 0.55, s * 0.55, s * 0.4, 0, 0, TAU); g.fill();
       g.fillStyle = 'rgba(255,220,225,.85)';
       for (let i = 0; i < 3; i++) { const k = (t * 0.6 + i / 3) % 1; g.beginPath(); g.arc(-s * 0.2 + i * s * 0.18, s * 0.6 - k * s * 0.55, s * 0.05 + i * 0.01 * s, 0, TAU); g.fill(); }
       g.restore();
@@ -274,7 +275,7 @@
 
   // Ícone pronto: a rolagem e a estrela só giram (o giro fica por cima); poção e salto animam por dentro.
   function icon(g, name, s, lw, t, on) {
-    if (name === 'potion' || name === 'jump') { ICONS[name](g, s, lw, t, on); return; }
+    if (name === 'potion' || name === 'brew' || name === 'jump') { ICONS[name](g, s, lw, t, on); return; }
     if (name === 'roll') g.rotate(t * 0.8);
     else if (name === 'star') g.rotate(Math.sin(t * 2) * 0.12);
     cached(g, `i|${name}|${f2(s)}|${f2(lw)}|${on ? 1 : 0}`, s * 2.6 + lw * 3, s * 2.6 + lw * 3, (cg) => ICONS[name](cg, s, lw, 0, on));
@@ -459,7 +460,7 @@
       const tonics = Bag.count(world.bag, 'tonic');
       if (S.tonics !== null && tonics !== S.tonics) S.pop.potion = 1;
       S.tonics = tonics;
-      const st = h.state;
+      const st = h.state, brews = root.AuroraCamp?.count(world) || 0;
       const pad = root.AuroraGamepad?.active;
       const Cb = root.AuroraCombat, tech = Cb.selectedSkill(h), techList = Cb.knownSkills(h);
       const techCost = tech ? TUNING.skills[tech].cost : 0, card = TUNING.technique?.card || 25;
@@ -473,7 +474,8 @@
         { icon: 'sword', key: pad ? padLbl('x') : 'J', on: st === 'attack' },
         { icon: 'roll', key: pad ? padLbl('a') : 'Espaço', on: st === 'roll' || h.running, cool: h.rollCd > 0 ? Math.min(1, h.rollCd / TUNING.roll.cooldown) : 0 },
         { icon: 'shield', key: pad ? padLbl('lb') : 'L', on: st === 'guard' },
-        { icon: 'potion', key: pad ? (world.floor.chapter ? padLbl('lt') : padLbl('b')) : 'E', on: st === 'potion', off: !tonics, count: tonics, warn: lowHp && tonics > 0 },
+        { icon: 'potion', key: pad ? (world.floor.chapter ? padLbl('lt') : padLbl('b')) : 'E', on: st === 'potion' && !h.brew, off: !tonics, count: tonics, warn: lowHp && tonics > 0 },
+        ...(brews ? [{ icon: 'brew', key: pad ? padLbl('rs') : 'C', on: st === 'potion' && !!h.brew, count: brews }] : []),
         ...(tech ? [{ icon: tech, id: 'technique', key: pad ? padLbl('rt') : (TUNING.technique?.cast || 'Q'), on: st === 'skill', off: !affordable,
           cost: { cards: Math.round(techCost / card), have: Math.floor(h.energy / card + 1e-6) },
           swap: next ? { icon: next, key: pad ? padLbl('y') : (TUNING.technique?.swap || 'R') } : null }] : []),
