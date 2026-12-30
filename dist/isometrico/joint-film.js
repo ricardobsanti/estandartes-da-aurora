@@ -5,7 +5,7 @@
   // O vídeo traz a cor em cima e a transparência embaixo; o WebGL junta as duas.
   // Desde a 0.63 o golpe forte de cada mini-chefe também tem o seu, que entra pelo lado dele.
   // Se o navegador não conseguir tocar o vídeo, a luta segue com a cena desenhada.
-  const film=(id,name,strike)=>({src:`assets/golpes/${id}.mp4?v=0.64.0`,end:3.42,lines:[[.20,1.32,`Vamos, ${name}!`],[1.38,2.70,`${strike}!`]]});
+  const film=(id,name,strike)=>({src:`assets/golpes/${id}.mp4?v=0.64.1`,end:3.42,lines:[[.20,1.32,`Vamos, ${name}!`],[1.38,2.70,`${strike}!`]]});
   const FILMS={
     emberling:film('emberling','Fagulha','Ciclone de Brasa'),fuligem:film('fuligem','Fuligem','Ciclone de Brasa'),
     nivea:film('nivea','Nívea','Maré Glacial'),espira:film('espira','Espira','Maré Glacial'),
@@ -14,7 +14,7 @@
   // Golpe forte dos mini-chefes: chave = o bicho, move = o golpe que abre a faixa. Sem fala: quem ruge é ele.
   const CHEFES={};
   for(const [k,move] of Object.entries({ermitao:'tomos',moreia:'clarao',ceifeira:'florada',caracol:'vitral',cavaleiro:'roseiral',urutau:'noite',fornalha:'anel',sineiro:'dobre',carneiro:'avalanche',aranha:'teia',monge:'dobreMudo silencio'}))
-    CHEFES[k]={src:`assets/golpes/chefe-${k}.mp4?v=0.64.0`,end:3.42,moves:move.split(' ')};
+    CHEFES[k]={src:`assets/golpes/chefe-${k}.mp4?v=0.64.1`,end:3.42,moves:move.split(' ')};
   const reel=k=>FILMS[k]||CHEFES[k],bossFilm=(k,move)=>!!CHEFES[k]?.moves.includes(move)&&has(k);
   const STALL=2.5;
   const base=typeof document==='undefined'?'':new URL('.',document.currentScript?.src||location.href).href;

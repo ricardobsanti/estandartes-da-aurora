@@ -73,8 +73,8 @@
       Promise.all(Array.from({ length: 16 }, (_, i) => img('tile-' + i + '.png'))).then((a) => (assets.tiles = a)),
       img('idle.png').then((a) => (assets.idle = a)),
       // 0.53: corpo e rastros num par de folhas (tools/hero-frames/aurora.py); medidas em hero-atlas.js
-      img('aurora.png?v=0.64.0').then((a) => (assets.aurora = a)),
-      img('aurora-fx.png?v=0.64.0').then((a) => (assets.auroraFx = a)),
+      img('aurora.png?v=0.64.1').then((a) => (assets.aurora = a)),
+      img('aurora-fx.png?v=0.64.1').then((a) => (assets.auroraFx = a)),
       img('echo.png').then((a) => (assets.echo = a)),
       img('fire.png').then((a) => (assets.fire = a)),
     ]);

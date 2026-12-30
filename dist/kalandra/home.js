@@ -149,21 +149,28 @@
       setTimeout(() => S.sfx('arrive'), 50);
       notice('Aurora voltou ao Pátio. Os recursos da expedição foram guardados.', 'portal', 2600);
     } else locationCard();
-    if (!fromIntro) setTimeout(presentPets, returned ? 2200 : 900);
+    clearTimeout(petsTimer); petsFailed = false;
+    if (!fromIntro) { if (petsDue()) root.AuroraFilme?.prefetch('companheiros'); petsTimer = setTimeout(presentPets, returned ? 2200 : 900); }
   }
 
-  /* Depois do Arquivo, uma vez por jogo: o ovo se abre e a Iara apresenta os oito companheiros (filme). Ao fim, o Ninho abre sozinho. */
+  /* Depois do Arquivo, uma vez por jogo: o ovo se abre e a Iara apresenta os oito companheiros (filme). Ao fim, o Ninho abre sozinho.
+   * Toca pouco depois da volta ao Pátio; com algo aberto na tela, espera fechar. Clicar no Ninho toca na hora (openStation). */
+  let petsTimer = 0, petsFailed = false;
+  const petsDue = () => { const st = C.read(); return !petsFailed && !st.petsMet && st.completed.includes('archive'); };
   function presentPets() {
-    const st = C.read();
-    if (hub.hidden || st.petsMet || !st.completed.includes('archive') || openId || !dialogue.hidden || !pause.hidden || root.AuroraFilme?.running || hub.classList.contains('is-leaving')) return;
+    clearTimeout(petsTimer);
+    if (hub.hidden || hub.classList.contains('is-leaving') || !petsDue()) return;
+    if (openId || !dialogue.hidden || !pause.hidden || root.AuroraFilme?.running) { petsTimer = setTimeout(presentPets, 700); return; }
     courtyard.freeze(true);
-    const fim = () => {
-      C.meetPets(); renderHud(); if (hub.hidden) return;
+    const fim = viu => {
+      // Só conta como visto se passou de verdade; se o vídeo não carregou, o Ninho abre assim mesmo e o filme fica para a próxima volta.
+      if (viu === false) petsFailed = true; else C.meetPets();
+      renderHud(); if (hub.hidden) return;
       S.startMusic(2); S.startAmbience(); courtyard.freeze(false);
       setTimeout(() => { if (!hub.hidden && !openId && pause.hidden) openStation('nest'); }, 700);
     };
     S.stopMusic(.8); S.stopAmbience(.8);
-    if (!root.AuroraFilme?.play('companheiros', { onDone: fim })) fim();
+    if (!root.AuroraFilme?.play('companheiros', { onDone: fim })) fim(false);
   }
   $('start-story').onclick = () => { S.unlock(); S.sfx('click'); C.read().prologue ? showHub() : playStory(); };
   Intro.load().catch(()=>{});
@@ -295,6 +302,7 @@
   function openStation(id) {
     if (!INFO[id] || !pause.hidden || !dialogue.hidden || Intro.running) return;
     if (id === 'mentor') return courtyard.walkTo('mentor',openMentor);
+    if (id === 'nest' && petsDue()) { if (openId) closeStation(true); return presentPets(); }
     if(id==='gate'){
       const state=C.read();
       if(!C.unlocked(state,'glasshouse')){
@@ -507,7 +515,7 @@
   /* ---------- Ninho: os oito companheiros na mesma lista ---------- */
   const petCanvas = id => `<canvas class="pet-art" data-pet-art="${id}" width="66" height="55" aria-hidden="true"></canvas>`;
   function nestView(state) {
-    const pets = state.petsMet ? state.pets : [];
+    const pets = state.petsMet || petsFailed ? state.pets : [];
     if (!pets.length) return `<div class="sv-egg is-empty">${icon('egg')}</div><p class="sv-status">Ninho vazio</p>`;
     if (!pets.includes(pick)) pick = state.companion || pets[0];
     const list = pets.map(id => { const p = C.PETS[id], e = Pets.ELEMENTS[p.element];

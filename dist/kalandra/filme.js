@@ -5,9 +5,9 @@
   'use strict';
   const BASE=new URL('assets/',document.currentScript.src).href,reduced=matchMedia('(prefers-reduced-motion: reduce)'),SOUND=()=>root.KalandraAudio;
   const FILMES={
-    companheiros:{src:'companheiros.mp4?v=0.64.0',start:[0, 7.6, 12.0, 19.2, 24.8, 31.4, 38.0, 44.6, 51.2, 61.2, 69.8, 75.4, 79.6, 86.0, 92.2],end:109.2},
-    queda:{src:'montanha-queda.mp4?v=0.64.0',start:[0, 4.8, 8.0, 12.4, 13.9, 17.1, 20.9, 25.9],end:31.1},
-    guardado:{src:'montanha-guardado.mp4?v=0.64.0',start:[0, 5.4, 12.0, 16.8, 23.8, 32.2, 41.6, 47.8, 53.8, 58.8, 69.0, 74.4],end:84.9},
+    companheiros:{src:'companheiros.mp4?v=0.64.1',start:[0, 7.6, 12.0, 19.2, 24.8, 31.4, 38.0, 44.6, 51.2, 61.2, 69.8, 75.4, 79.6, 86.0, 92.2],end:109.2},
+    queda:{src:'montanha-queda.mp4?v=0.64.1',start:[0, 4.8, 8.0, 12.4, 13.9, 17.1, 20.9, 25.9],end:31.1},
+    guardado:{src:'montanha-guardado.mp4?v=0.64.1',start:[0, 5.4, 12.0, 16.8, 23.8, 32.2, 41.6, 47.8, 53.8, 58.8, 69.0, 74.4],end:84.9},
   };
   // Título que aparece sobre o último plano: [de, até] em segundos do filme.
   const TITULO={companheiros:{de:99.6,ate:106.8,texto:'Os oito companheiros'}};
@@ -23,7 +23,7 @@
     if(a&&!padA)avanca();padA=a;if(!running)return;
     hold=holding||b?hold+dt:Math.max(0,hold-dt*3);if(hold>.9)return fim();
     const anel=el.querySelector('.cine-skip');anel.style.setProperty('--hold',Math.min(1,hold/.9).toFixed(3));anel.classList.toggle('is-holding',hold>.05);
-    if(parado)clock+=dt;else{const c=video.currentTime;trava=c===visto&&!video.ended?trava+dt:0;visto=c;clock=c;if(trava>12)return fim();}
+    if(parado)clock+=dt;else{const c=video.currentTime;trava=c===visto&&!video.ended?trava+dt:0;visto=c;clock=c;if(trava>12)return fim(false);}
     if(clock>=F().end-.04||video.ended)return fim();
     let i=0;while(i<F().start.length-1&&clock>=F().start[i+1])i++;
     if(i!==plano)mostra(i);
@@ -35,10 +35,10 @@
   const PULA=['Space','Enter','Escape','NumpadEnter'];
   function tecla(e){if(/^F([1-9]|1[0-2])$/.test(e.code))return;e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;if(PULA.includes(e.code)){holding=true;pressAt=performance.now();}else if(e.code==='ArrowRight')avanca();}
   function solta(e){e.preventDefault();e.stopImmediatePropagation();if(PULA.includes(e.code)&&holding){holding=false;if(performance.now()-pressAt<300)avanca();}}
-  function fim(){ // o jogo já volta por baixo, e o filme se desfaz por cima dele
+  function fim(viu=true){ // o jogo já volta por baixo, e o filme se desfaz por cima dele
     if(!running)return;running=false;cancelAnimationFrame(raf);removeEventListener('keydown',tecla,true);removeEventListener('keyup',solta,true);
     const saindo=el,v=video,f=feito;feito=null;try{v.pause();}catch{}
-    saindo.classList.add('is-leaving');setTimeout(()=>{saindo.remove();v.removeAttribute('src');v.load();},350);f?.();
+    saindo.classList.add('is-leaving');setTimeout(()=>{saindo.remove();v.removeAttribute('src');v.load();},350);f?.(viu);
   }
   function play(nome,{onDone}={}){
     if(running||!FILMES[nome]||!document.createElement('video').canPlayType?.('video/mp4'))return false;
@@ -52,9 +52,9 @@
     el.addEventListener('pointerdown',()=>{holding=true;pressAt=performance.now();});
     el.addEventListener('pointerup',()=>{if(holding){holding=false;if(performance.now()-pressAt<300)avanca();}});
     el.addEventListener('pointercancel',()=>{holding=false;});
-    video.addEventListener('error',fim);root.AuroraSound?.stop?.();
+    video.addEventListener('error',()=>fim(false));root.AuroraSound?.stop?.();
     video.muted=SOUND()?.enabled===false;
-    if(!parado)video.play()?.catch(()=>{if(!running)return;video.muted=true;video.play()?.catch(fim);});
+    if(!parado)video.play()?.catch(()=>{if(!running)return;video.muted=true;video.play()?.catch(()=>fim(false));});
     last=performance.now();raf=requestAnimationFrame(quadro);return true;
   }
   root.AuroraFilme={play,prefetch,FILMES,get running(){return running;}};

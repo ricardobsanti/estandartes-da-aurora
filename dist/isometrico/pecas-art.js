@@ -4,7 +4,7 @@
 (function(root){
   'use strict';
   const src=document.currentScript?.src||location.href,Atlas=root.AuroraPecasAtlas,R=Math.round,F=Math.floor;
-  const sheet=new Image(),pronta=new Promise(ok=>{sheet.onload=ok;sheet.onerror=ok;});sheet.src=new URL('assets/pecas.png?v=0.64.0',src).href;
+  const sheet=new Image(),pronta=new Promise(ok=>{sheet.onload=ok;sheet.onerror=ok;});sheet.src=new URL('assets/pecas.png?v=0.64.1',src).href;
   function put(g,name,i,x,y){if(!sheet.naturalWidth)return;const l=Atlas[name],[sx,sy,w,h,dx,dy]=l[(i%l.length+l.length)%l.length];g.drawImage(sheet,sx,sy,w,h,R(x)+dx,R(y)+dy,w,h);}
   const quadro=(t,fps,n,fase=0)=>F(t*fps+fase*n)%n;
   // Chama grande (braseiros) e pequena (velas); fase tira as vizinhas do compasso.
