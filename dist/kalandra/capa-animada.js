@@ -15,11 +15,10 @@
 
   const W = 1344, H = 756;
   const PORTAL = { x: 746, y: 122, w: 224, h: 396, cols: 8, total: 48 };
-  const AURORA = { x: 1068, y: 390, w: 220, h: 338, cols: 6, total: 24 };
   const SKY_FG_H = 440;
-  // 0.63: o rosto da Aurora em anime, ao fundo à direita, num laço de 8 s (pisca, olha o portal, o jogador e o
-  // horizonte). O vídeo traz a cor em cima e a transparência embaixo; o portal passa na frente dela.
-  const ROSTO = { x: 984, y: 6, w: 480, h: 344, atras: 1054 };
+  // 0.64: uma Aurora só, em anime, de busto na frente do terraço, num laço de 8 s (pisca, olha o portal, o jogador
+  // e o horizonte). O vídeo traz a cor em cima e a transparência embaixo; min é o quanto dela fica à vista em telas estreitas.
+  const BUSTO = { w: 712, h: 832, x: 880, escala: .66, min: 400 };
 
   const LANTERNS = [
     { x: 566, y: 444 },
@@ -45,9 +44,9 @@
     });
   }
 
-  function montaRosto(src, skyFg, parado) {
+  function montaBusto(src, parada, parado) {
     const tela = document.createElement('canvas');
-    tela.width = ROSTO.w; tela.height = ROSTO.h;
+    tela.width = BUSTO.w; tela.height = BUSTO.h;
     const gl = tela.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false });
     if (!gl) return null;
     const prog = gl.createProgram();
@@ -65,13 +64,6 @@
     gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
     for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
     for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR);
-    // O pedaço do portal que fica na frente do rosto, com a emenda desfeita na borda direita.
-    const frente = document.createElement('canvas');
-    frente.width = ROSTO.atras - ROSTO.x + 8; frente.height = SKY_FG_H;
-    const f = frente.getContext('2d'), g = f.createLinearGradient(frente.width - 16, 0, frente.width, 0);
-    f.drawImage(skyFg, -ROSTO.x, 0, W, SKY_FG_H);
-    g.addColorStop(0, '#000'); g.addColorStop(1, 'transparent');
-    f.globalCompositeOperation = 'destination-in'; f.fillStyle = g; f.fillRect(0, 0, frente.width, SKY_FG_H);
     const video = document.createElement('video');
     video.muted = video.loop = video.playsInline = true; video.preload = 'auto'; video.setAttribute('playsinline', '');
     video.src = src;
@@ -81,19 +73,19 @@
     return {
       toca,
       para() { video.pause(); },
-      desenha(g2, dt) {
+      // Desenhada direto na tela, sem a grade de pixels do cenário: x e base em pontos da tela.
+      desenha(g2, dt, x, base, escala) {
         if (video.readyState >= 2 && video.currentTime !== ultimo) {
           ultimo = video.currentTime;
           gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, video);
           pronto = true;
         }
-        if (!pronto) return;
-        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-        surge = parado ? 1 : Math.min(1, surge + dt / 1.6);
+        if (pronto) gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        surge = parado ? 1 : Math.min(1, surge + dt / .9);
         g2.globalAlpha = surge * surge * (3 - 2 * surge);
-        g2.drawImage(tela, ROSTO.x, ROSTO.y);
-        g2.globalAlpha = 1;
-        g2.drawImage(frente, ROSTO.x, 0);
+        g2.imageSmoothingEnabled = true; g2.imageSmoothingQuality = 'high';
+        g2.drawImage(pronto ? tela : parada, x, base - BUSTO.h * escala, BUSTO.w * escala, BUSTO.h * escala);
+        g2.imageSmoothingEnabled = false; g2.globalAlpha = 1;
       },
     };
   }
@@ -270,15 +262,6 @@
       }
     }
 
-    // Fase orgânica do vento para Aurora (24 quadros contínuos com rajadas suaves e naturais)
-    function auroraWindFrame(t) {
-      // Progresso contínuo + modulação suave de rajada (sempre avança de forma fluida, sem saltos bruscos)
-      const base = t * 0.42; // ~2.4s por ciclo completo de 24 quadros (~10-14 quadros/s variáveis)
-      const gustMod = 0.08 * Math.sin(t * 1.15) + 0.04 * Math.cos(t * 2.05);
-      const phase = ((base + gustMod) % 1 + 1) % 1;
-      return Math.floor(phase * AURORA.total) % AURORA.total;
-    }
-
     function fitCanvas() {
       const dpr = Math.min(root.devicePixelRatio || 1, 2);
       const cw = Math.max(1, canvas.clientWidth || W);
@@ -294,19 +277,19 @@
     }
 
     let raf = 0, lastNow = 0, elapsed = 0, stopped = false;
-    let assets = null, rosto = null;
+    let assets = null, busto = null;
 
     function tick(now) {
       if (stopped) return;
       raf = requestAnimationFrame(tick);
-      if (!assets || document.hidden) { lastNow = 0; rosto?.para(); return; }
-      rosto?.toca();
+      if (!assets || document.hidden) { lastNow = 0; busto?.para(); return; }
+      busto?.toca();
 
       const dt = lastNow ? Math.min(0.05, (now - lastNow) / 1000) : 0.016;
       lastNow = now;
       if (!reduced) elapsed += dt;
 
-      const { baseImg, skyFgImg, portalImg, auroraImg } = assets;
+      const { baseImg, skyFgImg, portalImg } = assets;
 
       // 1. Cenário-base limpo
       bctx.clearRect(0, 0, W, H);
@@ -318,9 +301,6 @@
         updateAndDrawMeteors(elapsed, dt);
         bctx.drawImage(skyFgImg, 0, 0, W, SKY_FG_H);
       }
-
-      // O rosto da Aurora no céu, por trás do portal
-      rosto?.desenha(bctx, dt);
 
       // 3. Vórtice fluido de 48 quadros em pixel art (18 fps -> 2.67s por rotação completa)
       const pf = reduced ? 0 : Math.floor(elapsed * 18) % PORTAL.total;
@@ -337,17 +317,7 @@
         drawLanternsAndMotes(elapsed);
       }
 
-      // 5. Aurora fluida de 24 quadros em pixel art (cabelos e manto ao vento)
-      const af = reduced ? 0 : auroraWindFrame(elapsed);
-      const aCol = af % AURORA.cols;
-      const aRow = Math.floor(af / AURORA.cols);
-      bctx.drawImage(
-        auroraImg,
-        aCol * AURORA.w, aRow * AURORA.h, AURORA.w, AURORA.h,
-        AURORA.x, AURORA.y, AURORA.w, AURORA.h
-      );
-
-      // 6. Apresentação nítida no canvas de destino
+      // 5. Apresentação nítida no canvas de destino
       const { cw, ch } = fitCanvas();
       const scale = fitMode === 'contain'
         ? Math.min(cw / W, ch / H)
@@ -358,17 +328,20 @@
 
       ctx.clearRect(0, 0, cw, ch);
       ctx.drawImage(buf, 0, 0, W, H, dx, dy, dw, dh);
+
+      // 6. A Aurora, na frente de tudo; em pé, o celular mostra só o portal e o menu.
+      if (cw > ch) busto?.desenha(ctx, dt, Math.min(dx + BUSTO.x * scale, cw - BUSTO.min * scale), dy + dh, BUSTO.escala * scale);
     }
 
     Promise.all([
       loadImage(`${assetBase}/capa-base.jpg`),
       loadImage(`${assetBase}/capa-sky-fg.png`),
       loadImage(`${assetBase}/capa-portal.png`),
-      loadImage(`${assetBase}/capa-aurora.png`),
-    ]).then(([baseImg, skyFgImg, portalImg, auroraImg]) => {
-      assets = { baseImg, skyFgImg, portalImg, auroraImg };
-      try { rosto = montaRosto(`${assetBase}/capa-rosto.mp4?v=0.63.0`, skyFgImg, reduced); } catch { rosto = null; }
-      if (stopped) rosto?.para();
+      loadImage(`${assetBase}/capa-busto.webp?v=0.63.1`),
+    ]).then(([baseImg, skyFgImg, portalImg, bustoImg]) => {
+      assets = { baseImg, skyFgImg, portalImg };
+      try { busto = montaBusto(`${assetBase}/capa-busto.mp4?v=0.63.1`, bustoImg, reduced); } catch { busto = null; }
+      if (stopped) busto?.para();
       if (!stopped && !raf) raf = requestAnimationFrame(tick);
       if (opts.onReady) opts.onReady();
     }, (err) => {
@@ -380,7 +353,7 @@
         stopped = true;
         cancelAnimationFrame(raf);
         raf = 0;
-        rosto?.para();
+        busto?.para();
       },
       start() {
         if (!stopped) return;

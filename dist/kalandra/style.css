@@ -39,7 +39,7 @@ button:focus-visible,a:focus-visible { outline:2px solid #f5dfad;outline-offset:
 .main-menu { min-height:100svh;isolation:isolate;display:grid;align-items:center;position:relative;overflow:hidden; }
 .menu-art {
   position:absolute;inset:0;z-index:-1;
-  background:#0c1727 url('assets/capa.png') 63% center/cover no-repeat;
+  background:#0c1727 url('assets/capa/capa-base.jpg') 62% center/cover no-repeat;
   image-rendering:pixelated;
 }
 .menu-art::after {

@@ -2,13 +2,14 @@
 
 RPG indie de fantasia em pixel art para navegador, com suporte a **PC (teclado/mouse e controles Xbox e PlayStation)** e **celular em paisagem**.
 
-- **Versão atual:** `0.63.0`
+- **Versão atual:** `0.63.1`
 - **Execução local:** `npm run dev` → http://127.0.0.1:4173/
 - **Publicação:** GitHub Actions testa e publica `dist/` no GitHub Pages (`.github/workflows/pages.yml`).
 
 ---
 
 ## Atualizações recentes
+- **0.63.1** — Tela de título com uma Aurora só: a de pixel art saiu do terraço, e a de anime agora aparece de busto na frente do portal, maior e em resolução cheia, com a luz do vórtice no rosto e a da lanterna no cabelo. Ela continua piscando, atenta e confiante, com o cabelo e a capa ao vento.
 - **0.63.0** — O jogo passa a se chamar Aurora na tela de título, que ganhou um letreiro novo e o rosto dela em anime ao fundo, em laço contínuo: ela pisca, respira e olha para os lados. O golpe forte de cada um dos onze mini-chefes agora tem um filme na mesma faixa diagonal dos golpes conjuntos, com arte, estilhaços, final e som próprios: Ermitão, Moreia-Lanterna, Orquídea Ceifeira, Caracol-Vitral, Cavaleiro Roseira, Mãe-da-Lua, Serpente-Fornalha, Sapo-Sineiro, Carneiro-Avalanche, Aranha-Cristal e Monge do Sino Mudo. O filme da Rajada foi refeito, os encerramentos do prólogo e dos Capítulos I e II ficaram mais longos e terminam com a música se apagando aos poucos, e o filme da queda perdeu a faixa que aparecia na borda. No Pátio, a Aurora sem o manto e a Iara foram redesenhadas com o acabamento do resto do jogo. Os três acampamentos foram repintados. Revisão geral: encostas da Floresta em terra, raízes e pedra; uma frase própria para cada sala da Floresta; acentos que faltavam na fonte; textos cortados na mochila; as últimas instruções que ainda apareciam nos enigmas de luz e na batalha saíram do jogo; os jogos salvos mostram o Capítulo IV corretamente.
 - **0.62.0** — Capítulo IV: Montanha do Silêncio. São 25 fases de noite, gelo e neve leve, da Vila Soterrada ao cume, com o acampamento no Planeta da Luva Vermelha. Três mini-chefes em batalha por turnos (Carneiro-Avalanche, Aranha-Cristal e Monge do Sino Mudo), a Guardiã da Geleira no fim, monstros exclusivos com golpes próprios, armas novas com dom e enigmas que não se repetem: chamas que descongelam a água, vagonetes, reflexos, sinos com atraso, constelações e outros. No meio do caminho, o gelo se quebra e a Aurora cai no Fundo, onde encontra Orven. São três filmes de anime novos, com vozes em japonês e legendas em português: a queda, a conversa com Orven e o encerramento do capítulo, que também pode ser revisto em Opções.
 - **0.61.0** — Cada golpe conjunto agora tem o seu filme. Quando a Aurora e o companheiro atacam juntos, uma faixa diagonal em anime rasga a tela, com a batalha ainda à vista em volta: a Aurora chama o companheiro pelo nome, os dois avançam e ela grita o golpe, com voz em japonês e legenda em português. São oito filmes, um por companheiro, e cada elemento encerra a faixa à sua maneira: o fogo a consome, a água a congela e a estilhaça, o vento a corta em tiras e a terra a transforma em pedra, que desmorona. O filme passa toda vez que o golpe é usado.

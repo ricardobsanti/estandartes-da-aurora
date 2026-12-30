@@ -12,9 +12,9 @@
   const dot=(g,x,y,c,s=1,t=s)=>{g.fillStyle=c;g.fillRect(R(x),R(y),s,t);};
   let sheet=null,moves=null,movesReady=false,ready=false,waiting=null;const vultos={};
   function load(){
-    if(!moves){moves=new Image();moves.onload=()=>{movesReady=true;};moves.src=new URL('assets/companheiros-golpes.png?v=0.63.0',src).href;}
+    if(!moves){moves=new Image();moves.onload=()=>{movesReady=true;};moves.src=new URL('assets/companheiros-golpes.png?v=0.63.1',src).href;}
     return waiting||=new Promise(done=>{sheet=new Image();sheet.onload=()=>{ready=true;done(true);};sheet.onerror=()=>done(false);
-      sheet.src=new URL('assets/companheiros.png?v=0.63.0',src).href;});
+      sheet.src=new URL('assets/companheiros.png?v=0.63.1',src).href;});
   }
   // Voam ou flutuam: a sombra fica no chão, menor, e o corpo balança.
   const FLY={brisa:5,espira:3};

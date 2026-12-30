@@ -4,7 +4,7 @@
   'use strict';
   const jade=['#17313c','#245269','#357a87','#58a2a0','#8bcac0'];
   const glow='#b5f3db';
-  const ATLAS=root.KalandraPatioAtlas,sheet=new Image();sheet.src=new URL('assets/patio.png?v=0.63.0',document.currentScript.src).href;
+  const ATLAS=root.KalandraPatioAtlas,sheet=new Image();sheet.src=new URL('assets/patio.png?v=0.63.1',document.currentScript.src).href;
 
   function dot(g,c,x,y,w=1,h=1){
     g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h);
