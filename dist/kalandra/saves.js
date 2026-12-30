@@ -4,7 +4,7 @@
   'use strict';
   const MAX=3,esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
   const px=name=>`<i class="px i-${name}" aria-hidden="true"></i>`;
-  const ROMAN=['I','II','III'];
+  const ROMAN=['I','II','III','IV','V','VI','VII','VIII'];
   function create({campaign:C,audio,onPlay,onNew,onClose}={}){
     const el=document.createElement('div');el.className='options-veil saves-veil';el.id='savesSheet';el.hidden=true;
     el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','savesTitle');
@@ -26,7 +26,7 @@
         <button type="button" data-keep>Manter</button><button type="button" class="save-kill" data-kill="${slot}">Excluir</button></div>`;
       if(empty)return `<div class="save-row vazio" data-slot="${slot}"><button type="button" class="save-open" data-open="${slot}" aria-label="Espaço ${slot} vazio: começar um novo jogo">
         <span class="save-num" aria-hidden="true">${slot}</span><span class="save-text"><strong>Novo jogo</strong><span>Espaço vazio</span></span></button></div>`;
-      const title=damaged?'Save ilegível':where(state),done=state?.completed.length||0;
+      const title=damaged?'Jogo ilegível':where(state),done=state?.completed.length||0;
       const facts=damaged?'<span>Não foi possível ler este jogo.</span>':`<span class="save-facts">${chapters.map(([id],i)=>`<i class="save-seal${state.completed.includes(id)?' on':''}" aria-hidden="true">${ROMAN[i]}</i>`).join('')}
         <span class="sr-only">${done} de ${chapters.length} capítulos concluídos.</span><span>${px('coin')}<b>${state.bag?.gold||0}</b><span class="sr-only"> moedas</span></span><span>${px('pet')}<b>${state.pets.length}</b><span class="sr-only"> companheiros</span></span>${state.savedAt?`<time>${esc(when(state.savedAt))}</time>`:''}</span>`;
       return `<div class="save-row${damaged?' ruim':''}" data-slot="${slot}"><button type="button" class="save-open" data-open="${slot}"${damaged||mode==='new'?' disabled':''} aria-label="Jogo ${slot}: ${esc(title)}">

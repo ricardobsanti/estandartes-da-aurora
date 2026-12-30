@@ -67,7 +67,7 @@ const U='http://127.0.0.1:'+PORT;
     if(auroraDungeon.world.battle)requestAnimationFrame(loop);};
    requestAnimationFrame(loop);});
   let shot=false;
-  for(let i=0;i<640;i++){
+  for(let i=0;i<1200;i++){
    await p.waitForTimeout(250);
    const st=await p.evaluate(()=>{const b=auroraDungeon.world.battle;return b?{phase:b.phase,cast:!!b.boss.cast}:null;});
    if(!st)break;

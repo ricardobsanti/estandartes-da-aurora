@@ -72,7 +72,7 @@
       info:i.ok?i.info:i.reason,extra:'×'+i.qty}))};
     const list=TB.targets(b);
     return{title:'Escolha o alvo',level:'target',index:m.target,list:list.map(f=>({id:'target',label:f.tag,ok:true,
-      info:f.cast?'Preparando '+TB.MOVES[f.cast.move].name+': quebre as travas':'Age em '+f.wait+(f.wait===1?' turno':' turnos'),extra:f.e.hp+'/'+f.e.maxHp}))};
+      info:f.cast?'Preparando '+TB.MOVES[f.cast.move].name:'Age em '+f.wait+(f.wait===1?' turno':' turnos'),extra:f.e.hp+'/'+f.e.maxHp}))};
   }
   function renderOrder(b){
     const Art=root.AuroraTurnBattleArt,list=TB.forecast(b,5),kind=a=>a.who?a.who.type:a.ally?b.ally.def.id:'aurora',name=a=>a.who?a.who.tag:a.ally?b.ally.def.pet:'Aurora';

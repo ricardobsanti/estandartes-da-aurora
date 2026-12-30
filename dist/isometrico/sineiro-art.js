@@ -10,7 +10,7 @@
 
   /* ---------- Corpo ---------- */
   const W=129,H=129,COLS=12,AX=70,AY=86,CLIPS={sleep:[0,8],wake:[8,12],idle:[20,12],fury:[32,10],crouch:[42,5],leap:[47,3],drop:[50,2],land:[52,6],croak:[58,7],toll:[65,4],calm:[69,5],back:[74,4],lash:[78,7],cast:[85,5],casting:[90,8],still:[98,8],stagger:[106,8],hurt:[114,1],dying:[115,10]};
-  Art.register('sineiro',{sheet:{w:W,h:H,cols:COLS,ax:AX,ay:AY,clips:CLIPS,src:'assets/sineiro.png?v=0.62.0',head:[-14,-58],face:[23,27]},draw,light});
+  Art.register('sineiro',{sheet:{w:W,h:H,cols:COLS,ax:AX,ay:AY,clips:CLIPS,src:'assets/sineiro.png?v=0.63.0',head:[-14,-58],face:[23,27]},draw,light});
   function pick(e,f,time,reduced){
     const t=e.t||0,at=(id,k)=>CLIPS[id][0]+Math.min(CLIPS[id][1]-1,F(clamp(k)*CLIPS[id][1])),loop=(id,fps)=>CLIPS[id][0]+(reduced?0:F(time*fps)%CLIPS[id][1]),st=e.state;
     if(e.dying>=0)return at('dying',e.dying/1.15);

@@ -130,3 +130,12 @@ test('golpe conjunto: todo companheiro tem o seu filme, com o arquivo no lugar e
     assert.ok(f.lines.every(l=>l[0]<l[1]&&l[1]<f.end),id);
   }
 });
+test('golpe forte dos mini-chefes: cada um tem o seu filme, com o arquivo no lugar, e o golpe avisado existe',()=>{
+  const fs=require('node:fs'),path=require('node:path'),{CHEFES}=require('../dist/isometrico/joint-film.js'),Turn=require('../dist/isometrico/turn-battle.js');
+  assert.deepEqual(Object.keys(CHEFES).sort(),Object.keys(Turn.FOES).filter(id=>Turn.isBoss(id)).sort());
+  for(const [id,f] of Object.entries(CHEFES)){
+    assert.ok(fs.statSync(path.join(__dirname,'../dist/isometrico',f.src.split('?')[0])).size>500000,id);assert.ok(f.end>3&&f.end<4,id);
+    for(const m of f.moves)assert.ok(Turn.MOVES[m]?.cast>=2,`${id}: ${m}`);
+    assert.ok(f.moves.some(m=>Turn.FOES[id].pattern.includes(m)),`${id}: aparece desde o começo da luta`);
+  }
+});

@@ -16,7 +16,7 @@
 
   /* ---------- Corpo ---------- */
   const W=178,H=155,COLS=12,AX=97,AY=136,CLIPS={sleep:[0,10],wake:[10,14],idle:[24,14],fury:[38,12],walk:[50,12],ergue:[62,10],bate:[72,11],arma:[83,7],varre:[90,10],puxa:[100,14],pega:[114,8],cala:[122,12],abre:[134,9],casting:[143,12],reza:[155,6],still:[161,12],stagger:[173,10],hurt:[183,1],dying:[184,14]};
-  Art.register('monge',{sheet:{w:W,h:H,cols:COLS,ax:AX,ay:AY,clips:CLIPS,src:'assets/monge.png?v=0.62.0',head:[-3,-76],face:[82,52]},draw,light});
+  Art.register('monge',{sheet:{w:W,h:H,cols:COLS,ax:AX,ay:AY,clips:CLIPS,src:'assets/monge.png?v=0.63.0',head:[-3,-76],face:[82,52]},draw,light});
   function pick(e,f,time,reduced){
     const t=e.t||0,at=(id,k)=>CLIPS[id][0]+Math.min(CLIPS[id][1]-1,F(clamp(k)*CLIPS[id][1])),loop=(id,fps)=>CLIPS[id][0]+(reduced?0:F(time*fps)%CLIPS[id][1]),st=e.state;
     if(e.dying>=0)return at('dying',e.dying/1.5);

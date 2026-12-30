@@ -5,7 +5,7 @@
   // Historical query parameters now open the same fixed presentation.
   const I=root.AuroraIso,D=root.AuroraDungeon,C=root.AuroraCombat;
   I.isAdventure=true;I.title='As Criptas de Véspera';I.playLabel='Explorar as criptas';
-  document.title=I.title+' — Estandartes da Aurora';
+  document.title=I.title+' — Aurora';
   document.querySelector('#intro h1').textContent=I.title;
   document.querySelector('#intro section > p').textContent='Explore cinco ambientes conectados, encontre os tesouros da cisterna e dissipe os guardiões do altar final. As passagens de uma sala de combate abrem quando ela é limpa.';
   document.getElementById('again').textContent='Nova jornada';

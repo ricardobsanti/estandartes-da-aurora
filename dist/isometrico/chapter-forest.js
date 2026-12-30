@@ -33,6 +33,8 @@
   ['rootVault',3,2,'Relicário das Raízes','autumn',[],{calm:true,secret:true,chest:true}]
  ];
  const circuitFor=id=>['seedCircle','oldRuins','riverBend','rootBridge','ferry','den','rootVault','lastGate'].includes(id)?'nascente':['seasons','falls','behindFalls','moonPool','elder'].includes(id)?'cascata':null;
+ // Uma frase por sala, como nos outros capítulos: clima, nunca instrução.
+ const FRASES={forestEntry:'Só a água responde',fernTrail:'As samambaias se fecham atrás de quem passa',spring:'Aqui a mata ainda respira devagar',seedCircle:'A mata está ouvindo',oldRuins:'Um dia choveu aqui',riverBend:'O rio canta para ninguém',rootBridge:'As raízes chegaram primeiro',ferry:'O barqueiro não voltou',warden:'O velho ainda cobra a travessia',highCanopy:'Daqui de cima, tudo parece dormir',falls:'O barulho da água esconde outros passos',hollow:'Os troncos guardam o que ouviram',den:'Alguém fez casa entre os espinhos',seasons:'O ano se perdeu por aqui',lastGate:'O portão esqueceu de quem se protegia',elder:'A chuva dorme de pé',behindFalls:'Atrás do barulho, silêncio',moonPool:'A lua desce aqui para beber',rootVault:'As raízes não devolvem o que guardam'};
  const spots=[[206,133],[353,246],[369,145],[184,250],[286,178],[150,190]];
  for(let i=0;i<defs.length;i++){
   const [key,gx,gy,title,biome,types,extra={}]=defs[i];
@@ -45,7 +47,7 @@
   if(extra.chest)props.push(['chest',369,227,{lootTable:extra.secret?'forestSecret':'forestChest'}]);
   if(extra.puzzle)props.push(['forestSluice',363,113,{height:48,r:15,circuit:circuitFor(key)}]);
   if(extra.puzzle)for(const [n,[x,y]]of [[151,150],[258,190],[359,244]].entries())props.push(['forestTotem',x,y,{variant:11,symbol:n,height:36}]);
-  rooms[key]={gx,gy,title,subtitle:extra.puzzle?'A mata está ouvindo':extra.miniboss?'O velho ainda cobra a travessia':extra.secret?'Um caminho escondido entre as raízes':'Só a água responde',doors:[],theme:'forest-'+biome,ambient:'#b7cc9b',calm:!!extra.calm,sealed:!!extra.puzzle,boss:!!extra.boss,secret:!!extra.secret,props,lights:[{x:444,y:251,z:26,radius:100,color:[240,191,111]}],spawns:types.map((type,n)=>[type,...(extra.boss?[282,176]:extra.miniboss?[285,178]:spots[n]),...(extra.boss?[{boss:true}]:[])]),forest:{circuit:circuitFor(key),water:!!extra.puzzle||['den','lastGate'].includes(key)||['river','bridge','falls'].includes(biome),biome,riverAxis:(gx+gy)%2?'x':'y',puzzle:extra.puzzle||null,miniboss:!!extra.miniboss}};
+  rooms[key]={gx,gy,title,subtitle:FRASES[key],doors:[],theme:'forest-'+biome,ambient:'#b7cc9b',calm:!!extra.calm,sealed:!!extra.puzzle,boss:!!extra.boss,secret:!!extra.secret,props,lights:[{x:444,y:251,z:26,radius:100,color:[240,191,111]}],spawns:types.map((type,n)=>[type,...(extra.boss?[282,176]:extra.miniboss?[285,178]:spots[n]),...(extra.boss?[{boss:true}]:[])]),forest:{circuit:circuitFor(key),water:!!extra.puzzle||['den','lastGate'].includes(key)||['river','bridge','falls'].includes(biome),biome,riverAxis:(gx+gy)%2?'x':'y',puzzle:extra.puzzle||null,miniboss:!!extra.miniboss}};
  }
  // Salas grandes (grove-room.js, kiln-room.js e hamlet-room.js): trazem os próprios limites, objetos e o mini-chefe que guarda a saída.
  for(const [id,def]of [['grove',Grove.GROVE],['kiln',Kiln.KILN],['hamlet',Hamlet.HAMLET],['lanternCamp',Camp.mata]])rooms[id]={...def,doors:[],props:def.props.map(([k,x,y,e])=>e?.record?[k,x,y,{...e,record:records[id]}]:[k,x,y,e])};

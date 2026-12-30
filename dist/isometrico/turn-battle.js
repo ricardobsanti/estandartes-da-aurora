@@ -567,9 +567,11 @@
     return{end:m.hits[m.hits.length-1]+.55,strikes,cues,pose(w,t){
       foeAt(f,f.home.x,f.home.y,unit(b.home.x-f.home.x,b.home.y-f.home.y));e.state=t<m.hits[m.hits.length-1]+.2?'release':'idle';e.t=t;}};
   }
+  // Golpe forte do mini-chefe com filme: ele ergue o golpe, a faixa mostra o que vem, e a luta retoma do mesmo ponto.
+  function withFilm(f,move,act){if(root.AuroraJointFilm?.bossFilm?.(f.type,move))act.film={id:f.type,hold:.3,from:.3,done:false};return act;}
   function foeAct(w,b,f){
     f.slowed=false;
-    if(f.cast){b.banner={kicker:f.def.name,text:MOVES[f.cast.move].name,t:0};f.wait=f.def.speed;return castRelease(w,b,f);}
+    if(f.cast){b.banner={kicker:f.def.name,text:MOVES[f.cast.move].name,t:0};f.wait=f.def.speed;return withFilm(f,f.cast.move,castRelease(w,b,f));}
     const move=moveAt(b,f,f.step);
     f.step++;
     const m=MOVES[move];

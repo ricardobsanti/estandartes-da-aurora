@@ -5,8 +5,8 @@
   'use strict';
   const BASE='../kalandra/assets/',reduced=matchMedia('(prefers-reduced-motion: reduce)'),SOUND=()=>root.KalandraAudio;
   const FILMES={
-    queda:{src:'montanha-queda.mp4?v=0.62.0',start:[0, 4.8, 8.0, 12.4, 13.9, 17.1, 20.9, 25.9],end:31.1},
-    guardado:{src:'montanha-guardado.mp4?v=0.62.0',start:[0, 5.4, 12.0, 16.8, 23.8, 32.2, 41.6, 47.8, 53.8, 58.8, 69.0, 74.4],end:84.9},
+    queda:{src:'montanha-queda.mp4?v=0.63.0',start:[0, 4.8, 8.0, 12.4, 13.9, 17.1, 20.9, 25.9],end:31.1},
+    guardado:{src:'montanha-guardado.mp4?v=0.63.0',start:[0, 5.4, 12.0, 16.8, 23.8, 32.2, 41.6, 47.8, 53.8, 58.8, 69.0, 74.4],end:84.9},
   };
   let el=null,video=null,id='',feito=null,running=false,raf=0,last=0,hold=0,holding=false,pressAt=0,clock=0,plano=-1,parado=false,padA=true,trava=0,visto=-1,ready={};
   const F=()=>FILMES[id];

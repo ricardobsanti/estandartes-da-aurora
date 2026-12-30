@@ -1,6 +1,6 @@
 @font-face {
   font-family:Pixelify;
-  src:url('../assets/fonts/pixelify.ttf') format('truetype');
+  src:url('../assets/fonts/pixelify.ttf?v=2') format('truetype');
   font-display:swap;
 }
 :root {

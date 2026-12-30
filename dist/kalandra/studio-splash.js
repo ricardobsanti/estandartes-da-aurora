@@ -433,7 +433,7 @@
       raf = requestAnimationFrame(frame);
     };
     try {
-      const face = new FontFace('AuroraPixel', 'url(assets/fonts/pixelify.ttf)');
+      const face = new FontFace('AuroraPixel', 'url(assets/fonts/pixelify.ttf?v=2)');
       face.load().then(f => { document.fonts.add(f); fontOk = true; go(); }).catch(go);
     } catch { go(); }
     fontTimer=setTimeout(go,1500);

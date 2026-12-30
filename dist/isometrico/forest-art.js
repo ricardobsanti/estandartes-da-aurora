@@ -136,16 +136,7 @@
  function bake(room){
   const c=document.createElement('canvas');c.width=900;c.height=620;const g=c.getContext('2d');g.imageSmoothingEnabled=false;const o={x:425,y:150},f=room.forest,autumn=f.biome==='autumn';
   const contour=room.boundary||root.AuroraForestLayout.outline(room),cx=256,cy=192;
-  // Rectangular soil shelf with vertical strata: the walkable edge never tapers inward.
-  for(let i=0;i<contour.length;i++){
-   const p=contour[i],q=contour[(i+1)%contour.length],front=i>=16&&i<48,depth=42+(i%5===0?3:0);
-   poly(g,o,[[...p,0],[...q,0],[q[0],q[1],-depth],[p[0],p[1],-depth]],front?(i<32?'#293c4b':'#203443'):'#1c2d40');
-   for(const [z,color]of [[-4,'#536659'],[-9,'#344d4e'],[-23,'#485962'],[-36,'#2b4050']]){
-    A.line(g,o,[[p[0],p[1],z],[q[0],q[1],z+(i%3-1)]],color);
-   }
-   const mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2;
-   if(front){A.line(g,o,[[mx,my,-10],[mx+2,my,-19],[mx-2,my,-30]],'#152d3d');if(i%3===0){A.line(g,o,[[mx,my,-4],[mx+3,my+2,-29],[mx-1,my+4,-54]],'#5b4b61');const a=P(o,mx,my,-12);root.AuroraLumen.ivy(g,a.x,a.y,22,i,true);}}
-  }
+  root.AuroraForestScenery.cliff(g,o,room);
   g.save();poly(g,o,contour,autumn?'#484354':f.biome==='cave'?'#344451':'#344f4d');g.clip();
   // Native isometric textures replace the large flat polygon patches.
   root.AuroraForestScenery.floor(g,o,room);

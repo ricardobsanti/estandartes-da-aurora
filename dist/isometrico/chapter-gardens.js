@@ -144,7 +144,7 @@
       spawns: [['esporeira', 256, 120], ['esporeira', 410, 196], ['espinheiro', 256, 200], ['espinheiro', 200, 280], ['espinheiro', 330, 196]],
     },
     fount: {
-      gx: 4, gy: 1, title: 'Fonte das Raízes', subtitle: 'Um lugar quieto',
+      gx: 4, gy: 1, title: 'Fonte das Raízes', subtitle: 'As raízes também têm sede',
       doors: ['e', 'w', 's'], calm: true, theme: 'dew', ambient: '#86979b',
       props: [['fountain', 256, 104, { healing: true }], ['pedestal', 150, 132, { record: records.fount }],
         ['glassstalk', 96, 120, { big: true }], ['glassstalk', 420, 120], ['glassstalk', 410, 280, { big: true }],

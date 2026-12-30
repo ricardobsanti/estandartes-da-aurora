@@ -163,15 +163,8 @@
     return out;
   }
 
-  /* Situação para a linha de estado do HUD. */
-  function status(room) {
-    const light = room?.light;
-    if (!light || light.solved) return null;
-    if (light.mode === 'flowers') return 'Prismas · flores acesas ' + light.targets.filter(t => t.on).length + '/' + light.targets.length + ' · golpeie para girar';
-    return 'Espelhos · leve a luz até o selo da porta · golpeie para girar';
-  }
 
-  const api = { STEP, MIRROR, SPECTRUM, COLORS, NAMES, BOUNDS, HOLD, setup, trace, lit, turn, update, target, lure, lights, status };
+  const api = { STEP, MIRROR, SPECTRUM, COLORS, NAMES, BOUNDS, HOLD, setup, trace, lit, turn, update, target, lure, lights };
   root.AuroraLightPuzzle = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window === 'undefined' ? globalThis : window);

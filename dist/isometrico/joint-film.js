@@ -3,17 +3,23 @@
   // Filme do golpe conjunto: uma faixa diagonal com a Aurora e o companheiro rasga a tela toda vez que o golpe
   // é usado. A batalha continua viva em volta, espera a faixa se quebrar e só então o golpe cai.
   // O vídeo traz a cor em cima e a transparência embaixo; o WebGL junta as duas.
+  // Desde a 0.63 o golpe forte de cada mini-chefe também tem o seu, que entra pelo lado dele.
   // Se o navegador não conseguir tocar o vídeo, a luta segue com a cena desenhada.
-  const film=(id,name,strike)=>({src:`assets/golpes/${id}.mp4?v=0.62.0`,end:3.42,lines:[[.20,1.32,`Vamos, ${name}!`],[1.38,2.70,`${strike}!`]]});
+  const film=(id,name,strike)=>({src:`assets/golpes/${id}.mp4?v=0.63.0`,end:3.42,lines:[[.20,1.32,`Vamos, ${name}!`],[1.38,2.70,`${strike}!`]]});
   const FILMS={
     emberling:film('emberling','Fagulha','Ciclone de Brasa'),fuligem:film('fuligem','Fuligem','Ciclone de Brasa'),
     nivea:film('nivea','Nívea','Maré Glacial'),espira:film('espira','Espira','Maré Glacial'),
     brisa:film('brisa','Brisa','Dança do Vendaval'),rajada:film('rajada','Rajada','Dança do Vendaval'),
     seixo:film('seixo','Seixo','Abalo da Montanha'),musgo:film('musgo','Musgo','Abalo da Montanha')};
+  // Golpe forte dos mini-chefes: chave = o bicho, move = o golpe que abre a faixa. Sem fala: quem ruge é ele.
+  const CHEFES={};
+  for(const [k,move] of Object.entries({ermitao:'tomos',moreia:'clarao',ceifeira:'florada',caracol:'vitral',cavaleiro:'roseiral',urutau:'noite',fornalha:'anel',sineiro:'dobre',carneiro:'avalanche',aranha:'teia',monge:'dobreMudo silencio'}))
+    CHEFES[k]={src:`assets/golpes/chefe-${k}.mp4?v=0.63.0`,end:3.42,moves:move.split(' ')};
+  const reel=k=>FILMS[k]||CHEFES[k],bossFilm=(k,move)=>!!CHEFES[k]?.moves.includes(move)&&has(k);
   const STALL=2.5;
   const base=typeof document==='undefined'?'':new URL('.',document.currentScript?.src||location.href).href;
-  let sub=null,canvas=null,gl=null,video=null,id=null,act=null,still=0,last=-1,seen=0,after=0,bad=false,prog=null;
-  const has=k=>!!FILMS[k]&&!bad;
+  let sub=null,canvas=null,gl=null,video=null,reels={},id=null,act=null,still=0,last=-1,seen=0,after=0,bad=false,prog=null;
+  const has=k=>!!reel(k)&&!bad&&!reels[k]?.falhou;
   function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);return s;}
   function setup(){
     gl=canvas.getContext('webgl',{alpha:true,premultipliedAlpha:true,antialias:false});if(!gl){bad=true;return;}
@@ -29,13 +35,18 @@
     if(canvas)return;
     canvas=document.createElement('canvas');canvas.id='jointFilm';canvas.width=1536;canvas.height=864;canvas.hidden=true;canvas.setAttribute('aria-hidden','true');
     canvas.addEventListener('webglcontextlost',()=>{bad=true;});
-    video=document.createElement('video');video.preload='auto';video.playsInline=true;video.setAttribute('playsinline','');
-    video.addEventListener('error',()=>{bad=true;});
     sub=document.createElement('p');sub.id='jointLine';sub.hidden=true;sub.setAttribute('aria-live','polite');
     (document.getElementById('turnBattle')?.parentNode||document.body).append(canvas,sub);setup();
   }
-  // Deixa o filme do companheiro pronto assim que a luta começa.
-  function ready(k){if(!has(k)||id===k)return;mount();if(bad)return;id=k;video.src=base+FILMS[k].src;video.load();}
+  // Deixa os filmes desta luta prontos assim que ela começa (o do companheiro e o do mini-chefe) e solta os da luta anterior.
+  function ready(keys){
+    for(const k of Object.keys(reels))if(!keys.includes(k)&&!(act&&k===id)){const v=reels[k];v.pause();v.removeAttribute('src');v.load();delete reels[k];}
+    for(const k of keys){
+      if(!reel(k)||reels[k]||bad)continue;mount();if(bad)return;
+      const v=reels[k]=document.createElement('video');v.preload='auto';v.playsInline=true;v.setAttribute('playsinline','');
+      v.addEventListener('error',()=>{if(reels[k]===v)v.falhou=true;});v.src=base+reel(k).src;v.load();
+    }
+  }
   function draw(){
     if(video.readyState<2)return false;
     gl.viewport(0,0,canvas.width,canvas.height);
@@ -44,29 +55,29 @@
   function sound(){const A=root.KalandraAudio;video.muted=A?.enabled===false;video.volume=Math.min(1,Math.max(0,A?.volume?.sfx??.9));}
   function play(){video.play()?.catch(e=>{if(e?.name==='AbortError')return;if(video.muted){bad=true;return;}video.muted=true;video.play()?.catch(()=>{bad=true;});});}
   // A fala da Aurora, com a letra das legendas dos filmes.
-  function line(t){const l=FILMS[id].lines?.find(l=>t>=l[0]&&t<l[1])?.[2]||'';if(sub.textContent!==l)sub.textContent=l;sub.hidden=!l;}
+  function line(t){const l=reel(id).lines?.find(l=>t>=l[0]&&t<l[1])?.[2]||'';if(sub.textContent!==l)sub.textContent=l;sub.hidden=!l;}
   function close(){if(!act)return;canvas.hidden=sub.hidden=true;video.pause();act=null;}
   function update(w,paused){
     const b=w?.battle;
     if(!b){close();return;}
-    ready(b.ally?.def.id);
+    ready([b.ally?.def.id,b.boss?.type].filter(Boolean));
     const now=performance.now()/1000,dt=Math.min(.1,Math.max(0,now-seen));seen=now;
     const a=b.act?.film?b.act:null;
     if(a&&a!==act&&!a.film.done){
-      if(bad||id!==b.ally.def.id){a.film.done=true;return;}
-      act=a;after=0;still=0;last=-1;sound();try{video.currentTime=0;}catch{}if(!paused)play();
+      const k=a.film.id||b.ally?.def.id;if(!has(k)||!reels[k]){a.film.done=true;return;}
+      if(video&&video!==reels[k])video.pause();id=k;video=reels[k];act=a;after=0;still=0;last=-1;sound();try{video.currentTime=0;}catch{}if(!paused)play();
     }
     if(!act)return;
     if(paused){if(!video.paused)video.pause();return;}
-    if(video.paused&&!video.ended&&!bad)play();
+    const falhou=bad||video.falhou;if(video.paused&&!video.ended&&!falhou)play();
     const t=video.currentTime;
     if(!act.film.done){
       if(!video.seeking&&draw()){canvas.hidden=false;line(t);}
       still=t===last?still+dt:0;last=t;
-      if(bad||video.ended||t>=FILMS[id].end||still>STALL){act.film.done=true;canvas.hidden=sub.hidden=true;}
-    }else if((after+=dt)>3||video.ended||bad)close(); // a faixa já se foi; o som termina a própria cauda
+      if(falhou||video.ended||t>=reel(id).end||still>STALL){act.film.done=true;canvas.hidden=sub.hidden=true;}
+    }else if((after+=dt)>3||video.ended||falhou)close(); // a faixa já se foi; o som termina a própria cauda
   }
-  const api={has,update,FILMS};
+  const api={has,bossFilm,update,FILMS,CHEFES};
   root.AuroraJointFilm=api;
   if(typeof module!=='undefined')module.exports=api;
 })(typeof window==='undefined'?globalThis:window);

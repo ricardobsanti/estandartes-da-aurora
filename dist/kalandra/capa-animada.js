@@ -17,6 +17,9 @@
   const PORTAL = { x: 746, y: 122, w: 224, h: 396, cols: 8, total: 48 };
   const AURORA = { x: 1068, y: 390, w: 220, h: 338, cols: 6, total: 24 };
   const SKY_FG_H = 440;
+  // 0.63: o rosto da Aurora em anime, ao fundo à direita, num laço de 8 s (pisca, olha o portal, o jogador e o
+  // horizonte). O vídeo traz a cor em cima e a transparência embaixo; o portal passa na frente dela.
+  const ROSTO = { x: 984, y: 6, w: 480, h: 344, atras: 1054 };
 
   const LANTERNS = [
     { x: 566, y: 444 },
@@ -40,6 +43,59 @@
       im.onerror = reject;
       im.src = src;
     });
+  }
+
+  function montaRosto(src, skyFg, parado) {
+    const tela = document.createElement('canvas');
+    tela.width = ROSTO.w; tela.height = ROSTO.h;
+    const gl = tela.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false });
+    if (!gl) return null;
+    const prog = gl.createProgram();
+    for (const [tipo, fonte] of [
+      [gl.VERTEX_SHADER, 'attribute vec2 p;varying vec2 u;void main(){u=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}'],
+      [gl.FRAGMENT_SHADER, 'precision mediump float;varying vec2 u;uniform sampler2D v;void main(){float a=smoothstep(.03,.97,texture2D(v,vec2(u.x,.501+u.y*.498)).r);vec3 c=texture2D(v,vec2(u.x,.001+u.y*.498)).rgb;gl_FragColor=vec4(c*a,a);}'],
+    ]) { const sh = gl.createShader(tipo); gl.shaderSource(sh, fonte); gl.compileShader(sh); gl.attachShader(prog, sh); }
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+    gl.useProgram(prog);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const at = gl.getAttribLocation(prog, 'p');
+    gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
+    for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR);
+    // O pedaço do portal que fica na frente do rosto, com a emenda desfeita na borda direita.
+    const frente = document.createElement('canvas');
+    frente.width = ROSTO.atras - ROSTO.x + 8; frente.height = SKY_FG_H;
+    const f = frente.getContext('2d'), g = f.createLinearGradient(frente.width - 16, 0, frente.width, 0);
+    f.drawImage(skyFg, -ROSTO.x, 0, W, SKY_FG_H);
+    g.addColorStop(0, '#000'); g.addColorStop(1, 'transparent');
+    f.globalCompositeOperation = 'destination-in'; f.fillStyle = g; f.fillRect(0, 0, frente.width, SKY_FG_H);
+    const video = document.createElement('video');
+    video.muted = video.loop = video.playsInline = true; video.preload = 'auto'; video.setAttribute('playsinline', '');
+    video.src = src;
+    let pronto = false, ultimo = -1, surge = 0;
+    const toca = () => { if (!parado && video.paused) video.play()?.catch(() => {}); };
+    toca();
+    return {
+      toca,
+      para() { video.pause(); },
+      desenha(g2, dt) {
+        if (video.readyState >= 2 && video.currentTime !== ultimo) {
+          ultimo = video.currentTime;
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, video);
+          pronto = true;
+        }
+        if (!pronto) return;
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        surge = parado ? 1 : Math.min(1, surge + dt / 1.6);
+        g2.globalAlpha = surge * surge * (3 - 2 * surge);
+        g2.drawImage(tela, ROSTO.x, ROSTO.y);
+        g2.globalAlpha = 1;
+        g2.drawImage(frente, ROSTO.x, 0);
+      },
+    };
   }
 
   function mount(canvas, opts = {}) {
@@ -238,12 +294,13 @@
     }
 
     let raf = 0, lastNow = 0, elapsed = 0, stopped = false;
-    let assets = null;
+    let assets = null, rosto = null;
 
     function tick(now) {
       if (stopped) return;
       raf = requestAnimationFrame(tick);
-      if (!assets || document.hidden) { lastNow = 0; return; }
+      if (!assets || document.hidden) { lastNow = 0; rosto?.para(); return; }
+      rosto?.toca();
 
       const dt = lastNow ? Math.min(0.05, (now - lastNow) / 1000) : 0.016;
       lastNow = now;
@@ -261,6 +318,9 @@
         updateAndDrawMeteors(elapsed, dt);
         bctx.drawImage(skyFgImg, 0, 0, W, SKY_FG_H);
       }
+
+      // O rosto da Aurora no céu, por trás do portal
+      rosto?.desenha(bctx, dt);
 
       // 3. Vórtice fluido de 48 quadros em pixel art (18 fps -> 2.67s por rotação completa)
       const pf = reduced ? 0 : Math.floor(elapsed * 18) % PORTAL.total;
@@ -307,6 +367,8 @@
       loadImage(`${assetBase}/capa-aurora.png`),
     ]).then(([baseImg, skyFgImg, portalImg, auroraImg]) => {
       assets = { baseImg, skyFgImg, portalImg, auroraImg };
+      try { rosto = montaRosto(`${assetBase}/capa-rosto.mp4?v=0.63.0`, skyFgImg, reduced); } catch { rosto = null; }
+      if (stopped) rosto?.para();
       if (!stopped && !raf) raf = requestAnimationFrame(tick);
       if (opts.onReady) opts.onReady();
     }, (err) => {
@@ -318,6 +380,7 @@
         stopped = true;
         cancelAnimationFrame(raf);
         raf = 0;
+        rosto?.para();
       },
       start() {
         if (!stopped) return;

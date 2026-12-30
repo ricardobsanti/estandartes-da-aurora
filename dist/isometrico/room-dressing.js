@@ -194,6 +194,8 @@
     if(root.AuroraHall?.plan(room))root.AuroraHall.live(g,w,o,view,t);
     if(reduced||w.battle)return;
     root.AuroraDressing.garden?.live(g,w,o,view,time);
+    // As folhas soltas são do Arquivo; na Montanha só a livraria do mosteiro tem papel, e o acampamento tem ar próprio.
+    if(room.ilha||w.floor?.id==='mountain'&&room.id!=='horas')return;
     const kind=room.mata?.ar||(room.forest||room.mata)?room.mata?.ar||'forest':w.floor?.id==='glasshouse'?(AIR[room.theme]&&room.bounds?room.theme:root.AuroraDressing.garden?.air(room.id)||'garden'):room.theme==='hall'?'hall':AIR[room.theme]?room.theme:'archive',[mode,n]=AIR[kind],tone=TONE[kind]||TONE[mode];
     // As partículas vivem no mundo (acompanham a câmera) e dão a volta na borda da tela.
     const W=view.w+60,H=view.h+60,wrap=(v,m)=>((v%m)+m)%m;

@@ -19,7 +19,7 @@ const server=fork(path.resolve(__dirname,'../tools/serve.cjs'),[],{env:{...proce
   const vai=async(x,y)=>{await p.evaluate(([x,y])=>{Object.assign(auroraDungeon.world.hero,{x,y,state:'move'});auroraDungeon.world.roomBanner=null;},[x,y]);await p.waitForTimeout(250);};
   await p.evaluate(()=>{const w=auroraDungeon.world;w.bag.gold=30;for(const [i,n]of[['sap',4],['ember',1],['ore',5]])SanctuaryBag.add(w.bag,i,n);w.hero.energy=20;w.hero.hp=30;});
   // Cozinha
-  await vai(...(proto==='acampamento'?[262,262]:[164,262]));let a=await est();await p.keyboard.press('KeyF');await p.waitForTimeout(400);await p.screenshot({path:out+'/'+proto+'-2-cozinha.png'});
+  await vai(...(proto==='acampamento'?[238,300]:[142,268]));let a=await est();await p.keyboard.press('KeyF');await p.waitForTimeout(400);await p.screenshot({path:out+'/'+proto+'-2-cozinha.png'});
   const texto=await p.evaluate(()=>document.body.innerText);assert.ok(!/undefined|NaN|null/.test(texto),'nada quebrado no caderno');
   await p.keyboard.press('Enter');await p.waitForTimeout(300);let d=await est();assert.equal(d.frasco,a.frasco+1);assert.equal(d.sap,a.sap-2);assert.equal(d.ember,a.ember-1);
   await p.keyboard.press('Enter');await p.waitForTimeout(300);await p.screenshot({path:out+'/'+proto+'-3-falta.png'});assert.equal((await est()).sap,d.sap,'sem brasa, nada se gasta');await p.keyboard.press('Escape');await p.waitForTimeout(400);

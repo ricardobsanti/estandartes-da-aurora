@@ -147,6 +147,7 @@
   const mix=(a,b,k)=>{const c=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16)),p=c(a||'#9bb5da'),q=c(b);return'rgb('+p.map((v,i)=>Math.round(v+(q[i]-v)*k)).join(',')+')';};
   function lighting(g,w,o,view,time){
     if(w.room.dark)return darkness(g,w,o,view,time);
+    if(w.room.ilha)return root.AuroraCampArt.luz(g,w,o,view,I.reduced?0:time);
     g.save();g.globalCompositeOperation='multiply';g.fillStyle=w.room.recede?mix(w.room.ambient,'#dcdce6',Math.max(.5,w.battle?.zoom||0)):w.room.ambient||'#9bb5da';g.fillRect(0,0,view.w,view.h);g.restore();
     if(lightCanvas.width!==view.w||lightCanvas.height!==view.h){lightCanvas.width=view.w;lightCanvas.height=view.h;}
     const lg=lightCanvas.getContext('2d');lg.imageSmoothingEnabled=false;
@@ -792,7 +793,7 @@
     if(back&&fight.textContent!=='Voltar a Kalandra')fight.textContent='Voltar a Kalandra';
   }
   I.drawRoom=draw;
-  document.title=displayTitle+' — Estandartes da Aurora';document.getElementById('again').textContent='Recomeçar capítulo';
+  document.title=displayTitle+' — Aurora';document.getElementById('again').textContent='Recomeçar capítulo';
   const bar=document.createElement('div');bar.id='roomStudyBar';bar.innerHTML='<div><strong id="roomTitle"></strong><small id="roomState"></small></div><button id="roomFight" hidden>Voltar a Kalandra</button>';document.getElementById('stage').append(bar);
   const statusLine=document.getElementById('roomState'),fight=document.getElementById('roomFight'),roomTitle=document.getElementById('roomTitle');
   let cinePrefetched=null;

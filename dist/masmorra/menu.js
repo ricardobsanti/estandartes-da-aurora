@@ -361,7 +361,7 @@
     }
     const d = it.def;
     const extra = EQUIPPABLE.includes(d.type) ? bonusText(d) : '';
-    const effect = EQUIPPABLE.includes(d.type) ? [statText(d), extra].filter(Boolean).join(' · ') : it.id === 'tonic' ? 'Recupera 35 de vida' : d.type === 'use' ? '+' + root.AuroraTuning.hero.brews[it.id] + ' de energia' : '';
+    const effect = EQUIPPABLE.includes(d.type) ? [statText(d), extra].filter(Boolean).join(' · ') : root.AuroraTuning.hero.brews?.[it.id] ? '+' + root.AuroraTuning.hero.brews[it.id] + ' de energia' : '';
     const label = actionLabel();
     const stones = it.from === 'slot' ? Bag.recycleValue(it.id) : 0;
     const touch = document.body.classList.contains('touch');
@@ -380,7 +380,7 @@
     const lbl = (b) => root.AuroraGamepad?.label ? root.AuroraGamepad.label(b) : b.toUpperCase();
     const btns = [
       label ? `<button class="detail-act" id="detailAct">${touch ? '' : `<kbd>${pad ? lbl('a') : 'J'}</kbd>`}${label}</button>` : '',
-      stones ? `<button class="detail-act recycle" id="detailRecycle" title="Transformar em Cobre Bruto para upgrades">${touch ? '' : `<kbd>${pad ? lbl('y') : 'F'}</kbd>`}Reciclar +${stones} ◆</button>` : '',
+      stones ? `<button class="detail-act recycle" id="detailRecycle" title="Transformar em Cobre Bruto para melhorias">${touch ? '' : `<kbd>${pad ? lbl('y') : 'F'}</kbd>`}Reciclar +${stones} ◆</button>` : '',
     ].filter(Boolean).join('');
     el.innerHTML = `
       <div class="detail-head">
@@ -470,7 +470,7 @@
     const keys = Object.keys(BESTIARY);
     // Ao abrir a aba, o cursor já está na criatura da página da direita; daí em diante os dois andam juntos.
     if (state.pickBeast) {
-      if (!seen.has(state.bestiary)) state.bestiary = keys.find(k => seen.has(k)) || state.bestiary;
+      if (!seen.has(state.bestiary)) state.bestiary = keys.find(k => seen.has(k)) || keys[0];
       state.focus = Math.max(0, keys.indexOf(state.bestiary)); state.pickBeast = false;
     }
     const prevScroll = left.querySelector('.beasts')?.scrollTop || 0;

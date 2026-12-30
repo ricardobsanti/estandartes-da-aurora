@@ -249,6 +249,31 @@
   }
   k.putImageData(im,0,0);g.drawImage(c,0,0);
  }
+ /* ---------- Encosta ---------- */
+ // Terra com raízes em cima, pedra musgosa embaixo e a base desmanchada no vazio. Mesma pedra das trilhas da sala.
+ function cliff(g,o,room){
+  const p=colors(room),{seed}=plan(room),t=hushOf(p),stone=root.AuroraHall?.tones?.cobble([p.path[0],p.path[0],p.path[1],p.path[2]],13),P=(x,y)=>root.AuroraRoomArt.point(o,x,y,0),a=P(B.x0,B.y1),b=P(B.x1,B.y1),c=P(B.x1,B.y0),x0=R(a.x),xm=R(b.x),x1=R(c.x),
+   im=g.getImageData(x0,0,x1-x0,g.canvas.height),d=im.data,W=im.width,HH=im.height;
+  const set=(px,py,q,m)=>{if(px<0||px>=W||py<0||py>=HH)return;const L=q[0]*.3+q[1]*.59+q[2]*.11,v=(11+L*.4)*m,i=(py*W+px)*4;for(let j=0;j<3;j++)d[i+j]=clamp(t[j]*v+q[j]*.2*m,0,255);d[i+3]=255;};
+  const topo=px=>px<xm-x0?a.y+(b.y-a.y)*px/(xm-x0):b.y+(c.y-b.y)*(px-(xm-x0))/(x1-xm);
+  const fundo=px=>{const u=px/W;return 50+smooth(px,7,38,seed+31)*24+smooth(px,3,9,seed+32)*9+(1-Math.abs(u*2-1))*20;};
+  for(let px=0;px<W;px++){
+   const y=R(topo(px)),D=R(fundo(px)),dir=px>=xm-x0,lado=dir?.8:1,terra=9+smooth(px,1,13,seed+33)*9,beira=2+F(h(px>>1,seed)*3);
+   for(let z=0;z<D;z++){
+    const e=dither(px,y+z),k=z/D;let q,m=lado*(1-.62*Math.max(0,k-.25)/.75);
+    if(z<beira)q=p.leaf[z?2:3];
+    else if(z<terra){const n=h(px>>1,z>>1,seed);q=p.bark[clamp(F(1.1+smooth(px,z*2,11,seed+34)*1.2+e*.5),0,3)];if(n>.95)q=p.path[2];if(z>terra-2)m*=.6;}
+    else{q=stone?stone((dir?-1:1)*px*1.5+400,(z+(dir?-1:1)*px*.5)*2.2+400):p.path[1];const musgo=smooth(px,z*1.6,19,seed+35)-k*.35;if(musgo>.52+e*.12)q=p.leaf[musgo>.66?2:1];if(z<terra+4)m*=.72;}
+    if(D-z<9&&h(px>>1,(y+z)>>1,seed+4)<(9-(D-z))*.075)continue;
+    if(D-z<3)m*=.6;set(px,y+z,q,m);
+   }
+  }
+  // Raízes que descem da terra e ficam penduradas no vazio.
+  for(let i=0;i<22;i++){let px=6+F(h(i,seed,1)*(W-12));const y=topo(px),n=14+F(h(i,seed,2)**2*66),w=h(i,seed,3)>.6?2:1;for(let z=4;z<n;z++){if(h(z,i,seed)>.72)px+=h(i,z>>3)>.5?1:-1;for(let j=0;j<(z<n*.5?w:1);j++)set(px+j,R(y+z),p.bark[j?2:3],.95-z/n*.35);if(z>10&&h(z,i,9)>.93){set(px+1,R(y+z),p.leaf[2],.9);set(px+2,R(y+z)+1,p.leaf[3],.8);}}}
+  // A quina recebe um fio de luz para as duas faces não se confundirem.
+  for(let z=3;z<fundo(xm-x0)-10;z++)if(h(z>>1,seed)>.3)set(xm-x0,R(b.y+z),p.path[2],.75*(1-z/90));
+  g.putImageData(im,x0,0);
+ }
  /* ---------- Vida nas paredes ---------- */
  function live(g,o,room,t){
   const B=lim(room),{bays,seed}=plan(room),p=colors(room),L=root.AuroraLumen,q=root.AuroraRoomArt.point(o,B.x0,B.y0,0),qx=R(q.x),qy=R(q.y);
@@ -278,5 +303,5 @@
    if(b.kind==='sky')for(let i=0;i<3;i++){const k=(t*.03+i*.33)%1,u=b.a+6+k*(b.b-b.a-14),v=72+Math.sin(t+i)*4,w=Math.sin(t*9+i)>0;put(u,v,1,1,'#2c4848');put(u-2,v+(w?1:-1),2,1,'#2c4848');put(u+1,v+(w?1:-1),2,1,'#2c4848');}
   }
  }
- const api={plan,bake,floor,live,colors,hushOf,kinds:Object.keys(BAYS),ROOMS};root.AuroraForestScenery=api;if(typeof module!=='undefined')module.exports=api;
+ const api={plan,bake,floor,cliff,live,colors,hushOf,kinds:Object.keys(BAYS),ROOMS};root.AuroraForestScenery=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window==='undefined'?globalThis:window);

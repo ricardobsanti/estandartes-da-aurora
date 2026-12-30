@@ -94,7 +94,7 @@
     },
     cistern: Cistern.DEEP,
     vault: {
-      gx: 1, gy: 1, title: 'Cofre da Maré', subtitle: 'Um lugar quieto', doors: ['n'],
+      gx: 1, gy: 1, title: 'Cofre da Maré', subtitle: 'A maré não entra aqui', doors: ['n'],
       ambient: '#828ca6', theme: 'vault', calm: true,
       props: [['chest', 392, 110], ['fountain', 76, 192, { healing: true, r: 14 }], ['pedestal', 152, 116, { record: records.vault }],
         ['brazier', 72, 102], ['brazier', 446, 102], ['brazier', 72, 286], ['brazier', 446, 286],

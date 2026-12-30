@@ -4,7 +4,7 @@
  * sem suavização: túnel dimensional que atravessa quatro mundos (Terra, Kalandra, Marés, Jardins),
  * estrelas em dobra, anéis de runas, raios, fragmentos de mundos e Aurora com o estandarte.
  * O logo é composto em pixels a partir da fonte Cinzel, no idioma da capa ilustrada (0.38.2): pedra
- * entalhada como o portal, luz teal do vórtice, anel armilar com gema, trepadeiras e "DA AURORA" em runas.
+ * entalhada como o portal, luz teal do vórtice, anel armilar com gema, trepadeiras e um filete de gemas. Desde a 0.63 o nome é só AURORA.
  *
  * 0.38.1 — Capa ilustrada: quando kalandra/capa-animada.js carrega as imagens de kalandra/assets/capa/
  * (portal animado, Aurora ao vento, estrelas cadentes), ela vira o fundo (#title-cover) e esta cena
@@ -70,24 +70,23 @@
   // ---------- Logo (0.38.2) — no idioma da capa ilustrada ----------
   // Letras em pedra entalhada como as colunas do portal, com luz de borda teal vinda do vórtice
   // (à direita). Acima, um arco de bronze com o anel armilar e a gema; trepadeiras pelo arco;
-  // abaixo, "DA AURORA" em runas acesas entre filetes de bronze. Tudo pintado pixel a pixel.
+  // abaixo, um filete de bronze com três gemas. Tudo pintado pixel a pixel.
+  const NOME='AURORA';
   function buildLogo(W,H,fontReady,fit=.78){
     const font=fontReady?'AuroraCinzel':'Georgia';
     const probe=document.createElement('canvas').getContext('2d');
     const track=s=>Math.max(0,Math.round(s*.05));
     const measure=(wt,s,txt,tr)=>{probe.font=`${wt} ${s}px ${font}`;probe.letterSpacing=tr+'px';return probe.measureText(txt).width;};
-    let size=Math.round(Math.min(H*(H<230?.13:.16),46));
-    for(;size>12;size--)if(measure(900,size,'ESTANDARTES',track(size))+size*.6<=W*fit)break;
-    const tr=track(size),textW=Math.ceil(measure(900,size,'ESTANDARTES',tr))+4;
-    const ss=Math.max(8,Math.round(size*.4)),str=Math.max(1,Math.round(ss*.28));
-    const subFont=`400 ${ss}px ${fontReady?'AuroraPixel':'monospace'}`;probe.font=subFont;probe.letterSpacing=str+'px';const subW=Math.ceil(probe.measureText('DA AURORA').width);
+    let size=Math.round(Math.min(H*(H<230?.17:.21),64));
+    for(;size>12;size--)if(measure(900,size,NOME,track(size))+size*.6<=W*fit)break;
+    const tr=track(size),textW=Math.ceil(measure(900,size,NOME,tr))+4;
     const ringR=Math.max(6,Math.round(size*.5));
     const pad=Math.round(size*.45),LW=textW+pad*2;
     const capTop=ringR*2+4,base=capTop+Math.round(size*.8);
-    const subY=base+Math.round(size*.22)+Math.ceil(ss*.7),LH=subY+Math.ceil(ss*.7)+6;
+    const dd=Math.max(2,Math.round(size*.09)),subY=base+Math.round(size*.3),LH=subY+dd*2+6;
     const cx=Math.round(LW/2);
     const letters=maskOf(LW,LH,g=>{g.font=`900 ${size}px ${font}`;g.letterSpacing=tr+'px';g.textAlign='center';g.textBaseline='alphabetic';
-      g.fillStyle='#fff';g.fillText('ESTANDARTES',cx+tr/2,base);});
+      g.fillStyle='#fff';g.fillText(NOME,cx+tr/2,base);});
     let y0=LH,y1=0;for(let y=0;y<LH;y++)for(let x=0;x<LW;x++)if(letters[y*LW+x]){y0=Math.min(y0,y);y1=Math.max(y1,y);}
     // Anel armilar com gema, apoiado no alto do arco
     const rcy=Math.max(ringR+2,y0-Math.round(ringR*.9)),ringW=Math.max(2,Math.round(ringR*.24));
@@ -104,12 +103,10 @@
     const capR=Math.max(2,Math.round(size*.1)),caps=[a0,a1].map(a=>[Math.round(cx+Math.cos(a)*arx),Math.round(ay+Math.sin(a)*ary)]);
     const arch=maskOf(LW,LH,g=>{g.strokeStyle='#fff';g.lineWidth=archW;g.beginPath();g.ellipse(cx,ay,arx,ary,0,a0,a1);g.stroke();
       g.fillStyle='#fff';for(const [qx,qy] of caps){g.beginPath();g.moveTo(qx,qy-capR);g.lineTo(qx+capR,qy);g.lineTo(qx,qy+capR);g.lineTo(qx-capR,qy);g.closePath();g.fill();}});
-    // Subtítulo e filetes
-    const sub=maskOf(LW,LH,g=>{g.font=subFont;g.letterSpacing=str+'px';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff';g.fillText('DA AURORA',cx+str/2,subY+1);},90);
-    const gap=Math.round(ss*.8),lineL=Math.max(6,Math.round((textW*.8-subW)/2-gap)),th=size>=30?2:1,dd=Math.max(2,Math.round(ss*.32));
-    const filet=maskOf(LW,LH,g=>{g.fillStyle='#fff';for(const s of [-1,1]){const x0=cx+s*(subW/2+gap),x1=x0+s*lineL;
-      g.fillRect(Math.min(x0,x1),subY,Math.abs(x1-x0),th);}});
-    const ends=[-1,1].map(s=>[Math.round(cx+s*(subW/2+gap+lineL+dd*.6)),subY+(th>1?1:0)]);
+    // Filete de bronze sob o nome, com três gemas
+    const lineL=Math.round(textW*.36),th=size>=30?2:1,gap=dd*2+2;
+    const filet=maskOf(LW,LH,g=>{g.fillStyle='#fff';for(const s of [-1,1])g.fillRect(s<0?cx-gap-lineL:cx+gap,subY,lineL,th);});
+    const ends=[-1,0,1].map(s=>[Math.round(cx+s*(gap+lineL+dd*.6)),subY+(th>1?1:0)]);
     const studs=maskOf(LW,LH,g=>{g.fillStyle='#fff';for(const [ex,ey] of ends){g.beginPath();g.moveTo(ex,ey-dd);g.lineTo(ex+dd,ey);g.lineTo(ex,ey+dd);g.lineTo(ex-dd,ey);g.closePath();g.fill();}});
     // Trepadeiras: caule que serpenteia pelo arco, folhas e uma ponta que pende sobre as letras
     const vine=new Uint8Array(LW*LH);
@@ -127,19 +124,18 @@
     // Composição
     const img=new ImageData(LW,LH),D=img.data;
     const put=(i,c,a=255)=>{D[i*4]=c[0];D[i*4+1]=c[1];D[i*4+2]=c[2];D[i*4+3]=a;};
-    const INK=rgb('#1c1322'),SUBINK=rgb('#0d3442');
+    const INK=rgb('#1c1322');
     const BR=['#fbe7b4','#e6bf7c','#c69353','#9a6834','#62401f','#3c2614'].map(rgb);
     const TEAL=['#f0ffff','#a6f6f8','#5fdbe6','#2aa0b8','#156078'].map(rgb);
     const LEAF=['#24401f','#4b7a35','#86b552'].map(rgb);
     const all=new Uint8Array(LW*LH);
-    for(let i=0;i<all.length;i++)all[i]=letters[i]|ring[i]|gem[i]|arch[i]|sub[i]|filet[i]|studs[i]|(vine[i]?1:0);
-    // Contorno fino (1 px) em tom quente e uma sombra curta; o subtítulo tem contorno teal escuro.
-    const o1=dilate(all,LW,LH,1),os=dilate(sub,LW,LH,1);
+    for(let i=0;i<all.length;i++)all[i]=letters[i]|ring[i]|gem[i]|arch[i]|filet[i]|studs[i]|(vine[i]?1:0);
+    // Contorno fino (1 px) em tom quente e uma sombra curta.
+    const o1=dilate(all,LW,LH,1);
     for(let y=0;y<LH;y++)for(let x=0;x<LW;x++){const i=y*LW+x;
-      if(o1[i]&&!all[i])put(i,os[i]&&!dilate1(i)?SUBINK:INK);
+      if(o1[i]&&!all[i])put(i,INK);
       else if(y>0&&o1[(y-1)*LW+x]&&!o1[i])put(i,INK,120);
     }
-    function dilate1(i){const x=i%LW;return (all[i-LW]&&!sub[i-LW])||(all[i+LW]&&!sub[i+LW])||(x>0&&all[i-1]&&!sub[i-1])||(x<LW-1&&all[i+1]&&!sub[i+1]);}
     for(let y=0;y<LH;y++)for(let x=0;x<LW;x++){const i=y*LW+x;
       if(arch[i]){const cap=caps.some(([qx,qy])=>Math.abs(x-qx)+Math.abs(y-qy)<=capR);
         put(i,cap?(y<caps[0][1]?TEAL[1]:TEAL[3]):!arch[i-LW]?BR[1]:!arch[i+LW]?BR[5]:BR[3]);}
@@ -149,7 +145,6 @@
       if(gem[i]){const k=((x-cx)+(y-rcy))/(gemR*1.6);put(i,k<-.45?TEAL[0]:k<-.05?TEAL[1]:k<.35?TEAL[2]:TEAL[3]);}
       if(filet[i])put(i,y===subY?BR[1]:BR[3]);
       if(studs[i]){const k=((x-ends[0][0])*0+(y-subY))/dd;put(i,k<-.2?TEAL[0]:k<.3?TEAL[2]:TEAL[3]);}
-      if(sub[i])put(i,!sub[i-LW]?TEAL[0]:y<subY?TEAL[1]:TEAL[2]);
     }
     // Letras de pedra entalhada, como as colunas do portal: cinza-azulado com grão em blocos 2×2,
     // bisel claro no alto, rachaduras, musgo nas bordas de cima e luz teal do vórtice na borda direita.
@@ -173,7 +168,7 @@
     for(let y=0;y<LH;y++)for(let x=0;x<LW;x++){const i=y*LW+x,v=vine[i];if(v)put(i,LEAF[v-1]);}
     const canvas=document.createElement('canvas');canvas.width=LW;canvas.height=LH;canvas.getContext('2d').putImageData(img,0,0);
     const tips=[];for(let y=1;y<LH-1;y++)for(let x=1;x<LW-1;x++){const i=y*LW+x;if(letters[i]&&!letters[i-LW]&&!letters[i-1]&&!letters[i+1])tips.push([x,y]);}
-    return {canvas,W:LW,H:LH,letters,y0,y1,size,ring:{x:cx,y:rcy,r:ringR},sub:{y:subY,h:Math.ceil(ss*.7)+2,w:subW},rim,tips:tips.filter((_,i)=>i%3===0)};
+    return {canvas,W:LW,H:LH,letters,y0,y1,size,ring:{x:cx,y:rcy,r:ringR},sub:{y:subY,h:dd*2,w:lineL*2+gap*2},rim,tips:tips.filter((_,i)=>i%3===0)};
   }
 
   // ---------- Fragmentos de mundos que escapam do portal ----------
@@ -520,7 +515,7 @@
     }
     try{
       const face=new FontFace('AuroraCinzel','url(assets/fonts/cinzel.ttf)',{weight:'400 900'});
-      const pix=new FontFace('AuroraPixel','url(assets/fonts/pixelify.ttf)');
+      const pix=new FontFace('AuroraPixel','url(assets/fonts/pixelify.ttf?v=2)');
       Promise.all([face.load(),pix.load()]).then(([f,pf])=>{document.fonts.add(f);document.fonts.add(pf);fontReady=true;W=0;if(reduced.matches&&!running){running=true;requestAnimationFrame(render);}}).catch(()=>{});
     }catch{}
     addEventListener('resize',()=>{if(reduced.matches&&!running){running=true;requestAnimationFrame(render);}});

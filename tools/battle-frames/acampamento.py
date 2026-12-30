@@ -319,30 +319,56 @@ def redoma():
     return kit.menor(t.image(), EK)
 
 
+def copa(im):
+    """Copa pintada já no tamanho final: tufos de folha empilhados do fundo escuro à crista clara, sem facetas."""
+    a = np.asarray(im).copy()
+    ox, oy = 110 * EK, 230 * EK
+    alto, larg = a.shape[:2]
+    F_ = ramp('0a1518 122420 1e3a2a 325636 4e7842 769a50 a8bc68 d8d88c')
+    NUVENS = ((2, -160, 38, 27), (-36, -132, 32, 22), (40, -129, 32, 22), (3, -124, 42, 22), (-14, -148, 34, 24), (22, -146, 34, 24))
+    tufos = []
+    for n, (x, y, rx, ry) in enumerate(NUVENS):
+        for i in range(26):
+            e, q = rnd(i, n, 1) * 2 * pi, rnd(i, n, 2) ** .5
+            u, v = x + cos(e) * q * rx, y + sin(e) * q * ry
+            tufos.append((u * EK + ox, v * EK + oy, 3.4 + 2.2 * rnd(i, n, 3), 4.0 - (v - y) / ry * 1.5 - (u - x) / rx * 1.0 - (v + 140) / 45, i + n * 40))
+    tufos.sort(key=lambda f: f[3] + rnd(f[4], 5) * .6)
+    dentro = np.zeros((alto, larg), bool)
+    for u, v, r, k, s in tufos:
+        for y in range(int(v - r - 1), int(v + r + 2)):
+            for x in range(int(u - r - 2), int(u + r + 3)):
+                if not (0 <= x < larg and 0 <= y < alto):
+                    continue
+                p, q = x - u, y - v
+                e = p * p * .7 + q * q * 1.1 + rnd(x, y, s) * r * 1.5
+                if e > r * r:
+                    continue
+                c = k + (1.1 if q < -r * .25 + abs(p) * .25 and e > r * r * .25 else 0) - (1.2 if q > r * .4 else 0) + (.8 if rnd(x, y // 2, s + 3) > .9 else 0)
+                a[y, x] = (*F_[int(cl(c, 1, 7))][:3], 255)
+                dentro[y, x] = True
+    borda = dentro & ~(np.roll(dentro, 1, 0) & np.roll(dentro, -1, 0) & np.roll(dentro, 1, 1) & np.roll(dentro, -1, 1))
+    fora = borda & (np.arange(alto)[:, None] > oy - 150 * EK)
+    a[fora] = (*F_[0][:3], 255)
+    for i in range(9):                                           # frutos claros entre as folhas
+        x, y = int(ox + (-46 + 92 * rnd(i, 51)) * EK), int(oy + (-172 + 56 * rnd(i, 52)) * EK)
+        if dentro[y - 2:y + 4, x - 2:x + 4].all():
+            a[y:y + 3, x:x + 3] = (*COBRE[1][:3], 255)
+            a[y:y + 2, x:x + 2] = (*COBRE[4][:3], 255)
+            a[y, x] = (*COBRE[5][:3], 255)
+    return Image.fromarray(a)
+
+
 def arvorinha():
     """Arvorezinha torta: quase do tamanho do planeta, mas ainda cabe nele."""
     t = Tela(240, 270, 110, 230)
     for a, b in (((0, 0), (-30, 10)), ((0, 0), (28, 9)), ((0, 2), (4, 16))):
         t.tube([a, ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 3), b], 7, 1.6, MADEIRA[1:5])
-    copa = lambda x, y, r, k, c: t.blob([(x + cos(e) * r * (1 + .12 * sin(e * 5 + k)), y + sin(e) * r * .82 * (1 + .1 * sin(e * 6 + k * 2))) for e in np.linspace(0, 2 * pi, 30, endpoint=False)], c, r * .8)
-    copa(-34, -128, 34, 1, FOLHA[:4])
-    copa(38, -122, 32, 2, FOLHA[:4])
     m = t.tube([(0, 6), (-9, -34), (6, -68), (0, -112)], 14, 7, MADEIRA[1:6])
     for i in range(9):
         x = -8 + 16 * rnd(i, 3)
         t.line([(x, -8 - 8 * i), (x - 2, -20 - 8 * i)], MADEIRA[1], m)
     t.tube([(2, -72), (26, -86), (56, -92)], 6, 3, MADEIRA[1:6])
     t.tube([(-2, -84), (-20, -98), (-36, -112)], 5, 3, MADEIRA[1:6])
-    for x, y, r, k in ((2, -168, 40, 3), (-26, -148, 32, 4), (32, -146, 33, 5), (4, -138, 34, 6)):
-        m = copa(x, y, r, k, FOLHA[1:])
-        for i in range(int(r * 1.5)):
-            a, q = rnd(i, k) * 2 * pi, rnd(i, k, 2) ** .5
-            u, v = x + cos(a) * q * r * .9, y + sin(a) * q * r * .74
-            c = FOLHA[1 + int(cl(2.6 - (v - y) / r * 1.7 - (u - x) / r + rnd(i, 7), 0, 4))]
-            t.line([(u - 2, v + 1), (u, v - 1), (u + 2, v + 1)], c, m)
-    for i in range(7):                                           # frutos claros, um deles no chão
-        x, y = -44 + 88 * rnd(i, 51), -178 + 60 * rnd(i, 52)
-        t.blob(place(ell(3.4, 3.4, 10), x, y), COBRE[3:], 3)
     t.blob(place(ell(3.6, 3.2, 10), 26, 14), COBRE[3:], 3)
     x, y = 54, -91                                               # o lampião que dá nome ao lugar
     t.tube([(x, y), (x, y + 9)], 1.5, 1.5, CORDA[1:], ink=None, smooth=False)
@@ -352,7 +378,7 @@ def arvorinha():
     t.flat([(x - 4, y + 4), (x + 4, y + 4), (x + 5, y + 19), (x - 5, y + 19)], LUZ[2])
     t.flat(place(ell(2.8, 5.4, 14), x, y + 13), LUZ[4])
     t.blob([(x - 9, y + 21), (x + 9, y + 21), (x + 7, y + 25), (x - 7, y + 25)], FERRO[1:5], 4)
-    return kit.menor(t.image(), EK)
+    return copa(kit.menor(t.image(), EK))
 
 
 def lista():

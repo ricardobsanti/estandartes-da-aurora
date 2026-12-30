@@ -1,4 +1,4 @@
-@font-face { font-family: Pixelify; src: url('../assets/fonts/pixelify.ttf'); }
+@font-face { font-family: Pixelify; src: url('../assets/fonts/pixelify.ttf?v=2'); }
 
 :root {
   --ink: #1a1220;
@@ -366,7 +366,7 @@ body.touch #btnSpecial { right: 108px; bottom: 98px; width: 58px; height: 58px; 
 .eq-row .ghost svg { width: 70%; height: 70%; }
 .eq-label { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; }
 .eq-label small { font-size: calc(var(--u) * 2); color: #9a7650; letter-spacing: 1px; text-transform: uppercase; }
-.eq-label span { font-size: calc(var(--u) * 2.4); color: #3a2a22; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.eq-label span { font-size: calc(var(--u) * 2.4); line-height: 1.05; color: #3a2a22; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .eq-label em { font-style: normal; font-size: calc(var(--u) * 2.1); color: #a24a26; }
 .eq-row.target { background: rgba(31, 138, 78, .18); box-shadow: 0 0 0 2px rgba(31, 138, 78, .55); animation: targetGlow .9s ease-in-out infinite; }
 @keyframes targetGlow { 50% { box-shadow: 0 0 0 2px rgba(31, 138, 78, .95); } }

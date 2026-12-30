@@ -25,21 +25,21 @@
   const peca=(kind,x,y,w,d,height,e={})=>[kind,x,y,{v:0,r:0,footprint:{w,d},height,...e}];
   const roda=(kind,x,y,r,height,e={})=>[kind,x,y,{v:0,r,height,...e}];
   const base={bounds:LIM,wallTop:62,doorAt:{n:C.x,w:C.y},roam:true,fixed:true,calm:true,spawns:[],subtitle:'Alguém deixou o fogo aceso'};
-  // Na Floresta chega-se pelo oeste: o caldeirão troca de lugar com o lampião para não ficar na frente da Aurora.
-  const pecas=(cx,cy,lx,ly)=>[
-    roda('hallFogueira',204,214,23,14,{healing:true}),peca('hallToraFogo',210,274,64,16,14),
-    roda('hallCaldeirao',cx,cy,21,70,{station:'kitchen',reach:54}),roda('hallCesto',178,322,8,16),
+  // Nada fica na frente de nada: a forja à direita com a bigorna livre, a cozinha à esquerda e a tora virada para o fogo.
+  const pecas=(cx,cy,lx,ly,sx,sy)=>[
+    roda('hallFogueira',204,214,23,14,{healing:true}),peca('hallToraFogo',128,238,64,16,14),
+    roda('hallCaldeirao',cx,cy,21,70,{station:'kitchen',reach:54}),roda('hallCesto',sx,sy,8,16),
     peca('hallForja',282,140,72,50,64,{station:'forge',reach:66}),roda('hallBigorna',262,200,13,30,{station:'forge',reach:46}),
     roda('hallLampiao',lx,ly,5,56),
   ];
   const luzes=(cx,cy,lx,ly)=>[{x:204,y:214,z:18,radius:150,color:FOGO},{x:cx+6,y:cy-4,z:10,radius:62,color:BRASA},{x:270,y:150,z:30,radius:84,color:BRASA},{x:lx-12,y:ly-2,z:40,radius:62,color:VELA},{x:190,y:180,z:40,radius:150,color:LUAR,soft:true}];
   const mata={...base,gx:7,gy:-1,title:'Acampamento das Lanternas',doors:[],ambient:'#8f93a4',theme:'campMata',ilha:'mata',
-    props:[...pecas(304,254,124,276),roda('hallArvorinha',112,114,9,60),['chest',300,300,{lootTable:'forestChest'}]],lights:[...luzes(304,254,124,276),{x:136,y:124,z:40,radius:62,color:VELA}]};
+    props:[...pecas(212,328,86,252,262,322),roda('hallArvorinha',112,114,9,60),['chest',318,264,{lootTable:'forestChest'}]],lights:[...luzes(212,328,86,252),{x:136,y:124,z:40,radius:62,color:VELA}]};
   const vidro={...base,gx:4,gy:2,title:'Planeta dos Viajantes',doors:['n'],ambient:'#8f95a6',theme:'campVidro',ilha:'vidro',
-    props:[...pecas(120,274,312,252),roda('hallRedoma',110,122,10,26),['chest',300,300,{lootTable:'campChest'}]],lights:[...luzes(120,274,312,252),{x:122,y:134,z:24,radius:70,color:[255,206,170]}]};
+    props:[...pecas(108,268,222,334,262,322),roda('hallRedoma',110,122,10,26),['chest',318,264,{lootTable:'campChest'}]],lights:[...luzes(108,268,222,334),{x:122,y:134,z:24,radius:70,color:[255,206,170]}]};
   // No alto das minas (Capítulo IV): neve fofa e um bonequinho com uma luva vermelha só.
   const neve={...base,gx:2,gy:-7,title:'Planeta da Luva Vermelha',doors:[],ambient:'#8a96b4',theme:'campNeve',ilha:'neve',
-    props:[...pecas(304,254,124,276),roda('hallBonequinho',112,112,10,34),['chest',300,300,{lootTable:'campChest'}]],lights:[...luzes(304,254,124,276),{x:122,y:122,z:20,radius:66,color:[170,196,230]}]};
+    props:[...pecas(212,328,86,252,262,322),roda('hallBonequinho',112,112,10,34),['chest',318,264,{lootTable:'campChest'}]],lights:[...luzes(212,328,86,252),{x:122,y:122,z:20,radius:66,color:[170,196,230]}]};
   const api={C,RAIO,ALTO,PONTE,LIM,altura,contorno,mata,vidro,neve};
   root.AuroraCampRoom=api;
   if(typeof module!=='undefined')module.exports=api;
