@@ -221,6 +221,7 @@
     if(!state.completed.includes('archive'))return 'O Arquivo ainda respira, do outro lado do portal. Eu ouço a maré daqui, e nada mais.';
     if(state.completed.includes('glasshouse')&&!state.completed.includes('forest'))return 'A floresta perdeu a lembrança da chuva. Orven não deixou marcas somente no vidro.';
     if(!state.completed.includes('glasshouse'))return 'Os Jardins guardam outra costura. Alguém cuidou deles com muito amor e, depois, com muito medo.';
+    if(state.completed.includes('forest')&&!state.completed.includes('mountain'))return 'O frio que entra pela fenda não é de inverno. É de casa fechada há muito tempo. Orven já morou onde neva assim.';
     return 'As fendas ficaram mais quietas desde que você voltou. Descanse um pouco. Amanhã a gente decide o que fazer com esse silêncio.';
   }
   function drawMentorLine() {
@@ -394,11 +395,12 @@
     { const n = info.forgeCost.material - state.supplies.ore; return n === 1 ? 'Falta 1 unidade de cobre bruto.' : `Faltam ${n} unidades de cobre bruto.`; }
   }
   /* ---------- Expedições: livro com uma expedição por página dupla ---------- */
-  const XP = ['archive', 'glasshouse', 'forest'], ROMAN = ['I', 'II', 'III'];
+  const XP = ['archive', 'glasshouse', 'forest', 'mountain'], ROMAN = ['I', 'II', 'III', 'IV'];
   const XP_INFO = {
     archive: { rooms: 10, boss: 'Vigia do Selo', text: 'Salas alagadas sob a biblioteca da maré e um selo que alguém ainda guarda.' },
     glasshouse: { rooms: 16, boss: 'Regente das Raízes', text: 'Uma estufa tomada por trepadeiras, com vidraças a saltar e uma semente acesa no coração.' },
     forest: { rooms: 23, boss: 'Cerval das Cachoeiras', text: 'Clareiras, rios e ruínas de uma floresta antiga que esqueceu a chuva.' },
+    mountain: { rooms: 27, boss: 'Guardiã da Geleira', text: 'Uma vila sob a neve, minas sem voz e um mosteiro que se calou. Lá em cima, alguém ainda espera.' },
   };
   let book = null;
   function xpState(i) {

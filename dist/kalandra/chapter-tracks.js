@@ -68,6 +68,48 @@
    [],
    []
   ],
+  // Montanha do Silêncio, no meio do capítulo (filme.js)
+  queda_video:[
+   [],[],[row(.65,3.3,'Por favor… não quebre.','Aurora')],[],[],[],[],
+   [row(1.25,4.7,'Uma vela… aqui embaixo?','Aurora')]
+  ],
+  guardado_video:[
+   [],[],
+   [row(.8,4.5,'Foi você que deixou a luz acesa?','Aurora')],
+   [row(.6,6.6,'Toda noite eu acendo. Já não lembro por quê.','Orven')],
+   [row(.9,4.2,'A primeira, tirei por piedade.','Orven'),row(4.25,7.5,'Alguém morria de saudade… e sorriu.','Orven')],
+   [row(1.1,4.35,'Depois, entreguei a lembrança da minha filha.','Orven'),row(4.4,8.2,'A dor se foi. O nome dela também.','Orven')],
+   [row(.7,5.8,'Se ninguém se lembrar, ninguém mais vai sofrer assim.','Orven')],
+   [row(.4,5.8,'Só restou isto. E não sei de quem é.','Orven')],
+   [row(1.2,4.7,'Isso também é saudade.','Aurora')],
+   [row(5.45,10.1,'Suba. Antes que eu esqueça que a deixei ir.','Orven')],
+   [],
+   [row(2.5,7.2,'No fundo da escuridão, a vela continuou acesa.')]
+  ],
+  mountain_video:[
+   [],
+   [row(1,5.2,'Ele prometeu voltar.','Guardiã')],
+   [row(.9,6.2,'Ele ainda acende a vela. Só esqueceu o caminho.','Aurora')],
+   [row(.8,3.2,'Então posso descansar.','Guardiã'),row(3.25,6,'Isto é seu.','Guardiã')],
+   [],
+   [row(3.6,7.2,'Bem-vinda de volta, Aurora.','Mãe')],
+   [row(1.6,6.4,'Eu me lembro… mãe.','Aurora')],
+   [],
+   [row(1,5.4,'Por que… isto dói?','Orven')],
+   [row(.9,4.8,'Não. Nunca mais.','Orven')],
+   [row(1.2,8.2,'Naquela noite, uma a uma, as luzes do mundo começaram a se apagar.')],
+   [row(.7,5.6,'Ele se lembrou. E teve medo.','Iara')],
+   [row(.8,4.8,'Então eu levo a luz até ele.','Aurora')],
+   []
+  ],
+  // reserva ilustrada da Montanha
+  mountain:[
+   [row(.8,3.4,'Ele prometeu voltar.','Guardiã'),row(3.6,7.6,'Ele ainda acende a vela. Só esqueceu o caminho.','Aurora'),row(7.8,10.4,'Então posso descansar.','Guardiã'),row(10.6,13,'Isto é seu.','Guardiã')],
+   [row(.8,3.8,'Bem-vinda de volta, Aurora.','Mãe'),row(4.2,7.6,'Eu me lembro… mãe.','Aurora')],
+   [row(.8,3.8,'Por que… isto dói?','Orven'),row(4.2,7.6,'Não. Nunca mais.','Orven')],
+   [row(.8,7,'Naquela noite, uma a uma, as luzes do mundo começaram a se apagar.')],
+   [row(.7,3.9,'Ele se lembrou. E teve medo.','Iara'),row(4.1,7.6,'Então eu levo a luz até ele.','Aurora')],[]
+  ],
   // reserva ilustrada da Floresta (movimento reduzido ou filme indisponível)
   forest:[
    [row(.8,3.6,'O velho guardião não caiu. Ajoelhou-se.'),row(3.8,7.6,'Pode descansar. Eu guardo a chuva por você.','Aurora')],

@@ -89,7 +89,7 @@
     const seen = known.length ? known : [w.room], pts = seen.map(at);
     const left = Math.min(...pts.map(p => p.x)), right = Math.max(...pts.map(p => p.x)) + cell;
     const bottom = Math.max(...pts.map(p => p.y)) + cell;
-    const cleared = rooms.filter(r => r.cleared).length;
+    const cleared = rooms.filter(r => r.cleared && r.visited).length;
     g.font = `${Math.round(11 * u)}px ${FONT}`; g.textBaseline = 'top';
     const text = `${cleared}/${rooms.length} salas`, half = g.measureText(text).width / 2 + 4 * u;
     const tx = Math.min(hud.w - 10 * u - half, Math.max((left + right) / 2, left + half - cell / 2));

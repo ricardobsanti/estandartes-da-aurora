@@ -2,13 +2,14 @@
 
 RPG indie de fantasia em pixel art para navegador, com suporte a **PC (teclado/mouse e controles Xbox e PlayStation)** e **celular em paisagem**.
 
-- **Versão atual:** `0.61.0`
+- **Versão atual:** `0.62.0`
 - **Execução local:** `npm run dev` → http://127.0.0.1:4173/
 - **Publicação:** GitHub Actions testa e publica `dist/` no GitHub Pages (`.github/workflows/pages.yml`).
 
 ---
 
 ## Atualizações recentes
+- **0.62.0** — Capítulo IV: Montanha do Silêncio. São 25 fases de noite, gelo e neve leve, da Vila Soterrada ao cume, com o acampamento no Planeta da Luva Vermelha. Três mini-chefes em batalha por turnos (Carneiro-Avalanche, Aranha-Cristal e Monge do Sino Mudo), a Guardiã da Geleira no fim, monstros exclusivos com golpes próprios, armas novas com dom e enigmas que não se repetem: chamas que descongelam a água, vagonetes, reflexos, sinos com atraso, constelações e outros. No meio do caminho, o gelo se quebra e a Aurora cai no Fundo, onde encontra Orven. São três filmes de anime novos, com vozes em japonês e legendas em português: a queda, a conversa com Orven e o encerramento do capítulo, que também pode ser revisto em Opções.
 - **0.61.0** — Cada golpe conjunto agora tem o seu filme. Quando a Aurora e o companheiro atacam juntos, uma faixa diagonal em anime rasga a tela, com a batalha ainda à vista em volta: a Aurora chama o companheiro pelo nome, os dois avançam e ela grita o golpe, com voz em japonês e legenda em português. São oito filmes, um por companheiro, e cada elemento encerra a faixa à sua maneira: o fogo a consome, a água a congela e a estilhaça, o vento a corta em tiras e a terra a transforma em pedra, que desmorona. O filme passa toda vez que o golpe é usado.
 
 - **0.60.0** — O prólogo e os encerramentos dos capítulos foram refeitos como filmes em anime, com o traço em pixel art do jogo. São quatro: o prólogo (55 s), o fim do Arquivo das Marés (63 s), o fim dos Jardins de Vidro (63 s) e, pela primeira vez, o fim da Floresta dos Ecos (1 min 30 s). Todas as falas são dubladas em japonês, com legendas em português: Aurora, Iara, Orven e um narrador, e a boca de quem fala segue a voz. A trilha é orquestral, com um tema por capítulo e efeitos gravados, e cada filme termina baixando o som aos poucos. Os filmes ocupam a tela inteira, sem as faixas pretas, com enquadramento próprio para cada plano em telas largas. "Rever cenas" ganhou o Capítulo III. Movimento reduzido e falhas de vídeo continuam com os planos ilustrados, agora também na Floresta.

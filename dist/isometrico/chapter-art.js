@@ -63,7 +63,7 @@
     g.restore();
     walls(g, o, room, th);
     root.AuroraDressing?.dress(g, o, room);
-    root.AuroraHall?.big(room)?.borda?.(g, o);
+    root.AuroraHall?.big(room)?.borda?.(g, o, room);
     stubs(g, o, room, false);
     return { canvas: c, origin: o };
   }
@@ -553,7 +553,7 @@
     for (const d of Object.keys(w.room.doors)) {
       // A saída guardada por um mini-chefe fica selada até ele cair, com as outras portas abertas.
       const a = locks?.[d] ? 1 : 1 - (w.doorAnim ?? 1);
-      if (a <= 0) continue;
+      if (a <= 0 || w.room.neve && w.room.props.some(p => p.tranca === d)) continue; // gelo ou grade já fecham a porta
       const back = d === 'n' || d === 'w';
       if ((pass === 'back') !== back) continue;
       const at = M.doorAt(w.room, d), pts = (u, z) => d === 'n' ? [at + u, B.y0 + 1, z] : d === 'w' ? [B.x0 + 1, at + u, z] : d === 's' ? [at + u, B.y1 - 1, z] : [B.x1 - 1, at + u, z];

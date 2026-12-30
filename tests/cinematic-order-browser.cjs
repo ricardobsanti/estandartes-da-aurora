@@ -29,7 +29,7 @@ const server=fork(path.resolve(__dirname,'../tools/serve.cjs'),[],{env:{...proce
   await page.locator('.memories').waitFor({state:'visible',timeout:30000});const events=await page.evaluate(()=>cues.map(e=>e.shot+':'+e.id));assert.equal(new Set(events).size,events.length);assert.equal(await page.locator('.chapter-cine').count(),0);
   console.log(`OK ${id}: ordem natural do primeiro plano à conclusão e à galeria`);await page.close();
  };
- await Promise.all([['archive',11],['glasshouse',10],['forest',14]].map(natural));
+ await Promise.all([['archive',11],['glasshouse',10],['forest',14],['mountain',13]].map(natural));
  // Trigger last-shot completion and immediately try to reenter during the outgoing fade.
  await page.locator('[data-memory="archive"]').click();await page.locator('.chapter-cine[data-shot="0"]').waitFor();for(let i=0;i<11;i++)await page.keyboard.press('ArrowRight');
  const blocked=await page.evaluate(()=>{window.outDone=0;const el=document.querySelector('.chapter-cine');el.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));el.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));return AuroraChapterCine.play('glasshouse',{onDone(){outDone++}})});assert.equal(blocked,false);await page.locator('.memories').waitFor({state:'visible'});assert.equal(await page.evaluate(()=>outDone),0);assert.equal(await page.locator('.chapter-cine').count(),0);console.log('OK saída de cena bloqueia reentrada até terminar o fade');

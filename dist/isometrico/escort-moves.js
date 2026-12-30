@@ -8,6 +8,11 @@
  *  - escudeiro: três estocadas curtas; ou salta e desce com a lança.
  *  - cincerro: repica o badalo em ondas; ou pula e cai de boca na cabeça da Aurora, como um chapéu.
  *  - fagulha: pula de um pé no outro, dá uma cabeçada, quica por cima dela e volta; ou incha e cospe brasas que quicam.
+ *  - boneco: três bolas de neve, a última por cima; ou atira a própria cabeça, que bate, dá a volta e bate de novo ao retornar.
+ *  - apaga-velas: apaga tudo, espreita no escuro e surge ao lado dela; ou abre o cone e sopra um fogo frio que congela o ar.
+ *  - fiandeira: laça a Aurora, desliza pelo próprio fio e fecha a tesoura; ou atira três agulhas que a costuram ao chão e puxa a linha.
+ *  - noviço oco: toca a sineta três vezes; ou o hábito cai vazio e se ergue às costas da Aurora.
+ *  - badalo: pula em cima dela e quica; ou pula no lugar, e cada queda solta um sino do teto.
  * Só lógica: os quadros são os de monster-art.js (state 'cena') e os efeitos, os de escort-fx.js. */
 (function(root){
   'use strict';
@@ -30,6 +35,16 @@
     brasas:{rel:[.58,.74,.9],quica:.36,hit:[1.22,1.44,1.84],end:2.4},
     repique:{toca:[.5,.82,1.22],hit:[.8,1.12,1.6],end:2.2},
     emborca:{arma:.36,cai:1.02,hit:[1.02,1.5],toca:1.46,back:1.72,home:2.28,end:2.44},
+    bolada:{rel:[.5,.86,1.36],hit:[.78,1.14,1.9],end:2.4},
+    cabecada:{tira:.62,hit:[.98,1.76],roda:1.04,pega:2.08,end:2.6},
+    apagao:{sopra:.3,some:.5,olhos:[.72,1.02,1.32],surge:1.56,hit:[1.8],vai:2.14,home:2.34,end:2.7},
+    geada:{abre:.56,hit:[.94,1.2,1.52],fim:1.72,end:2.24},
+    laco:{prende:.62,vai:.8,chega:1.22,hit:[.62,1.5],solta:1.62,back:1.78,home:2.3,end:2.4},
+    costura:{rel:[.42,.66,.9],hit:[.72,.96,1.62],aperta:1.3,end:2.26},
+    sineta:{toca:[.5,.86,1.32],hit:[.86,1.22,1.72],end:2.4},
+    habito:{cai:.5,some:.86,surge:1.36,hit:[1.62,2],desce:2.24,volta:2.74,end:3.2},
+    bigorna:{passo:[.1,.6],dur:.38,arma:1.06,hit:[1.62,2.02],tomba:2.2,back:2.6,home:3.3,end:3.5},
+    carrilhao:{pula:[.3,.82,1.42],dur:.34,hit:[1,1.52,2.16],end:2.7},
     trinca:{go:.56,hit:[.98,1.2,1.68],back:1.94,home:2.48,end:2.56},
     queda:{crouch:.42,dive:1.02,hit:[1.26],back:1.62,home:2.1,end:2.2},
   };
@@ -43,6 +58,11 @@
     toca:{name:'Toca de Folhas',damage:[10]},outono:{name:'Rajada de Outono',ranged:true,damage:[3,3,4]},
     pulo:{name:'Pulo de Brasa',damage:[4,7]},brasas:{name:'Cuspe de Fagulhas',ranged:true,damage:[3,3,4]},
     repique:{name:'Repique',ranged:true,damage:[3,3,4]},emborca:{name:'Queda de Bronze',damage:[5,6]},
+    bolada:{name:'Guerra de Neve',ranged:true,damage:[3,3,6]},cabecada:{name:'Cabeça Voadora',ranged:true,damage:[5,6]},
+    apagao:{name:'Apagão',damage:[12]},geada:{name:'Fogo Frio',ranged:true,damage:[3,4,4]},
+    laco:{name:'Laço e Tesoura',damage:[5,8]},costura:{name:'Costura às Pressas',ranged:true,damage:[4,4,6]},
+    sineta:{name:'Sineta do Noviço',ranged:true,damage:[4,4,6]},habito:{name:'Hábito Vazio',damage:[6,8]},
+    bigorna:{name:'Bigorna',damage:[7,8]},carrilhao:{name:'Carrilhão',ranged:true,damage:[4,5,6]},
     trinca:{name:'Três Estocadas',damage:[3,3,5]},queda:{name:'Queda de Lança',damage:[11]},
   };
   for(const id in MOVES)MOVES[id].hits=TIMES[id].hit;
@@ -207,6 +227,55 @@
           idleFoe(w,b,f);
         },t=>t<X.arma?{x:lerp(f.e.x,h.x,.4),y:lerp(f.e.y,h.y,.4),z:16,zoom:1.1,rate:6}:t<X.back?{x:h.x,y:h.y,z:28,zoom:1.18,rate:7}:null);
       },
+      // Ergue a sineta e a toca três vezes: o som anda pelo chão.
+      sineta(w,b,f){
+        const X=TIMES.sineta,{home,h,toward}=palco(b,f);
+        return ato(f,'sineta',[cue(0,()=>scene(w,b,f,'sineta',X)),...X.toca.map((t,i)=>cue(t,()=>sfx(w,'hollowBell'+i)))],(w,t)=>{
+          foeAt(f,home.x,home.y,toward);const i=Math.max(0,X.toca.filter(x=>t>=x-.3).length-1);
+          if(t<X.toca[2]+.4)return cena(f,'ergue',i?.45+.54*span(t,X.toca[i]-.3,X.toca[i]+.12):span(t,.05,X.toca[0]+.1));
+          if(t<X.end-.05)return cena(f,'ergue',1-span(t,X.toca[2]+.4,X.end-.05));
+          idleFoe(w,b,f);
+        },t=>t<X.toca[0]?{x:home.x,y:home.y,z:32,zoom:1.18,rate:5}:t<X.hit[2]+.25?{x:lerp(home.x,h.x,.7),y:lerp(home.y,h.y,.7),z:22,zoom:1.14,rate:6}:null);
+      },
+      // O hábito cai no chão, a sombra corre, e ele se ergue do outro lado da Aurora.
+      habito(w,b,f){
+        const X=TIMES.habito,{home,h,dir,toward}=palco(b,f),tras={x:h.x-dir.x*36,y:h.y-dir.y*36},de={x:dir.x,y:dir.y},C2=.98;
+        return ato(f,'habito',[cue(0,()=>{scene(w,b,f,'habito',X,{stop:tras});sfx(w,'clothDrop');}),cue(X.some,()=>sfx(w,'clothRise')),cue(X.hit[0]-.05,()=>sfx(w,'clothHit')),cue(X.hit[1]-.05,()=>sfx(w,'clothHit')),cue(X.desce,()=>sfx(w,'clothDrop')),cue(X.volta,()=>sfx(w,'clothRise'))],(w,t)=>{
+          if(t<X.cai){foeAt(f,home.x,home.y,toward);return cena(f,'desaba',t/X.cai);}
+          if(t<X.some){foeAt(f,home.x,home.y,toward);cena(f,'desaba',C2);f.e.hide=true;return;}
+          if(t<X.desce){foeAt(f,tras.x,tras.y,de);if(t<X.surge)return cena(f,'surge',span(t,X.some,X.surge));
+            if(t<X.hit[0]-.08)return cena(f,'windup',.3+.7*span(t,X.surge,X.hit[0]-.08));if(t<X.hit[0]+.12)return cena(f,'lunge',span(t,X.hit[0]-.08,X.hit[0]+.1));
+            if(t<X.hit[1]-.08)return cena(f,'windup',.4+.6*span(t,X.hit[0]+.12,X.hit[1]-.08));return t<X.hit[1]+.12?cena(f,'lunge',span(t,X.hit[1]-.08,X.hit[1]+.1)):cena(f,'recover',.2+.6*span(t,X.hit[1]+.12,X.desce));}
+          if(t<X.volta-.1){foeAt(f,tras.x,tras.y,de);cena(f,'desaba',span(t,X.desce,X.volta-.14));return;}
+          foeAt(f,home.x,home.y,toward);if(t<X.volta){cena(f,'desaba',C2);f.e.hide=true;return;}
+          if(t<X.end-.05)return cena(f,'surge',span(t,X.volta,X.end-.05));
+          idleFoe(w,b,f);
+        },t=>t<X.cai?{x:home.x,y:home.y,z:26,zoom:1.16,rate:5}:t<X.desce?{x:h.x,y:h.y,z:26,zoom:1.24,rate:6}:null);
+      },
+      // Dois saltos de aproximação, um bem alto, e desce de boca em cima dela; quica e cai outra vez.
+      bigorna(w,b,f){
+        const X=TIMES.bigorna,{home,h,toward,stop,lado}=palco(b,f,20),a={x:lerp(home.x,stop.x,.34)+lado.x*14,y:lerp(home.y,stop.y,.34)+lado.y*14},c={x:lerp(home.x,stop.x,.66)-lado.x*10,y:lerp(home.y,stop.y,.66)-lado.y*10},P=[home,a,c];
+        return ato(f,'bigorna',[cue(0,()=>scene(w,b,f,'bigorna',X,{stop,pts:P})),...X.passo.map(t=>cue(t+X.dur,()=>sfx(w,'bellHop'))),cue(X.arma,()=>sfx(w,'crouch')),...X.hit.map(t=>cue(t-.02,()=>sfx(w,'bellSlam'))),cue(X.back+.35,()=>sfx(w,'bellHop')),cue(X.home,()=>sfx(w,'bellHop'))],(w,t)=>{
+          for(let i=0;i<2;i++)if(t<X.passo[i]+X.dur){const u=span(t,X.passo[i],X.passo[i]+X.dur),p=mix(P[i],P[i+1],u);foeAt(f,p.x,p.y,toward);return u<=0?cena(f,'agacha',.5):cena(f,'salta',u,arco(u,22));}
+          if(t<X.arma+.16){foeAt(f,c.x,c.y,toward);return cena(f,'agacha',span(t,X.passo[1]+X.dur,X.arma+.16));}
+          if(t<X.hit[0]){const u=span(t,X.arma+.16,X.hit[0]),p=mix(c,stop,smooth(Math.min(1,u*1.3)));foeAt(f,p.x,p.y,toward);return cena(f,'salta',u*.9,u<.6?84*sai(u/.6):84*(1-entra((u-.6)/.4)));}
+          if(t<X.hit[1]){const u=span(t,X.hit[0],X.hit[1]);foeAt(f,stop.x,stop.y,toward);return cena(f,'salta',.2+u*.7,arco(u,34));}
+          if(t<X.back){foeAt(f,stop.x,stop.y,toward);return t<X.tomba?cena(f,'agacha',1-span(t,X.hit[1],X.tomba)):cena(f,'tomba',.1+.3*span(t,X.tomba,X.back));}
+          if(t<X.home){const v=span(t,X.back,X.home)*2,i=v<1?0:1,p=i?mix(mix(stop,home,.5),home,v-1):mix(stop,home,v*.5);foeAt(f,p.x,p.y,toward);return cena(f,'salta',v-i,arco(v-i,24));}
+          foeAt(f,home.x,home.y,toward);if(t<X.end-.04)return cena(f,'agacha',1-span(t,X.home,X.end-.04));
+          idleFoe(w,b,f);
+        },t=>t<X.arma?{x:lerp(f.e.x,h.x,.35),y:lerp(f.e.y,h.y,.35),z:22,zoom:1.12,rate:6}:t<X.back?{x:h.x,y:h.y,z:38,zoom:1.2,rate:7}:null);
+      },
+      // Pula três vezes no lugar, cada vez mais alto: a cada queda, um sino pequeno se solta por cima dela.
+      carrilhao(w,b,f){
+        const X=TIMES.carrilhao,{home,h,toward}=palco(b,f);
+        return ato(f,'carrilhao',[cue(0,()=>scene(w,b,f,'carrilhao',X)),...X.pula.map(t=>cue(t+X.dur,()=>sfx(w,'bellHop'))),...X.hit.map((t,i)=>cue(t-.03,()=>sfx(w,'skyBell'+i)))],(w,t)=>{
+          foeAt(f,home.x,home.y,toward);
+          for(let i=0;i<3;i++){const p=X.pula[i];if(t<p)return cena(f,'agacha',i?.4+.6*span(t,X.pula[i-1]+X.dur,p):t/p);if(t<p+X.dur){const u=span(t,p,p+X.dur);return cena(f,'salta',u,arco(u,18+i*10));}}
+          if(t<X.end-.05)return cena(f,'agacha',1-span(t,X.pula[2]+X.dur,X.end-.05));
+          idleFoe(w,b,f);
+        },t=>t<X.pula[1]?{x:home.x,y:home.y,z:26,zoom:1.14,rate:5}:t<X.hit[2]+.3?{x:lerp(home.x,h.x,.75),y:lerp(home.y,h.y,.75),z:30,zoom:1.14,rate:6}:null);
+      },
       // Sacode o badalo três vezes: cada toque solta uma onda pequena, a última mais aberta.
       repique(w,b,f){
         const X=TIMES.repique,{home,h,toward}=palco(b,f);
@@ -240,6 +309,73 @@
           if(t<X.rel[2]+.7)return cena(f,'recover',span(t,X.rel[2]+.24,X.rel[2]+.7));
           idleFoe(w,b,f);
         },t=>t<X.rel[0]?{x:home.x,y:home.y,z:28,zoom:1.18,rate:5}:t<X.hit[2]+.25?{x:h.x,y:h.y,z:20,zoom:1.14,rate:6}:null);
+      },
+      // Laça, corre pendurada no próprio fio e chega com a tesoura aberta.
+      laco(w,b,f){
+        const X=TIMES.laco,{home,h,toward}=palco(b,f),stop=aoLado(home,h,40);
+        return ato(f,'laco',[cue(0,()=>{scene(w,b,f,'laco',X,{stop});sfx(w,'threadWhirl');}),cue(X.prende-.16,()=>sfx(w,'threadShot')),cue(X.vai,()=>sfx(w,'threadZip')),cue(X.hit[1]-.06,()=>sfx(w,'snipBig')),cue(X.back,()=>sfx(w,'spoolHop'))],(w,t)=>{
+          if(t<X.vai){foeAt(f,home.x,home.y,toward);return t<X.prende?cena(f,'joga',t/X.prende):cena(f,'puxa',(t*3)%1);}
+          if(t<X.chega){const u=span(t,X.vai,X.chega),p=mix(home,stop,entra(u)*.5+u*.5);foeAt(f,p.x,p.y,toward);return cena(f,'puxa',(t*3)%1,arco(u,26));}
+          if(t<X.back){foeAt(f,stop.x,stop.y,toward);return t<X.hit[1]-.08?cena(f,'windup',span(t,X.chega,X.hit[1]-.1)):t<X.solta?cena(f,'lunge',span(t,X.hit[1]-.08,X.solta)):cena(f,'recover',.5*span(t,X.solta,X.back));}
+          if(t<X.home){const u=span(t,X.back,X.home),p=mix(stop,home,smooth(u));foeAt(f,p.x,p.y,toward);return cena(f,'recover',.5+.49*u,arco(u,30));}
+          idleFoe(w,b,f);
+        },t=>t<X.vai?{x:lerp(home.x,h.x,.5),y:lerp(home.y,h.y,.5),z:28,zoom:1.12,rate:5}:t<X.back?{x:h.x,y:h.y,z:26,zoom:1.2,rate:8}:null);
+      },
+      // Três agulhas passam por trás e pela frente da Aurora, levando a linha; no fim ela puxa tudo de uma vez.
+      costura(w,b,f){
+        const X=TIMES.costura,{home,h,toward}=palco(b,f);
+        return ato(f,'costura',[cue(0,()=>{scene(w,b,f,'costura',X,{});sfx(w,'snipSmall');}),...X.rel.map(t=>cue(t,()=>sfx(w,'needleThrow'))),cue(X.aperta,()=>sfx(w,'threadWhirl')),cue(X.hit[2]-.04,()=>sfx(w,'threadYank'))],(w,t)=>{
+          foeAt(f,home.x,home.y,toward);const i=X.rel.findIndex(r=>t<r+.1);
+          if(i>=0){const r=X.rel[i],de=i?X.rel[i-1]+.1:0;return t<r-.05?cena(f,'windup',span(t,de,r-.06)):cena(f,'lunge',span(t,r-.05,r+.1));}
+          if(t<X.hit[2])return cena(f,'puxa',(t*2.4)%1,t>X.hit[2]-.12?5:0);
+          if(t<X.end-.1)return cena(f,'recover',span(t,X.hit[2],X.end-.1));
+          idleFoe(w,b,f);
+        },t=>t<X.rel[0]?{x:home.x,y:home.y,z:28,zoom:1.18,rate:5}:t<X.hit[2]+.3?{x:h.x,y:h.y,z:22,zoom:1.16,rate:6}:null);
+      },
+      // Duas bolas de neve diretas e uma terceira maior, que sobe e cai bem depois do que parece.
+      bolada(w,b,f){
+        const X=TIMES.bolada,{home,h,toward}=palco(b,f);
+        return ato(f,'bolada',[cue(0,()=>{scene(w,b,f,'bolada',X,{element:'water'});sfx(w,'snowPack');}),...X.rel.map(t=>cue(t,()=>sfx(w,'snowThrow'))),cue(X.rel[1]+.12,()=>sfx(w,'snowPack')),...X.hit.map((t,i)=>cue(t-.02,()=>sfx(w,i===2?'snowHit':'snowPop')))],(w,t)=>{
+          foeAt(f,home.x,home.y,toward);
+          const i=X.rel.findIndex(r=>t<r+.16),r=X.rel[i],de=i>0?X.rel[i-1]+.16:0;
+          if(i>=0)return t<r-.05?cena(f,'windup',span(t,de,r-.08)):cena(f,'lunge',span(t,r-.05,r+.16),arco(span(t,r-.05,r+.1),i===2?9:4));
+          if(t<X.rel[2]+.6)return cena(f,'recover',span(t,X.rel[2]+.16,X.rel[2]+.6));
+          idleFoe(w,b,f);
+        },t=>t<X.rel[0]?{x:home.x,y:home.y,z:28,zoom:1.18,rate:5}:t<X.hit[2]+.25?{x:lerp(home.x,h.x,.74),y:lerp(home.y,h.y,.74),z:t>X.rel[2]&&t<X.hit[2]-.16?46:24,zoom:1.12,rate:6}:null);
+      },
+      // Tira a cabeça e a arremessa: ela bate, dá uma volta em torno da Aurora, por trás e pela frente, bate de novo e volta para o dono.
+      cabecada(w,b,f){
+        const X=TIMES.cabecada,{home,h,toward}=palco(b,f);
+        return ato(f,'cabecada',[cue(0,()=>{scene(w,b,f,'cabecada',X,{element:'water'});sfx(w,'headOff');}),cue(X.tira,()=>sfx(w,'headFly')),cue(X.hit[0]-.02,()=>sfx(w,'bonkSoft')),cue(X.roda+.2,()=>sfx(w,'headFly')),cue(X.hit[1]-.02,()=>sfx(w,'bonkSoft')),cue(X.pega,()=>sfx(w,'headOn'))],(w,t)=>{
+          foeAt(f,home.x,home.y,toward);
+          if(t<X.tira)return cena(f,'tira',t/X.tira);
+          if(t<X.pega)return cena(f,'sem',(t*1.3)%1);
+          if(t<X.end-.05)return cena(f,'volta',span(t,X.pega,X.end-.05));
+          idleFoe(w,b,f);
+        },t=>t<X.tira?{x:home.x,y:home.y,z:34,zoom:1.24,rate:5}:t<X.hit[1]+.2?{x:h.x,y:h.y,z:26,zoom:1.18,rate:7}:null);
+      },
+      // Sopra as luzes: no escuro só se veem os olhos dele, ora de um lado, ora de outro. Surge ao lado da Aurora e bate com a vara.
+      apagao(w,b,f){
+        const X=TIMES.apagao,{home,h,toward}=palco(b,f),stop=aoLado(home,h,46),de=unit(h.x-stop.x,h.y-stop.y);
+        const some=()=>{f.e.state='cena';f.e.clip=['idle',0];f.e.lift=0;f.e.hide=true;};
+        return ato(f,'apagao',[cue(0,()=>{scene(w,b,f,'apagao',X,{element:'water',stop});sfx(w,'coldInhale');}),cue(X.sopra,()=>sfx(w,'lightsOut')),...X.olhos.map((t,i)=>cue(t,()=>sfx(w,'eyeBlink'+i))),cue(X.hit[0]-.05,()=>sfx(w,'snuffHit')),cue(X.home,()=>sfx(w,'lightsOn'))],(w,t)=>{
+          if(t<X.some){foeAt(f,home.x,home.y,toward);return t<X.sopra?cena(f,'abre',t/X.sopra):cena(f,'sopra',.5*span(t,X.sopra,X.some));}
+          if(t<X.surge){foeAt(f,stop.x,stop.y,de);return some();}
+          if(t<X.vai){const v=t-X.hit[0]+.1,r=v>0?6*sai(v/.1)*(1-span(t,X.hit[0]+.12,X.vai)):0;foeAt(f,stop.x+de.x*r,stop.y+de.y*r,de);return v<0?cena(f,'windup',.4+.59*span(t,X.surge,X.hit[0]-.1)):v<.24?cena(f,'lunge',v/.24):cena(f,'recover',span(t,X.hit[0]+.14,X.vai));}
+          foeAt(f,home.x,home.y,toward);if(t<X.home)return some();if(t<X.end-.05)return cena(f,'recover',span(t,X.home,X.end-.05));
+          idleFoe(w,b,f);
+        },t=>t<X.some?{x:home.x,y:home.y,z:34,zoom:1.18,rate:5}:t<X.vai?{x:h.x,y:h.y,z:28,zoom:t<X.surge?1.14:1.26,rate:t<X.surge?4:11}:null);
+      },
+      // Abre o cone e sopra: uma língua de fogo azul que não queima, gela. Bate três vezes, a última mais funda.
+      geada(w,b,f){
+        const X=TIMES.geada,{home,h,toward}=palco(b,f);
+        return ato(f,'geada',[cue(0,()=>{scene(w,b,f,'geada',X,{element:'water'});sfx(w,'coldInhale');}),cue(X.abre,()=>sfx(w,'coldBreath')),cue(X.hit[2]-.03,()=>sfx(w,'iceUp'))],(w,t)=>{
+          foeAt(f,home.x,home.y,toward);
+          if(t<X.abre)return cena(f,'abre',t/X.abre);
+          if(t<X.fim)return cena(f,'sopra',.2+.5*((t*1.7)%1));
+          if(t<X.end-.05)return cena(f,'recover',span(t,X.fim,X.end-.05));
+          idleFoe(w,b,f);
+        },t=>t<X.abre?{x:home.x,y:home.y,z:36,zoom:1.18,rate:5}:t<X.hit[2]+.25?{x:lerp(home.x,h.x,.72),y:lerp(home.y,h.y,.72),z:26,zoom:1.14,rate:6}:null);
       },
       // Chega em guarda e dá três estocadas: duas rápidas, uma pausa que engana e a última com o corpo todo.
       trinca(w,b,f){

@@ -2,6 +2,7 @@
  * e um lampião. Não tem paredes nem inimigos. Chega-se a ele por pontes de tábuas que saem do escuro.
  *  - VIDRO: desvio ao sul da Fonte das Raízes (Capítulo II), com uma flor debaixo de uma redoma.
  *  - MATA: o Acampamento das Lanternas (Capítulo III), a leste da Copa Alta, com uma arvorezinha e um baú.
+ *  - NEVE: na saída das minas (Capítulo IV), com um boneco de neve.
  * Ele também é o ponto de retorno (masmorra/refugio.js): por isso fica sempre depois da metade do caminho até o chefe.
  * As regras da forja e da cozinha (props com "station") estão em masmorra/acampamento.js, e o desenho, em camp-art.js. */
 (function(root){
@@ -26,7 +27,7 @@
   const base={bounds:LIM,wallTop:62,doorAt:{n:C.x,w:C.y},roam:true,fixed:true,calm:true,spawns:[],subtitle:'Alguém deixou o fogo aceso'};
   // Na Floresta chega-se pelo oeste: o caldeirão troca de lugar com o lampião para não ficar na frente da Aurora.
   const pecas=(cx,cy,lx,ly)=>[
-    roda('hallFogueira',204,214,23,14,{healing:true}),peca('hallTora',210,274,64,16,14),
+    roda('hallFogueira',204,214,23,14,{healing:true}),peca('hallToraFogo',210,274,64,16,14),
     roda('hallCaldeirao',cx,cy,21,70,{station:'kitchen',reach:54}),roda('hallCesto',178,322,8,16),
     peca('hallForja',282,140,72,50,64,{station:'forge',reach:66}),roda('hallBigorna',262,200,13,30,{station:'forge',reach:46}),
     roda('hallLampiao',lx,ly,5,56),
@@ -36,7 +37,10 @@
     props:[...pecas(304,254,124,276),roda('hallArvorinha',112,114,9,60),['chest',300,300,{lootTable:'forestChest'}]],lights:[...luzes(304,254,124,276),{x:136,y:124,z:40,radius:62,color:VELA}]};
   const vidro={...base,gx:4,gy:2,title:'Planeta dos Viajantes',doors:['n'],ambient:'#8f95a6',theme:'campVidro',ilha:'vidro',
     props:[...pecas(120,274,312,252),roda('hallRedoma',110,122,10,26),['chest',300,300,{lootTable:'campChest'}]],lights:[...luzes(120,274,312,252),{x:122,y:134,z:24,radius:70,color:[255,206,170]}]};
-  const api={C,RAIO,ALTO,PONTE,LIM,altura,contorno,mata,vidro};
+  // No alto das minas (Capítulo IV): neve fofa e um bonequinho com uma luva vermelha só.
+  const neve={...base,gx:2,gy:-7,title:'Planeta da Luva Vermelha',doors:[],ambient:'#8a96b4',theme:'campNeve',ilha:'neve',
+    props:[...pecas(304,254,124,276),roda('hallBonequinho',112,112,10,34),['chest',300,300,{lootTable:'campChest'}]],lights:[...luzes(304,254,124,276),{x:122,y:122,z:20,radius:66,color:[170,196,230]}]};
+  const api={C,RAIO,ALTO,PONTE,LIM,altura,contorno,mata,vidro,neve};
   root.AuroraCampRoom=api;
   if(typeof module!=='undefined')module.exports=api;
 })(typeof window==='undefined'?globalThis:window);

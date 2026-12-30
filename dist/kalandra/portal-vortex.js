@@ -17,10 +17,12 @@
   const rgb = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
   const PALETTES = {
     archive:    ['#02040c', '#06102a', '#0b2550', '#124a86', '#1c86b8', '#43c9d8', '#a6f6f8', '#f0ffff'],
+    mountain:   ['#04060e', '#0a1430', '#14285a', '#2a4c90', '#4c84c4', '#8cc4e8', '#d4f0fc', '#ffffff'],
     glasshouse: ['#020806', '#061c14', '#0c3a28', '#176a46', '#36a466', '#86dc8c', '#d4f7b6', '#fbffec'],
   };
   const ACCENTS = {
     archive:    ['#1c1040', '#43288a', '#8a6ae0', '#d2c2ff'],
+    mountain:   ['#0c2a34', '#1c6a68', '#5cc8a4', '#d0ffe4'],
     glasshouse: ['#2a0e24', '#6a2a58', '#c0609a', '#ffc6de'],
   };
   const RUNE = ['#a6f6f8', '#ffe9b0'], BLACK = [0, 0, 0];

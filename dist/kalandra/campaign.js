@@ -13,6 +13,7 @@
     archive: { title: 'Arquivo das Marés', gold: 16, ore: 2, ember: 1 },
     glasshouse: { title: 'Jardins de Vidro', requires: 'archive', gold: 26, ore: 3, ember: 2 },
     forest: {title:'Floresta dos Ecos',requires:'glasshouse',gold:42,ore:5,ember:3},
+    mountain: { title: 'Montanha do Silêncio', requires: 'forest', gold: 60, ore: 7, ember: 4 },
   };
   const unlocked = (state, id) => Object.hasOwn(CHAPTERS, id) &&
     (!CHAPTERS[id].requires || state.completed.includes(CHAPTERS[id].requires));

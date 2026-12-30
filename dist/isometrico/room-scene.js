@@ -24,6 +24,7 @@
   I.returnToHub=fromKalandra&&!state.mantle;
   I.autoStart=I.portalArrival&&!I.returnToHub;
   if(chapter==='glasshouse')I.playLabel='Entrar nos Jardins';
+  if(chapter==='mountain')I.playLabel='Subir a Montanha';
   if(chapter==='forest'){I.playLabel='Entrar na Floresta';I.load=()=>Promise.all([A.load(),root.AuroraForestArt.load(),root.AuroraMonsterArt.load()]).then(warmForest);}
   else{const first=I.load;I.load=()=>Promise.all([first?.(),root.AuroraMonsterArt.load()]);}
   /* Aquecimento (0.42.1): as folhas das criaturas são montadas na tela do portal; os quadros de vento das
@@ -48,7 +49,7 @@
     });
   }
   I.prepareWorld=w=>{
-    const trial=params.get('prototipo');if(['salao','cisterna','orquidario','adega','guarda','clareira','carvoaria','aldeia','acampamento','estufa'].includes(trial))w.prototype=trial; // andares de teste das salas grandes (long-hall.js)
+    const trial=params.get('prototipo');if(['salao','cisterna','orquidario','adega','guarda','clareira','carvoaria','aldeia','acampamento','estufa','vila','montanha','ninho','campanario'].includes(trial))w.prototype=trial;if(trial==='montanha')w.lugar=params.get('sala'); // andares de teste das salas grandes (long-hall.js)
     M.prepare(w,chapter);
     if(fromKalandra&&!w.preview&&!w.prototype)Campaign.enterChapter(w);
     // ?pet=nivea nos andares de teste; no capítulo, o companheiro escolhido na Incubadora.
@@ -64,7 +65,8 @@
       // Na batalha a câmera vai para o centro da cena (a aproximação é o zoom de main.js).
       const b=w.battle,c=b?.camera;
       if(c)return root.AuroraRoomCamera.follow(camera,w.room,view,{x:c.x,y:c.y,z:0},time,true,view.w/2*(1-1/(1+(root.AuroraTurnBattleArt.zoomFor(view)-1)*b.zoom)));
-      const h=w.hero;return root.AuroraRoomCamera.follow(camera,w.room,view,{x:h.x,y:h.y,z:M.elevation(h.x,h.y)},time,I.reduced);
+      const h=w.hero,g=w.room.boss&&w.room.neve?root.AuroraPeakBoss.vivo(w):null,k=g?.26:0; // com a Guardiã em pé, a câmera olha um pouco para ela e deixa ar acima da coroa
+      return root.AuroraRoomCamera.follow(camera,w.room,view,{x:h.x+(k?(g.x-h.x)*k:0),y:h.y+(k?(g.y-h.y)*k:0),z:M.elevation(h.x,h.y)+(k?46:0)},time,I.reduced);
     }
     // Leave room for the right thumb on narrower landscape screens.
     const shift=document.body.classList.contains('touch')?Math.min(62,Math.max(0,(890-view.w)*.35)):0;
@@ -166,6 +168,7 @@
     archive: '135,177,188',
     tide: '104,174,186',
     hall: '108,170,188',
+    snowbound: '142,166,200', slope: '142,166,200', mine: '104,116,176',
     coral: '164,116,162',
     vault: '198,176,128',
     sanctum: '146,118,196',
@@ -637,7 +640,7 @@
     const forest=!!w.room.forest;
     const mata=!!w.room.mata; // sala grande da Floresta: o fundo é o do capítulo, o resto segue as salas grandes
     const ilha=!!w.room.ilha; // planetinha do acampamento: céu, globo e pontes são todos de camp-art.js
-    if(ilha)root.AuroraCampArt.ceu(g,view,o,t,w.room);else if(forest||mata)root.AuroraForestArt.backdrop(g,view,o,t,w.room);if(mata)root.AuroraFloating.keel(g,o,w.room,t,I.reduced);else if(!forest&&!ilha){root.AuroraTides.backdrop(g,view,o,t);root.AuroraFloating.backdrop(g,view,t,w.room);root.AuroraFloating.keel(g,o,w.room,t,I.reduced);}
+    if(ilha)root.AuroraCampArt.ceu(g,view,o,t,w.room);else if(forest||mata)root.AuroraForestArt.backdrop(g,view,o,t,w.room);if(w.room.neve)root.AuroraSnowbound.ceu(g,view,o,t);if(w.room.theme==='peak')root.AuroraPeak.ceu(g,view,o,t);if(mata||w.room.neve)root.AuroraFloating.keel(g,o,w.room,t,I.reduced);else if(!forest&&!ilha){root.AuroraTides.backdrop(g,view,o,t);root.AuroraFloating.backdrop(g,view,t,w.room);root.AuroraFloating.keel(g,o,w.room,t,I.reduced);}
     if(!cache.has(w.room))cache.set(w.room,ilha?root.AuroraCampArt.bake(w.room):forest?root.AuroraForestArt.bake(w.room):archive?bakeArchive(w.room):CA.bake(w.room));const b=cache.get(w.room);g.drawImage(b.canvas,o.x-b.origin.x,o.y-b.origin.y);
     if(forest)root.AuroraForestScenery.live(g,o,w.room,t);
     if(!forest)shadows(g,w,o);
@@ -693,9 +696,11 @@
         if(e.type==='sombra')return root.AuroraDesafioArt.sombra(g,e,q,w,t,I.reduced);
         if(root.AuroraTurnBattleArt?.draw(g,e,q,w,I.reduced))return;
         if(root.AuroraMonsterArt.draw(g,e,q,w,I.reduced)||root.AuroraForestArt.enemy(g,e,q,w,I.reduced)||Gardens.enemy(g,e,q,w,I.reduced))return;
+        if(e.type==='guardia')return root.AuroraGuardia.draw(g,e,q,w,I.reduced);
         if(e.boss)Vigia.draw(g,e,q,w,I.reduced);
       };
       if(w.battle)corpos.set(e,corpo);
+      for(const z of root.AuroraMonsterArt.falsos(e,w))list.push({depth:z.x+z.y,draw:()=>z.draw(g,point(o,z.x,z.y,M.elevation(z.x,z.y)))});
       list.push({depth:e.x+e.y,draw:()=>{if(e.marca||e.aberto>0){root.AuroraDesafioArt.tras(g,q,e,w,t);corpo(g);root.AuroraDesafioArt.frente(g,q,e,w,t);return;}if(some===1)return corpo(g);g.save();g.globalAlpha=some;corpo(g);g.restore();}});
     }
     // O chefe vencido cai e fica um instante no chão antes de se desfazer.
@@ -727,7 +732,7 @@
     }});
     let lit=null;
     list.sort((a,b)=>a.depth-b.depth);for(const it of list)it.draw();
-    if(!forest){if(!mata&&!ilha)A.rim(g,w,o);CA.doorSeals(g,w,o,t,'front');lighting(g,w,o,view,time);root.AuroraBossSheets.relight(g,w);root.AuroraLightPuzzleArt?.bloom(g,o,w,t);atmosphere(g,w,o,time);}else root.AuroraForestArt.lighting(g,w,o,view,t);
+    if(!forest){if(!mata&&!ilha&&!w.room.neve)A.rim(g,w,o);CA.doorSeals(g,w,o,t,'front');lighting(g,w,o,view,time);root.AuroraBossSheets.relight(g,w);root.AuroraLightPuzzleArt?.bloom(g,o,w,t);atmosphere(g,w,o,time);}else root.AuroraForestArt.lighting(g,w,o,view,t);
     // Como os chefes, a Aurora recebe de volta um pouco da própria cor depois da sombra do salão.
     if(lit){g.save();g.globalCompositeOperation='lighter';g.globalAlpha=w.battle?.12:.24;R.drawHero(g,{...lit,echo:true},I.reduced?w.time:time,R.runeOf(w));g.restore();}
     // A gentle breathing warm rim keeps Aurora readable in the blue ambient pass.
@@ -744,9 +749,9 @@
     root.AuroraDressing?.live(g,w,o,view,time,I.reduced);
     for(const p of w.projectiles)if(!(forest||mata)||!root.AuroraForestArt.projectile(g,o,p))V.projectile(g,o,p,I.reduced);
     for(const e of w.enemies){
-      if(e.boss||w.battle||root.AuroraTurnBattle?.isBoss(e.type))continue;
+      if(e.boss||w.battle||e.tres||e.lift>40||root.AuroraTurnBattle?.isBoss(e.type))continue; // a barra não pode dizer qual das três é a verdadeira
       const q=point(o,e.x,e.y,M.elevation(e.x,e.y));
-      R.drawEnemyBar(g,{...e,x:q.x,y:q.y,barLift:root.AuroraForestCreatures.barLift(e.type)||{guardiaoPonte:96,louvaOrquidea:65,loboMusgo:44,javaliCasca:51,sapoRibeiro:57,vespaAmbar:62,tocoVivo:57,sentinela:51,cascudo:39,ourico:41,fagulha:62,cincerro:56,mariposa:54,ninho:43,larva:22}[e.type]||46});
+      R.drawEnemyBar(g,{...e,x:q.x,y:q.y,barLift:root.AuroraForestCreatures.barLift(e.type)||{guardiaoPonte:96,louvaOrquidea:65,loboMusgo:44,javaliCasca:51,sapoRibeiro:57,vespaAmbar:62,tocoVivo:57,sentinela:51,cascudo:39,ourico:41,fagulha:62,cincerro:56,boneco:64,apagavelas:78,lebre:44,calado:80,sincelo:62,fiandeira:72,novico:82,badalo:56,coruja:62,flamula:62,estrela:58,nevoa:68,mariposa:54,ninho:43,larva:22}[e.type]||46});
     }
     // Na câmera próxima os textos ficam para depois da lente (battleText), nítidos.
     root.AuroraWeaponFx?.draw(g,w,o,I.reduced);
@@ -763,7 +768,7 @@
     const boss=w.enemies.find(e=>e.boss&&e.dying<0);
     if(bossBar.hidden!==!boss)bossBar.hidden=!boss;
     if(boss){
-      const p=boss.type==='cervalAntigo'?root.AuroraForest.encounter.phases[(w.bossState?.phase||1)-1]:boss.type==='regente'?Gardens.palette(w.bossState?.phase):Vigia.palette(w.bossState?.phase);
+      const p=boss.type==='cervalAntigo'?root.AuroraForest.encounter.phases[(w.bossState?.phase||1)-1]:boss.type==='regente'?Gardens.palette(w.bossState?.phase):boss.type==='guardia'?root.AuroraGuardia.palette(w.bossState?.phase):Vigia.palette(w.bossState?.phase);
       const name=w.floor.encounter?.title||P.TITLE;
       if(bossTitle.textContent!==name)bossTitle.textContent=name;
       if(bossPhase.textContent!==p.name)bossPhase.textContent=p.name;

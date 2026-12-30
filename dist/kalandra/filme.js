@@ -1,0 +1,56 @@
+/* Filmes no meio do capítulo (Montanha do Silêncio): a queda no gelo e a conversa no fundo.
+ * O vídeo é o relógio e as legendas estão em chapter-tracks.js (id + '_video', um item por plano).
+ * Um toque avança um plano; segurar pula o filme. Com "movimento reduzido", cada plano fica parado no próprio quadro. */
+(function(root){
+  'use strict';
+  const BASE='../kalandra/assets/',reduced=matchMedia('(prefers-reduced-motion: reduce)'),SOUND=()=>root.KalandraAudio;
+  const FILMES={
+    queda:{src:'montanha-queda.mp4?v=0.62.0',start:[0, 4.8, 8.0, 12.4, 13.9, 17.1, 20.9, 25.9],end:31.1},
+    guardado:{src:'montanha-guardado.mp4?v=0.62.0',start:[0, 5.4, 12.0, 16.8, 23.8, 32.2, 41.6, 47.8, 53.8, 58.8, 69.0, 74.4],end:84.9},
+  };
+  let el=null,video=null,id='',feito=null,running=false,raf=0,last=0,hold=0,holding=false,pressAt=0,clock=0,plano=-1,parado=false,padA=true,trava=0,visto=-1,ready={};
+  const F=()=>FILMES[id];
+  function novo(nome){const v=document.createElement('video');v.preload='auto';v.playsInline=true;v.setAttribute('playsinline','');v.disablePictureInPicture=true;v.src=BASE+FILMES[nome].src;return v;}
+  function prefetch(nome){if(FILMES[nome]&&!ready[nome]&&!running){ready[nome]=novo(nome);ready[nome].load();}}
+  function mostra(i){plano=i;if(parado){const a=F().start[i],b=F().start[i+1]??F().end;video.currentTime=a+(b-a)*.6;}}
+  function avanca(){const n=plano+1;if(n>=F().start.length)return fim();if(parado)clock=F().start[n];else video.currentTime=F().start[n]+.001;mostra(n);}
+  function quadro(agora){
+    if(!running)return;const dt=Math.min(.05,(agora-last)/1000||0);last=agora;
+    let a=false,b=false;for(const p of navigator.getGamepads?.()||[])if(p){a=a||!!p.buttons[0]?.pressed;b=b||!!p.buttons[1]?.pressed;}
+    if(a&&!padA)avanca();padA=a;if(!running)return;
+    hold=holding||b?hold+dt:Math.max(0,hold-dt*3);if(hold>.9)return fim();
+    const anel=el.querySelector('.cine-skip');anel.style.setProperty('--hold',Math.min(1,hold/.9).toFixed(3));anel.classList.toggle('is-holding',hold>.05);
+    if(parado)clock+=dt;else{const c=video.currentTime;trava=c===visto&&!video.ended?trava+dt:0;visto=c;clock=c;if(trava>12)return fim();}
+    if(clock>=F().end-.04||video.ended)return fim();
+    let i=0;while(i<F().start.length-1&&clock>=F().start[i+1])i++;
+    if(i!==plano)mostra(i);
+    const fala=root.AuroraChapterTracks?.current(id+'_video',i,clock-F().start[i]),caixa=el.querySelector('.cine-subtitle'),texto=fala?(fala.speaker?fala.speaker+': ':'')+fala.text:'';
+    if(caixa.textContent!==texto){caixa.textContent=texto;caixa.hidden=!texto;}
+    raf=requestAnimationFrame(quadro);
+  }
+  const PULA=['Space','Enter','Escape','NumpadEnter'];
+  function tecla(e){if(/^F([1-9]|1[0-2])$/.test(e.code))return;e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;if(PULA.includes(e.code)){holding=true;pressAt=performance.now();}else if(e.code==='ArrowRight')avanca();}
+  function solta(e){e.preventDefault();e.stopImmediatePropagation();if(PULA.includes(e.code)&&holding){holding=false;if(performance.now()-pressAt<300)avanca();}}
+  function fim(){ // o jogo já volta por baixo, e o filme se desfaz por cima dele
+    if(!running)return;running=false;cancelAnimationFrame(raf);removeEventListener('keydown',tecla,true);removeEventListener('keyup',solta,true);
+    const saindo=el,v=video,f=feito;feito=null;try{v.pause();}catch{}
+    saindo.classList.add('is-leaving');setTimeout(()=>{saindo.remove();v.removeAttribute('src');v.load();},350);f?.();
+  }
+  function play(nome,{onDone}={}){
+    if(running||!FILMES[nome]||!document.createElement('video').canPlayType?.('video/mp4'))return false;
+    id=nome;feito=onDone;running=true;parado=reduced.matches;clock=hold=trava=0;holding=false;padA=true;plano=visto=-1;
+    video=ready[nome]||novo(nome);delete ready[nome];
+    el=document.createElement('section');el.className='chapter-cine filme';el.setAttribute('aria-label','Cena da história');
+    el.innerHTML='<p class="cine-subtitle" aria-live="polite" hidden></p><div class="cine-skip"><span class="cine-ring"></span><span class="cine-hint">Segure para pular</span></div>';
+    el.prepend(video);document.body.append(el);
+    addEventListener('keydown',tecla,true);addEventListener('keyup',solta,true);
+    el.addEventListener('pointerdown',()=>{holding=true;pressAt=performance.now();});
+    el.addEventListener('pointerup',()=>{if(holding){holding=false;if(performance.now()-pressAt<300)avanca();}});
+    el.addEventListener('pointercancel',()=>{holding=false;});
+    video.addEventListener('error',fim);root.AuroraSound?.stop?.();
+    video.muted=SOUND()?.enabled===false;
+    if(!parado)video.play()?.catch(()=>{if(!running)return;video.muted=true;video.play()?.catch(fim);});
+    last=performance.now();raf=requestAnimationFrame(quadro);return true;
+  }
+  root.AuroraFilme={play,prefetch,FILMES,get running(){return running;}};
+})(window);

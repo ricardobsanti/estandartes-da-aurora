@@ -464,7 +464,7 @@
     requestAnimationFrame(frame);
     const dt = Math.min(0.05, (now - last) / 1000 || 0);
     last = now;
-    if(window.AuroraChapterCine?.running){resetInput();return;}
+    if(window.AuroraChapterCine?.running||window.AuroraFilme?.running){resetInput();return;}
     if (!paused && !Menu.state.open && !voz?.blocking) time += dt;
     try {
       pollPad(now);
@@ -487,6 +487,14 @@
     return !window.AuroraCampaign.read().voice;
   }
 
+  // Queda ou subida entre salas que não são vizinhas: passa o filme, se houver, e só então troca de sala.
+  function viaja(v) {
+    const to = [...world.floor.rooms.values()].find(r => r.id === v.sala), from = world.room;
+    const vai = () => { transition = { from, to, dir: null, onde: v.onde, chega: v.chega, t: filme ? .45 : 0 }; };
+    const filme = !!window.AuroraFilme?.play(v.filme, { onDone: vai });
+    if (!filme) vai();
+  }
+
   function update(dt) {
     if (paused || document.hidden || voz?.blocking) return;
     if (Menu.state.open) { pressed.clear(); return; }
@@ -505,9 +513,16 @@
       // Isométrico: escurece, troca de sala no meio e clareia.
       transition.t += dt / TUNING.roomTransition;
       if (!transition.entered) {
-        const [sx, sy] = D.STEP[transition.dir];
-        world.hero.x += sx * 30 * dt; world.hero.y += sy * 30 * dt; world.hero.walk += 30 * dt; world.hero.moving = true;
-        if (transition.t >= 0.5) { C.enterRoom(world, transition.to, transition.dir); transition.entered = true; }
+        if (transition.dir) {
+          const [sx, sy] = D.STEP[transition.dir];
+          world.hero.x += sx * 30 * dt; world.hero.y += sy * 30 * dt; world.hero.walk += 30 * dt; world.hero.moving = true;
+        }
+        if (transition.t >= 0.5) {
+          C.enterRoom(world, transition.to, transition.dir);
+          transition.chega?.(world);
+          if (transition.onde) { Object.assign(world.hero, transition.onde, { state: 'move', t: 0, lift: 0 }); C.freeHero(world); }
+          transition.entered = true;
+        }
       }
       if (transition.t >= 1) transition = null;
       return;
@@ -553,6 +568,7 @@
     window.AuroraSound?.events(world.events);
     window.AuroraSound?.frame(world, dt);
     if (running && world.hero.state === 'dead' && world.hero.t >= TUNING.hero.fall.summary) { finish(false); return; }
+    if (world.viagem) { viaja(world.viagem); world.viagem = null; return; }
     if (exit) {
       const next = D.neighbor(world.floor, world.room, exit);
       if (next) transition = { from: world.room, to: next, dir: exit, t: 0 };

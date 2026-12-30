@@ -291,7 +291,7 @@
   }
   function iaraDialog(){}
   function filmSubtitle(t){
-    const index=art||film?shot:chapterId==='forest'?5:shot>=3?shot+1:shot;
+    const index=art||film?shot:chapterId==='forest'||chapterId==='mountain'?5:shot>=3?shot+1:shot;
     const cue=root.AuroraChapterTracks?.current(trackId(),index,t),box=el.querySelector('.cine-subtitle');
     box.hidden=!cue;
     if(!cue){box.textContent='';box.removeAttribute('data-speaker');return;}
@@ -456,6 +456,8 @@
   // A Floresta nasceu como filme: sem filme nem folha, resta só o cartão de conclusão.
   STORIES.forest=[{dur:6.8,draw(t){sky('#020409','#06081a','#0c0a22','#140c26');starfield(t,80,'#d8ccff',.8);cue('e1',t,.2,'title');titleCard(t,...TITLE.forest);}}];
 
+  STORIES.mountain=[{dur:6.8,draw(t){sky('#020409','#06102a','#0a1c3c','#12304c');starfield(t,90,'#dff4ff',.85);auroraRibbon(t);cue('e1',t,.2,'title');titleCard(t,...TITLE.mountain);}}];
+
   /* ---------- Modo folha ilustrada (igual à intro) ---------- */
   const PW=768,PH=512,PANEL=[[0,0],[768,0],[0,512],[768,512]];
   const BASE=(document.currentScript?.src||location.href).replace(/[^/]*$/,'')+'assets/';
@@ -464,16 +466,18 @@
    * O vídeo é o relógio: imagem, som e legenda nunca se desencontram. Os planos ilustrados acima
    * continuam valendo para movimento reduzido e como reserva se o vídeo falhar ou travar. */
   const FILM={
-    archive:{src:'capitulo-archive.mp4?v=0.61.0',start:[0, 4.6, 9.8, 12.8, 15.6, 21.4, 26.6, 31.0, 36.6, 41.6, 46.6, 52.2],end:62.6,focus:[0.2, 0.3, 0.3, 0.5, 0.1, 0.3, 0.2, 0.4, 0.3, 0.5, 0.2, 0.15],still:[0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5],title:[3.2, 9]},
-    glasshouse:{src:'capitulo-glasshouse.mp4?v=0.61.0',start:[0, 5.0, 9.4, 14.0, 19.4, 24.0, 29.0, 34.8, 38.4, 47.0, 52.2],end:62.6,focus:[0.5, 0.3, 0.7, 0.6, 0.2, 0.1, 0, 0.1, 0.2, 0.6, 0.4],still:[0, 0, 0, 1, 1, 2, 2, 3, 4, 4, 5],title:[3.2, 9]},
-    forest:{src:'capitulo-forest.mp4?v=0.61.0',start:[0.0, 5.0, 11.0, 15.2, 20.8, 24.8, 28.0, 36.0, 41.4, 45.0, 50.4, 54.4, 60.8, 68.4, 70.8],end:89.6,focus:[0.5, 0.2, 0.2, 0.5, 0.5, 0.5, 0.5, 0.3, 0.5, 0.7, 0.95, 0, 0.2, 0.9, 0.5],still:[0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 3, 4, 5, 5],title:[3.6, 15.2]},
+    archive:{src:'capitulo-archive.mp4?v=0.62.0',start:[0, 4.6, 9.8, 12.8, 15.6, 21.4, 26.6, 31.0, 36.6, 41.6, 46.6, 52.2],end:62.6,focus:[0.2, 0.3, 0.3, 0.5, 0.1, 0.3, 0.2, 0.4, 0.3, 0.5, 0.2, 0.15],still:[0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5],title:[3.2, 9]},
+    glasshouse:{src:'capitulo-glasshouse.mp4?v=0.62.0',start:[0, 5.0, 9.4, 14.0, 19.4, 24.0, 29.0, 34.8, 38.4, 47.0, 52.2],end:62.6,focus:[0.5, 0.3, 0.7, 0.6, 0.2, 0.1, 0, 0.1, 0.2, 0.6, 0.4],still:[0, 0, 0, 1, 1, 2, 2, 3, 4, 4, 5],title:[3.2, 9]},
+    forest:{src:'capitulo-forest.mp4?v=0.62.0',start:[0.0, 5.0, 11.0, 15.2, 20.8, 24.8, 28.0, 36.0, 41.4, 45.0, 50.4, 54.4, 60.8, 68.4, 70.8],end:89.6,focus:[0.5, 0.2, 0.2, 0.5, 0.5, 0.5, 0.5, 0.3, 0.5, 0.7, 0.95, 0, 0.2, 0.9, 0.5],still:[0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 3, 4, 5, 5],title:[3.6, 15.2]},
+    mountain:{src:'capitulo-mountain.mp4?v=0.62.0',start:[0, 6.0, 11.6, 18.2, 27.2, 33.0, 41.0, 48.4, 55.4, 61.4, 66.6, 75.6, 81.6, 87.0],end:107,focus:[0.8, 0.3, 0.3, 0.4, 0.7, 0.4, 0.6, 0.9, 0.6, 0.2, 0.4, 0.3, 0.5, 1],still:[0, 0, 0, 0, 0, 1, 1, 2, 2, 2, 3, 4, 4, 5],title:[6, 16.5]},
   };
   const TITLE={
     archive:['CAPÍTULO I CONCLUÍDO','Arquivo das Marés','Próximo destino: os Jardins de Vidro'],
     glasshouse:['CAPÍTULO II CONCLUÍDO','Jardins de Vidro','Continua…'],
     forest:['CAPÍTULO III CONCLUÍDO','Floresta dos Ecos','Continua…'],
+    mountain:['CAPÍTULO IV CONCLUÍDO','Montanha do Silêncio','Continua…'],
   };
-  const endingFile=id=>id==='forest'?'capitulo-forest-fim.png?v=0.61.0':'capitulos-epilogos.png?v=0.38.10';
+  const endingFile=id=>id==='forest'||id==='mountain'?'capitulo-'+id+'-fim.png?v=0.62.0':'capitulos-epilogos.png?v=0.38.10';
   // Planos do filme: `focus` escolhe o que fica no quadro em telas largas; `still` é o plano ilustrado equivalente.
   function filmStory(id){
     const F=FILM[id],last=F.start.length-1;
@@ -602,10 +606,15 @@
     if(i===1)screenSparks(dt,20,[0,0,W,H*.6],'#bfeaf0',false);
     cue('f'+i,t,.3,['vigia-fase','bolhas','chime','low'][i]);
   }}));
+  SHEETS.mountain=[13.4,8,8,7.4].map((dur,i)=>({dur,sheet:true,draw(t,dt){
+    panel(i,lerp(1.02,1.14,ease(t/dur)),.5,[.4,.4,.5,.5][i]);
+    if(i===0||i===3)screenSparks(dt,i?9:16,[0,0,W,H*.7],i?'#ffce7a':'#dcecff',false);
+    cue('m'+i,t,.3,['chime','bolhas','low','vigia-fase'][i]);
+  }}));
   function endingPlans(id){
     const index=id==='glasshouse'?2:0;
     return [
-      {dur:id==='archive'?9:id==='forest'?8:11,sheet:true,kind:'dialogue',draw(t,dt){
+      {dur:id==='archive'?9:id==='forest'||id==='mountain'?8:11,sheet:true,kind:'dialogue',draw(t,dt){
         const map=endingArt?panel(index,lerp(1.01,1.07,ease(t/11)),.5,.49,0,endingArt):panel(3,1.02,.5,.5);
         screenSparks(dt,reduced.matches?0:7,[W*.12,H*.12,W*.88,H*.6],'#aee8dc');
         cue('iara',t,.3,'low');

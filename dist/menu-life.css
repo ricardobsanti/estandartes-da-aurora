@@ -169,12 +169,12 @@
   background:#060d19db;color:#4a2c1e;font-family:Pixelify,monospace;--ink:#4a2c1e;--ink-soft:#7a5a3c;--ink-strong:#2c1810;--paper:#f4d9a7; }
 .memories[hidden] { display:none; }
 /* A própria página compartilhada das estações fornece moldura, papel, espiral e fita. */
-.memories-book.sv-page { width:min(900px,100%);padding:32px 38px 30px;animation:notebook-in .35s steps(8,end) both; }
+.memories-book.sv-page { width:min(1120px,100%);padding:32px 38px 30px;animation:notebook-in .35s steps(8,end) both; }
 .memories header { border-bottom:2px solid #4a2c1e59;padding-bottom:16px; }
 .memories header>span,.memories small { color:#7a5a3c;letter-spacing:.2em; }
 .memories h1 { color:#5e374c;font-size:clamp(24px,4vw,40px);margin:8px 0 12px; }
 .memories p { color:#7a5a3c;line-height:1.5;margin:0; }
-.memories-cards { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin:26px 0; }
+.memories-cards { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px;margin:26px 0; }
 .memories-cards button { position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-width:0;padding:10px 10px 16px;
   background:#f9e9c4;border:1px solid #a37b51;color:#4a2c1e;font:inherit;cursor:pointer;box-shadow:3px 4px 0 #4a2c1e38;transform:rotate(-.7deg);transition:transform .16s,box-shadow .16s; }
 .memories-cards button:nth-child(2) { transform:rotate(.7deg); }
@@ -186,6 +186,8 @@
 .memory-archive { background-image:url('kalandra/assets/capitulo-archive.png'); }
 .memory-glasshouse { background-image:url('kalandra/assets/capitulo-glasshouse.png'); }
 .memory-forest { background-image:url('kalandra/assets/capitulo-forest.png'); }
+.memory-mountain { background-image:url('kalandra/assets/capitulo-mountain.png'); }
+.memories-cards button:nth-child(4) { transform:rotate(.6deg); }
 .memories-cards button:nth-child(3) { transform:rotate(-.5deg); }
 .memories strong { color:#2c1810;text-align:left;font-size:clamp(20px,2.8vw,27px);font-weight:400; }
 .memories-cards button>span { align-self:flex-end;margin:auto 2px 0;padding:5px 9px;color:#a8443a;border:2px solid #a8443a;box-shadow:0 0 0 2px #f9e9c4,0 0 0 3px #a8443a;transform:rotate(-3deg);font-size:15px; }

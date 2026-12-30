@@ -80,7 +80,7 @@
       forestSpear: { tempo: 1.16, reach: 1.34, knock: 1.1, label: 'Alcance longo' },
       // Prêmios dos mini-chefes (0.56), cada um com um dom:
       // wave = onda do golpe final · energy = Alvorada por acerto · echo = pétala que volta · crit = força do crítico
-      // tip = acerto com a ponta · heal = vida no golpe final · burn = chamas que ficam no alvo · toll = o golpe final ressoa. Na batalha por turnos, ver attackAct em turn-battle.js.
+      // tip = acerto com a ponta · heal = vida no golpe final · burn = chamas que ficam no alvo · toll = o golpe final ressoa · crosta = casca de gelo que amortece o próximo golpe · fio = o golpe final passa parte do corte a um vizinho. Na batalha por turnos, ver attackAct em turn-battle.js.
       quebraCasco: { tempo: 1.42, reach: 1.14, knock: 1.6, label: 'Demolidora', wave: { radius: 52, mult: .35 } },
       sabreMare: { tempo: 1.02, reach: 1.08, knock: 1, label: 'Fluida', energy: 3 },
       laminaPetala: { tempo: .86, reach: 1.05, knock: .85, label: 'Ligeira', echo: .2 },
@@ -89,6 +89,9 @@
       penaLua: { tempo: .95, reach: 1.12, knock: 1, label: 'Serena', heal: 3 },
       linguaBrasa: { tempo: 1.06, reach: 1.2, knock: 1.05, label: 'Ardente', burn: { time: 3, power: 5, turns: 2, mult: .3 } },
       vozSino: { tempo: 1.12, reach: 1.12, knock: 1.25, label: 'Ressoante', toll: [.3, .15] },
+      chifreGeada: { tempo: 1.16, reach: 1.16, knock: 1.4, label: 'Encouraçada', crosta: { mult: .6, time: 9 } },
+      bordaoMudo: { tempo: 1.22, reach: 1.24, knock: 1.35, label: 'Silenciosa', guarda: { n: 3, mult: 1.15, raio: 88, turnos: 2, turno: .85 } },
+      agulhaVidro: { tempo: .98, reach: 1.28, knock: .95, label: 'Perfurante', fio: { mult: .45, longe: 150 } },
     },
     // Técnicas (0.38): uma é selecionada por vez (Q lança, R troca) e cada uso gasta cartas de energia
     // (25 por carta), as mesmas que enchem a Alvorada. A recarga curta só evita repetição acidental.

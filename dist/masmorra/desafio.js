@@ -14,8 +14,8 @@
 
   const POSTURA = {
     eco: 4, sentinela: 4, cascudo: 6, mariposa: 3, espinheiro: 5, caramujo: 5.4, escudeiro: 6.4, esporeira: 4.6,
-    loboMusgo: 5, javaliCasca: 8, sapoRibeiro: 5, vespaAmbar: 4, tocoVivo: 6.6, louvaOrquidea: 7, ourico: 5, fagulha: 4.4, cincerro: 4.6,
-    guardiaoPonte: 13, sombra: 7, vigia: 13, regente: 15, cervalAntigo: 17,
+    loboMusgo: 5, javaliCasca: 8, sapoRibeiro: 5, vespaAmbar: 4, tocoVivo: 6.6, louvaOrquidea: 7, ourico: 5, fagulha: 4.4, cincerro: 4.6, boneco: 6, apagavelas: 4.8, lebre: 4.8, calado: 6, sincelo: 4.6, fiandeira: 5.4, novico: 5.6, badalo: 5.2, coruja: 4.6, flamula: 5, estrela: 5.2, nevoa: 5.6,
+    guardiaoPonte: 13, sombra: 7, vigia: 13, regente: 15, cervalAntigo: 17, guardia: 18,
   };
   const PESO = { leve: 1, arranque: 1.5, tecnica: 1.7, pesado: 2.4 };
   const ABERTO = { comum: 1.25, forte: 1.7, chefe: 2.2 }, ESFRIA = 2, FERE = { comum: 1.45, chefe: 1.3 };

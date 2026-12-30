@@ -227,6 +227,7 @@
     }
     if(!count&&room.boundary&&!(root.AuroraForestLayout||require('../isometrico/forest-layout.js')).contains(room.boundary,x,y,r))return true;
     if(!ignoreWater&&room.forest&&root.AuroraForest?.deepBlocked(room,x,y,r))return true;
+    if(!ignoreWater&&room.vazio&&room.vazio(x,y,r))return true;
     for (const p of room.props) {
       if (p.broken) continue;
       if(p.footprint){if(footprintHit(p,x,y,r))return true;continue;}
@@ -326,7 +327,7 @@
   // Small cached navigation grid. Broken furniture invalidates it; no path crosses a solid base.
   const navigation = new WeakMap();
   function findPath(room, from, to, radius, ignoreWater=false) {
-    const cell=room.forest&&radius>=15?8:12,signature=[INNER.x0,INNER.y0,INNER.x1,INNER.y1].join(',')+':'+(room.forest?(room.forest.level??1).toFixed(3):'')+':'+room.props.map(p=>p.broken?1:0).join('');
+    const cell=room.forest&&radius>=15?8:12,signature=[INNER.x0,INNER.y0,INNER.x1,INNER.y1].join(',')+':'+(room.forest?(room.forest.level??1).toFixed(3):'')+':'+room.props.map(p=>p.broken?1:p.movel||0).join('');
     let cached=navigation.get(room);
     if(!cached||cached.signature!==signature){cached={signature,grids:new Map()};navigation.set(room,cached);}
     let grid=cached.grids.get(radius+':'+ignoreWater);

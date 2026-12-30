@@ -3,7 +3,7 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),fs=requir
 const C=require('../dist/masmorra/combat.js'),M=require('../dist/isometrico/room-model.js'),Items=require('../dist/masmorra/items.js'),Bag=require('../dist/santuario/bag.js'),T=require('../dist/masmorra/tuning.js');
 require('../dist/isometrico/long-hall.js');
 const TB=require('../dist/isometrico/turn-battle.js'),DT=1/60,none={};
-const PREMIOS={ermitao:['salao','quebraCasco'],moreia:['cisterna','sabreMare'],ceifeira:['orquidario','laminaPetala'],caracol:['adega','espadaVitral'],cavaleiro:['guarda','lancaRoseira'],urutau:['clareira','penaLua'],fornalha:['carvoaria','linguaBrasa'],sineiro:['aldeia','vozSino']};
+const PREMIOS={ermitao:['salao','quebraCasco'],moreia:['cisterna','sabreMare'],ceifeira:['orquidario','laminaPetala'],caracol:['adega','espadaVitral'],cavaleiro:['guarda','lancaRoseira'],urutau:['clareira','penaLua'],fornalha:['carvoaria','linguaBrasa'],sineiro:['aldeia','vozSino'],carneiro:['vila','chifreGeada'],aranha:['ninho','agulhaVidro'],monge:['campanario','bordaoMudo']};
 const NOVOS=Object.entries(Items.NEW_ITEMS).filter(([,d])=>d.unique).map(([id])=>id);
 // Aurora diante de um boneco que não reage; o acaso do crítico fica desligado.
 function treino(arma,combo=0,longe=26){
@@ -16,10 +16,10 @@ function treino(arma,combo=0,longe=26){
 }
 test('cada peça nova tem nome, texto, ícone e efeito próprios; toda arma tem ritmo e dom',()=>{
  global.window=global;require('../dist/masmorra/icons.js');const nomes=new Set();
- assert.equal(NOVOS.length,13);
+ assert.equal(NOVOS.length,18);
  for(const id of NOVOS){const d=Bag.items[id];assert.equal(d.name,Items.NEW_ITEMS[id].name);assert.ok(d.description.endsWith('.'));assert.ok(!nomes.has(d.name));nomes.add(d.name);
   const icon=globalThis.AuroraIcons.ITEMS[id];assert.equal(icon.map.length,12);assert.ok(icon.map.every(r=>r.length===12&&[...r].every(c=>c==='.'||icon.pal[c])),id+' tem ícone inteiro');
-  if(d.type==='weapon'){assert.ok(d.gift.endsWith('.'));const p=T.weapons[id];assert.ok(p.wave||p.energy||p.echo||p.crit||p.tip||p.heal||p.burn||p.toll,id+' tem dom');}}
+  if(d.type==='weapon'){assert.ok(d.gift.endsWith('.'));const p=T.weapons[id];assert.ok(p.wave||p.energy||p.echo||p.crit||p.tip||p.heal||p.burn||p.toll||p.crosta||p.fio||p.guarda,id+' tem dom');}}
  const fx=fs.readFileSync(path.join(__dirname,'../dist/isometrico/weapon-fx.js'),'utf8'),som=fs.readFileSync(path.join(__dirname,'../dist/masmorra/som.js'),'utf8');
  for(const [id,d]of Object.entries(Bag.items))if(d.type==='weapon'&&id!=='starter'){assert.ok(T.weapons[id],id+' tem ritmo');assert.match(fx,new RegExp('\\n    '+id+':\\{(el|luz)'));assert.match(som,new RegExp('\\n    '+id+': \\{ corta'));}
 });
@@ -32,6 +32,22 @@ test('Voz do Sino: só o golpe final ressoa, duas vezes, cada uma mais fraca',()
  for(let i=0;i<120;i++){t.w.events=[];const antes=t.e.hp;C.step(t.w,{move:{x:0,y:0}},DT);Object.assign(t.e,{state:'stagger',t:-999});for(const ev of t.w.events)if(ev.type==='tollReturn')toques.push([ev.n,antes-t.e.hp]);}
  const base=treino('vozSino',0);base.bate(60);assert.equal(base.w.echoes?.length||0,0,'o primeiro golpe não ressoa');
  assert.deepEqual(toques.map(q=>q[0]),[1,2]);assert.ok(toques[0][1]>toques[1][1]&&toques[1][1]>0);
+});
+test('Chifre de Geada: o golpe final põe uma casca de gelo, que corta o próximo golpe e se parte',()=>{
+ const P=T.weapons.chifreGeada.crosta,t=treino('chifreGeada',2),h=t.h;t.bate(60);for(let i=0;i<30&&!h.crosta;i++)C.step(t.w,{move:{x:0,y:0}},DT);assert.ok(h.crosta,'a casca se formou');
+ const um=treino('chifreGeada',0);um.bate(60);assert.ok(!um.h.crosta,'só no golpe final');
+ const dano=()=>{Object.assign(h,{hp:90,maxHp:100,invul:0,state:'move',t:0});assert.equal(C.hurtHero(t.w,40,h.x-20,h.y,null),true);return 90-h.hp;};
+ const com=dano();assert.equal(h.crosta,null);assert.ok(t.w.events.some(e=>e.type==='crostaParte'));const sem=dano();assert.equal(com,Math.round(sem*P.mult));
+ h.crosta={mult:.6,t:.05,at:0};for(let i=0;i<10;i++)C.step(t.w,{move:{x:0,y:0}},DT);assert.equal(h.crosta,null,'derrete com o tempo');
+});
+test('Agulha de Vidro: só o golpe final costura o alvo ao vizinho, que sente menos; sozinho, nada acontece',()=>{
+ const t=treino('agulhaVidro',2);t.bate(150);assert.ok(t.w.events.some(e=>e.type==='fioLiga')||t.o.hp<9999);const v=9999-t.o.hp,a=9999-t.e.hp;assert.ok(v>0&&v<a/2,v+' de '+a);
+ const um=treino('agulhaVidro',0);um.bate(90);assert.equal(um.o.hp,9999);
+ const so=treino('agulhaVidro',2);so.w.enemies=[so.e];so.bate(150);assert.ok(!so.w.echoes?.length);
+});
+test('Bordão do Silêncio: guarda dois golpes finais e solta tudo no terceiro, em volta da Aurora',()=>{
+ const t=treino('bordaoMudo',2),h=t.h,E=[];t.o.x=h.x-50;t.o.y=h.y;const golpe=()=>{Object.assign(h,{state:'move',t:0,combo:0,comboTimer:0});const v0=t.o.hp;let n=h.guarda||0;for(let i=0;i<240;i++){C.step(t.w,{move:{x:0,y:0},attack:i%6===0,faceMove:{x:1,y:0}},DT);E.push(...t.w.events);for(const q of t.w.enemies)Object.assign(q,{state:'stagger',t:-999,vx:0,vy:0});Object.assign(t.o,{x:h.x-50,y:h.y});if((h.guarda||0)!==n)break;if(h.state!=='attack')Object.assign(h,{x:560,y:330});}return v0-t.o.hp;};
+ assert.equal(golpe(),0);assert.equal(h.guarda,1);assert.equal(golpe(),0);assert.equal(h.guarda,2);assert.ok(golpe()>0,'o som alcança quem está atrás');assert.equal(h.guarda,0);assert.equal(E.filter(e=>e.type==='somSolta').length,1);
 });
 test('cada mini-chefe deixa a sua arma; quem já a tem recebe uma gema',()=>{
  for(const [boss,[page,arma]]of Object.entries(PREMIOS)){assert.equal(TB.FOES[boss].prize,arma);

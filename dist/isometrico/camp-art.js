@@ -8,7 +8,7 @@
   const clamp=(v,a,b)=>v<a?a:v>b?b:v,css=c=>'rgb('+c.map(R).join(',')+')';
   const TERRA=ramp('1a1614 2a2320 3b322b 4e4338 645646 7d6d58'),PEDRA=ramp('14161c 24282e 373d42 4d5456 666e6c 848a80'),MADEIRA=ramp('120f12 281e1c 40302a 5a4638 76604a 94795c');
   const FOGO=['#b8301c','#ee6a24','#ffb03c','#ffe07a','#fff8d4'],BRASA=['#5a1a16','#a03418','#e86a28','#ffb84c','#ffe9a0'];
-  const sheet=new Image();let ready=false;sheet.onload=()=>{ready=true;};sheet.src=new URL('assets/acampamento.png?v=0.61.0',src).href;
+  const sheet=new Image();let ready=false;sheet.onload=()=>{ready=true;};sheet.src=new URL('assets/acampamento.png?v=0.62.0',src).href;
   function put(g,name,i,x,y){if(!ready)return;const q=Atlas[name][i];if(!q)return;const [sx,sy,w,hh,dx,dy]=q;g.drawImage(sheet,sx,sy,w,hh,R(x)+dx,R(y)+dy,w,hh);}
   const glow=(g,x,y,r,c,a)=>root.AuroraLumen?.glow(g,x,y,r,c,a);
 
@@ -17,6 +17,7 @@
   const pe=(o,x,y,z=0)=>P(o,x,y,altura(x,y)+z);
   const VERSAO={
     mata:{globo:ramp('121a22 1f2c34 304148 455a5c 607870 84988a b0c0a4'),relva:ramp('16241e 22382a 325038 476a46 648658 8aa672'),ceu:['#05070f','#080c18','#0c1322','#121c2e'],via:'#4a6a78',crateras:[[-.62,.62,.2],[.34,.78,.26],[.74,.36,.14],[-.16,.42,.12],[-.9,.3,.1],[.02,1.12,.16]]},
+    neve:{globo:ramp('101a30 1c2c48 2c4464 42607e 6484a0 98b8cc d8ecf4'),relva:ramp('22365a 324c74 48688e 6888a8 94b4ca cce2ec'),ceu:['#040814','#081022','#0d1a32','#152844'],via:'#4c6c94',crateras:[[-.56,.66,.22],[.42,.8,.2],[.8,.4,.14],[-.1,.5,.16],[-.92,.36,.1],[.08,1.1,.16]]},
     vidro:{globo:ramp('17162a 27273e 3b3d56 545a72 727c8e 98a4ac c4d0c8'),relva:ramp('1a2222 28352f 3a4c3e 526850 70866a 98a884'),ceu:['#06060f','#0b0a1a','#120f25','#1b1632'],via:'#6a5a80',crateras:[[-.5,.7,.24],[.5,.6,.18],[.12,.95,.2],[-.86,.42,.12],[.86,.3,.1],[-.1,.36,.1]]},
   };
   const [FX,FY]=[204,214],[OX,OY,OW,OD]=[282,146,50,38];
@@ -71,6 +72,7 @@
     // Tufos, florzinhas e pedras soltas.
     for(let i=0;i<150;i++){const a=h(i,1)*TAU,r=Math.sqrt(h(i,2))*(RAIO-6),x=C.x+Math.cos(a)*r,y=C.y+Math.sin(a)*r;if(Math.hypot(x-FX,y-FY)<50||((x-OX)/OW)**2+((y-OY)/OD)**2<1.4||trilha(x,y,room.doors)<13)continue;const p=pe(o,x,y);
       if(i%9===0){dot(g,p.x-1,p.y-1,INK,6,4);dot(g,p.x,p.y-1,css(PEDRA[2]),4,2);dot(g,p.x,p.y-1,css(PEDRA[4]),3,1);}
+      else if(room.ilha==='neve'){const r=2+F(h(i,6)*4);for(let j=0;j<r;j++){const l=R(Math.sqrt(r*r-j*j)*1.5);dot(g,p.x-l,p.y-j,css(V.relva[j>r*.55?5:j<1?2:4]),l*2,1);}}
       else{for(let j=0;j<5;j++){const l=2+F(h(i,j)*6);dot(g,p.x-4+j*2,p.y-l,css(V.relva[j===2?5:2+(j+i)%3]),1,l);}if(i%11===3){dot(g,p.x-1,p.y-8,room.ilha==='vidro'?'#d89aa8':'#e0d49a',2,2);dot(g,p.x,p.y-9,'#f6ecd0',1,1);}}}
     return{canvas:c,origin:o};
   }
@@ -120,7 +122,7 @@
 
   /* ---------- Peças ---------- */
   const D=Hall.DRAW;
-  for(const [k,n]of[['hallTora','tora'],['hallCesto','cesto']])D[k]=(g,q)=>put(g,n,0,q.x,q.y);
+  for(const [k,n]of[['hallToraFogo','tora'],['hallCesto','cesto']])D[k]=(g,q)=>put(g,n,0,q.x,q.y);
   D.hallFogueira=(g,q,p,t)=>{const f=pisca(t,1);put(g,'fogueira',0,q.x,q.y);glow(g,q.x,q.y-4,86,'#ff8a3c',.2+.04*f);glow(g,q.x,q.y-12,38,'#ffc060',.26+.08*f);
     labareda(g,q.x,q.y+1,13,34,t,0);labareda(g,q.x-9,q.y+3,6,17,t+3,2);labareda(g,q.x+10,q.y+3,6,19,t+5,4);fagulhas(g,q.x,q.y-24,t,9,58,26);fumaca(g,q.x,q.y-34,t,.8);};
   D.hallCaldeirao=(g,q,p,t)=>{const f=pisca(t,3);glow(g,q.x,q.y-2,44,'#ff7a34',.24+.07*f);for(const [x,s]of[[-10,1],[11,5]])labareda(g,q.x+x,q.y+1,4,11,t+s,s);put(g,'caldeirao',0,q.x,q.y);labareda(g,q.x,q.y+6,4,9,t+2,3);
@@ -137,7 +139,15 @@
     for(let i=0;i<4;i++){const u=(t*.22+i*.25)%1;g.globalAlpha=Math.sin(u*Math.PI)*.9;dot(g,q.x-9+h(i,F(t*.22+i*.25))*18+Math.sin(t+i)*2,q.y-10-u*30,'#ffe0a8');}g.globalAlpha=1;};
   D.hallArvorinha=(g,q,p,t)=>{put(g,'arvorinha',0,q.x,q.y);const f=pisca(t,2),x=q.x+30,y=q.y-37;glow(g,x,y,38,'#ffb45c',.28+.05*f);glow(g,x,y,13,'#ffe2a0',.3+.1*f);mariposas(g,x,y,t,1);
     for(let i=0;i<2;i++){const k=(t*.09+i*.5)%1,n=F(t*.09+i*.5),v=k*k*70;if(v>66)continue;dot(g,q.x-30+h(i,n)*60+Math.sin(t*2+i)*5,q.y-70+v,i?'#8a9c5c':'#668a4c',Math.sin(t*5+i)>0?2:1,1);}};
-  Object.assign(Hall.COVER,{hallCaldeirao:[28,68],hallForja:[44,150],hallBigorna:[14,34],hallLampiao:[14,62],hallArvorinha:[44,116],hallRedoma:[20,52]});
+  // Alguém fez um boneco de neve do tamanho de uma criança e pôs nele a única luva que tinha.
+  const bola=(g,x,y,r)=>{const V=VERSAO.neve.relva;for(let j=-r;j<=r;j++){const l=R(Math.sqrt(r*r-j*j));for(let i=-l;i<=l;i++){const k=3.6-i/r*1.3-j/r*1.7+(h(i+r,j,3)-.5)*.7,b=Math.abs(i)===l||j===r;dot(g,x+i,y+j,b?'#16243e':css(V[clamp(F(k),1,5)]));}}};
+  D.hallBonequinho=(g,q,p,t)=>{const x=R(q.x),y=R(q.y),v=Math.sin(t*1.6);g.fillStyle='rgba(6,10,24,.45)';for(let j=-4;j<=4;j++){const l=R(15*Math.sqrt(1-j*j/20));g.fillRect(x-l,y+j,l*2,1);}
+    bola(g,x,y-9,11);for(let i=0;i<13;i++){dot(g,x+9+i,y-15-R(i*.55),'#1c1218',2,3);dot(g,x+9+i,y-15-R(i*.55),'#5e4632',2,1);dot(g,x-10-i*.8,y-14+R(i*.3),'#1c1218',2,3);dot(g,x-10-i*.8,y-14+R(i*.3),'#5e4632',2,1);}
+    const a=x+22,b=y-26+R(v*.6);dot(g,a-3,b-5,'#4a0e14',8,11);dot(g,a-2,b-4,'#b8302c',6,7);dot(g,a-2,b-4,'#e85c48',3,3);dot(g,a+4,b,'#4a0e14',4,5);dot(g,a+4,b+1,'#b8302c',2,3);dot(g,a-3,b+3,'#16243e',8,4);dot(g,a-2,b+4,'#dcebf4',6,2); // a luva
+    bola(g,x,y-25,8);dot(g,x-4,y-27,'#0c1220',2);dot(g,x+2,y-27,'#0c1220',2);dot(g,x-1,y-24,'#c8743c',5,2);dot(g,x+3,y-23,'#8a4424',2,1);for(let i=-2;i<3;i++)dot(g,x+i,y-21+(Math.abs(i)<2?1:0),'#24324c');
+    for(let i=-7;i<=7;i++){const d=R(Math.sqrt(49-i*i)*.3);dot(g,x+i,y-18+d,'#243c5c',1,4);dot(g,x+i,y-18+d,i%4?'#4c7c9c':'#a8d0dc',1,3);}for(let i=0;i<9;i++)dot(g,x-7-R(i*.4+v*i*.12),y-16+i,i%4?'#3c6484':'#a8d0dc',3,1);
+    glow(g,x,y-20,30,'#9cc4e8',.12);};
+  Object.assign(Hall.COVER,{hallBonequinho:[16,38],hallCaldeirao:[28,68],hallForja:[44,150],hallBigorna:[14,34],hallLampiao:[14,62],hallArvorinha:[44,116],hallRedoma:[20,52]});
 
   /* ---------- Vida ---------- */
   const seen=(q,v,m)=>q.x>-m&&q.y>-m&&q.x<v.w+m&&q.y<v.h+m;
@@ -148,6 +158,7 @@
   }
   // Poeira de estrela que gira devagar em volta do planeta: passa por trás e volta pela frente.
   function live(g,w,o,view,t){
+    if(w.room.ilha==='neve')root.AuroraSnowbound?.flocos(g,o,t,view); // neva de leve
     const q=P(o,C.x,C.y);for(let i=0;i<26;i++){const a=t*(.07+.05*h(i,1))+h(i,2)*TAU,r=LARG*(1.08+.22*h(i,3)),y=Math.sin(a)*r*.3;if(y<6)continue;const s=Math.sin(t*1.7+i*2);g.globalAlpha=.35+.4*Math.max(0,s);dot(g,q.x+Math.cos(a)*r,q.y+18+y,i%4?'#c8d8e8':'#ffe8b8',s>.7?2:1,1);}g.globalAlpha=1;
   }
   root.AuroraCampArt={bake,ceu,tone:()=>TERRA[2],dress(){},floorLive,live,put};

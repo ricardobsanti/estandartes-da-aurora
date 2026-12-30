@@ -1,6 +1,6 @@
 /* Encenação dos golpes dos mini-chefes e da guarda deles na batalha por turnos (0.53), no mesmo molde de
  * companion-moves.js: cada golpe é uma cena, com preparo, silêncio curto, impacto e volta.
- *  - quem luta aqui usa state 'cena' com clip [nome, 0 a 1] e lift (altura do chão), lidos por ceifeira-art.js, caracol-art.js, cavaleiro-art.js, urutau-art.js, fornalha-art.js e sineiro-art.js;
+ *  - quem luta aqui usa state 'cena' com clip [nome, 0 a 1] e lift (altura do chão), lidos por ceifeira-art.js, caracol-art.js, cavaleiro-art.js, urutau-art.js, fornalha-art.js, sineiro-art.js, carneiro-art.js, aranha-art.js e monge-art.js;
  *  - cam diz o ponto do chão que a câmera olha; cine, se as tarjas fecham;
  *  - os efeitos são uma "cena" de strike-fx.js presa ao relógio da ação.
  * Só lógica, sem desenho: turn-battle.js entrega as ferramentas em create(). */
@@ -43,6 +43,23 @@
     mergulho:{up:.4,gone:.74,dive:1.3,hit:[1.48,2],toca:1.92,back:2.36,home:2.98,end:3.2},
     dobre:{desce:.16,roda:.86,hit:[1.2,1.58,1.96,3.06],some:2.1,cai:2.66,end:3.96},
     hora:{abre:.12,toca:.62,hit:[.84,1.24,1.64,2.04,2.6],end:3.5},
+    // Carneiro-Avalanche
+    marrada:{risca:.7,go:.7,hit:[1.12,1.56],ergue:1.34,back:2,home:2.7,end:2.86},
+    cascos:{toca:[.56,1.04,1.7],hit:[.86,1.34,2.04],end:2.8},
+    lascas:{solta:.52,hit:[1.36,1.62,1.88,2.3],end:3},
+    avalanche:{urra:.1,chega:.62,hit:[1,1.36,1.72,2.7],cobre:1.86,end:3.7},
+    bola:{go:.42,hit:[1.04,2],recua:1.5,home:2.6,end:3.1},
+    agulhada:{go:.3,hit:[1.02,1.3,1.86],ergue:1.44,back:2.16,home:2.86,end:2.96},
+    fio:{tece:.06,lanca:.6,pega:.86,hit:[1.26,1.92],solta:2.02,end:2.6},
+    teia:{tece:.3,hit:[1.02,1.32,1.62,2.7],fecha:1.86,end:3.6},
+    descida:{sobe:.4,some:.98,sombra:.86,cai:1.7,hit:[1.92,2.44],back:2.74,home:3.4,end:3.5},
+    geodo:{abre:.36,hit:[1.16,1.38,1.6,2.06],end:2.9},
+    // Monge do Sino Mudo
+    martelo:{go:.4,hit:[1.12,1.5,2.16],vira:1.26,ergue:1.66,back:2.5,home:3.24,end:3.36},
+    corda:{pega:.08,puxa:[.86,1.28,1.74],hit:[1.2,1.62,2.14],solta:2.3,end:2.8},
+    voto:{cala:.2,vai:.62,hit:[1.14],end:2.2},
+    dobreMudo:{abre:.1,cai:.92,hit:[1.02,1.54,1.94,2.94],bate:2.6,end:3.9},
+    silencio:{reza:.1,apaga:.5,hit:[1.14,1.5,1.86,2.86],junta:2.02,end:3.8},
     ...Escort.TIMES, // a guarda dos mini-chefes
   };
   function create(K){
@@ -394,8 +411,211 @@
           idleFoe(w,b,f);
         },cam:t=>t<hit[0]-.24?{x:home.x,y:home.y,z:32,zoom:1.24,rate:5}:t<hit[n-1]+.4?{x:lerp(h.x,home.x,.22),y:lerp(h.y,home.y,.22),z:24,zoom:1.12+.03*hit.filter(x=>t>=x).length,rate:6}:null,cine:t=>t<hit[n-1]+.4};
       },
+      /* ----- Carneiro-Avalanche ----- */
+      // Marrada: risca o chão duas vezes, corre de cabeça baixa, bate e, com ela presa nos chifres, joga a cabeça para cima.
+      marrada(w,b,f){
+        const X=TIMES.marrada,home=f.home,h=b.home,s=(home.x-home.y)-(h.x-h.y)<0?-1:1,stop={x:h.x+s*43,y:h.y-s*43},toward=unit(h.x-home.x,h.y-home.y),bate=unit(h.x-stop.x,h.y-stop.y),volta=unit(home.x-stop.x,home.y-stop.y);
+        const cues=[cue(0,()=>{scene(w,b,f,'carneiro_marrada',X,{element:'water',stop});sfx(w,'bleat');}),cue(.16,()=>sfx(w,'hoofPaw')),cue(.46,()=>sfx(w,'hoofPaw')),cue(X.go,()=>sfx(w,'hoofRun')),cue(X.hit[0]-.03,()=>sfx(w,'ramHit')),cue(X.hit[1]-.05,()=>sfx(w,'ramToss')),cue(X.back,()=>sfx(w,'hoofRun'))];
+        return{end:X.end,strikes:blocks(f,'marrada'),cues,pose(w,t){
+          if(t<X.go){const r=smooth(span(t,.1,X.go))*9;foeAt(f,home.x-toward.x*r,home.y-toward.y*r,toward);return cena(f,'paw',(t/(X.go/2))%1);}
+          if(t<X.hit[0]-.04){const u=span(t,X.go,X.hit[0]-.04),k=lerp(entra(u),u,.45);foeAt(f,lerp(home.x-toward.x*9,stop.x,k),lerp(home.y-toward.y*9,stop.y,k),toward);return cena(f,'run',(t*4.2)%1);}
+          if(t<X.back){const a=span(t,X.hit[0]-.04,X.hit[0]+.03),z=span(t,X.ergue,X.hit[1]),r=7*a*(1-span(t,X.hit[1]+.1,X.back));foeAt(f,stop.x+bate.x*r,stop.y+bate.y*r,bate);
+            if(t<X.ergue)return cena(f,'butt',a*.6+.39*span(t,X.hit[0]+.03,X.ergue));
+            return cena(f,'toss',t<X.hit[1]?z*.45:.45+.54*span(t,X.hit[1],X.back));}
+          if(t<X.home){const k=smooth(span(t,X.back,X.home));foeAt(f,lerp(stop.x,home.x,k),lerp(stop.y,home.y,k),volta);return cena(f,'run',(t*2.8)%1);}
+          idleFoe(w,b,f);
+        },cam:t=>t<X.go?{x:home.x,y:home.y,z:28,zoom:1.24,rate:5}:t<X.hit[0]-.1?{x:lerp(f.e.x,h.x,.4),y:lerp(f.e.y,h.y,.4),z:24,zoom:1.1,rate:8}:t<X.back?{x:lerp(h.x,stop.x,.4),y:lerp(h.y,stop.y,.4),z:t<X.ergue?22:34,zoom:1.24,rate:11}:null};
+      },
+      // Cascos de Gelo: empina e pisa três vezes; de cada pisada sai uma fileira de gelo que corre pelo chão até a Aurora.
+      cascos(w,b,f){
+        const X=TIMES.cascos,home=f.home,h=b.home,toward=unit(h.x-home.x,h.y-home.y);
+        const cues=[cue(0,()=>{scene(w,b,f,'carneiro_cascos',X,{element:'water'});sfx(w,'bleat');}),...X.toca.map((t,i)=>cue(t-.02,()=>sfx(w,i===2?'hoofStompBig':'hoofStomp'))),...X.toca.map(t=>cue(t+.05,()=>sfx(w,'iceRun'))),...X.hit.map((t,i)=>cue(t-.03,()=>sfx(w,i===2?'iceBig':'iceUp')))];
+        return{end:X.end,strikes:blocks(f,'cascos'),cues,pose(w,t){
+          foeAt(f,home.x,home.y,toward);
+          let i=X.toca.findIndex(a=>t<a+(a===X.toca[2]?.6:.2));if(i<0){if(t<X.end-.05)return cena(f,'stomp',.99);return idleFoe(w,b,f);}
+          const a=X.toca[i],de=i?X.toca[i-1]+.2:0,D=[.05,.05,.1][i];
+          if(t<a-D)return cena(f,'rear',Math.min(.99,span(t,de,a-D)*1.25),arco(span(t,de+.1,a+.04),i===2?12:7));
+          return cena(f,'stomp',span(t,a-D,a+(i===2?.6:.2)));
+        },cam:t=>t<X.toca[0]?{x:home.x,y:home.y,z:32,zoom:1.18,rate:5}:t<X.toca[1]+.34?{x:lerp(home.x,h.x,.62),y:lerp(home.y,h.y,.62),z:20,zoom:1.08,rate:7}:t<X.toca[2]?{x:lerp(home.x,h.x,.3),y:lerp(home.y,h.y,.3),z:30,zoom:1.18,rate:5}:t<X.hit[2]+.45?{x:lerp(home.x,h.x,.86),y:lerp(home.y,h.y,.86),z:22,zoom:1.18,rate:10}:null};
+      },
+      // Chuva de Sincelos: sacode a lã, os sincelos sobem todos juntos, somem no alto e voltam de ponta.
+      lascas(w,b,f){
+        const X=TIMES.lascas,home=f.home,h=b.home,toward=unit(h.x-home.x,h.y-home.y);
+        const cues=[cue(0,()=>{scene(w,b,f,'carneiro_lascas',X,{element:'water'});sfx(w,'woolShake');}),cue(X.solta-.03,()=>sfx(w,'iciclesUp')),...X.hit.map((t,i)=>cue(t-.05,()=>sfx(w,i===3?'icicleBig':'icicleHit')))];
+        return{end:X.end,strikes:blocks(f,'lascas'),cues,pose(w,t){
+          const treme=t<X.solta?Math.sin(t*64)*1.3*span(t,.06,.4):0;foeAt(f,home.x+treme,home.y-treme,toward);
+          if(t<X.solta)return cena(f,'shake',(t*3.2)%1);
+          if(t<X.solta+.3)return cena(f,'shake',.5+.49*span(t,X.solta,X.solta+.3));
+          if(t<X.hit[3]-.3)return cena(f,'cast',.9);
+          if(t<X.hit[3]+.2)return cena(f,'stomp',span(t,X.hit[3]-.3,X.hit[3]+.2));
+          idleFoe(w,b,f);
+        },cam:t=>t<X.solta+.12?{x:home.x,y:home.y,z:30+46*span(t,X.solta,X.solta+.12),zoom:1.2,rate:6}:t<X.hit[3]+.45?{x:h.x,y:h.y,z:t<X.hit[0]-.2?52:30,zoom:t<X.hit[0]-.2?1.1:1.2,rate:7}:null};
+      },
+      // Avalanche (golpe em preparo): o berro solta a neve da encosta; ela atravessa a praça, cobre a Aurora e, por fim, o monte estoura.
+      avalanche(w,b,f,scale){
+        const X=TIMES.avalanche,home=f.home,h=b.home,toward=unit(h.x-home.x,h.y-home.y);
+        const cues=[cue(0,()=>{scene(w,b,f,'carneiro_avalanche',X,{element:'water'});sfx(w,'bleatHuge');}),cue(X.urra+.2,()=>sfx(w,'avalanche')),...X.hit.slice(0,3).map(t=>cue(t-.03,()=>sfx(w,'snowHit'))),cue(X.cobre,()=>sfx(w,'snowHush')),cue(X.hit[3]-.34,()=>sfx(w,'iceRun')),cue(X.hit[3]-.02,()=>sfx(w,'snowBurst'))];
+        return{end:X.end,strikes:blocks(f,'avalanche',scale),cues,pose(w,t){
+          foeAt(f,home.x,home.y,toward);
+          if(t<X.hit[2])return cena(f,'casting',(t*1.3)%1);
+          if(t<X.hit[3]-.12)return cena(f,'rear',Math.min(.99,span(t,X.hit[2]+.3,X.hit[3]-.3)));
+          if(t<X.hit[3]+.42)return cena(f,'stomp',span(t,X.hit[3]-.12,X.hit[3]+.42));
+          idleFoe(w,b,f);
+        },cam:t=>t<X.urra+.3?{x:home.x,y:home.y,z:40,zoom:1.22,rate:6}:t<X.cobre?{x:lerp(h.x,home.x,.28),y:lerp(h.y,home.y,.28),z:30,zoom:1.02,rate:7}:t<X.hit[3]+.5?{x:h.x,y:h.y,z:t<X.hit[3]?16:28,zoom:t<X.hit[3]?1.3:1.16,rate:t<X.hit[3]?3:13}:null,cine:t=>t<X.hit[3]+.5};
+      },
+      // Bola de Neve (golpe em preparo): rola em curva, bate, recua pelo mesmo rastro, toma embalo e volta em linha reta. neve: camadas que os golpes de gelo puseram.
+      bola(w,b,f,scale){
+        const X=TIMES.bola,home=f.home,h=b.home,n=clamp(f.neve||0,0,3),[c0,c1]=MOVES.bola.cresce,[d0,d1]=MOVES.bola.damage,s=(home.x-home.y)-(h.x-h.y)<0?-1:1,toward=unit(h.x-home.x,h.y-home.y),r=33+n*2,stop={x:h.x+s*r,y:h.y-s*r};f.neve=0;
+        const lado=-1,curva=k=>{const c=Math.sin(Math.PI*k)*62;return{x:lerp(home.x,stop.x,k)+lado*c*.7,y:lerp(home.y,stop.y,k)+lado*c*.7};},longe=curva(.34),gira=v=>((v%1)+1)%1;
+        const cues=[cue(0,()=>{scene(w,b,f,'carneiro_bola',X,{element:'water',stop,longe,n,curva:[...Array(25)].map((_,i)=>curva(i/24))});sfx(w,'ballSpin');}),cue(X.go,()=>sfx(w,'ballRoll')),cue(X.hit[0]-.03,()=>sfx(w,'ballHit')),cue(X.recua,()=>sfx(w,'ballRoll')),cue(X.hit[1]-.03,()=>sfx(w,'ballHitBig')),cue(X.home,()=>sfx(w,'snowBreak'))];
+        return{end:X.end,strikes:[strike('block',X.hit[0],{foe:f,damage:d0+n*c0,scale}),strike('block',X.hit[1],{foe:f,damage:d1+n*c1,scale,heavy:true})],cues,pose(w,t){
+          f.e.neve=n;
+          if(t<X.go){foeAt(f,home.x,home.y,toward);return cena(f,'ball',gira(t*t*5),Math.abs(Math.sin(t*22))*2);}
+          if(t<X.hit[0]){const u=span(t,X.go,X.hit[0]),p=curva(lerp(entra(u),u,.35));foeAt(f,p.x,p.y,toward);return cena(f,'ball',gira(u*2.4));}
+          if(t<X.recua){const u=span(t,X.hit[0],X.recua),k=sai(u);foeAt(f,lerp(stop.x,longe.x,k),lerp(stop.y,longe.y,k),toward);return cena(f,'ball',gira(-u*1.6),arco(u*1.7,26)*(u<.59));}
+          if(t<X.hit[1]){const u=span(t,X.recua,X.hit[1]),k=entra(u);foeAt(f,lerp(longe.x,stop.x,k),lerp(longe.y,stop.y,k),toward);return cena(f,'ball',gira(-.6+k*3));}
+          if(t<X.home){const u=span(t,X.hit[1],X.home);foeAt(f,lerp(stop.x,home.x,u),lerp(stop.y,home.y,u),toward);return cena(f,'ball',gira(-u*1.8),u<.7?arco(u/.7,64):arco((u-.7)/.3,14));}
+          f.e.neve=0;foeAt(f,home.x,home.y,toward);if(t<X.end-.04)return cena(f,'open',span(t,X.home,X.end-.04));
+          idleFoe(w,b,f);
+        },cam:t=>t<X.go?{x:home.x,y:home.y,z:28,zoom:1.2,rate:6}:t<X.hit[0]-.08?{x:lerp(f.e.x,h.x,.5),y:lerp(f.e.y,h.y,.5),z:20,zoom:1.08,rate:8}:t<X.recua+.1?{x:lerp(h.x,f.e.x,.4),y:lerp(h.y,f.e.y,.4),z:26,zoom:1.12,rate:7}:t<X.hit[1]+.35?{x:h.x,y:h.y,z:24,zoom:1.24,rate:9}:null,cine:t=>t<X.hit[1]+.4};
+      },
+      /* ----- Aranha-Cristal ----- */
+      // Agulhada: corre na ponta das patas, espeta duas vezes, ergue as duas da frente juntas e crava.
+      agulhada(w,b,f){
+        const X=TIMES.agulhada,home=f.home,h=b.home,s=(home.x-home.y)-(h.x-h.y)<0?-1:1,stop={x:h.x+s*40,y:h.y-s*40},toward=unit(h.x-home.x,h.y-home.y),bate=unit(h.x-stop.x,h.y-stop.y);
+        const cues=[cue(0,()=>{scene(w,b,f,'aranha_agulhada',X,{stop});sfx(w,'spiderHiss');}),cue(X.go,()=>sfx(w,'spiderRun')),...X.hit.map((t,i)=>cue(t-.05,()=>sfx(w,i===2?'glassStabBig':'glassStab'))),cue(X.back,()=>sfx(w,'spiderRun'))];
+        return{end:X.end,strikes:blocks(f,'agulhada'),cues,pose(w,t){
+          if(t<X.go){foeAt(f,home.x-toward.x*6*smooth(t/X.go),home.y-toward.y*6*smooth(t/X.go),toward);return cena(f,'raise',t/X.go*.7);}
+          const chega=X.hit[0]-.2;
+          if(t<chega){const k=smooth(span(t,X.go,chega));foeAt(f,lerp(home.x-toward.x*6,stop.x,k),lerp(home.y-toward.y*6,stop.y,k),toward);return cena(f,'run',(t*4.4)%1);}
+          if(t<X.back){const r=5*[0,1,2].reduce((v,i)=>Math.max(v,arco(span(t,X.hit[i]-.05,X.hit[i]+.2),1)),0);foeAt(f,stop.x+bate.x*r,stop.y+bate.y*r,bate);
+            if(t<X.hit[1]-.12)return cena(f,'stab',span(t,X.hit[0]-.16,X.hit[0]+.12));
+            if(t<X.ergue)return cena(f,'stab',span(t,X.hit[1]-.12,X.hit[1]+.14));
+            if(t<X.hit[2]-.08)return cena(f,'raise',span(t,X.ergue,X.hit[2]-.16));
+            return cena(f,'both',span(t,X.hit[2]-.08,X.back));}
+          if(t<X.home){const k=smooth(span(t,X.back,X.home));foeAt(f,lerp(stop.x,home.x,k),lerp(stop.y,home.y,k),toward);return cena(f,'run',1-(t*3.4)%1);}
+          idleFoe(w,b,f);
+        },cam:t=>t<X.go?{x:home.x,y:home.y,z:30,zoom:1.2,rate:5}:t<X.hit[0]-.25?{x:lerp(f.e.x,h.x,.4),y:lerp(f.e.y,h.y,.4),z:24,zoom:1.1,rate:8}:t<X.back?{x:lerp(h.x,stop.x,.4),y:lerp(h.y,stop.y,.4),z:t<X.ergue?24:34,zoom:t<X.ergue?1.2:1.26,rate:9}:null};
+      },
+      // Fio de Vidro: vira a boca do geodo, laça a Aurora de longe e manda a luz do lampião pelo fio.
+      fio(w,b,f){
+        const X=TIMES.fio,home=f.home,h=b.home,toward=unit(h.x-home.x,h.y-home.y);
+        const cues=[cue(0,()=>{scene(w,b,f,'aranha_fio',X,{});sfx(w,'glassGather');}),cue(X.lanca,()=>sfx(w,'threadShot')),cue(X.pega,()=>sfx(w,'threadWrap')),cue(X.hit[0]-.04,()=>sfx(w,'threadPulse')),cue(X.hit[1]-.34,()=>sfx(w,'threadRise')),cue(X.hit[1]-.03,()=>sfx(w,'threadBurst'))];
+        return{end:X.end,strikes:blocks(f,'fio'),cues,pose(w,t){
+          const puxa=t>X.pega?2.5*Math.sin(Math.min(1,(t-X.pega)*5)*Math.PI/2)*(1-span(t,X.solta,X.solta+.2)):0;foeAt(f,home.x-toward.x*puxa,home.y-toward.y*puxa,toward);
+          if(t<X.lanca)return cena(f,'spin',span(t,X.tece,X.lanca-.1));
+          if(t<X.solta+.1)return cena(f,'spin',.999);
+          if(t<X.end-.05)return cena(f,'spin',1-span(t,X.solta+.1,X.end-.05));
+          idleFoe(w,b,f);
+        },cam:t=>t<X.lanca?{x:home.x,y:home.y,z:40,zoom:1.24,rate:5}:t<X.pega?{x:lerp(home.x,h.x,.5),y:lerp(home.y,h.y,.5),z:30,zoom:1.04,rate:8}:t<X.hit[1]+.4?{x:lerp(home.x,h.x,.86),y:lerp(home.y,h.y,.86),z:26,zoom:1.2,rate:t<X.hit[1]?5:12}:null};
+      },
+      // Descida: encolhe as patas, some pelo fio, a sombra procura a Aurora, ela cai ao lado e ainda varre com as patas da frente.
+      descida(w,b,f){
+        const X=TIMES.descida,home=f.home,h=b.home,s=(home.x-home.y)-(h.x-h.y)<0?-1:1,stop={x:h.x+s*33,y:h.y-s*33},toward=unit(h.x-home.x,h.y-home.y),bate=unit(h.x-stop.x,h.y-stop.y),ALTO=340;
+        const cues=[cue(0,()=>{scene(w,b,f,'aranha_descida',X,{stop});sfx(w,'spiderHiss');}),cue(X.sobe,()=>sfx(w,'threadClimb')),cue(X.sombra+.2,()=>sfx(w,'glassTick')),cue(X.cai,()=>sfx(w,'threadDrop')),cue(X.hit[0]-.03,()=>sfx(w,'spiderLand')),cue(X.hit[1]-.06,()=>sfx(w,'glassStabBig')),cue(X.back,()=>sfx(w,'spiderRun'))];
+        return{end:X.end,strikes:blocks(f,'descida'),cues,pose(w,t){
+          if(t<X.sobe){foeAt(f,home.x,home.y,toward);return cena(f,'curl',t/X.sobe);}
+          if(t<X.some){foeAt(f,home.x,home.y,toward);return cena(f,'hang',(t*1.6)%1,ALTO*entra(span(t,X.sobe,X.some)));}
+          if(t<X.cai){foeAt(f,stop.x,stop.y,bate);f.e.state='cena';f.e.clip=['hang',0];f.e.lift=ALTO;f.e.hide=true;return;}
+          if(t<X.hit[0]){foeAt(f,stop.x,stop.y,bate);return cena(f,'hang',.3,ALTO*(1-entra(span(t,X.cai,X.hit[0]))));}
+          if(t<X.back){foeAt(f,stop.x,stop.y,bate);if(t<X.hit[0]+.2)return cena(f,'shut',.55*(1-span(t,X.hit[0],X.hit[0]+.2)));return t<X.hit[1]-.08?cena(f,'raise',span(t,X.hit[0]+.2,X.hit[1]-.14)):cena(f,'both',span(t,X.hit[1]-.08,X.back));}
+          if(t<X.home){const k=smooth(span(t,X.back,X.home));foeAt(f,lerp(stop.x,home.x,k),lerp(stop.y,home.y,k),toward);return cena(f,'run',1-(t*3.4)%1);}
+          idleFoe(w,b,f);
+        },cam:t=>t<X.sobe?{x:home.x,y:home.y,z:30,zoom:1.2,rate:5}:t<X.some?{x:home.x,y:home.y,z:30+80*span(t,X.sobe,X.some),zoom:1.12,rate:6}:t<X.cai?{x:h.x,y:h.y,z:44,zoom:1.12,rate:4}:t<X.back?{x:lerp(h.x,stop.x,.35),y:lerp(h.y,stop.y,.35),z:24,zoom:1.26,rate:12}:null};
+      },
+      // Teia Fechada (golpe em preparo): a teia se abre no chão, três fios estalam, a borda sobe e o casulo estoura.
+      teia(w,b,f,scale){
+        const X=TIMES.teia,home=f.home,h=b.home,toward=unit(h.x-home.x,h.y-home.y);
+        const cues=[cue(0,()=>{scene(w,b,f,'aranha_teia',X,{});sfx(w,'webCast');}),...X.hit.slice(0,3).map(t=>cue(t-.03,()=>sfx(w,'webSnap'))),cue(X.fecha,()=>sfx(w,'webClose')),cue(X.hit[3]-.03,()=>sfx(w,'webBurst'))];
+        return{end:X.end,strikes:blocks(f,'teia',scale),cues,pose(w,t){
+          foeAt(f,home.x,home.y,toward);
+          if(t<X.fecha)return cena(f,'weave',(t*1.9)%1);
+          if(t<X.hit[3]-.1)return cena(f,'raise',span(t,X.fecha,X.hit[3]-.3));
+          if(t<X.hit[3]+.4)return cena(f,'both',span(t,X.hit[3]-.1,X.hit[3]+.4));
+          idleFoe(w,b,f);
+        },cam:t=>t<X.tece?{x:home.x,y:home.y,z:38,zoom:1.22,rate:6}:t<X.fecha?{x:lerp(h.x,home.x,.1),y:lerp(h.y,home.y,.1),z:22,zoom:1.12,rate:6}:t<X.hit[3]+.5?{x:h.x,y:h.y,z:28,zoom:t<X.hit[3]?1.3:1.16,rate:t<X.hit[3]?3:13}:null,cine:t=>t<X.hit[3]+.5};
+      },
+      // Geodo (golpe em preparo): fechada, o cristal guarda a cor do último golpe; ao abrir, devolve lascas dessa cor.
+      geodo(w,b,f,scale){
+        const X=TIMES.geodo,home=f.home,h=b.home,toward=unit(h.x-home.x,h.y-home.y),tom=f.tom;
+        const cues=[cue(0,()=>{scene(w,b,f,'aranha_geodo',X,{tom});sfx(w,'glassGather');}),cue(X.abre,()=>sfx(w,'geodeOpen')),...X.hit.map((t,i)=>cue(t-.04,()=>sfx(w,i===3?'glassStabBig':'glassStab')))];
+        return{end:X.end,strikes:blocks(f,'geodo',scale),cues,pose(w,t){
+          const treme=t<X.abre?Math.sin(t*66)*1.4*(t/X.abre):0;foeAt(f,home.x+treme,home.y-treme,toward);
+          if(t<X.abre)return cena(f,'shut',.999);
+          if(t<X.abre+.34)return cena(f,'shut',1-span(t,X.abre,X.abre+.34));
+          if(t<X.hit[3]-.2)return cena(f,'weave',(t*1.6)%1);
+          if(t<X.hit[3]+.3)return cena(f,'both',span(t,X.hit[3]-.1,X.hit[3]+.3));
+          f.e.tom=null;idleFoe(w,b,f);
+        },cam:t=>t<X.abre+.5?{x:home.x,y:home.y,z:52,zoom:1.16,rate:6}:t<X.hit[3]+.4?{x:lerp(h.x,home.x,.12),y:lerp(h.y,home.y,.12),z:30,zoom:1.16,rate:8}:null,cine:t=>t<X.hit[3]+.4};
+      },
+      // Três golpes com o badalo arrancado: varre, volta varrendo pelo outro lado e desce com o peso todo.
+      martelo(w,b,f){
+        const X=TIMES.martelo,home=f.home,h=b.home,s=(home.x-home.y)-(h.x-h.y)<0?-1:1,stop={x:h.x+s*35,y:h.y-s*35},toward=unit(h.x-home.x,h.y-home.y),bate=unit(h.x-stop.x,h.y-stop.y);
+        const cues=[cue(0,()=>{scene(w,b,f,'monge_martelo',X,{stop});sfx(w,'monkHum');}),cue(X.go,()=>sfx(w,'monkSteps')),cue(X.hit[0]-.12,()=>sfx(w,'clapperSwing')),cue(X.hit[1]-.12,()=>sfx(w,'clapperSwing')),cue(X.hit[2]-.03,()=>sfx(w,'clapperSlam')),cue(X.back,()=>sfx(w,'monkSteps'))];
+        return{end:X.end,strikes:blocks(f,'martelo'),cues,pose(w,t){
+          if(t<X.go){const k=smooth(t/X.go);foeAt(f,home.x-toward.x*7*k,home.y-toward.y*7*k,toward);return cena(f,'arma',t/X.go*.8);}
+          const chega=X.hit[0]-.24;
+          if(t<chega){const k=smooth(span(t,X.go,chega));foeAt(f,lerp(home.x-toward.x*7,stop.x,k),lerp(home.y-toward.y*7,stop.y,k),toward);return cena(f,'walk',(t*2.6)%1,arco((k*2)%1,5));}
+          if(t<X.back){const r=6*[0,1,2].reduce((v,i)=>Math.max(v,arco(span(t,X.hit[i]-.06,X.hit[i]+.22),1)),0);foeAt(f,stop.x+bate.x*r,stop.y+bate.y*r,bate);
+            if(t<X.vira)return cena(f,'varre',span(t,chega,X.hit[0]+.14));
+            if(t<X.ergue)return cena(f,'varre',1-span(t,X.vira+.06,X.hit[1]+.12)*.9);
+            if(t<X.hit[2]-.12)return cena(f,'ergue',span(t,X.ergue,X.hit[2]-.16),2*span(t,X.ergue,X.hit[2]-.16));
+            return cena(f,'bate',span(t,X.hit[2]-.12,X.back)**.8);}
+          if(t<X.home){const k=smooth(span(t,X.back,X.home));foeAt(f,lerp(stop.x,home.x,k),lerp(stop.y,home.y,k),toward);return cena(f,'walk',1-(t*2.2)%1);}
+          idleFoe(w,b,f);
+        },cam:t=>t<X.go?{x:home.x,y:home.y,z:34,zoom:1.2,rate:5}:t<X.hit[0]-.25?{x:lerp(f.e.x,h.x,.4),y:lerp(f.e.y,h.y,.4),z:26,zoom:1.1,rate:8}:t<X.back?{x:lerp(h.x,stop.x,.4),y:lerp(h.y,stop.y,.4),z:t<X.ergue?26:38,zoom:t<X.ergue?1.2:1.28,rate:9}:null};
+      },
+      // Uma corda desce do escuro; ele a puxa três vezes, e três sinos respondem por cima da Aurora.
+      corda(w,b,f){
+        const X=TIMES.corda,home=f.home,h=b.home,toward=unit(h.x-home.x,h.y-home.y);
+        const cues=[cue(0,()=>{scene(w,b,f,'monge_corda',X,{});sfx(w,'ropeGrab');}),...X.puxa.map(t=>cue(t-.06,()=>sfx(w,'ropePull'))),...X.hit.map((t,i)=>cue(t-.04,()=>sfx(w,'skyBell'+i)))];
+        return{end:X.end,strikes:blocks(f,'corda'),cues,pose(w,t){
+          foeAt(f,home.x,home.y,toward);
+          if(t<X.puxa[0]-.28)return cena(f,'pega',span(t,X.pega,X.puxa[0]-.3));
+          if(t<X.solta){const i=Math.max(0,X.puxa.filter(p=>t>=p-.28).length-1);return cena(f,'puxa',span(t,X.puxa[i]-.28,(X.puxa[i+1]??X.solta+.28)-.28));}
+          if(t<X.end-.05)return cena(f,'pega',1-span(t,X.solta,X.end-.05));
+          idleFoe(w,b,f);
+        },cam:t=>t<X.puxa[0]-.1?{x:home.x,y:home.y,z:58,zoom:1.14,rate:5}:t<X.hit[2]+.4?{x:lerp(home.x,h.x,.82),y:lerp(home.y,h.y,.82),z:46,zoom:1.12,rate:6}:null};
+      },
+      // Pede silêncio: o que a Aurora fez por último perde a voz, a não ser que ela se defenda no instante certo.
+      voto(w,b,f){
+        const X=TIMES.voto,home=f.home,h=b.home,toward=unit(h.x-home.x,h.y-home.y);
+        const cues=[cue(0,()=>{scene(w,b,f,'monge_voto',X,{});}),cue(X.cala,()=>sfx(w,'hushSign')),cue(X.vai,()=>sfx(w,'hushGo')),cue(X.hit[0]-.03,()=>sfx(w,'hushHit'))];
+        return{cala:true,end:X.end,strikes:blocks(f,'voto'),cues,pose(w,t){
+          foeAt(f,home.x,home.y,toward);
+          if(t<X.hit[0]+.45)return cena(f,'cala',span(t,X.cala*.4,X.vai)*.92);
+          if(t<X.end-.1)return cena(f,'cala',.92*(1-span(t,X.hit[0]+.45,X.end-.1)));
+          idleFoe(w,b,f);
+        },cam:t=>t<X.vai?{x:home.x,y:home.y,z:56,zoom:1.32,rate:5}:t<X.hit[0]+.5?{x:h.x,y:h.y,z:26,zoom:1.26,rate:6}:null};
+      },
+      // Dobre Mudo (golpe em preparo): um sino enorme cai por cima dela e toca com ela dentro; o último golpe o parte.
+      dobreMudo(w,b,f,scale){
+        const X=TIMES.dobreMudo,home=f.home,h=b.home,toward=unit(h.x-home.x,h.y-home.y);
+        const cues=[cue(0,()=>{scene(w,b,f,'monge_dobre',X,{});sfx(w,'monkHum');}),cue(X.cai-.4,()=>sfx(w,'giantFall')),cue(X.hit[0]-.03,()=>sfx(w,'giantLand')),cue(X.hit[1]-.03,()=>sfx(w,'giantRing')),cue(X.hit[2]-.03,()=>sfx(w,'giantRing')),cue(X.bate,()=>sfx(w,'clapperSwing')),cue(X.hit[3]-.03,()=>sfx(w,'giantBreak'))];
+        return{end:X.end,strikes:blocks(f,'dobreMudo',scale),cues,pose(w,t){
+          foeAt(f,home.x,home.y,toward);
+          if(t<X.cai)return cena(f,'abre',span(t,X.abre,X.cai-.1));
+          if(t<X.hit[2]+.3)return cena(f,'casting',(t*1.3)%1);
+          if(t<X.hit[3]-.14)return cena(f,'ergue',span(t,X.hit[2]+.3,X.hit[3]-.2));
+          if(t<X.hit[3]+.5)return cena(f,'bate',span(t,X.hit[3]-.14,X.hit[3]+.5)**.8);
+          idleFoe(w,b,f);
+        },cam:t=>t<X.abre+.4?{x:home.x,y:home.y,z:54,zoom:1.2,rate:6}:t<X.hit[3]+.5?{x:lerp(h.x,home.x,.08),y:lerp(h.y,home.y,.08),z:36,zoom:t<X.hit[2]+.2?1.2:t<X.hit[3]?1.32:1.14,rate:t<X.hit[3]?4:13}:null,cine:t=>t<X.hit[3]+.5};
+      },
+      // Grande Silêncio (golpe em preparo): enquanto ele reza, cada comando usado perde a voz. No fim, o som todo volta de uma vez.
+      silencio(w,b,f,scale){
+        const X=TIMES.silencio,home=f.home,h=b.home,toward=unit(h.x-home.x,h.y-home.y);
+        const cues=[cue(0,()=>{scene(w,b,f,'monge_silencio',X,{});sfx(w,'silenceFall');}),...X.hit.slice(0,3).map(t=>cue(t-.03,()=>sfx(w,'silencePulse'))),cue(X.junta,()=>sfx(w,'silenceGather')),cue(X.hit[3]-.03,()=>sfx(w,'silenceEnd'))];
+        return{end:X.end,strikes:blocks(f,'silencio',scale),cues,pose(w,t){
+          foeAt(f,home.x,home.y,toward);
+          if(t<X.apaga)return cena(f,'reza',1-.4*span(t,0,X.apaga));
+          if(t<X.junta)return cena(f,'cala',.3+.62*arco(((t-X.hit[0]+.18)/.36%1+1)%1,1));
+          if(t<X.hit[3]-.2)return cena(f,'reza',span(t,X.junta,X.junta+.4)*.9);
+          if(t<X.hit[3]+.5)return cena(f,'abre',span(t,X.hit[3]-.2,X.hit[3]+.12));
+          idleFoe(w,b,f);
+        },cam:t=>t<X.apaga?{x:home.x,y:home.y,z:44,zoom:1.24,rate:6}:t<X.hit[3]+.5?{x:lerp(h.x,home.x,.12),y:lerp(h.y,home.y,.12),z:28,zoom:t<X.junta?1.18:t<X.hit[3]?1.32:1.12,rate:t<X.hit[3]?4:13}:null,cine:t=>t<X.hit[3]+.5};
+      },
     };Object.assign(M,extra);
-    const PREP={dobre:t=>t<.5?['cast',t/.5]:['casting',(t*1.1)%1],hora:t=>['still',(t*.9)%1],anel:t=>t<.5?['cast',t/.5]:['casting',(t*1.1)%1],engole:t=>t<.55?['inhale',t/.55]:['maw',(t*1.1)%1],
+    const PREP={dobreMudo:t=>t<.6?['abre',t/.6]:['casting',(t*1.1)%1],silencio:t=>t<.6?['reza',t/.6]:['still',(t*.8)%1],teia:t=>['weave',(t*1.2)%1],geodo:t=>['shut',t/.6],avalanche:t=>t<.5?['cast',t/.5]:['casting',(t*1.1)%1],bola:t=>t<.55?['tuck',t/.55]:['ball',(t*1.4)%1],dobre:t=>t<.5?['cast',t/.5]:['casting',(t*1.1)%1],hora:t=>['still',(t*.9)%1],anel:t=>t<.5?['cast',t/.5]:['casting',(t*1.1)%1],engole:t=>t<.55?['inhale',t/.55]:['maw',(t*1.1)%1],
       toco:t=>t<.7?['freeze',t/.7]:['frozen',(t*.8)%1],broto:t=>t<.7?['fold',t/.7]:['bud',(t*.8)%1],casca:t=>t<.5?['tuck',t/.5]:['shut',(t*.8)%1],
       juramento:t=>t<.6?['kneel',t/.6]:['vow',(t*1.1)%1],roseiral:t=>t<.3?['lift',t/.3]:t<.6?['plant',(t-.3)/.3]:['casting',(t*1.1)%1]};
     // Câmera de quem não traz a sua: mostra quem ataca e desliza até a Aurora na hora do golpe.

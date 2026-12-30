@@ -3,7 +3,7 @@
  * Pixel art procedural de 128×58 px lógicos, ampliada sem suavização pelo CSS. Uma camada-base é
  * desenhada uma vez por capítulo; por cima, a cada quadro (12 fps, como sprite), entram a água que
  * reflete a janela, as chamas, os vaga-lumes, o brilho que corre no vidro e a semente pulsando.
- *   AuroraExpeditionArt.mount(canvas, 'archive' | 'glasshouse' | 'forest')
+ *   AuroraExpeditionArt.mount(canvas, 'archive' | 'glasshouse' | 'forest' | 'mountain')
  */
 (function (root) {
   'use strict';
@@ -304,7 +304,35 @@
     for(const [x,y]of [[24,25],[103,20],[94,32],[76,13]])if(f%24<15){out.set(x,y,F.amber[2]);if(f%24<7)out.set(x,y-1,F.amber[3]);}
   }
 
-  const SCENES = { archive: [archiveBase, archiveFrame], glasshouse: [glassBase, glassFrame], forest: [forestBase, forestFrame] };
+  /* Montanha: noite de aurora sobre os picos, o mosteiro com uma única janela acesa e o caminho de lampiões na neve. */
+  const N={sky:pal(['#050a1c','#0a1632','#12264e','#1e3e6c','#34608c']),rock:pal(['#0a1430','#142850','#24447a','#3e6ca4','#6ca0cc']),snow:pal(['#24406c','#4a78a8','#84b4d4','#c0e0ee','#f4fdff']),aur:pal(['#14465a','#288c84','#5cd0a4','#b8ffd4']),roxo:pal(['#2a2060','#5a48a0','#9c88dc']),lamp:pal(['#8a4420','#f0983c','#ffd884','#fffbe0']),ink:hex('#04081a')};
+  const pico=(x,l)=>l.reduce((m,[cx,top,k])=>Math.min(m,top+Math.abs(x-cx)*k+noise(x,top,5)*4+noise(x,top+9,2)*1.6),99),FUNDO=[[18,20,.8],[48,12,.95],[84,17,.8],[112,10,1]],MEIO=[[30,27,.62],[70,18,.78],[106,29,.55]],chaoN=x=>47+Math.sin(x*.06+1)*2.4;
+  function mountainBase(){
+    const b=buffer();
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++)b.ramp(x,y,N.sky,.1+y/H*.8+noise(x,y,9)*.1);
+    for(let n=0;n<46;n++)b.set(hash(n)*W,hash(n+90)*30,n%5?N.rock[4]:N.snow[4]);
+    for(let y=4;y<13;y++)for(let x=8;x<19;x++)if(Math.hypot(x-13,y-8)<4.3&&Math.hypot(x-15,y-6.6)>3.6)b.set(x,y,N.snow[4]);
+    for(const [L,c,s]of[[FUNDO,0,.1],[MEIO,1,.24]])for(let x=0;x<W;x++){const t=pico(x,L);for(let y=Math.ceil(t);y<H;y++){const luz=pico(x+1,L)>t?1:0,neve=y-t<5+noise(x,y,3)*7;if(neve)b.ramp(x,y,N.snow,s+luz*.42+noise(x,y,2)*.18);else b.ramp(x,y,N.rock,s*.5+luz*.24+noise(x,y,3)*.22);}}
+    // mosteiro na encosta: três corpos, telhados com neve e a torre do sino
+    const casa=(x0,x1,y0,y1,k)=>{for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)b.ramp(x,y,N.rock,x===x0?.62:.18+noise(x,y,2)*.2);for(let i=-2;i<(x1-x0)+2;i++){const h=Math.round((1-Math.abs(i-(x1-x0-1)/2)/((x1-x0)/2+2))*k);for(let y=y0-h;y<y0+1;y++)b.set(x0+i,y,y===y0-h?N.snow[4]:y===y0-h+1?N.snow[3]:N.ink);}};
+    casa(74,90,34,45,5);casa(66,76,37,46,3);casa(88,99,37,46,3);casa(79,86,22,35,6);for(let y=25;y<29;y++)for(let x=81;x<84;x++)b.set(x,y,N.ink);
+    for(let x=0;x<W;x++)for(let y=Math.round(chaoN(x));y<H;y++)b.ramp(x,y,N.snow,.5-(y-chaoN(x))*.035+(y-chaoN(x)<1?.4:0)+noise(x,y,4)*.16);
+    for(let y=46;y<H;y++){const u=(y-46)/12,cx=82-u*u*42+Math.sin(u*4)*5;for(let x=Math.round(cx-1-u*5);x<cx+1+u*5;x++)b.ramp(x,y,N.snow,.1+noise(x,y,2)*.25);}
+    for(const [x,h]of[[8,15],[17,11],[118,17],[108,12],[125,12]]){const y0=Math.round(chaoN(x))+3;for(let i=0;i<h;i++){const l=Math.round((i%4+i*.35)*.75);for(let d=-l;d<=l;d++)b.set(x+d,y0-h+i,d<-l+2&&i%4<3?N.snow[3]:N.ink);}}
+    return b;
+  }
+  const LAMPS=[[74,49],[62,51],[52,55]];
+  function mountainFrame(base,out,f){
+    out.d.set(base.d);
+    // a aurora ondula só onde ainda é céu
+    for(let x=0;x<W;x++)for(const [y0,p,k,v]of[[9,N.aur,.05,1],[16,N.roxo,.043,-1]]){const c=y0+Math.sin(x*k+f*.045*v)*5+Math.sin(x*.13+f*.03)*1.6,l=7+Math.sin(x*.21+f*.07)*4;for(let y=Math.round(c);y<c+l;y++){if(y<0||y>=Math.min(pico(x,FUNDO),pico(x,MEIO))||x>76&&x<89&&y>15)continue;const u=(y-c)/l;if(dith(x,y)<.72*(1-u))out.set(x,y,p[Math.max(0,Math.round((1-u)*(p.length-1)))]);}}
+    const jan=(x,y,w,h,k)=>{for(let j=0;j<h;j++)for(let i=0;i<w;i++)out.set(x+i,y+j,N.lamp[k]);};
+    jan(81,38,2,3,f%30<27?2:1);out.set(81,38,N.lamp[3]);
+    for(const [i,[x,y]]of LAMPS.entries()){const k=.5+.5*Math.sin(f*.5+i*2);for(let q=-3;q<=3;q++)for(let r=-3;r<=3;r++)if(Math.hypot(q,r)<2+k&&dith(x+q,y+r)<.4)out.set(x+q,y+r-2,N.lamp[1]);out.set(x,y,N.ink);out.set(x,y-1,N.ink);out.set(x,y-2,N.lamp[3]);out.set(x,y-3,N.lamp[2]);}
+    for(let n=0;n<34;n++){const v=.22+hash(n+3)*.3,y=(hash(n+7)*H+f*v)%H,x=(hash(n)*W+Math.sin(f*.05+n)*4+W+f*.12)%W;out.set(x,y,n%3?N.snow[3]:N.snow[4]);}
+  }
+
+  const SCENES = { archive: [archiveBase, archiveFrame], glasshouse: [glassBase, glassFrame], forest: [forestBase, forestFrame], mountain: [mountainBase, mountainFrame] };
   const bases = {}, live = new Set();
   let raf = 0, last = 0, frameNo = 0;
   const reduced = () => root.matchMedia?.('(prefers-reduced-motion: reduce)').matches;

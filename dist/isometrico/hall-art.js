@@ -31,7 +31,7 @@
   }
 
   // Salas grandes com arte própria (piso, enfeites, vida) e os vãos que elas trazem: cada uma no seu arquivo.
-  const BIG={deep:'AuroraCistern',palm:'AuroraPalm',cellar:'AuroraCellar',guard:'AuroraGuard',grove:'AuroraGrove',kiln:'AuroraKiln',hamlet:'AuroraHamlet',campMata:'AuroraCampArt',campVidro:'AuroraCampArt'},BAYS={lancetas:'AuroraGuard',tapete:'AuroraGuard',armas:'AuroraGuard',garrafas:'AuroraCellar',vitral:'AuroraCellar',sluice:'AuroraCistern',estufa:'AuroraPalm',lua:'AuroraPalm'},big=room=>BIG[room.theme]&&root[BIG[room.theme]];
+  const BIG={deep:'AuroraCistern',palm:'AuroraPalm',cellar:'AuroraCellar',guard:'AuroraGuard',grove:'AuroraGrove',kiln:'AuroraKiln',hamlet:'AuroraHamlet',snowbound:'AuroraSnowbound',slope:'AuroraSlope',mine:'AuroraMine',abbey:'AuroraAbbey',peak:'AuroraPeak',campMata:'AuroraCampArt',campNeve:'AuroraCampArt',campVidro:'AuroraCampArt'},BAYS={lancetas:'AuroraGuard',tapete:'AuroraGuard',armas:'AuroraGuard',garrafas:'AuroraCellar',vitral:'AuroraCellar',sluice:'AuroraCistern',estufa:'AuroraPalm',lua:'AuroraPalm'},big=room=>BIG[room.theme]&&root[BIG[room.theme]];
 
   /* ---------- Paredes ---------- */
   function wallSheet(len,bays,seed){
@@ -167,9 +167,14 @@
     cellar:{wall:112,calm:[1.08,.86,1.04],stone:ST.wine,floor:()=>root.AuroraCellar.tone,
       bays:{n:[[0,100,'blind'],[100,196,'garrafas'],[196,292,'garrafas'],[292,390,'blind'],[390,514,'vitral'],[514,613,'blind']],w:[[0,85,'garrafas'],[85,153,'door'],[153,249,'blind'],[249,320,'garrafas'],[320,392,'blind']]}},
     grove:{wall:112,calm:[.70,.98,1.10],lift:1.2,stone:ST.moss,floor:()=>root.AuroraGrove.tone,bays:{n:[],w:[]}},
+    slope:{wall:126,calm:[.66,.94,1.34],cru:1.16,stone:ST.steel,floor:room=>root.AuroraSlope.da(room),bays:{n:[],w:[]}},
+    mine:{wall:126,calm:[.66,.94,1.34],cru:1.2,stone:ST.steel,floor:room=>root.AuroraMine.da(room),bays:{n:[],w:[]}},
+    abbey:{wall:126,calm:[.66,.94,1.34],cru:1.2,stone:ST.steel,floor:room=>root.AuroraAbbey.da(room),bays:{n:[],w:[]}},
+    peak:{wall:126,calm:[.66,.94,1.34],cru:1.2,stone:ST.steel,floor:room=>root.AuroraPeak.da(room),bays:{n:[],w:[]}},
     kiln:{wall:112,calm:[1.06,.95,.95],lift:1.16,stone:ST.bronze,floor:()=>root.AuroraKiln.tone,bays:{n:[],w:[]}},
     hamlet:{wall:126,calm:[.92,1.05,1.0],lift:1.12,stone:ST.bronze,floor:()=>root.AuroraHamlet.tone,bays:{n:[],w:[]}},
-    campMata:{calm:[1,1,1],bays:{n:[],w:[]}},campVidro:{calm:[1,1,1],bays:{n:[],w:[]}}, // o planetinha se desenha sozinho (camp-art.js)
+    snowbound:{wall:126,calm:[.66,.94,1.34],cru:1.16,stone:ST.steel,floor:()=>root.AuroraSnowbound.tone,bays:{n:[],w:[]}},
+    campMata:{calm:[1,1,1],bays:{n:[],w:[]}},campNeve:{calm:[1,1,1],bays:{n:[],w:[]}},campVidro:{calm:[1,1,1],bays:{n:[],w:[]}}, // o planetinha se desenha sozinho (camp-art.js)
     guard:{wall:112,calm:[.86,.97,1.19],stone:ST.steel,floor:()=>root.AuroraGuard.tone,
       bays:{n:[[0,110,'armas'],[110,220,'lancetas'],[220,300,'blind'],[300,380,'blind'],[380,460,'blind'],[460,540,'blind'],[540,613,'blind']],w:[[0,28,'slit'],[28,142,'tapete'],[142,222,'blind'],[222,302,'blind'],[302,392,'blind']]}},
     archive:{calm:[.84,1,1.22],stone:ST.sea,n:['books','sea','blind'],w:['blind','books'],floor:()=>parquet(PAL.deck)},
@@ -250,12 +255,12 @@
     const g=Math.sin(x*.07+Math.sin(y*.9+j)*2+j*7)+n(F(x/9),F(y/2),j)*.8;return PAL.deck[clamp(2+(n(i,j)>.6?1:n(i,j)<.2?-1:0)+(g>1.25?1:g<-.6?-1:0)+(v<2.4?1:0),1,4)];
   }
   function floor(g,o,room){
-    const pl=plan(room),own=big(room),hall=room.theme==='hall',tone=hall?nave:pl.floor(),N=layout(room).n,rs=N.find(b=>b[2]==='roseS');
+    const pl=plan(room),own=big(room),hall=room.theme==='hall',tone=hall?nave:pl.floor(room),N=layout(room).n,rs=N.find(b=>b[2]==='roseS');
     const W=g.canvas.width,HH=g.canvas.height,[c,k]=sheet(W,HH),im=k.createImageData(W,HH),d=im.data;
     for(let py=0;py<HH;py++)for(let qx=0;qx<W;qx++){
       const sx=qx-o.x+.5,sy=py-o.y+.5,x=(sx+2*sy)*.75,y=(2*sy-sx)*.75;if(x<B.x0-2||y<B.y0-2||x>B.x1+2||y>B.y1+2)continue;
       let [r,gg,b]=tone(x,y),m=1;
-      if(pl.calm){const t=pl.calm,L=r*.3+gg*.59+b*.11,v=(17+L*.31)*(pl.lift||1),k=.13;r=t[0]*v+r*k;gg=t[1]*v+gg*k;b=t[2]*v+b*k;}
+      if(pl.cru){r*=pl.cru;gg*=pl.cru;b*=pl.cru;}else if(pl.calm){const t=pl.calm,L=r*.3+gg*.59+b*.11,v=(17+L*.31)*(pl.lift||1),k=.13;r=t[0]*v+r*k;gg=t[1]*v+gg*k;b=t[2]*v+b*k;}
       // Sombra ao pé das paredes, em pontilhado; luz da rosácea deitada na arena.
       const wall=Math.min(x-B.x0,y-B.y0),bay=((qx&1)*2+(py&1)*3)%4/4;if(wall<34)m-=.12+.3*clamp(F((34-wall)/34*4+bay)/4,0,1);
       const lx=x-((hall?952:266)+(y-(hall?190:130))*.42),ly=(y-(hall?176:124))*.92,ld=Math.hypot(lx,ly);
@@ -263,7 +268,7 @@
       if(own?.light)m*=own.light(x,y);
       const p=(py*W+qx)*4;d[p]=clamp(r*m,0,255);d[p+1]=clamp(gg*m,0,255);d[p+2]=clamp(b*m,0,255);d[p+3]=255;}
     k.putImageData(im,0,0);g.drawImage(c,0,0);
-    if(own)return own.floor(g,o);
+    if(own)return own.floor(g,o,room);
     if(!hall)return;
     brook(g,o);
     // Fendas compridas com luz de maré, e limo nas juntas.

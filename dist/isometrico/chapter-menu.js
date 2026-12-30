@@ -7,7 +7,8 @@
   const $ = id => document.getElementById(id);
   const fromKalandra = new URLSearchParams(location.search).get('jornada') === 'kalandra';
   const forest = new URLSearchParams(location.search).get('capitulo') === 'forest';
-  const gardens = !forest && root.AuroraIso.title === root.AuroraGardens.title;
+  const mountain = new URLSearchParams(location.search).get('capitulo') === 'mountain';
+  const gardens = !forest && !mountain && root.AuroraIso.title === root.AuroraGardens.title;
   const S = () => root.AuroraSound;
 
   /* Controles e Som moram nas Opções (../options.js); aqui ficam só atalhos para o caderno único. */
@@ -24,8 +25,8 @@
     const section = document.createElement('section');
     section.className = 'title-col';
     section.innerHTML = `
-      <h1>${forest ? 'Floresta dos<br>Ecos' : gardens ? 'Jardins de<br>Vidro' : 'Arquivo das<br>Marés'}</h1>
-      <p class="chapter-tag"><b>${forest ? 'Capítulo III' : gardens ? 'Capítulo II' : 'Capítulo I'}</b></p>
+      <h1>${mountain ? 'Montanha do<br>Silêncio' : forest ? 'Floresta dos<br>Ecos' : gardens ? 'Jardins de<br>Vidro' : 'Arquivo das<br>Marés'}</h1>
+      <p class="chapter-tag"><b>${mountain ? 'Capítulo IV' : forest ? 'Capítulo III' : gardens ? 'Capítulo II' : 'Capítulo I'}</b></p>
       <nav class="game-menu"></nav>`;
     const nav = section.querySelector('nav');
     play.className = 'primary';

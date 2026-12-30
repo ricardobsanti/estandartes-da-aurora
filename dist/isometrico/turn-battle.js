@@ -70,6 +70,20 @@
     // Dorme na praça como um monte de limo. Enfurecido, para de se mexer e conta os golpes que leva: bate uma vez para cada um.
     sineiro:{name:'Sapo-Sineiro',short:'Sineiro',hp:860,speed:2,first:2,approach:48,radius:18,height:80,hit:[2,30],num:72,boss:true,prize:'vozSino',material:'ichor',rage:'O sino bate dentro do Sapo-Sineiro!',
       pattern:['badalada','lingua','dobre','mergulho'],fury:['hora','mergulho','dobre','badalada','lingua'],furyAt:.5},
+    // Dorme na praça como um monte de neve. Enfurecido, vira bola: o gelo a engorda (cresce) e a brasa passa pela neve sem perder força.
+    carneiro:{name:'Carneiro-Avalanche',short:'Carneiro',hp:940,speed:2,first:2,approach:52,radius:18,height:84,hit:[-6,32],num:80,boss:true,prize:'chifreGeada',material:'stone',rage:'A montanha treme com o Carneiro!',
+      pattern:['marrada','cascos','avalanche','lascas'],fury:['bola','cascos','marrada','avalanche','lascas'],furyAt:.5},
+    // Dorme com o lampião de um mineiro preso no geodo. Enfurecida, fecha-se nele: o golpe repetido volta do cristal, o diferente racha.
+    aranha:{name:'Aranha-Cristal',short:'Aranha',hp:980,speed:2,first:2,approach:52,radius:19,height:88,hit:[-6,34],num:82,boss:true,prize:'agulhaVidro',fem:true,material:'stone',rage:'O geodo se acende dentro da Aranha!',
+      pattern:['agulhada','fio','teia','descida'],fury:['geodo','descida','fio','teia','agulhada'],furyAt:.5},
+    // Reza no alto do campanário. Tira a voz dos comandos: o último usado (Voto) ou, enquanto reza enfurecido, todos os que ela usar.
+    monge:{name:'Monge do Sino Mudo',short:'Monge',hp:1030,speed:2,first:2,approach:48,radius:16,height:96,hit:[-4,38],num:90,boss:true,prize:'bordaoMudo',material:'stone',rage:'O Monge arranca o próprio voto!',
+      pattern:['martelo','voto','corda','dobreMudo'],fury:['silencio','martelo','corda','dobreMudo','voto'],furyAt:.5},
+    novico:{name:'Noviço Oco',short:'Noviço',hp:110,speed:3,first:2,approach:30,radius:9,height:70,hit:[0,30],num:60,material:'ichor',pattern:['sineta','habito']},
+    badalo:{name:'Badalo',short:'Badalo',hp:120,speed:3,first:3,approach:28,radius:10,height:46,hit:[0,18],num:42,material:'stone',pattern:['bigorna','carrilhao']},
+    fiandeira:{name:'Fiandeira',short:'Fiandeira',hp:102,speed:3,first:2,approach:30,radius:9,height:66,hit:[4,28],num:58,fem:true,material:'stone',pattern:['laco','costura']},
+    boneco:{name:'Boneco Esquecido',short:'Boneco',hp:98,speed:3,first:2,approach:30,radius:10,height:60,hit:[0,24],num:52,material:'stone',pattern:['bolada','cabecada']},
+    apagavelas:{name:'Apaga-Velas',short:'Apaga-Velas',hp:88,speed:3,first:3,approach:30,radius:9,height:78,hit:[0,30],num:64,material:'ichor',pattern:['apagao','geada']},
     cincerro:{name:'Cincerro',short:'Cincerro',hp:88,speed:3,first:2,approach:28,radius:9,height:52,hit:[0,24],num:46,material:'stone',pattern:['repique','emborca']},
     escudeiro:{name:'Escudeiro Vazio',short:'Escudeiro',hp:74,speed:3,first:2,approach:62,radius:10,height:56,hit:[0,26],num:44,material:'stone',pattern:['trinca','queda']},
     caramujo:{name:'Caramujo',short:'Caramujo',hp:66,speed:3,first:2,approach:26,radius:10,height:40,hit:[0,18],material:'stone',pattern:['piao','bolha']},
@@ -117,6 +131,24 @@
     dobre:{name:'Dobre Fúnebre',note:'Dobre',cast:2,ranged:true,locks:['corte','brasa','corte'],furyLocks:['corte','brasa','luz','corte'],hits:BossMoves.TIMES.dobre.hit,damage:[8,8,8,21]},
     // Cada golpe que entra durante o preparo vira uma badalada (conta); a de número um sempre toca.
     hora:{name:'Hora Cheia',note:'Hora',cast:2,ranged:true,conta:true,locks:['gelo','brasa','gelo'],hold:'still',hits:BossMoves.TIMES.hora.hit,damage:[10,9,9,9,12]},
+    marrada:{name:'Marrada',hits:BossMoves.TIMES.marrada.hit,damage:[13,18],heavy:true},
+    cascos:{name:'Cascos de Gelo',note:'Cascos',ranged:true,hits:BossMoves.TIMES.cascos.hit,damage:[9,9,14]},
+    lascas:{name:'Chuva de Sincelos',note:'Sincelos',ranged:true,hits:BossMoves.TIMES.lascas.hit,damage:[8,8,8,12]},
+    avalanche:{name:'Avalanche',cast:2,ranged:true,locks:['brasa','corte','brasa'],furyLocks:['brasa','corte','luz','brasa'],hits:BossMoves.TIMES.avalanche.hit,damage:[9,9,9,23]},
+    // Dentro da bola, os golpes entram pela metade. Cada golpe de gelo põe mais neve (cresce: dano a mais por camada, até três); a brasa atravessa.
+    bola:{name:'Bola de Neve',cast:2,ranged:true,armor:.5,warn:'Neve fofa!',atravessa:'brasa',cresce:[4,6],locks:['brasa','corte','brasa'],hold:'ball',hits:BossMoves.TIMES.bola.hit,damage:[13,18]},
+    agulhada:{name:'Agulhada',hits:BossMoves.TIMES.agulhada.hit,damage:[9,9,17],heavy:true},
+    fio:{name:'Fio de Vidro',note:'Fio',ranged:true,hits:BossMoves.TIMES.fio.hit,damage:[12,18]},
+    descida:{name:'Descida',hits:BossMoves.TIMES.descida.hit,damage:[21,12],heavy:true},
+    teia:{name:'Teia Fechada',note:'Teia',cast:2,ranged:true,locks:['corte','brasa','corte'],furyLocks:['corte','brasa','luz','corte'],hits:BossMoves.TIMES.teia.hit,damage:[9,9,9,24]},
+    // prisma: fechada, o cristal guarda a cor do último golpe; repetir a cor quase não fere (.25), trocar de cor entra inteiro.
+    geodo:{name:'Geodo Fechado',note:'Geodo',cast:2,ranged:true,prisma:.25,warn:'O cristal devolveu!',locks:['brasa','gelo','corte','gelo'],hold:'shut',hits:BossMoves.TIMES.geodo.hit,damage:[9,9,9,16]},
+    martelo:{name:'Badalo Arrancado',note:'Badalo',hits:BossMoves.TIMES.martelo.hit,damage:[11,11,19],heavy:true},
+    corda:{name:'Corda do Céu',note:'Corda',ranged:true,hits:BossMoves.TIMES.corda.hit,damage:[10,10,15]},
+    voto:{name:'Voto de Silêncio',note:'Voto',ranged:true,hits:BossMoves.TIMES.voto.hit,damage:[17]},
+    dobreMudo:{name:'Dobre Mudo',note:'Dobre',cast:2,ranged:true,locks:['corte','gelo','corte'],furyLocks:['corte','gelo','luz','corte'],hits:BossMoves.TIMES.dobreMudo.hit,damage:[12,9,9,24]},
+    // emudece: até o golpe sair, cada comando usado não pode ser repetido.
+    silencio:{name:'Grande Silêncio',note:'Silêncio',cast:3,ranged:true,emudece:true,locks:['corte','gelo','brasa','luz'],hold:'still',hits:BossMoves.TIMES.silencio.hit,damage:[9,9,9,28]},
     ...Escort.MOVES, // dois golpes para cada monstro da guarda (escort-moves.js)
     esporo:{name:'Esporo',ranged:true,hits:BossMoves.TIMES.esporo.hit,damage:[8]},
     clarao:{name:'Clarão do Abismo',cast:2,locks:['corte','gelo','corte'],furyLocks:['corte','gelo','luz','corte'],
@@ -185,7 +217,7 @@
       menu:{level:'root',index:0,sub:0,target:0,pet:0},boost:0,lumes:0,act:null,queue:[],fx:[],zoom:0,turn:0,
       away:null,banner:{kicker:'Mini-chefe',text:title,t:0},brace:0,react:null,freeze:0,surprise:!!opts.surprise,
       stats:{timedHits:0,timedBlocks:0,locks:0,interrupts:0},title,pending:null};
-    Object.assign(h,{state:'move',t:0,running:true,moving:true,invul:0,attackBuffer:0,rollBuffer:0,skill:null,skillReleased:false,skillBuffer:null,potionBuffer:0,platform:null,air:null});
+    Object.assign(h,{state:'move',t:0,running:true,moving:true,invul:0,attackBuffer:0,rollBuffer:0,skill:null,skillReleased:false,skillBuffer:null,potionBuffer:0,platform:null,air:null,mudo:0,guarda:0});
     w.projectiles=[];w.hitstop=0;w.skillBeat=null;w.dashBeat=null;w.finishBeat=null;
     w.events.push({type:'battleStart'},{type:'bossIntro',battle:true,enemy:foes[0].type});
     return w.battle;
@@ -204,7 +236,11 @@
   }
 
   /* ---------- Comandos ---------- */
-  const ROOT=['attack','skills','items','dawn'];
+  const ROOT=['attack','skills','items','dawn'],RAIZ={attack:'attack',skill:'skills',item:'items',dawn:'dawn',joint:'joint'};
+  // Comandos sem voz (Monge do Sino Mudo): b.mudos guarda quantos turnos faltam; ATE vale enquanto durar o Grande Silêncio.
+  const ATE=99,rezando=b=>alive(b).some(f=>f.cast&&MOVES[f.cast.move].emudece),semVoz=(b,id)=>{const n=b?.mudos?.[id]||0;return n>0&&(n<ATE||rezando(b));};
+  // Nunca fica sem o que fazer: se nada mais serve, a espada volta a responder.
+  function emudece(b,list,serve){for(const r of list)if(r.ok&&semVoz(b,r.id)){r.ok=false;r.reason='Sem voz';r.mudo=true;}if(!list.some(r=>r.ok&&(serve[r.id]??true))){const r=list[0];r.ok=true;r.mudo=false;}return list;}
   function commands(w){
     const h=w.hero,known=Cb().knownSkills(h),tonics=Bag().count(w.bag,'tonic'),cheia=h.energy>=T.special.max-1e-6;
     const frascos=Object.entries(T.hero.brews).map(([id,n])=>({id,label:Bag().items[id]?.name||id,qty:Bag().count(w.bag,id),ok:!cheia,reason:'Energia cheia',info:n>=T.special.max?'Enche toda a energia':'Devolve '+n+' de energia'})).filter(i=>i.qty>0);
@@ -217,13 +253,13 @@
         {id:'petAid',label:a.def.aid.name,ok:!a.rest,reason:'Descansando: volta em '+a.rest+(a.rest===1?' turno':' turnos'),hint:a.def.aid.text},
         {id:'petWait',label:'Esperar',ok:true,hint:'Passa a vez sem agir'},
       ]:[],
-      root:[
+      root:emudece(w.battle,[
         {id:'attack',label:'Atacar',ok:true,hint:'Dois golpes de corte'},
         {id:'skills',label:'Técnicas',ok:skills.length>0,reason:'Nenhuma técnica aprendida',hint:'Gastam energia'},
         {id:'items',label:'Itens',ok:tonics>0||frascos.length>0,reason:'Sem tônicos',hint:frascos.length?'Frascos do cinto':'Tônico: +'+T.hero.potion.heal+' de vida'},
         {id:'dawn',label:'Alvorada',ok:h.energy>=T.special.max-1e-6,reason:'Energia incompleta',hint:'Luz em todos os inimigos'},
         ...(a?[{id:'joint',label:'Golpe conjunto',ok:w.battle.bond>=BOND.max,reason:Pets.JOINTS[a.def.element].name+': o Laço está em '+Math.floor(w.battle.bond)+'%',hint:Pets.JOINTS[a.def.element].name+': '+Pets.JOINTS[a.def.element].text,one:!!Pets.JOINTS[a.def.element].one}]:[]),
-      ],
+      ],{skills:skills.some(s=>s.ok),items:tonics>0&&h.hp<h.maxHp||frascos.some(i=>i.ok)}),
       skills,
       items:[{id:'tonic',label:'Tônico',qty:tonics,ok:tonics>0&&h.hp<h.maxHp,reason:tonics?'Vida cheia':'Sem tônicos',info:'Recupera '+T.hero.potion.heal+' de vida'},...frascos],
     };
@@ -307,6 +343,7 @@
       b.act=cmd.kind==='petAid'?aidAct(w,b):cmd.kind==='petWait'?waitAct(w,b):Script.petStrike(w,b,cmd.target);
       b.act.hero=true;b.act.pet=true;b.act.t=0;return;
     }
+    b.ultimo=RAIZ[cmd.kind];if(rezando(b)){(b.mudos||={})[b.ultimo]=ATE;w.events.push({type:'foeCue',id:'muted'});}
     const boost=['item','dawn','joint'].includes(cmd.kind)?0:b.boost;
     b.lumes-=boost;b.boost=0;b.pending=null;b.menu.level='root';
     b.phase='act';
@@ -522,7 +559,7 @@
   function castRelease(w,b,f){
     const e=f.e,move=f.cast.move,m=MOVES[move],broken=f.cast.locks.filter(l=>l.broken).length,scale=Math.max(.4,1-.2*broken);
     const h=w.hero,strikes=m.hits.map((at,i)=>strike('block',at,{foe:f,damage:m.damage[i],scale,heavy:i===m.hits.length-1,tome:i}));
-    f.eco=f.cast.eco||0;f.toques=f.cast.toques||0;if(Boss.has(move)){f.cast=null;const act=Boss.run(move,w,b,f,scale);act.cues.unshift(cue(0,()=>w.events.push({type:'battleRelease',move})));return act;}
+    f.eco=f.cast.eco||0;f.toques=f.cast.toques||0;f.neve=f.cast.neve||0;f.tom=f.cast.tom||null;if(Boss.has(move)){f.cast=null;const act=Boss.run(move,w,b,f,scale);act.cues.unshift(cue(0,()=>w.events.push({type:'battleRelease',move})));return act;}
     // Os tomos caem do alto: aparecem antes do impacto e o desenho mostra a sombra crescendo.
     const cues=move==='clarao'?strikes.map((s,i)=>cue(Math.max(0,s.at-.3),()=>b.fx.push({kind:'flash',x:h.x,y:h.y,seed:i,big:s.heavy,t:0,life:.75,hit:.3}))):strikes.map((s,i)=>cue(Math.max(0,s.at-.55),()=>b.fx.push({kind:'tome',x:h.x+[-10,9,-4,3][i%4],y:h.y+[4,-6,7,-2][i%4],t:0,life:.98,hit:.55,big:s.heavy})));
     cues.unshift(cue(0,()=>w.events.push({type:'battleRelease',move})));
@@ -592,9 +629,13 @@
     const e=f.e,h=w.hero;
     if(f.dead)return;
     // Fechado na casca: o golpe entra pela metade, e um aviso explica por quê (um por ação).
-    const armor=f.cast&&MOVES[f.cast.move].armor;
+    const armor=f.cast&&MOVES[f.cast.move].atravessa!==s.type&&MOVES[f.cast.move].armor;
     if(armor){amount=Math.max(1,Math.round(amount*armor));if(b.act&&!b.act.armored){b.act.armored=true;label(w,above(e,48,f.def.height+30),MOVES[f.cast.move].warn||'Casca fechada!','#e8c8a0');}if(MOVES[f.cast.move].echo)f.cast.eco=(f.cast.eco||0)+amount;}
+    // Prisma: vale a cor com que a ação começou; os golpes seguidos da mesma ação não se anulam entre si.
+    const prisma=f.cast&&MOVES[f.cast.move].prisma;
+    if(prisma&&!s.quieto){const de=b.act||f.cast;if(de.prisma===undefined||de===f.cast)de.prisma=f.cast.tom||null;if(de.prisma===s.type){amount=Math.max(1,Math.round(amount*prisma));if(b.act&&!b.act.armored){b.act.armored=true;label(w,above(e,48,f.def.height+30),MOVES[f.cast.move].warn,'#d8c8ff');w.events.push({type:'foeCue',id:'prismBack'});}}else if(f.cast.tom!==s.type)w.events.push({type:'foeCue',id:'prismTurn'});f.cast.tom=e.tom=s.type;e.tomAt=w.time;}
     if(f.cast&&MOVES[f.cast.move].conta&&!s.quieto){f.cast.toques=(f.cast.toques||0)+1;e.toqueAt=w.time;w.events.push({type:'foeCue',id:'count'+Math.min(5,f.cast.toques)});}
+    if(f.cast&&MOVES[f.cast.move].cresce&&s.type==='gelo'&&!s.quieto&&(f.cast.neve||0)<3){f.cast.neve=(f.cast.neve||0)+1;e.neveAt=w.time;w.events.push({type:'foeCue',id:'snowGrow'});}
     const dir=unit(e.x-h.x,e.y-h.y);
     if(s.pet&&!s.joint){const p=b.ally.p;Object.assign(dir,unit(e.x-p.x,e.y-p.y));}
     e.hp=Math.max(0,e.hp-amount);e.hitAt=w.time;e.showBar=true;e.chipDelay=T.enemyBar.chipDelay;f.recoil=.18;f.recoilDir=dir;
@@ -638,6 +679,9 @@
   function gift(w,b,s,atk){
     const main=s.foes[0];
     if(s.dom.wave)for(const f of alive(b))if(f!==main){damageFoe(w,b,f,Math.max(1,Math.round(atk*s.power*s.dom.wave.mult)),{type:'corte',quieto:true},false);armaFx(w,f,s.arma);}
+    if(s.dom.crosta)Cb().poeCrosta?.(w,s.dom.crosta);
+    if(s.dom.fio){const f=alive(b).find(o=>o!==main);if(f){w.fx.push({kind:'fioLiga',x:main.e.x,y:main.e.y,tx:f.e.x,ty:f.e.y,seed:b.fxSeed||1,t:0});w.events.push({type:'fioLiga'});damageFoe(w,b,f,Math.max(1,Math.round(atk*s.power*s.dom.fio.mult)),{type:'corte',quieto:true},false);armaFx(w,f,s.arma);}}
+    if(s.dom.guarda&&Cb().guardaSom?.(w,s.dom.guarda.turnos))for(const f of alive(b)){damageFoe(w,b,f,Math.max(1,Math.round(atk*s.dom.guarda.turno)),{type:'luz',quieto:true},false);armaFx(w,f,s.arma,{heavy:true});}
     if(s.dom.heal)heal(w,w.hero.maxHp*.04);
     if(s.dom.burn&&!main.dead){main.burn=main.e.burn=s.dom.burn.turns;main.burnPower=Math.max(1,Math.round(atk*s.dom.burn.mult));}
   }
@@ -675,7 +719,7 @@
     const h=w.hero,tier=w.floor?.difficulty?.turn||w.floor?.difficulty?.damage||1,def=Cb().heroStats(w).defense||0,from=s.foe.e;
     const bruto=Math.round(s.damage*tier*(s.scale||1));
     let dmg=Math.max(1,bruto-Math.min(def,Math.floor(bruto*.5)));
-    if(s.timed)dmg=Math.max(1,Math.round(dmg*.5));
+    dmg=Cb().amortece?.(w,dmg)??dmg;if(s.timed)dmg=Math.max(1,Math.round(dmg*.5));
     if(b.guard)dmg=Math.max(1,Math.round(dmg*b.guard.mult));
     if(b.shield>0){const held=Math.min(b.shield,dmg);b.shield-=held;dmg-=held;b.fx.push({kind:'petGuard',element:'water',x:h.x,y:h.y,seed:b.turn,broke:!b.shield,t:0,life:.4});if(!dmg){shielded(w,b,s);return;}}
     h.hp=Math.max(0,h.hp-dmg);h.chipDelay=.35;
@@ -695,6 +739,7 @@
     else if(s.heavy)b.fx.push({kind:'slam',x:h.x,y:h.y,seed:b.turn+1,t:0,life:.8});
     else if(s.tome===undefined)b.fx.push({kind:'dust',x:h.x,y:h.y,seed:b.turn+3,t:0,life:.6});
     b.freeze=Math.max(b.freeze,s.timed?.06:.05);
+    if(b.act?.cala&&!s.timed&&b.ultimo){b.mudos={[b.ultimo]:3};b.calou=w.time;w.events.push({type:'foeCue',id:'muted'});}
     if(h.hp<=0)defeat(w,b,from);
   }
   // O escudo segurou o golpe inteiro.
@@ -720,6 +765,7 @@
   /* ---------- Turnos ---------- */
   function command(w,b,who){
     b.who=who;b.phase='command';b.menu.level='root';b.pending=null;
+    if(who==='hero'&&!b.bonus&&b.mudos){const reza=rezando(b);for(const id in b.mudos)if(b.mudos[id]>=ATE?!reza:--b.mudos[id]<=0)delete b.mudos[id];}
     if(who==='pet'){b.menu.pet=0;if(b.ally.rest)b.ally.rest--;}
     else if(b.tide&&!b.bonus){b.tide--;b.fx.push({kind:'petAura',element:'water',t:0,life:.95});heal(w,w.hero.maxHp*.12);}
   }
@@ -909,7 +955,7 @@
   }
 
   const active=w=>!!w?.battle;
-  const api={SOME,ALLY_HP,BOND,forecast,isBoss,FOES,MOVES,WINDOW,TYPES,LUMES,SKILL_TYPE,ROOT,start,check,step,active,commands,targets,choose,hover,press,locksFor,fromScreen,slotOf,toScreen};
+  const api={SOME,ALLY_HP,BOND,forecast,isBoss,FOES,MOVES,WINDOW,TYPES,LUMES,SKILL_TYPE,ROOT,start,check,step,active,damageFoe,commands,targets,choose,hover,press,locksFor,fromScreen,slotOf,toScreen};
   // Sem IA no mapa: o mini-chefe só dorme. Um golpe de exploração não fere, mas acorda (ataque surpresa).
   for(const id of BOSSES)Cb().registerEnemy?.(id,{spawn(e){e.state='sleep';},update(world,e){e.state='sleep';},hit(world,e){e.provoked=true;return null;}});
   root.AuroraTurnBattle=api;

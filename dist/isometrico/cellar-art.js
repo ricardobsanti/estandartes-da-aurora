@@ -10,7 +10,7 @@
   const STONE=['#17131f','#2a2434','#443b50','#64596e','#857a8c','#aca2b0','#d0c6cc'],CLAY=['#1c1220','#38222e','#54343c','#744c4c','#946a60'],SOIL=['#120d18','#20161e','#2e2028','#3e2c30'],OAK=['#1a1018','#33202a','#523538','#754e44','#9c7054'],WINE=['#160814','#2c0e20','#541a34','#8a3048','#d07068','#ffd0b8'];
   const S=STONE.map(hex),C=CLAY.map(hex),E=SOIL.map(hex),O=OAK.map(hex),I=IRON.map(hex),grain=(x,y)=>h(F(x/3),F(y/3),9);
   const JEWEL=[['#5a1a32','#b8445a','#ffc0a8'],['#6a3a20','#dc9a40','#ffe8a8'],['#3c1c58','#9058b4','#e8ccff'],['#144a50','#44a89c','#c8fff0']];
-  const sheet=new Image();let ready=false;sheet.onload=()=>{ready=true;};sheet.src=new URL('assets/adega.png?v=0.61.0',src).href;
+  const sheet=new Image();let ready=false;sheet.onload=()=>{ready=true;};sheet.src=new URL('assets/adega.png?v=0.62.0',src).href;
   function put(g,name,i,x,y){if(!ready)return;const [sx,sy,w,hh,dx,dy]=Atlas[name][i];g.drawImage(sheet,sx,sy,w,hh,R(x)+dx,R(y)+dy,w,hh);}
 
   /* ---------- A espiral do vitral ----------

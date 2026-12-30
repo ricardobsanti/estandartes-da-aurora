@@ -629,6 +629,31 @@
       map: ['....kkkk....', '...kwlldk...', '...kwltdk...', '..kwllldmk..', '..kltllddk..', '.kwllllddmk.',
         '.kkkkkkkkkk.', '....kbgk....', '....kgbk....', '....kbgk....', '....kgbk....', '....kkkk....'],
     },
+    chifreGeada: {
+      pal: { k: INK, w: '#f0feff', l: '#a8e4f8', d: '#4c9cd4', m: '#24508c', b: '#6a4630', g: '#a87c50', r: '#b8483e' },
+      map: ['.....kkkk...', '...kkwlldk..', '..kwlkkkldk.', '..klk..kwdk.', '...k..kwldk.', '.....kwlldk.',
+        '....kwlddk..', '...kwlddmk..', '..kkrddmk...', '.kbgkkkk....', 'kbgbk.......', '.kkk........'],
+    },
+    bordaoMudo: {
+      pal: { k: INK, w: '#fff0b8', l: '#e0b860', d: '#a07838', m: '#5e4424', b: '#3c4a66', g: '#8ca0c0', r: '#7c3048' },
+      map: ['.......kkkk.', '......kwlldk', '.....kwlllmk', '.....kllldmk', '.....kdlddk.', '....kgkmmk..',
+        '...kgbkkk...', '..krrk......', '..kgbk......', '.kgbk.......', 'kgbk........', '.kk.........'],
+    },
+    agulhaVidro: {
+      pal: { k: INK, w: '#ffffff', l: '#e4dcff', d: '#b49cf4', m: '#7c5cd0', b: '#4a3890', g: '#f0b45c', o: '#a8641c' },
+      map: ['..........kk', '.........kwk', '........kwlk', '.......kwlk.', '......kwldk.', '.....kwldk..',
+        '..kkkwldk...', '.kgkkldk....', 'kgkmkkk.....', 'kokmkbk.....', '.kkbmbk.....', '...kkk......'],
+    },
+    veuGeleira: {
+      pal: { k: INK, w: '#ffffff', l: '#c0e4f0', m: '#84bcd8', d: '#4c8cbc', v: '#7868bc', g: '#ffc85c' },
+      map: ['....k.k.k...', '...kwkwkwk..', '...klwlwlk..', '..kwlkkklmk.', '..klk...kmk.', '.kwlkk.kkmdk',
+        '.klmlkgkmldk', 'kwlmdkgkdmdk', 'klmlvdkdvldk', 'kmlvkmdmkvdk', '.kvk.kvk.kk.', '..k...k.....'],
+    },
+    cachecolVila: {
+      pal: { k: INK, l: '#e8906c', r: '#b8483e', d: '#7a2430', w: '#e8dcc0', c: '#b09a80' },
+      map: ['...kkkkkk...', '..klrrrrdk..', '.klrkkkkrdk.', '.krk....kdk.', '.krlkkkkrdk.', '..krwrrwdk..',
+        '...kkrrdkk..', '...klrdklk..', '...kwcdkrk..', '...klrdkwk..', '...kwkwkkk..', '...k.k.k....'],
+    },
     guizoBarqueiro: {
       pal: { k: INK, w: '#fff0b8', l: '#d8b464', d: '#94713c', m: '#4a3826', g: '#a07c50', t: '#62b0a0' },
       map: ['...kkkkkk...', '..kg....gk..', '..k......k..', '...kg..gk...', '....kkkk....', '...kwlldk...',

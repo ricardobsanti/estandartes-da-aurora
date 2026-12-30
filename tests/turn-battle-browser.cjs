@@ -1,12 +1,12 @@
-// Batalha por turnos no navegador. Uso: node tests/turn-battle-browser.cjs [ermitao|moreia|ceifeira|caracol|cavaleiro|urutau|fornalha|sineiro] (sem nome, todas,
+// Batalha por turnos no navegador. Uso: node tests/turn-battle-browser.cjs [ermitao|moreia|ceifeira|caracol|cavaleiro|urutau|fornalha|sineiro|carneiro|aranha|monge] (sem nome, todas,
 // uma de cada vez: juntas, disputam o processador e a medida de fluidez deixa de valer). O mini-chefe desperta quando a Aurora chega à arena, a câmera
 // se aproxima, o painel do caderno aparece ao lado dela, o teclado navega e, apertando Enter no instante
 // dos golpes, a Aurora vence; depois a exploração volta com o HUD de sempre.
-const WHO={ermitao:{page:'salao',from:{x:740,y:330},key:'KeyD',foes:['ermitao','cascudo','cascudo']},moreia:{page:'cisterna',from:{x:262,y:512},key:'KeyS',foes:['moreia','mariposa','mariposa']},ceifeira:{page:'orquidario',from:{x:790,y:300},key:'KeyD',foes:['ceifeira','espinheiro','esporeira']},caracol:{page:'adega',from:{x:596,y:300},key:'KeyS',foes:['caracol','caramujo','caramujo']},cavaleiro:{page:'guarda',from:{x:436,y:196},key:'KeyA',foes:['cavaleiro','escudeiro','escudeiro']},urutau:{page:'clareira',from:{x:752,y:330},key:'KeyD',foes:['urutau','ourico','ourico']},fornalha:{page:'carvoaria',from:{x:250,y:530},key:'KeyD',foes:['fornalha','fagulha','fagulha']},sineiro:{page:'aldeia',from:{x:150,y:560},key:'KeyD',foes:['sineiro','cincerro','cincerro']}};
+const WHO={ermitao:{page:'salao',from:{x:740,y:330},key:'KeyD',foes:['ermitao','cascudo','cascudo']},moreia:{page:'cisterna',from:{x:262,y:512},key:'KeyS',foes:['moreia','mariposa','mariposa']},ceifeira:{page:'orquidario',from:{x:790,y:300},key:'KeyD',foes:['ceifeira','espinheiro','esporeira']},caracol:{page:'adega',from:{x:596,y:300},key:'KeyS',foes:['caracol','caramujo','caramujo']},cavaleiro:{page:'guarda',from:{x:436,y:196},key:'KeyA',foes:['cavaleiro','escudeiro','escudeiro']},urutau:{page:'clareira',from:{x:752,y:330},key:'KeyD',foes:['urutau','ourico','ourico']},fornalha:{page:'carvoaria',from:{x:250,y:530},key:'KeyD',foes:['fornalha','fagulha','fagulha']},sineiro:{page:'aldeia',from:{x:150,y:560},key:'KeyD',foes:['sineiro','cincerro','cincerro']},carneiro:{page:'vila',from:{x:330,y:366},key:'KeyD',foes:['carneiro','boneco','apagavelas']},aranha:{page:'ninho',from:{x:704,y:336},key:'KeyD',foes:['aranha','fiandeira','fiandeira']},monge:{page:'campanario',from:{x:590,y:302},key:'KeyD',foes:['monge','novico','badalo']}};
 const {chromium}=require('@playwright/test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{fork}=require('node:child_process');
 const name=process.argv[2];
 if(!name){const ids=Object.keys(WHO),next=()=>{const id=ids.shift();if(id)fork(__filename,[id]).on('exit',c=>{if(c)process.exitCode=1;next();});};next();return;}
-const who=WHO[name],PORT={ermitao:'4194',moreia:'4195',ceifeira:'4196',caracol:'4197',cavaleiro:'4198',urutau:'4199',fornalha:'4200',sineiro:'4201'}[name],out='art/turn-battle-'+name;fs.mkdirSync(out,{recursive:true});
+const who=WHO[name],PORT={ermitao:'4194',moreia:'4195',ceifeira:'4196',caracol:'4197',cavaleiro:'4198',urutau:'4199',fornalha:'4200',sineiro:'4201',carneiro:'4202',aranha:'4203',monge:'4204'}[name],out='art/turn-battle-'+name;fs.mkdirSync(out,{recursive:true});
 const server=fork(path.resolve(__dirname,'../tools/serve.cjs'),[],{env:{...process.env,PORT},stdio:'pipe'});
 const U='http://127.0.0.1:'+PORT;
 (async()=>{
@@ -58,7 +58,8 @@ const U='http://127.0.0.1:'+PORT;
     const b=auroraDungeon.world.battle;
     if(b&&now>cool){
      if(b.phase==='command'){cool=now+240;
-      if(b.menu.level==='root'){if(b.menu.index!==0)tap('ArrowUp');else tap('Enter');}
+      if(b.menu.level==='root'){const pet=b.who==='pet',i=pet?0:(c=>c.root.findIndex(r=>r.ok&&(!['skills','items'].includes(r.id)||c[r.id].some(q=>q.ok))))(AuroraTurnBattle.commands(auroraDungeon.world));if((pet?b.menu.pet:b.menu.index)!==i)tap('ArrowUp');else tap('Enter');}
+      else if(['skills','items'].includes(b.menu.level)){const i=AuroraTurnBattle.commands(auroraDungeon.world)[b.menu.level].findIndex(r=>r.ok);if(i<0)tap('Backspace');else if(b.menu.sub!==i)tap('ArrowDown');else tap('Enter');}
       else if(b.menu.level==='target'){const list=AuroraTurnBattle.targets(b),i=list.indexOf(b.boss.dead?list[0]:b.boss);if(i>=0&&b.menu.target!==i)tap('ArrowRight');else tap('Enter');}
       else tap('Backspace');}
      else if(b.act){const s=b.act.strikes.find(s=>!s.done&&!s.timed&&!s.early);if(s&&b.act.t>s.at-.06&&b.act.t<s.at){tap('Enter');cool=now+120;}}
@@ -66,7 +67,7 @@ const U='http://127.0.0.1:'+PORT;
     if(auroraDungeon.world.battle)requestAnimationFrame(loop);};
    requestAnimationFrame(loop);});
   let shot=false;
-  for(let i=0;i<480;i++){
+  for(let i=0;i<640;i++){
    await p.waitForTimeout(250);
    const st=await p.evaluate(()=>{const b=auroraDungeon.world.battle;return b?{phase:b.phase,cast:!!b.boss.cast}:null;});
    if(!st)break;

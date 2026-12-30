@@ -17,6 +17,7 @@
     garden:{shade:[0,.018,.03],light:[.05,.045,-.02],sat:.94,gain:.99,bloom:.85,live:2,amt:.1,tone:[1,.95,.62]},
     forest:{shade:[-.005,.015,.04],light:[.055,.045,-.025],sat:.9,gain:.96,bloom:.85,live:2,amt:.12,tone:[1,.93,.6]},
     hamlet:{shade:[-.006,.006,.012],light:[.035,.03,-.012],sat:.96,gain:1,bloom:1,live:3,amt:.1,tone:[.55,.92,.8]},
+    snowbound:{shade:[-.004,.004,.022],light:[.05,.03,-.02],sat:.98,gain:1,bloom:1,live:3,amt:.08,tone:[.6,.78,1]},
     camp:{shade:[.008,.004,.014],light:[.06,.03,-.03],sat:.96,gain:1,bloom:1,live:3,amt:.07,tone:[1,.74,.45]},
     kiln:{shade:[.012,.002,.02],light:[.06,.028,-.03],sat:.98,gain:.98,bloom:1,live:3,amt:.1,tone:[1,.62,.36]},
     court:{shade:[.004,.008,.04],light:[.05,.03,-.01],sat:1.12,gain:1.04,bloom:.8,live:2,amt:.12,tone:[1,.9,.66]},
@@ -24,7 +25,7 @@
   const THEME={archive:'archive',tide:'tide',vault:'tide',cistern:'tide',deep:'tide',sanctum:'tide',hall:'hall',crypt:'crypt',traps:'crypt',coral:'coral'};
   function lookOf(w){
     const r=w?.room;if(!r)return'court';
-    if(r.theme==='kiln'||r.theme==='hamlet')return r.theme;if(r.ilha)return'camp';if(r.forest||r.mata)return'forest';
+    if(r.theme==='kiln'||r.theme==='hamlet'||r.theme==='snowbound')return r.theme;if(r.theme==='slope'||r.theme==='abbey'||r.theme==='peak'||r.theme==='mine'&&!r.dark)return'snowbound';if(r.ilha)return'camp';if(r.forest||r.mata)return'forest';
     if(w.floor?.id==='glasshouse')return'garden';
     if(r.dark)return'dark';
     return THEME[r.theme]||'archive';

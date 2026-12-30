@@ -13,7 +13,7 @@
     if(sheets[el])return sheets[el].wait;
     const s=sheets[el]={img:new Image(),ok:false};
     s.wait=new Promise(done=>{s.img.onload=()=>{s.ok=true;done(true);};s.img.onerror=()=>done(false);});
-    s.img.src=new URL('assets/golpes-'+FILE[el]+'.png?v=0.61.0',src).href;
+    s.img.src=new URL('assets/golpes-'+FILE[el]+'.png?v=0.62.0',src).href;
     return s.wait;
   }
   /* ---------- Ferramentas ---------- */
@@ -420,5 +420,5 @@
   const COR={wild:[255,206,132],moon:[255,226,160],fire:[255,140,60],water:[110,210,255],wind:[170,255,214],earth:[230,190,120],glass:[255,150,190],wine:[255,168,120],rose:[255,124,108]};
   function light(f){const last=f.T.hit.at(-1),big=f.id.startsWith('joint'),near=v=>clamp(1-Math.abs(v)*2.2),k=Math.max(...f.T.hit.map(x=>f.t<x?near((x-f.t)*1.6):clamp(1-(f.t-x)*1.1)));
     const at=f.t<(f.T.luz??f.T.hit[0]-.12)?f.home:(f.foe?f.foe.e:f.c||f.home);return{at,color:f.id==='giro'&&f.t>=f.T.luz&&f.t<f.T.solta?[112,50,18]:COR[f.element],radius:(big?150:104)+(big?90:62)*k+(f.t>last?0:Math.sin(f.t*30)*4)};}
-  root.AuroraStrikeFx={anel,sopro,load,scene,light,fita,put,tones,kit:{put,brota,once,tuft,burst,sparks,debris,fita,cometa,estrela,lingua,over,under}};
+  root.AuroraStrikeFx={anel,sopro,load,scene,light,fita,put,tones,kit:{put,brota,once,tuft,burst,sparks,debris,fita,cometa,estrela,lingua,cristais,poeira,over,under}};
 })(window);

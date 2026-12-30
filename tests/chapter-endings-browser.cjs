@@ -11,14 +11,14 @@ const server=fork(path.resolve(__dirname,'../tools/serve.cjs'),[],{env:{...proce
   page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.status()>=400)errors.push(`${r.status()} ${r.url()}`)});
   await page.goto('http://127.0.0.1:4194/?abertura=0');await page.locator('#open-options').click();await page.locator('[data-otab=cenas]').click();await page.locator('#replay-chapters').click();
   const before=await page.evaluate(()=>localStorage.getItem('estandartes-kalandra:v1'));
-  for(const [id,shots,iara] of [['archive',12,10],['glasshouse',11,8],['forest',15,12]]){
+  for(const [id,shots,iara] of [['archive',12,10],['glasshouse',11,8],['forest',15,12],['mountain',14,11]]){
    await page.locator(`[data-memory="${id}"]`).click();
    await page.waitForFunction(()=>AuroraChapterCine.illustratedEnding&&document.querySelector('.chapter-cine')?.dataset.shot==='0');
    for(let i=0;i<shots;i++){
     await page.locator(`.chapter-cine[data-shot="${i}"]:is([data-render="film"])`).waitFor();
     if(i===iara||i===shots-1){
      assert.equal(await page.locator('.chapter-cine').getAttribute('data-kind'),i===iara?'dialogue':'conclusion');
-     await page.waitForTimeout(i===iara?1500:5200);
+     await page.waitForTimeout(i===iara?1500:id==='mountain'?8200:5200);
      if(i===iara)assert.equal(await page.locator('.chapter-cine .cine-subtitle').getAttribute('data-speaker'),'Iara');
      else assert.equal(await page.locator('.cine-title').evaluate(e=>getComputedStyle(e).opacity),'1');
      await page.screenshot({path:`C:/Users/ricar/.codex/visualizations/2026/11/25/01a21333-b822-7303-bd77-00aad0238bf8/${id}-ending-${i}.png`});

@@ -20,6 +20,9 @@
     lancaRoseira:['#30081a','#7c1830','#c43a48','#f47c68','#ffd4bc','#ffffff'],
     linguaBrasa:['#2a0c12','#7c1c1c','#d2461c','#ff9a34','#ffe08a','#ffffff'],
     vozSino:['#10201e','#27584e','#5c9c84','#dcc078','#fff0c8','#ffffff'],
+    chifreGeada:['#101c3c','#24508c','#4c9cd4','#98dcf4','#e4fafc','#ffffff'],
+    bordaoMudo:['#1a1a30','#4a4a78','#a07838','#e0b860','#fff0b8','#ffffff'],
+    agulhaVidro:['#1c1640','#4a3890','#7c5cd0','#b49cf4','#e4dcff','#ffffff'],
     penaLua:['#1e1a3c','#4c4a84','#8c90c4','#d8d4e4','#fff8dc','#ffffff'],
   };
   /* Peças pequenas, sem contorno pesado, no molde das runas: nascem miúdas, abrem, escurecem, encolhem e viram um
@@ -37,6 +40,7 @@
     estrela:[['..4..','.454.','45554','.454.','..4..'],['.4.','454','.4.']],
     espinho:[['..5','.44','.33','22.'],['.4','3.']],
     sino:[['..4..','.345.','.345.','34454','..2..'],['.4.','345','.2.']],
+    floco:[['4.5.4','.454.','55555','.454.','4.5.4'],['.4.','454','.4.']],
     rosa:[['.343.','34543','.4354','.232.'],['.43','34.']],
   };
   // k: idade de 0 a 1. A cor desce a rampa junto com o tamanho, então nenhuma peça some acesa.
@@ -82,6 +86,15 @@
     for(let i=0;i<6;i++){const a=i/6*TAU+.3,s=(t-h(i+seed)*.07)/(.8+.2*h(i*3+seed));if(s<0||s>=1)continue;const H=R((9+7*h(i*5+seed))*sai(s*5)*(1-clamp((s-.5)/.5)**1.5));if(H<1)continue;
       const x=q.x+Math.cos(a)*18,y=q.pe+1+Math.sin(a)*8,cai=Math.cos(a)*.3,f=s<.45?0:s<.7?1:2;
       for(let j=0;j<H;j++){const xx=R(x+cai*j+Math.sin(j*.5+i)*.8);dot(g,xx-1,y-j,'#1c0c14',j<H*.5?4:3,1);dot(g,xx,y-j,f===2?'#3c2620':j>H*.6?c[3-f]:f?'#5c3c2a':'#8a5c3a',j<H*.4?2:1,1);if(j%4===2&&f<2)dot(g,xx+(j%8<4?2:-1),y-j,c[3-f]);}}}
+  // Pontas de gelo que brotam em volta do alvo, trincam e se desfazem de cima para baixo.
+  function ponta(g,x,y,H,c,cai=0){H=R(H);for(let j=0;j<H;j++){const k=j/H,w=Math.max(0,R((1-k)*H*.2));dot(g,x-w-1,y-j,c[1],w*2+3,1);if(w){dot(g,x-w,y-j,c[Math.max(1,4-cai)],w,1);dot(g,x,y-j,c[Math.max(1,3-cai)],w,1);}dot(g,x,y-j,c[Math.max(1,(k>.6?5:3)-cai)]);}}
+  function pontas(g,q,t,seed){const c=TOM.chifreGeada;for(let i=0;i<7;i++){const a=i/7*TAU+.4,s=(t-h(i+seed)*.06)/(.72+.25*h(i*3+seed));if(s<0||s>=1)continue;ponta(g,q.x+Math.cos(a)*17,q.pe+2+Math.sin(a)*7,(10+8*h(i*5+seed))*sai(s*6)*(1-clamp((s-.55)/.45)**1.4),c,s<.5?0:s<.72?1:2);}}
+  /* Casca de gelo da Aurora: placas finas que giram devagar em volta dela, sempre por trás e pela frente do corpo. parte: idade do estouro. */
+  const PLACA=['..5.','.545','4544','4433','.33.','.2..'];
+  function placa(g,x,y,k,vira){const c=TOM.chifreGeada,cai=k<.35?0:k<.65?1:2;for(let j=0;j<6;j++)for(let i=0;i<4;i++){const v=PLACA[j][vira&1?3-i:i];if(v!=='.'&&!(k>.6&&h(i+j*5)<(k-.6)*2))dot(g,x-2+i,y-3+j,c[Math.max(1,+v-cai)]);}}
+  function crosta(g,w,o,p,k,seed,nova){const N=9;Fx.volta(g,w.hero,o.x+p.x,o.y+p.y,(g,frente)=>{for(let i=0;i<N;i++){const a=i/N*TAU+(w.time||0)*.7+seed,s=Math.sin(a);if((s>=0)!==frente||nova<i/N)continue;const abre=k*(20+16*h(i+seed)),r=12+abre;placa(g,R(o.x+p.x+Math.cos(a)*r),R(o.y+p.y-8-(i*7)%27+s*r*.36+34*k*k-10*k),k,i);}});}
+  // Pontos de costura que atravessam o alvo em zigue-zague, um depois do outro, e se soltam no fim.
+  function ponto(g,q,t,seed,n){const c=TOM.agulhaVidro,k=t/.9;if(k>=1)return;const N=n*4+2,P=i=>[q.x+(i/(N-1)-.5)*(12+n*7),q.y+((i&1)?6:-6)+(h(i+seed)-.5)*3+(k>.6?(k-.6)*30*h(i*3+seed):0)];for(let i=1;i<N;i++){if(k*7<i/N||h(i*5+seed)<(k-.6)*2.4)continue;const [ax,ay]=P(i-1),[bx,by]=P(i);for(let j=0;j<=10;j++)dot(g,ax+(bx-ax)*j/10,ay+(by-ay)*j/10,c[k<.2?5:k<.45?4:k<.7?3:2],1,k<.4?2:1);}}
   // Lua fina atrás do golpe final: cresce, mingua e se apaga.
   function crescente(g,q,t,c){const k=t/.8;if(k>=1)return;const r=R(19*sai(k*2.6)),mingua=clamp((k-.35)/.65),cor=k<.3?[2,4,5]:k<.55?[2,3,4]:k<.78?[1,2,3]:[1,1,2];
     for(let y=-r;y<=r;y++){const b=Math.sqrt(r*r-y*y),larg=(1-(y/r)**2)*r*.34*(1-mingua),L=R(larg);if(L<1)continue;const x=q.x-b,yy=q.y+y-4*k;dot(g,x-1,yy,c[cor[0]],1,1);dot(g,x,yy,c[cor[2]],Math.max(1,R(L*.45)),1);dot(g,x+R(L*.45),yy,c[cor[1]],Math.max(1,L-R(L*.45)),1);}}
@@ -117,6 +130,9 @@
     penaLua:{luz:'#fff2c4',solta:uma('penaLua',['pena','estrela'],3),n:4,sobe:14,peso:4,vida:.85,bate(g,q,t,f){fagulhas(g,q,t,f,'penaLua',7,{v:60});if(f.heavy)crescente(g,q,t,TOM.penaLua);roda(g,q,t,f.seed,uma('penaLua',['pena','estrela','pena'],2),{n:f.heavy?8:4,r:f.heavy?28:20,gira:.1,sobe:22,peso:12,balanca:6,vida:1.15});}},
     vozSino:{luz:'#dcc078',solta:uma('vozSino',['sino','estrela'],3),n:4,sobe:16,peso:26,vida:.75,bate(g,q,t,f){if(f.volta){const u=f.toque||1;ressoa(g,q,t,TOM.vozSino,u>1?15:24,f.seed,u>1?1:2);roda(g,q,t,f.seed,uma('vozSino',['sino'],3),{n:u>1?1:3,r:15,sobe:16,balanca:4,vida:.8});return;}
       fagulhas(g,q,t,f,'vozSino',9,{v:70});ressoa(g,q,t,TOM.vozSino,f.heavy?34:14,f.seed,f.heavy?3:1);if(f.heavy)onda(g,q,t,TOM.vozSino,28,f.seed);roda(g,q,t,f.seed,uma('vozSino',['sino','estrela'],3),{n:f.heavy?7:3,r:f.heavy?27:18,gira:.12,sobe:20,peso:20,balanca:5,vida:1});}},
+    chifreGeada:{luz:'#98dcf4',solta:uma('chifreGeada',['floco','lasca'],3),n:5,sobe:14,peso:22,vida:.8,bate(g,q,t,f){fagulhas(g,q,t,f,'chifreGeada',9,{v:85});if(f.heavy)pontas(g,q,t,f.seed);roda(g,q,t,f.seed,uma('chifreGeada',['floco','lasca','floco'],3),{n:f.heavy?9:4,r:f.heavy?30:20,gira:.1,sobe:18,peso:22,balanca:4,vida:1.05});}},
+    bordaoMudo:{luz:'#e0b860',solta:uma('bordaoMudo',['sino','estrela'],2),n:3,sobe:12,peso:30,vida:.7,bate(g,q,t,f){fagulhas(g,q,t,f,'bordaoMudo',9,{v:85,grav:90});ressoa(g,q,t,TOM.bordaoMudo,f.heavy?30:12,f.seed,f.heavy?2:1);if(f.heavy)trinca(g,q,t,f.seed);roda(g,q,t,f.seed,uma('bordaoMudo',['estrela','sino'],2),{n:f.heavy?7:3,r:f.heavy?27:18,gira:-.1,sobe:18,peso:24,balanca:3,vida:1});}},
+    agulhaVidro:{luz:'#b49cf4',solta:uma('agulhaVidro',['caco','lasca','caco2'],6),n:4,sobe:14,peso:18,vida:.7,bate(g,q,t,f){fagulhas(g,q,t,f,'agulhaVidro',8,{v:95});ponto(g,q,t,f.seed,f.heavy?3:1);roda(g,q,t,f.seed,uma('agulhaVidro',['caco','lasca','caco2'],4),{n:f.heavy?9:4,r:f.heavy?30:20,gira:-.15,sobe:14,peso:20,balanca:3,vida:1});}},
     linguaBrasa:{luz:'#ff9a34',solta:uma('linguaBrasa',['brasa'],8),n:7,sobe:30,peso:-30,vida:.75,bate(g,q,t,f){if(f.volta){lambe(g,q,t,f.seed,4,17,11);roda(g,q,t,f.seed,uma('linguaBrasa',['brasa'],8),{n:3,r:13,sobe:26,balanca:3,vida:.9});return;}
       fagulhas(g,q,t,f,'linguaBrasa',10,{grav:-20});if(f.heavy)lambe(g,q,t,f.seed,8,31,20);roda(g,q,t,f.seed,uma('linguaBrasa',['brasa'],8),{n:f.heavy?10:5,r:f.heavy?27:19,gira:.16,sobe:32,peso:-10,balanca:4,vida:1.1});}},
   };
@@ -133,7 +149,14 @@
       E.solta(g,R(x),R(y),a0,i+f.seed,a0/l,x-ax,y-ay,fundo>=f.x+f.y);
     }
   }
+  // Sons guardados do Bordão: sininhos que giram em volta dela, por trás e pela frente do corpo.
+  function guarda(g,w,o){const H=w.hero,n=H.guarda||0;if(!n||H.state==='dead'||w.bag?.equipment?.weapon!=='bordaoMudo')return;const p=M.project(H.x,H.y,M.elevation(H.x,H.y)),x=o.x+p.x,y=o.y+p.y-(H.lift||0)-18,t=w.time||0,novo=clamp((t-(H.guardaAt||0))/.4),c=TOM.bordaoMudo;
+    Fx.volta(g,H,x,o.y+p.y,(g,frente)=>{for(let i=0;i<n;i++){const a=t*2.1+i/n*TAU,s=Math.sin(a);if((s>=0)!==frente)continue;const r=i===n-1?15+16*(1-novo):15,X=x+Math.cos(a)*r,Y=y+s*r*.4+Math.sin(t*3+i)*1.5;peca(g,'sino',c,R(X),R(Y),.2,0);for(let j=1;j<6;j++)dot(g,x+Math.cos(a-j*.16)*r,y+Math.sin(a-j*.16)*r*.4+2,c[j<3?3:2],1);}});}
   function draw(g,w,o,reduced){
+    const H=w.hero;if(H.crosta&&H.state!=='dead'){const p=M.project(H.x,H.y,M.elevation(H.x,H.y));crosta(g,w,o,{x:p.x,y:p.y-(H.lift||0)},0,0,clamp(((w.time||0)-H.crosta.at)/.35)||1);}
+    for(const f of w.fx)if(f.kind==='crostaParte'&&f.t<.6){const p=M.project(f.x,f.y,M.elevation(f.x,f.y));crosta(g,w,o,p,f.t/.6,f.seed,1);sparks(g,o.x+p.x,o.y+p.y-16,f.t,{n:18,c:TOM.chifreGeada,v:95,seed:f.seed,up:36,grav:120,life:.6});}
+    guarda(g,w,o);for(const f of w.fx)if(f.kind==='somSolta'&&f.t<.9){const p=M.project(f.x,f.y,M.elevation(f.x,f.y)),q={x:o.x+p.x,y:o.y+p.y-16,pe:o.y+p.y};for(let j=0;j<4;j++)onda(g,q,f.t,TOM.bordaoMudo,82,f.seed+j,j*.07);ressoa(g,q,f.t,TOM.bordaoMudo,46,f.seed,4);root.AuroraLumen?.glow(g,q.x,q.y,80,'#ffe2a0',.5*Math.max(0,1-f.t*2));sparks(g,q.x,q.y,f.t,{n:26,c:TOM.bordaoMudo,v:150,seed:f.seed,up:50,grav:90,life:.8});}
+    for(const f of w.fx)if(f.kind==='fioLiga'&&f.t<.75){const a=M.project(f.x,f.y,M.elevation(f.x,f.y)),b=M.project(f.tx,f.ty,M.elevation(f.tx,f.ty)),k=clamp(f.t/.16),A=root.AuroraAranha,p={x:o.x+a.x,y:o.y+a.y-20},q={x:o.x+b.x,y:o.y+b.y-20};A?.fio(g,p,q,{k,t:w.time||0,seed:f.seed,grosso:2,cede:f.t>.2?8*(f.t-.2):0,treme:f.t<.35?2:0,apaga:clamp((f.t-.35)/.4)});if(k<1)A?.lasca(g,p.x+(q.x-p.x)*k,p.y+(q.y-p.y)*k,6,Math.atan2(q.y-p.y,q.x-p.x));}
     for(const f of w.fx){
       const E=f.kind==='arma'||f.kind==='armaCorte'?ESTILO[f.arma]:null;if(!E)continue;carrega(f.arma);
       if(f.kind==='armaCorte'){if(reduced)continue;const p=M.project(f.x,f.y,M.elevation(f.x,f.y));

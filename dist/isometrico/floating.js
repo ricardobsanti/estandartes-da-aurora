@@ -18,7 +18,9 @@
     strata:'#40565a',crack:'#0e1620',ink:'#090f18',lip:'#4c6658',root:'#54443c',drip:'#4f7478',moss:['#1b3630','#2f5644','#527a54'],ivyCool:true,glint:'#8fb4b4'};
   PAL.cinza={s:['#403a3e','#322d32','#272329','#1d1a20','#151318'],e:['#322c30','#262226','#1c191e','#151318','#0f0d12'],
     strata:'#544a48',crack:'#120f14',ink:'#0c0a0e',lip:'#6a5e58',root:'#3a2c28',drip:'#5a3a30',moss:['#2a2426','#3e3434','#564844'],ivyCool:false,glint:'#c8643a'};
-  const palOf=room=>{if(room?.mata)return PAL[room.mata.biome==='cinza'?'cinza':'bosque'];const id=root.auroraDungeon?.world?.floor?.id;return PAL[id==='glasshouse'?'glasshouse':'archive'];};
+  PAL.neve={s:['#34466a','#263654','#1b2842','#131e34','#0d1626'],e:['#26344f','#1c2840','#141e33','#0e1728','#0a101d'],
+    strata:'#6a86a8',crack:'#0a1120',ink:'#070c18',lip:'#a8c4da',root:'#3a5a7c',drip:'#8fc8e4',moss:['#5a769a','#8aa8c4','#c0d8e8'],ivyCool:true,glint:'#d8f4ff'};
+  const palOf=room=>{if(room?.neve)return PAL.neve;if(room?.mata)return PAL[room.mata.biome==='cinza'?'cinza':'bosque'];const id=root.auroraDungeon?.world?.floor?.id;return PAL[id==='glasshouse'?'glasshouse':'archive'];};
 
   /* Perfil da quilha: mais funda perto da quina da frente (o ponto mais baixo da ilha), em saliências largas. */
   const macio=(u,seed)=>{const i=Math.floor(u),f=u-i,s=f*f*(3-2*f);return hash(i,seed)*(1-s)+hash(i+1,seed)*s;};
@@ -82,6 +84,7 @@
       const top=south?A.y+(C.y-A.y)*(x-A.x)/((C.x-A.x)||1):C.y+(E.y-C.y)*(x-C.x)/((E.x-C.x)||1);
       const len=Math.round(depthAt(u,seed)*(.45+hash(i,seed,23)*.7));
       if(i%3===1){let rx=x;for(let k=0;k<len;k++){if(k%5===0)rx+=Math.sign(Math.sin(k+i));dot(rx,Math.round(top)+2+k,pal.root);if(k%7===3)dot(rx+1,Math.round(top)+2+k,pal.root);}}
+      else if(pal===PAL.neve){const w=2+(i%3);for(let k=0;k<len*.7;k++){const q=Math.max(1,Math.round(w*(1-k/(len*.7))));dot(x,Math.round(top)+k,k<3?pal.glint:pal.drip,q,1);if(q>1)dot(x+q-1,Math.round(top)+k,pal.root);}}
       else L.ivy(g,x,Math.round(top)+1,len,i+seed,pal.ivyCool);
     }
     // 4) Fios de água escorrendo das fendas (frios no Arquivo, verdes na Estufa).
@@ -91,7 +94,7 @@
     return{canvas:c,origin:o,tips,pal};
   }
   function keel(g,o,room){
-    const pal=palOf(room),key=room.id+'|'+(pal===PAL.glasshouse?'g':pal===PAL.bosque?'b':pal===PAL.cinza?'c':'a');let k=keels.get(key);
+    const pal=palOf(room),key=room.id+'|'+(pal===PAL.glasshouse?'g':pal===PAL.bosque?'b':pal===PAL.cinza?'c':pal===PAL.neve?'n':'a');let k=keels.get(key);
     if(!k){k=bakeKeel(room,pal);keels.set(key,k);if(keels.size>40)keels.delete(keels.keys().next().value);}
     g.drawImage(k.canvas,o.x-k.origin.x,o.y-k.origin.y);return k;
   }

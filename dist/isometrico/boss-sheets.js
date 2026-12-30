@@ -2,13 +2,14 @@
  * pelo estado do combate e a queda, que fica em cena depois que o chefe sai da lista de inimigos. Nada aqui muda a luta. */
 (function(root){
   'use strict';
-  const M=root.AuroraRoomModel,V='?v=0.61.0',R=Math.round,TAU=Math.PI*2,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+  const M=root.AuroraRoomModel,V='?v=0.62.0',R=Math.round,TAU=Math.PI*2,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
   const ATLAS=root.AuroraBossAtlas,loaded={},cells={},hash=n=>{const s=Math.sin(n*127.1+11.7)*43758.5453;return s-Math.floor(s);};
   function load(type){
     if(loaded[type])return loaded[type];
     const L=loaded[type]={ready:false,sheet:new Image(),white:null,cold:null};
     L.done=new Promise((resolve,reject)=>{L.sheet.onload=()=>{
       const tint=(color,alpha)=>{const c=document.createElement('canvas');c.width=L.sheet.width;c.height=L.sheet.height;const g=c.getContext('2d');g.drawImage(L.sheet,0,0);g.globalCompositeOperation='source-atop';g.globalAlpha=alpha;g.fillStyle=color;g.fillRect(0,0,c.width,c.height);return c;};
+      if(ATLAS[type].leve){L.white=L.cold=L.sheet;L.ready=true;return resolve(L);} // folha grande: sem as cópias tingidas, quem a desenha faz o próprio clarão
       L.white=tint('#fff6dc',1);L.cold=tint('#9fdcff',.34);L.ready=true;resolve(L);
     };L.sheet.onerror=()=>reject(new Error('Não foi possível carregar o chefe: '+type));});
     L.done.catch(()=>{});
@@ -68,7 +69,7 @@
   const DOWN=1.25,REST=2.7,GONE=3.9;
   function fall(type,e,w){if(w.bossFall?.id!==e.id||w.bossFall.room!==w.room)w.bossFall={type,id:e.id,phase:w.bossState?.phase,x:e.x,y:e.y,flip:!!e.bossFlip,at:w.time,room:w.room};}
   function corpse(w){const c=w.bossFall;return c&&c.room===w.room&&w.time-c.at<GONE&&w.time>=c.at?c:null;}
-  const EMBER={vigia:['#ff8068','#ffcc98','#cc3a58','#c49a4c'],regente:['#ff9a34','#ffe08a','#8c3428','#d49c68'],cerval:['#ffc048','#fff0a0','#d47c34','#dcb478'],guardiao:['#7ce4e0','#a4a650','#b8834c','#808c8c']};
+  const EMBER={vigia:['#ff8068','#ffcc98','#cc3a58','#c49a4c'],regente:['#ff9a34','#ffe08a','#8c3428','#d49c68'],guardia:['#ffffff','#b8e8f4','#70b8dc','#ffd890'],cerval:['#ffc048','#fff0a0','#d47c34','#dcb478'],guardiao:['#7ce4e0','#a4a650','#b8834c','#808c8c']};
   function drawCorpse(g,q,w,c,reduced,dots=EMBER[c.type]){
     const t=w.time-c.at,a=ATLAS[c.type],[from,count]=a.clips.dying3||a.clips.dying,L=load(c.type);if(!L.ready)return;
     const n=from+Math.min(count-1,Math.floor(t/DOWN*count)),gone=clamp((t-REST)/(GONE-REST));

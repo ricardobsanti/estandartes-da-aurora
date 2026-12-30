@@ -289,8 +289,9 @@ test('Juramento da Guarda: só com escudeiro caído; levanta os dois com metade 
 });
 
 test('salas de teste: a Aurora nasce numa porta de verdade, em lugar livre, e consegue andar até o mini-chefe',()=>{
- for(const [page,boss]of [['salao','ermitao'],['cisterna','moreia'],['orquidario','ceifeira'],['adega','caracol'],['guarda','cavaleiro'],['clareira','urutau'],['carvoaria','fornalha'],['aldeia','sineiro']]){
-  const w=C.createWorld(7);w.prototype=page;M.prepare(w);const from={x:w.hero.x,y:w.hero.y},e=w.enemies.find(e=>e.type===boss),R=w.room.miniboss.trigger;
+ for(const [page,boss]of [['salao','ermitao'],['cisterna','moreia'],['orquidario','ceifeira'],['adega','caracol'],['guarda','cavaleiro'],['clareira','urutau'],['carvoaria','fornalha'],['aldeia','sineiro'],['vila','carneiro'],['ninho','aranha'],['campanario','monge']]){
+  const w=C.createWorld(7);w.prototype=page;M.prepare(w);const vao=w.room.props.find(p=>p.vao);if(vao){w.room.neve.ponte=1;vao.broken=true;}const portao=w.room.props.find(p=>p.kind==='hallPortao');if(portao)portao.broken=true; // o caminho da vila só existe com a ponte de gelo; o do ninho, com a laje no lugar
+  const from={x:w.hero.x,y:w.hero.y},e=w.enemies.find(e=>e.type===boss),R=w.room.miniboss.trigger;
   assert.equal(D.blockedLocal(w.room,from.x,from.y,T.hero.radius,false),false,page+': nasce livre');
   assert.ok(Object.keys(w.room.doors).some(d=>w.room.doors[d]&&Math.hypot(D.DOOR[d].x-from.x,D.DOOR[d].y-from.y)<60),page+': nasce numa porta');
   const seen=new Set([from.x+':'+from.y]),q=[from];let ok=false;for(let i=0;i<q.length&&!ok;i++)for(const [dx,dy]of [[8,0],[-8,0],[0,8],[0,-8]]){const p={x:q[i].x+dx,y:q[i].y+dy},k=p.x+':'+p.y;if(seen.has(k)||D.blockedLocal(w.room,p.x,p.y,T.hero.radius,false))continue;seen.add(k);q.push(p);if(Math.hypot(p.x-e.x,p.y-e.y)<R)ok=true;}
@@ -323,7 +324,7 @@ test('Vira Toco: imóvel sente metade, guarda na memória e devolve parte, dentr
 });
 
 // Golpes de quem acompanha os mini-chefes (0.56): dois por espécie, e nenhum repetido entre elas.
-const PAGINAS={salao:'ermitao',cisterna:'moreia',orquidario:'ceifeira',adega:'caracol',guarda:'cavaleiro',clareira:'urutau',carvoaria:'fornalha',aldeia:'sineiro'};
+const PAGINAS={salao:'ermitao',cisterna:'moreia',orquidario:'ceifeira',adega:'caracol',guarda:'cavaleiro',clareira:'urutau',carvoaria:'fornalha',aldeia:'sineiro',vila:'carneiro',ninho:'aranha',campanario:'monge'};
 function lutaEm(page,antes){const w=C.createWorld(7);w.prototype=page;M.prepare(w);const e=w.enemies.find(e=>e.type===PAGINAS[page]);Object.assign(w.hero,{x:e.x-90,y:e.y+60,state:'move',maxHp:9999,hp:9999});antes?.(w,e);w.events=[];assert.ok(TB.check(w),page);untilPhase(w,'command');return w;}
 function golpeDe(w,f,move){const b=w.battle,def=f.def;for(const o of b.foes)o.wait=99;f.def={...def,pattern:[move]};f.step=0;f.wait=1;
  b.phase='act';b.act={hero:true,t:0,end:0,strikes:[],cues:[],pose(){}};let last=w.hero.hp,hits=0,moved=0,lift=0;
@@ -377,6 +378,53 @@ test('Hora Cheia: bate uma vez para cada golpe que levou enquanto esperava, até
  // Na luta de verdade: cada corte da Aurora durante a espera conta.
  const w=lutaEm('aldeia'),b=w.battle,f=b.boss;f.fury=true;f.step=0;f.wait=1;for(const o of b.foes)if(o!==f)o.wait=99;for(let i=0;i<900&&!f.cast;i++)TB.step(w,attacker('cincerro')(w),DT);assert.equal(f.cast?.move,'hora');untilPhase(w,'command');assert.equal(f.cast.toques||0,0);
  f.cast.locks=[{type:'luz',broken:false}];f.cast.turns=9;b.menu.index=0;b.lastTarget=f;TB.step(w,{confirm:true},DT);TB.step(w,{confirm:true},DT);const cortes=b.act.strikes.length;for(let i=0;i<900&&b.phase!=='command';i++)TB.step(w,none,DT);assert.equal(f.cast.toques,cortes);
+});
+// Vila Soterrada (0.62): o Carneiro-Avalanche vira bola de neve; o gelo a engorda e a brasa a atravessa.
+test('Vila Soterrada: todos lutam em lugar livre, e o vão só se cruza com a ponte de gelo inteira',()=>{
+ const w=lutaEm('vila'),b=w.battle,B=w.room.bounds,V=require('../dist/isometrico/snowbound-room.js');assert.deepEqual(b.foes.map(f=>f.tag),['Carneiro','Boneco','Apaga-Velas']);
+ for(const p of [b.home,...b.foes.map(f=>f.home)]){assert.ok(p.x>B.x0+20&&p.x<B.x1-20&&p.y>B.y0+20&&p.y<B.y1-20);assert.equal(D.blockedLocal(w.room,p.x,p.y,8,false),false,'lugar livre '+JSON.stringify(p));}
+ for(const s of w.room.spawns)if(s.type!=='carneiro')assert.equal(D.blockedLocal(w.room,s.x,s.y,8,false),false,'monstro em lugar livre '+s.type);
+ const x=(V.VAO[0]+V.VAO[2])/2+8,y=(V.VAO[1]+V.VAO[3])/2;assert.equal(D.blockedLocal(w.room,x,y,6,false),true);w.room.neve.ponte=1;w.room.props.find(p=>p.vao).broken=true;assert.equal(D.blockedLocal(w.room,x,y,6,false),false);
+});
+test('Vila Soterrada: as duas chamas bastam para abrir a ponte e derreter o casulo, e nenhuma se perde',()=>{
+ const w=C.createWorld(7);w.prototype='vila';M.prepare(w);w.enemies=[];const Mo=require('../dist/isometrico/chapter-mountain.js'),V=require('../dist/isometrico/snowbound-room.js'),h=w.hero,F=()=>Mo.fogos(w.room).filter(p=>p.lit).length+(h.chama?1:0),total=F();
+ const vai=id=>{const [x,y]=V.FOGOS[id];Object.assign(h,{x:x+16,y:y+16,state:'move',invul:9});const t=Mo.target(w);assert.ok(t,id);t.act();assert.equal(F(),total,'chamas contadas');};const passa=s=>{for(let i=0;i<s*60;i++)Mo.update(w,DT);};
+ assert.equal(total,2);passa(4);assert.equal(w.room.neve.ponte,0);
+ vai('b');vai('a');passa(3);vai('d');vai('c');passa(9);assert.equal(w.room.neve.ponte,1,'ponte inteira');vai('c');vai('bau');passa(4);assert.ok(w.room.props.find(p=>p.kind==='hallCasulo').broken);assert.equal(w.room.neve.ponte,1,'a ponte continua');
+});
+test('Carneiro-Avalanche: cada golpe acerta nos instantes marcados, e ele sempre volta ao lugar, no chão e à vista',()=>{
+ const w=lutaEm('vila');
+ for(const [move,hits,release]of [['marrada',2],['cascos',3],['lascas',4],['avalanche',4,true],['bola',2,true]]){const s=strikeNow(w,move,release),e=w.battle.boss.e;assert.equal(s.hits,hits,move);assert.deepEqual(TB.MOVES[move].hits,BM.TIMES[move].hit);
+  assert.equal(s.far>40,['marrada','bola'].includes(move),move);assert.ok(!e.hide,move+': à vista');assert.equal(e.lift||0,0,move);assert.ok(Math.hypot(e.x-w.battle.boss.home.x,e.y-w.battle.boss.home.y)<1);}
+});
+test('Bola de Neve: cada golpe de gelo põe uma camada, até três, e cada camada pesa no dano; a brasa atravessa a neve',()=>{
+ const dano=neve=>{const w=lutaEm('vila'),b=w.battle,f=b.boss;for(const o of b.foes)o.wait=99;f.cast={move:'bola',neve,turns:1,total:2,locks:[{type:'luz',broken:false}]};b.phase='act';b.act={hero:true,t:0,end:0,strikes:[],cues:[],pose(){}};for(let i=0;i<400&&b.act?.foe!==f;i++)TB.step(w,none,DT);return b.act.strikes.map(s=>s.damage);};
+ const [d0,d1]=TB.MOVES.bola.damage,[c0,c1]=TB.MOVES.bola.cresce;assert.deepEqual(dano(0),[d0,d1]);assert.deepEqual(dano(3),[d0+3*c0,d1+3*c1]);
+ const golpe=tipo=>{const w=lutaEm('vila'),b=w.battle,f=b.boss;f.cast={move:'bola',turns:9,total:2,locks:[{type:'luz',broken:false}]};const antes=f.e.hp;TB.damageFoe(w,b,f,20,{type:tipo},false);return{perdeu:antes-f.e.hp,neve:f.cast.neve||0};};
+ assert.deepEqual(golpe('corte'),{perdeu:10,neve:0});assert.deepEqual(golpe('brasa'),{perdeu:20,neve:0});assert.deepEqual(golpe('gelo'),{perdeu:10,neve:1});
+});
+// Campanário (0.62): o Monge do Sino Mudo tira a voz dos comandos.
+const preso=(w,id)=>TB.commands(w).root.find(r=>r.id===id);
+test('Monge do Sino Mudo: cada golpe acerta nos instantes marcados, e ele sempre volta ao lugar, no chão e à vista',()=>{
+ const w=lutaEm('campanario'),b=w.battle;assert.deepEqual(b.foes.map(f=>f.type),['monge','novico','badalo']);for(const p of [b.home,b.ally?.home,...b.foes.map(f=>f.home)].filter(Boolean))assert.equal(D.blockedLocal(w.room,p.x,p.y,8,false),false,'lugar livre '+JSON.stringify(p));
+ for(const [move,release]of [['martelo'],['corda'],['voto'],['dobreMudo',true],['silencio',true]]){const s=strikeNow(w,move,release);assert.equal(s.hits,TB.MOVES[move].hits.length,move);assert.deepEqual(TB.MOVES[move].hits,BM.TIMES[move].hit);assert.equal(s.far>40,move==='martelo',move);assert.equal(s.lift>0,move==='martelo',move);assert.ok(!b.boss.e.hide);}
+});
+test('Voto de Silêncio: cala o último comando por dois turnos; defendido no tempo, não cala nada',()=>{
+ const w=lutaEm('campanario'),b=w.battle;w.hero.energy=100;b.ultimo='attack';strikeNow(w,'voto');assert.equal(preso(w,'attack').ok,false);assert.equal(preso(w,'attack').reason,'Sem voz');assert.ok(preso(w,'skills').ok);
+ for(const n of[1,0]){for(const o of b.foes)o.wait=99;b.phase='act';b.act={hero:true,t:0,end:0,strikes:[],cues:[],pose(){}};for(let i=0;i<60;i++){TB.step(w,none,DT);if(b.phase==='command'&&i>2)break;}assert.equal(preso(w,'attack').ok,!n,'falta '+n);}
+ const v=lutaEm('campanario');v.battle.ultimo='attack';v.hero.energy=100;for(const o of v.battle.foes)o.wait=99;const f=v.battle.boss;f.def={...f.def,pattern:['voto']};f.step=0;f.wait=1;v.battle.phase='act';v.battle.act={hero:true,t:0,end:0,strikes:[],cues:[],pose(){}};
+ for(let i=0;i<900&&!(v.battle.phase==='command'&&i>5);i++)TB.step(v,sharp(v),DT);assert.ok(v.battle.stats.timedBlocks>=1);assert.ok(preso(v,'attack').ok);
+});
+test('Grande Silêncio: cada comando usado se cala até o golpe sair, e a Aurora nunca fica sem ter o que fazer',()=>{
+ const w=lutaEm('campanario'),b=w.battle,f=b.boss;f.cast={move:'silencio',turns:3,total:3,locks:[{type:'gelo',broken:false},{type:'brasa',broken:false}]};for(const o of b.foes)o.wait=99;w.hero.energy=0;w.bag.slots=w.bag.slots.map(()=>null);
+ const ataca=()=>{b.menu.index=0;TB.step(w,{confirm:true},DT);TB.step(w,{confirm:true},DT);for(let i=0;i<600&&b.phase!=='command';i++)TB.step(w,none,DT);};
+ ataca();assert.ok(b.mudos.attack>0);if(w.hero.energy<20)assert.ok(preso(w,'attack').ok,'sem mais nada, a espada responde');w.hero.energy=100;assert.equal(preso(w,'attack').ok,false);
+ f.cast=null;assert.ok(preso(w,'attack').ok,'interrompido, a voz volta na hora');
+});
+test('Bordão do Silêncio nos turnos: o segundo Atacar solta o som guardado em todos',()=>{
+ const w=lutaEm('campanario',w=>{w.bag.equipment.weapon='bordaoMudo';}),b=w.battle,outros=b.foes.slice(1),vida=()=>outros.map(f=>f.e.hp);for(const f of b.foes){f.wait=99;f.e.hp=f.e.maxHp=5000;}
+ const ataca=()=>{for(const f of b.foes)f.wait=99;b.menu.index=0;TB.step(w,{confirm:true},DT);b.menu.target=TB.targets(b).indexOf(b.boss);TB.step(w,{confirm:true},DT);for(let i=0;i<600&&!(b.phase==='command'&&i>5);i++)TB.step(w,none,DT);};
+ const antes=vida();ataca();assert.deepEqual(vida(),antes);assert.equal(w.hero.guarda,1);ataca();assert.ok(vida().every((v,i)=>v<antes[i]));assert.equal(w.hero.guarda,0);
 });
 test('Língua de Brasa nos turnos: o alvo queima por dois turnos, sem somar chamas, e pode cair queimando',()=>{
  const w=lutaEm('carvoaria',w=>{w.bag.equipment.weapon='linguaBrasa';}),b=w.battle,f=b.boss,P=T.weapons.linguaBrasa.burn;for(const o of b.foes)o.wait=99;

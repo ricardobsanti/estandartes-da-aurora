@@ -180,7 +180,7 @@
 
   /* ---------- A cada quadro ---------- */
   // O que anda no ar de cada lugar: cor, jeito de mover e quantidade por tela.
-  const AIR={archive:['page',10],hall:['page',14],tide:['bubble',16],cistern:['bubble',14],deep:['bubble',10],palm:['petal',12],coral:['spore',22],vault:['glitter',18],sanctum:['rune',14],crypt:['wisp',10],lantern:['ash',18],traps:['ash',18],mirror:['glitter',16],garden:['petal',18],forest:['leaf',16],ash:['ash',26],marsh:['spore',14],campVidro:['glitter',10],campMata:['glitter',10]};
+  const AIR={archive:['page',10],hall:['page',14],tide:['bubble',16],cistern:['bubble',14],deep:['bubble',10],palm:['petal',12],coral:['spore',22],vault:['glitter',18],sanctum:['rune',14],crypt:['wisp',10],lantern:['ash',18],traps:['ash',18],mirror:['glitter',16],garden:['petal',18],forest:['leaf',16],ash:['ash',26],marsh:['spore',14],campVidro:['glitter',10],campMata:['glitter',10],snowbound:['neve',0],slope:['neve',0],mine:['neve',0]};
   const TONE={spore:['#ffa8dc','#8ff0e0'],glitter:['#ffe6a4','#fff8d8'],ash:['#ff9a4a','#c9b9a0'],petal:['#ffb8cc','#ffe6ee'],leaf:['#c8d060','#e8a848'],bubble:['#a8f0f0','#e8ffff'],wisp:['#b8a2ff','#eae0ff'],rune:['#c99bff','#f0e0ff'],marsh:['#7ea89a','#cfe0b0']};
   function live(g,w,o,view,time,reduced){
     const room=w.room,t=reduced?0:time;

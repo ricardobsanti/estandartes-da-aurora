@@ -167,6 +167,7 @@
     const h = world.hero, id = h.skillBuffer;
     if (!id) return false;
     h.skillBuffer = null; h.skillBufferTime = 0;
+    if (h.mudo > 0) { h.semVozAt = world.time; world.events.push({ type: 'semVoz' }); return false; } // Noviço Oco: sem voz não há técnica
     if (startSkill(world, id, input)) return true;
     if (!canAfford(h, id)) world.events.push({ type: 'denied', reason: 'Energia insuficiente', skill: id });
     return false;
@@ -387,6 +388,7 @@
         return 'blocked';
       }
     }
+    damage = amortece(world, damage);
     // Nos capítulos o traje corta no máximo metade do golpe.
     damage = Math.max(1, world.floor?.difficulty ? Math.ceil(damage / 2) : 1, damage - heroStats(world).defense);
     h.hp = Math.max(0, h.hp - damage);
@@ -429,6 +431,7 @@
     const h = world.hero;
     const H = TUNING.hero;
     h.invul = Math.max(0, h.invul - dt);
+    if (h.mudo) h.mudo = Math.max(0, h.mudo - dt);
     h.dodgeCd = Math.max(0, (h.dodgeCd || 0) - dt);
     h.guardLoad = Math.max(0, (h.guardLoad || 0) - TUNING.guard.breakDecay * dt);
     h.rollCd = Math.max(0, h.rollCd - dt);
@@ -750,6 +753,13 @@
     if (!step.heavy || h.hits.size > 1) return;
     if (p.burn && e.dying < 0) { if (!(e.burn > 0)) e.burnTick = .5; e.burn = p.burn.time; e.burnPower = p.burn.power; }
     if (p.toll && e.dying < 0) p.toll.forEach((mult, i) => (world.echoes ||= []).push({ e, room: world.room, damage: Math.max(1, Math.round(damage * mult)), arma: step.arma, dir: { ...h.attackDir }, t: .32 * (i + 1), toll: i + 1 }));
+    if (p.crosta) poeCrosta(world, p.crosta);
+    if (p.guarda && guardaSom(world, p.guarda.n)) for (const o of world.enemies) {
+      const dx = o.x - h.x, dy = o.y - h.y, d = Math.hypot(dx, dy) || 1;
+      if (o.dying >= 0 || o.hide || d > p.guarda.raio + o.radius || !D.lineFree(world.room, { x: h.x, y: h.y - 8 }, { x: o.x, y: o.y - 8 })) continue;
+      if (damageEnemy(world, o, Math.max(1, Math.round(damage * p.guarda.mult)), 160, { x: dx / d, y: dy / d }, { hitstop: 0, ambient: true }) !== false) hitFx(world, step.arma, o, 12, { heavy: true });
+    }
+    if (p.fio) costura(world, e, step.arma, Math.max(1, Math.round(damage * p.fio.mult)), p.fio.longe);
     if (p.heal && h.hp < h.maxHp) {
       const before = h.hp; h.hp = Math.min(h.maxHp, h.hp + p.heal);
       world.fx.push({ kind: 'heal', x: h.x, y: h.y - 26, value: h.hp - before, t: 0 });
@@ -759,6 +769,37 @@
       if (o === e || o.dying >= 0 || d > p.wave.radius + o.radius || !D.lineFree(world.room, { x: e.x, y: e.y - 8 }, { x: o.x, y: o.y - 8 })) continue;
       if (damageEnemy(world, o, Math.max(1, Math.round(damage * p.wave.mult)), 90, { x: dx / d, y: dy / d }, { hitstop: 0, ambient: true }) !== false) hitFx(world, step.arma, o, 10);
     }
+  }
+  // Bordão do Silêncio: os golpes finais ficam guardados em volta da Aurora; o de número n solta todos.
+  function guardaSom(world, n) {
+    const h = world.hero; h.guarda = (h.guarda || 0) + 1; h.guardaAt = world.time;
+    if (h.guarda < n) { world.events.push({ type: 'somGuarda', n: h.guarda }); return false; }
+    h.guarda = 0; world.fx.push({ kind: 'somSolta', x: h.x, y: h.y, seed: world.fxSeed = ((world.fxSeed || 0) + 1) % 97, t: 0 }); world.events.push({ type: 'somSolta' });
+    return true;
+  }
+  // Agulha de Vidro: um fio liga o alvo ao inimigo mais próximo, que sente parte do corte um instante depois.
+  function costura(world, e, arma, damage, longe) {
+    let o = null, m = longe;
+    for (const q of world.enemies) { const d = Math.hypot(q.x - e.x, q.y - e.y); if (q !== e && q.dying < 0 && !q.hide && d < m && D.lineFree(world.room, { x: e.x, y: e.y - 8 }, { x: q.x, y: q.y - 8 })) { m = d; o = q; } }
+    if (!o) return null;
+    const d = Math.hypot(o.x - e.x, o.y - e.y) || 1;
+    world.fx.push({ kind: 'fioLiga', x: e.x, y: e.y, tx: o.x, ty: o.y, seed: world.fxSeed = ((world.fxSeed || 0) + 1) % 97, t: 0 });
+    world.events.push({ type: 'fioLiga' });
+    (world.echoes ||= []).push({ e: o, room: world.room, damage, arma, dir: { x: (o.x - e.x) / d, y: (o.y - e.y) / d }, t: .18 });
+    return o;
+  }
+  // Casca de gelo (Chifre de Geada): fica até o próximo golpe ou até derreter; não se acumula.
+  function poeCrosta(world, c) {
+    const h = world.hero;
+    if (!h.crosta) world.events.push({ type: 'crostaPoe' });
+    h.crosta = { mult: c.mult, t: c.time, at: h.crosta?.at ?? world.time };
+  }
+  function amortece(world, damage) {
+    const h = world.hero, c = h.crosta;
+    if (!c) return damage;
+    h.crosta = null; world.fx.push({ kind: 'crostaParte', x: h.x, y: h.y, seed: world.fxSeed = ((world.fxSeed || 0) + 1) % 97, t: 0 });
+    world.events.push({ type: 'crostaParte' });
+    return Math.max(1, Math.round(damage * c.mult));
   }
   // Pétalas que voltam e toques que ressoam: cada um fere sozinho, um instante depois.
   function updateEchoes(world, dt) {
@@ -1305,7 +1346,7 @@
       f.cast===world.hero.skillSerial && world.hero.state==='skill' && world.hero.skill==='whirlwind') {
       f.x=world.hero.x;f.y=world.hero.y-8;
     }
-    world.fx = world.fx.filter((f) => f.t < ({ emberTrail: .5, skillBurst: .78, number: TUNING.numbers.life, heal: 0.9, impact: 0.18, puff: TUNING.death.puff + TUNING.death.dust, dust: 0.4, pop: 0.25, shards: 0.7, shock: 0.4, splash: 0.5, step: 0.35, nova: 0.55, dawn: TUNING.special.fxLife, cross: 0.5, chestOpen: 0.7, chestAppear: 0.8, parry: 0.45, block: 0.25, label: 0.9, postura: .74, estopim: .9, arma: 1.45, armaCorte: 1.3 }[f.kind] || 1));
+    world.fx = world.fx.filter((f) => f.t < ({ emberTrail: .5, somSolta: .9, crostaParte: .6, skillBurst: .78, number: TUNING.numbers.life, heal: 0.9, impact: 0.18, puff: TUNING.death.puff + TUNING.death.dust, dust: 0.4, pop: 0.25, shards: 0.7, shock: 0.4, splash: 0.5, step: 0.35, nova: 0.55, dawn: TUNING.special.fxLife, cross: 0.5, chestOpen: 0.7, chestAppear: 0.8, parry: 0.45, block: 0.25, label: 0.9, postura: .74, estopim: .9, arma: 1.45, armaCorte: 1.3 }[f.kind] || 1));
   }
 
   // Retorna a direção de saída quando o herói atravessa uma porta aberta.
@@ -1350,6 +1391,7 @@
     world.timeScale = timeScale(world);
     world.time += sdt;
     updateEchoes(world, sdt);
+    if (world.hero.crosta && (world.hero.crosta.t -= sdt) <= 0) world.hero.crosta = null;
     updateEnemies(world, sdt);
     Desafio().passo(world, sdt);
     updateProjectiles(world, sdt);
@@ -1369,7 +1411,7 @@
     return world.doorsOpen && h.state!=='jump' && h.state!=='sinking' && h.state!=='dead' && !world.finishBeat ? D.exitDirection(world.room,h.x,h.y) : null;
   }
 
-  const api = { freeHero, registerEnemy, AI, updateFx, updateEco, spawnEnemy, updateSentinela, splatter, swingFx, hitFx, spawnLoot, dropLoot, openChest, spawnRewardChest, heroLantern, timeScale, dashEnvelope, skillEnvelope, spinProgress, gainEnergy, knowsSkill, knownSkills, selectedSkill, swapSkill, canAfford, enemyTuning, sentinelVolley, createWorld, createHero, createBag, heroStats, enterRoom, step, hurtHero, damageEnemy, faceOf, FACE_VEC, rollSpeed };
+  const api = { freeHero, registerEnemy, AI, updateFx, updateEco, spawnEnemy, updateSentinela, splatter, swingFx, hitFx, amortece, poeCrosta, guardaSom, spawnLoot, dropLoot, openChest, spawnRewardChest, heroLantern, timeScale, dashEnvelope, skillEnvelope, spinProgress, gainEnergy, knowsSkill, knownSkills, selectedSkill, swapSkill, canAfford, enemyTuning, sentinelVolley, createWorld, createHero, createBag, heroStats, enterRoom, step, hurtHero, damageEnemy, faceOf, FACE_VEC, rollSpeed };
   root.AuroraCombat = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window === 'undefined' ? globalThis : window);

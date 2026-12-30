@@ -4,7 +4,7 @@
   // é usado. A batalha continua viva em volta, espera a faixa se quebrar e só então o golpe cai.
   // O vídeo traz a cor em cima e a transparência embaixo; o WebGL junta as duas.
   // Se o navegador não conseguir tocar o vídeo, a luta segue com a cena desenhada.
-  const film=(id,name,strike)=>({src:`assets/golpes/${id}.mp4?v=0.61.0`,end:3.42,lines:[[.20,1.32,`Vamos, ${name}!`],[1.38,2.70,`${strike}!`]]});
+  const film=(id,name,strike)=>({src:`assets/golpes/${id}.mp4?v=0.62.0`,end:3.42,lines:[[.20,1.32,`Vamos, ${name}!`],[1.38,2.70,`${strike}!`]]});
   const FILMS={
     emberling:film('emberling','Fagulha','Ciclone de Brasa'),fuligem:film('fuligem','Fuligem','Ciclone de Brasa'),
     nivea:film('nivea','Nívea','Maré Glacial'),espira:film('espira','Espira','Maré Glacial'),

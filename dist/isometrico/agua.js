@@ -9,6 +9,7 @@
   'use strict';
   const N=128,M=N-1,R=Math.round,F=Math.floor,clamp=(v,a,b)=>v<a?a:v>b?b:v;
   const PAL={ // fundo, corpo, claro, renda de luz, espuma, brilho (e quanto cada um cobre do piso)
+    negra:['#050a18','#081226','#0d1c36','#1a3454','#5a90b0','#c8ecf6'],
     mare:['#0c2836','#123a4a','#1c5464','#3c8c98','#94d6d4','#f0fffa'],
     jardim:['#0f2f36','#16444a','#22646a','#4c9c94','#a8dfc8','#f4fff0'],
     bosque:['#12303a','#1a4650','#2a6670','#5a9ea0','#b4dcd0','#f2fff4'],

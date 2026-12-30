@@ -118,6 +118,7 @@
     archive: { hp: 1.2, damage: 1.5, boss: 1.5, pace: 1.08, marks: .35, wave: .4 },
     glasshouse: { hp: 1.45, damage: 1.8, turn: 2.15, boss: 1.7, pace: 1.16, marks: .55, wave: .55 },
     forest: { hp: 1.6, damage: 2, turn: 2.1, boss: 1.85, pace: 1.2, marks: .7, wave: .6 },
+    mountain: { hp: 1.75, damage: 2.15, turn: 2.2, boss: 1.95, pace: 1.24, marks: .75, wave: .6 },
   };
   function toughen(w) {
     const tier = w.floor?.difficulty;
@@ -147,13 +148,14 @@
       id, gx: def.gx, gy: def.gy, title: def.title, short: def.title, subtitle: def.subtitle, theme: def.theme, isoTheme: def.theme, template: id,
       doors: Object.fromEntries(def.doors.map(d => [d, true])), type: def.calm ? 'start' : 'combat', cleared: !!def.calm, visited: false,
       collisionScaleY: 1, loot: [], props: def.props.map(piece), lights: def.lights.map(l => ({ ...l })), ambient: def.ambient,
-      spawns: def.spawns.map(([type, x, y, extra]) => ({ type, x, y, ...extra })), dark: !!def.dark, sealed: !!def.sealed,
+      spawns: def.spawns.map(([type, x, y, extra]) => ({ type, x, y, ...extra })), dark: !!def.dark, breu: !!def.breu, sealed: !!def.sealed,
       pools: def.pools || null, gutters: def.gutters || null, traps: def.traps ? def.traps.map(t => ({ ...t, hit: -1, hitEnemies: new Set() })) : null, boss: !!def.boss,
     };
     if (def.secret) room.secret=true;
     // Sala grande: limites e portas próprios; em sala de exploração (roam) as portas não trancam.
     if (def.bounds) Object.assign(room, { bounds: { ...def.bounds }, wallTop: def.wallTop, doorAt: { ...def.doorAt }, roam: !!def.roam });
     if (def.mata) room.mata = def.mata;
+    if (def.neve) room.neve = { ...def.neve };
     if (def.ilha) Object.assign(room, { ilha: def.ilha, boundary: (root.AuroraCampRoom || require('./camp-room.js')).contorno(room.doors) }); // planetinha do acampamento
     // Mini-chefe por turnos (turn-battle.js): arena, posições da batalha e quem chega para ajudar.
     if (def.miniboss) {
@@ -166,6 +168,7 @@
     Traversal.setup(room, def.traversal);
     Light.setup(room, def.light);
     if(def.forest)(root.AuroraForest||require('./chapter-forest.js')).setup(room,def.forest);
+    if(def.neve)(root.AuroraMountain||require('./chapter-mountain.js')).setup(room);
     const clear = () => (root.AuroraExpeditionLayout||require('./expedition-layout.js')).clearEntrances(room);
     if (room.bounds && M()?.withRoom) M().withRoom(room, clear); else clear();
     return room;
@@ -173,6 +176,7 @@
 
   /* Monta o andar do capítulo; a sala inicial (o Arquivo) vem do modelo da sala. */
   function build(w, archive, chapterId = 'archive') {
+    if (chapterId === 'mountain') return (root.AuroraMountain || require('./chapter-mountain.js')).build(w); // caminho fixo: cada sala depende da anterior
     const second = chapterId==='forest'?(root.AuroraForest||require('./chapter-forest.js')):chapterId === 'glasshouse' ? gardens() : null;
     const rooms = new Map(),seed=w.expeditionSeed??w.floor.seed;
     const definitions=(root.AuroraExpeditionLayout||require('./expedition-layout.js')).arrange(second?.rooms||ROOMS,second?.id||'archive',seed);
@@ -219,6 +223,7 @@
     if (w.tide) Object.assign(w.tide, { level: 0, phase: 'low', t: 0 });
     w.roomBanner = { room, t: 0 };
     root.AuroraSombra?.entra(w, room);
+    root.AuroraMountain?.enter(w);
     toughen(w);
     Desafio.entra(w, room);
     w.events.push({ type: 'roomEnter', room, first });
@@ -336,7 +341,7 @@
     if (n) w.events.push({ type: 'summon' });
   }
   // De quem é a voz do chefe da sala.
-  const bossOf = w => w.room.forest ? 'cervalAntigo' : w.floor.encounter ? 'regente' : 'vigia';
+  const bossOf = w => w.room.neve ? 'guardia' : w.room.forest ? 'cervalAntigo' : w.floor.encounter ? 'regente' : 'vigia';
   function updateBoss(w, dt) {
     const st = w.bossState;
     if (!st) return;
@@ -346,7 +351,7 @@
       if (w.room.cleared && !st.down) { st.down = true; w.hazards.length = 0; w.events.push({ type: 'bossDown', enemy: bossOf(w) }); }
       return;
     }
-    if (w.grace > 0) return;
+    if (w.grace > 0 || w.room.neve) return; // a Guardiã conduz as próprias fases (peak-boss.js)
     const ratio = e.hp / e.maxHp, encounter = w.floor.encounter;
     if (st.phase < 3 && ratio <= (3 - st.phase) / 3) {
       const call = encounter?.calls[st.phase - 1] || (st.phase === 1 ?
@@ -393,7 +398,8 @@
   /* ---------- Portal de retorno ---------- */
   function openPortal(w) {
     if (w.chapterPortal) return;
-    w.chapterPortal = { x: 262, y: 274, t: 0 };
+    const at = w.room.neve ? root.AuroraPeakRooms.ARENA.portal : [262, 274];
+    w.chapterPortal = { x: at[0], y: at[1], t: 0 };
     w.events.push({ type: 'portalOpen' });
   }
   function updatePortal(w, dt) {
@@ -407,7 +413,7 @@
   /* ---------- Interação (F) ---------- */
   function target(w) {
     if (!w?.hazards || !['move', 'guard'].includes(w.hero.state)) return null;
-    const forest=root.AuroraForest?.target(w);if(forest)return forest;
+    const forest=root.AuroraForest?.target(w)||root.AuroraMountain?.target(w);if(forest)return forest;
     const light = Light.target(w); if (light) return light;
     const camp = (root.AuroraCamp || (typeof require === 'function' ? require('../masmorra/acampamento.js') : null))?.target(w); if (camp) return camp;
     const h = w.hero, guard = w.room.miniboss;
@@ -458,6 +464,7 @@
     updateBoss(w, sdt);
     Trials.update(w, sdt);
     if(w.room.forest||w.room.mata)root.AuroraForest.update(w,sdt);
+    root.AuroraMountain?.update(w,sdt);
     updateHazards(w, sdt);
     updatePortal(w, sdt);
     if (w.room.boss && w.room.cleared && w.progression?.phase === 'mastered' && !w.chapterPortal) { openPortal(w); w.events.push({ type: 'chapterDone' }); }
@@ -471,9 +478,9 @@
       list.push({ x: p.x, y: p.y, z: 38, radius: (p.radius || 152) * (.3 + .7 * age), color: FIRE, fire: true });
     }
     const lantern = C.heroLantern ? C.heroLantern(w.hero) : 1;
-    if (room.dark && lantern > 0) list.push({ x: w.hero.x, y: w.hero.y, z: 22, radius: 108 * lantern, color: [255, 214, 150], hero: true });
+    if (room.dark && lantern > 0) list.push({ x: w.hero.x, y: w.hero.y, z: 22, radius: (room.breu ? 60 : 108) * lantern, color: room.breu ? [130, 156, 210] : [255, 214, 150], hero: true });
     if (w.chapterPortal && room.boss) list.push({ x: w.chapterPortal.x, y: w.chapterPortal.y, z: 14, radius: 120, color: [150, 210, 255] });
-    list.push(...Light.lights(w));
+    list.push(...Light.lights(w), ...(root.AuroraMountain?.lights(w) || []));
     return list;
   }
 

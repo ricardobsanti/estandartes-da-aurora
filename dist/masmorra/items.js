@@ -43,6 +43,15 @@
     vozSino: { name: 'Voz do Sino', type: 'weapon', icon: 'sword', rarity: 'Raro', attack: 36, unique: true,
       description: 'Fundida com a borda do sino que a aldeia tocava nas cheias. Ainda guarda a última hora.',
       gift: 'O golpe final ressoa e fere mais duas vezes, cada vez mais baixo.' },
+    chifreGeada: { name: 'Chifre de Geada', type: 'weapon', icon: 'sword', rarity: 'Raro', attack: 39, unique: true,
+      description: 'A ponta do chifre do Carneiro-Avalanche. Quem o segura escuta, bem longe, um rebanho.',
+      gift: 'O golpe final cobre a Aurora com uma casca de gelo, que amortece o próximo golpe.' },
+    agulhaVidro: { name: 'Agulha de Vidro', type: 'weapon', icon: 'sword', rarity: 'Raro', attack: 41, unique: true,
+      description: 'A pata mais fina da Aranha-Cristal. O fio ainda sai dela, como se faltasse terminar alguma coisa.',
+      gift: 'O golpe final costura o alvo a outro inimigo próximo, que sente parte do corte.' },
+    bordaoMudo: { name: 'Bordão do Silêncio', type: 'weapon', icon: 'sword', rarity: 'Raro', attack: 43, unique: true,
+      description: 'O badalo que o Monge arrancou do próprio sino. Pesa como uma conversa que não aconteceu.',
+      gift: 'Guarda o som dos golpes finais. No terceiro, solta tudo de uma vez em volta da Aurora.' },
     conchaSonora: { name: 'Concha Sonora', type: 'charm', icon: 'magic', rarity: 'Incomum', energy: 3, unique: true,
       description: 'Quem a encosta no ouvido escuta a cisterna cheia, como era antes. Concede +3 de energia de Alvorada por golpe.' },
     capaParreira: { name: 'Capa da Parreira', type: 'armor', icon: 'hero', rarity: 'Incomum', defense: 5, unique: true,
@@ -53,6 +62,10 @@
       description: 'O avental de quem cuidava dos fornos. Nem o fogo quis ficar com ele. Reduz o dano recebido em 7.' },
     guizoBarqueiro: { name: 'Guizo do Barqueiro', type: 'charm', icon: 'magic', rarity: 'Raro', energy: 7, unique: true,
       description: 'Pendia da proa do último barco a deixar a aldeia. Concede +7 de energia de Alvorada por golpe.' },
+    veuGeleira: { name: 'Véu da Geleira', type: 'armor', icon: 'hero', rarity: 'Raro', defense: 11, unique: true,
+      description: 'A Guardiã o usou enquanto esperava. Ainda guarda um pouco do calor de quem o teceu. Reduz o dano recebido em 11.' },
+    cachecolVila: { name: 'Cachecol da Vila', type: 'armor', icon: 'hero', rarity: 'Raro', defense: 8, unique: true,
+      description: 'Tricotado a muitas mãos na véspera da nevasca, para quem ainda ia chegar. Reduz o dano recebido em 8.' },
     energyPotion: { name: 'Poção de Energia', type: 'use', icon: 'potion', rarity: 'Incomum', description: 'Seiva fervida com um eco que não quis ir embora. Devolve duas cartas de energia.' },
     dawnEssence: { name: 'Essência da Alvorada', type: 'use', icon: 'potion', rarity: 'Raro', description: 'A gema se desfez na seiva quente e deixou a luz para trás. Enche toda a energia.' },
     bone: { name: 'Osso Antigo', type: 'material', icon: 'bone', rarity: 'Material', description: 'Restos de quem guardou a cripta antes de você. Os artesãos sabem o que fazer com ele.' },
@@ -97,6 +110,11 @@
     penaLua: { crit: 16, luck: 5, atkSpeed: 6 },
     linguaBrasa: { crit: 15, luck: 4, atkSpeed: 5 },
     vozSino: { crit: 14, luck: 5, atkSpeed: 4 },
+    chifreGeada: { crit: 13, luck: 5, atkSpeed: 4 },
+    bordaoMudo: { crit: 12, luck: 6, atkSpeed: 3 },
+    agulhaVidro: { crit: 17, luck: 5, atkSpeed: 6 },
+    veuGeleira: { crit: 11, luck: 8, atkSpeed: 7 },
+    cachecolVila: { crit: 8, luck: 6, atkSpeed: 5 },
     guizoBarqueiro: { crit: 13, luck: 10, atkSpeed: 9 },
     mantoFuligem: { crit: 6, luck: 4, atkSpeed: 4 },
     conchaSonora: { crit: 8, luck: 4, atkSpeed: 4 },
@@ -120,7 +138,7 @@
   };
 
   // Baús das salas grandes: o sorteio de sempre e mais uma peça que só existe ali.
-  Object.assign(TABLES, { cisternChest: [...TABLES.chest, ['conchaSonora', 1]], cellarChest: [...TABLES.chest, ['capaParreira', 1]], groveChest: [...TABLES.chest, ['colarAvela', 1]], kilnChest: [...TABLES.chest, ['mantoFuligem', 1]], hamletChest: [...TABLES.chest, ['guizoBarqueiro', 1]] });
+  Object.assign(TABLES, { cisternChest: [...TABLES.chest, ['conchaSonora', 1]], cellarChest: [...TABLES.chest, ['capaParreira', 1]], groveChest: [...TABLES.chest, ['colarAvela', 1]], kilnChest: [...TABLES.chest, ['mantoFuligem', 1]], hamletChest: [...TABLES.chest, ['guizoBarqueiro', 1]], mountainChest: [...TABLES.chest, ['cachecolVila', 1]] });
   // Peça única que a Aurora já tem não se repete: no lugar dela vem uma gema.
   const fresh = (bag, drops) => drops.map(d => Bag.items[d.id]?.unique && (Bag.count(bag, d.id) || Object.values(bag.equipment).includes(d.id)) ? { id: 'gem', qty: 1 } : d);
 
