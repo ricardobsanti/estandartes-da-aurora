@@ -81,10 +81,10 @@ test('a sombra fica guardada até a expedição terminar bem, e cair sem nada n�
  const w3=start(c);assert.ok(w3.sombra);w3.campaignRun.shadowDone=true;assert.ok(c.read().shadow,'ainda não voltou');
  w3.room.cleared=true;w3.progression.phase='mastered';assert.ok(c.returnFromChapter(w3));assert.equal(c.read().shadow,null);
 });
-test('o cinto leva no máximo três tônicos e o excedente volta para casa',()=>{
+test('os tônicos acumulam sem limite: vão todos na expedição e voltam os que sobraram',()=>{
  const bag=C.createBag();Bag.add(bag,'tonic',8);const had=Bag.count(bag,'tonic'),c=campaign({bag,completed:['archive']}),w=start(c);
- assert.equal(Bag.count(w.bag,'tonic'),T.hero.potion.max??3);
- w.room.cleared=true;w.progression.phase='mastered';assert.ok(c.returnFromChapter(w));assert.equal(Bag.count(c.read().bag,'tonic'),had);
+ assert.equal(Bag.count(w.bag,'tonic'),had);assert.ok(had>=8);assert.ok(Bag.add(w.bag,'tonic',4));
+ w.room.cleared=true;w.progression.phase='mastered';assert.ok(c.returnFromChapter(w));assert.equal(Bag.count(c.read().bag,'tonic'),had+4);
 });
 test('a voz da Iara toca uma vez por jogo novo; quem já concluiu um capítulo não a ouve',()=>{
  const c=campaign();assert.equal(c.read().voice,false);const w=start(c);

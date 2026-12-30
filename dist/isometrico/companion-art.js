@@ -12,9 +12,9 @@
   const dot=(g,x,y,c,s=1,t=s)=>{g.fillStyle=c;g.fillRect(R(x),R(y),s,t);};
   let sheet=null,moves=null,movesReady=false,ready=false,waiting=null;const vultos={};
   function load(){
-    if(!moves){moves=new Image();moves.onload=()=>{movesReady=true;};moves.src=new URL('assets/companheiros-golpes.png?v=0.63.1',src).href;}
+    if(!moves){moves=new Image();moves.onload=()=>{movesReady=true;};moves.src=new URL('assets/companheiros-golpes.png?v=0.64.0',src).href;}
     return waiting||=new Promise(done=>{sheet=new Image();sheet.onload=()=>{ready=true;done(true);};sheet.onerror=()=>done(false);
-      sheet.src=new URL('assets/companheiros.png?v=0.63.1',src).href;});
+      sheet.src=new URL('assets/companheiros.png?v=0.64.0',src).href;});
   }
   // Voam ou flutuam: a sombra fica no chão, menor, e o corpo balança.
   const FLY={brisa:5,espira:3};
@@ -78,7 +78,7 @@
     g.drawImage(sheet,x,Pets.PETS[id].row*H+y,24,24,0,0,24,24);
     c.done=true;return c;
   }
-  // Cartão da Incubadora: o companheiro inteiro, animado, num canvas de 66×55.
+  // Cartão do Ninho: o companheiro inteiro, animado, num canvas de 66×55.
   function portrait(canvas,id,time=0,state='idle'){
     if(canvas.width!==W){canvas.width=W;canvas.height=H;}
     const g=canvas.getContext('2d');g.clearRect(0,0,W,H);

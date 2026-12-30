@@ -12,9 +12,9 @@ function cast(w,id){C.step(w,{...input(),skill:id},1/120);}
 
 test('Brasa móvel alcança outro alvo e mantém um impacto por inimigo',()=>{
  const w=world();w.enemies=[enemy(1,205,150),enemy(2,271,150)];cast(w,'whirlwind');run(w,.32);
- assert.equal(w.enemies[0].hp,169);assert.equal(w.enemies[1].hp,200);
- run(w,.52,{x:1,y:0});assert.ok(w.hero.x>200);assert.equal(w.enemies[1].hp,169);
- run(w,.7);assert.deepEqual(w.enemies.map(e=>e.hp),[169,169]);
+ assert.equal(w.enemies[0].hp,158);assert.equal(w.enemies[1].hp,200); // Fogo contra Vento: 31 × 1,35
+ run(w,.52,{x:1,y:0});assert.ok(w.hero.x>200);assert.equal(w.enemies[1].hp,158);
+ run(w,.7);assert.deepEqual(w.enemies.map(e=>e.hp),[158,158]);
 });
 test('Brasa respeita obstáculos, muda de direção e deixa rastros apenas após liberar',()=>{
  const w=world();w.room.props=[D.piece('column',212,150)];cast(w,'whirlwind');run(w,.16,{x:1,y:0});

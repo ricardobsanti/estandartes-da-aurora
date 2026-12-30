@@ -1,5 +1,5 @@
 // Companheiro no navegador. Uso: node tests/companion-browser.cjs [ninho|luta] (sem nome, as duas partes ao
-// mesmo tempo). Na Incubadora, só com o controle, a Aurora escolhe elemento e companheiro e o ovo desperta;
+// mesmo tempo). No Ninho, só com o controle, a Aurora escolhe qual dos oito companheiros vai junto;
 // na expedição ele a segue como fada, e na batalha por turnos assume a forma, tem a própria vez e, com o
 // Laço cheio, faz o golpe conjunto.
 const {chromium}=require('@playwright/test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{fork}=require('node:child_process');
@@ -16,7 +16,7 @@ const server=fork(path.resolve(__dirname,'../tools/serve.cjs'),[],{env:{...proce
   await p.addInitScript(KEY=>{window.testPad=null;Object.defineProperty(navigator,'getGamepads',{value:()=>[window.testPad]});
    if(localStorage.getItem('estandartes-som'))return;localStorage.setItem('estandartes-som','0');
    localStorage.setItem('estandartes-tutorial:v1',JSON.stringify({version:1,enabled:false,done:[]}));
-   localStorage.setItem(KEY,JSON.stringify({version:1,revision:3,prologue:true,mantle:true,completed:['archive']}));},KEY);
+   localStorage.setItem(KEY,JSON.stringify({version:1,revision:3,prologue:true,mantle:true,completed:['archive'],petsMet:true}));},KEY);
   if(part==='ninho'){
    await p.goto(U+'/#patio');await p.waitForTimeout(1200);
    await p.evaluate(()=>{window.testPad={index:0,id:'Xbox Wireless Controller',mapping:'standard',connected:true,axes:[0,0,0,0],timestamp:1,buttons:Array.from({length:17},()=>({pressed:false,value:0}))};});
@@ -24,18 +24,14 @@ const server=fork(path.resolve(__dirname,'../tools/serve.cjs'),[],{env:{...proce
    const press=async i=>{for(const on of [true,false]){await p.evaluate(([i,on])=>{testPad.buttons[i]={pressed:on,value:+on};testPad.timestamp++;},[i,on]);await p.waitForTimeout(120);}};
    const focus=()=>p.evaluate(()=>{const d=document.activeElement.dataset;return d.opt||d.hubAction||'';}),save=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),KEY);
    // Uma lista e um cursor: o item em foco é o escolhido, e o detalhe e o botão são sempre os dele.
-   assert.equal(await focus(),'emberling','a escolha começa no primeiro companheiro que ainda não nasceu');
-   await press(13);assert.equal(await focus(),'nivea');assert.equal(await p.locator('.sv-opt[aria-checked=true]').count(),1);
+   assert.equal(await focus(),'emberling','a escolha começa no primeiro companheiro');
+   await press(13);assert.equal(await focus(),'nivea');assert.equal(await p.locator('.sv-opt[aria-checked=true]').count(),1);assert.equal(await p.locator('.sv-opt').count(),8);
    await p.screenshot({path:out+'/01-escolha.png'});
-   await press(15);assert.equal(await focus(),'espira');const act=()=>p.locator('[data-hub-action=incubate]').innerText();
-   assert.match(await act(),/Despertar Espira/);await press(0);assert.match(await act(),/Confirmar/,'um A apressado não decide quem nasce');assert.ok(!(await save()).incubating);
-   await press(14);await press(15);assert.match(await act(),/Despertar Espira/,'mudar de opção cancela');await press(0);await press(0);
-   const s=await save();assert.equal(s.incubating.kind,'espira');assert.ok(s.incubating.readyAt-Date.now()<46000);
-   await p.evaluate(k=>{const s=JSON.parse(localStorage.getItem(k));s.incubating.readyAt=1;localStorage.setItem(k,JSON.stringify(s));},KEY);
-   await p.locator('[data-hub-action=hatch][aria-disabled=false]').waitFor({timeout:4000});assert.equal(await focus(),'egg','o cursor continua no ovo quando ele fica pronto');await press(0);await p.waitForTimeout(900);
-   const e=await save();assert.ok(!e.incubating);assert.ok(JSON.stringify(e.pets).includes('espira'));
-   await p.screenshot({path:out+'/02-despertou.png'});
-   console.log('OK Incubadora inteira no controle: elemento, companheiro, incubação e despertar');
+   await press(15);assert.equal(await focus(),'espira');const act=()=>p.locator('[data-hub-action=companion]').innerText();
+   assert.match(await act(),/Levar Espira/);await press(0);assert.equal((await save()).companion,'espira');assert.match(await act(),/Deixar no Pátio/);
+   await press(12);await press(0);assert.equal((await save()).companion,'fuligem','um só por expedição: escolher outro troca');
+   await press(0);assert.equal((await save()).companion,null);await press(0);await p.screenshot({path:out+'/02-junto.png'});
+   console.log('OK Ninho inteiro no controle: escolher, trocar e deixar no Pátio');
    // Celular em pé e deitado: a escolha cabe na largura e o botão é alcançável.
    for(const [w,h] of [[390,844],[844,390]]){await p.setViewportSize({width:w,height:h});await p.waitForTimeout(250);
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`sem rolagem lateral em ${w}×${h}`);}

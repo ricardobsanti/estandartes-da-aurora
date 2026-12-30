@@ -12,8 +12,8 @@ function cast(w,id){C.step(w,{...idle(),skill:id},1/120);}
 test('giro só acerta após preparação, uma vez por alvo, em todas as direções',()=>{
   const w=world();w.enemies=[enemy(1,230,160),enemy(2,170,160),enemy(3,320,160)];
   cast(w,'whirlwind');advance(w,.18);assert.deepEqual(w.enemies.map(e=>e.hp),[200,200,200]);
-  advance(w,.4);assert.deepEqual(w.enemies.map(e=>e.hp),[169,169,200]);
-  advance(w,.4);assert.equal(w.enemies[0].hp,169);
+  advance(w,.4);assert.deepEqual(w.enemies.map(e=>e.hp),[158,158,200]);
+  advance(w,.4);assert.equal(w.enemies[0].hp,158);
 });
 test('cone de gelo respeita direção, alcance e aplica lentidão temporária',()=>{
   const w=world();w.enemies=[enemy(1,260,160),enemy(2,180,160),enemy(3,220,225),enemy(4,340,160)];

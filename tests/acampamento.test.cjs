@@ -27,11 +27,11 @@ test('a planetinha: de qualquer ponte a Aurora nasce livre e chega a tudo, sem p
 test('o chão é curvo: alto no meio, plano na beira e nas pontes',()=>{
  assert.equal(Room.altura(Room.C.x,Room.C.y),Room.ALTO);assert.equal(Room.altura(Room.C.x,Room.LIM.y0),0);let antes=Infinity;for(let d=0;d<=Room.RAIO;d+=10){const z=Room.altura(Room.C.x+d,Room.C.y);assert.ok(z<=antes);antes=z;}
 });
-test('cozinha: gasta os ingredientes certos, recusa quando falta e respeita o limite do cinto',()=>{
+test('cozinha: gasta os ingredientes certos, recusa quando falta e não tem limite de frascos',()=>{
  for(const {id,need}of Camp.RECIPES){const w=com(world('glasshouse'),need);assert.ok(Bag.items[id]&&Object.keys(need).every(k=>Bag.items[k]),id);
   assert.equal(Camp.cook(w,id),true);assert.equal(Bag.count(w.bag,id),1);for(const k of Object.keys(need))assert.equal(Bag.count(w.bag,k),0,k);
   const antes=JSON.stringify(w.bag);assert.equal(Camp.cook(w,id),false);assert.equal(JSON.stringify(w.bag),antes,'recusa sem gastar nada');assert.match(Camp.recipe(w,id).reason,/^Falta /);}
- const w=com(world('glasshouse'),{sap:20,ember:10});for(let i=0;i<Camp.LIMIT;i++)assert.ok(Camp.cook(w,'energyPotion'));assert.equal(Camp.cook(w,'energyPotion'),false);assert.equal(Bag.count(w.bag,'ember'),10-Camp.LIMIT);
+ const w=com(world('glasshouse'),{sap:20,ember:10});let n=0;while(Camp.cook(w,'energyPotion'))n++;assert.ok(n>3);assert.equal(Bag.count(w.bag,'energyPotion'),n);
  assert.equal(Camp.cook(w,'ironsword'),false);
 });
 test('cozinha com a bolsa cheia não perde ingredientes',()=>{
@@ -49,11 +49,11 @@ test('forja de campo: cobra moedas e cobre, melhora o que está equipado e para 
  w.gear={};w.bag.gold=0;assert.equal(Camp.forge(w,'weapon'),false);assert.equal(Camp.piece(w,'weapon').reason,'Faltam moedas');assert.equal(Camp.forge(w,'charm'),false);
  w.bag.gold=99;w.bag.equipment.armor='mantle' in Bag.items?'mantle':Object.keys(Bag.items).find(k=>Bag.items[k].type==='armor');const vida=w.hero.maxHp;assert.ok(Camp.forge(w,'armor'));assert.equal(w.hero.maxHp,vida+Camp.GAIN.vitality);
 });
-test('forja de campo fica gravada mesmo que a Aurora caia, e o que veio do Pátio não volta em dobro',()=>{
+test('forja de campo fica gravada mesmo que a Aurora caia, e as moedas do Pátio não voltam em dobro',()=>{
  const dados=new Map(),api=create({getItem:k=>dados.get(k)??null,setItem:(k,v)=>dados.set(k,String(v)),removeItem:k=>dados.delete(k)},Bag);api.finishPrologue();api.acceptMantle();
- const bruto=JSON.parse(dados.get(KEY)),bolsa=C.createWorld(1).bag;bolsa.slots=bolsa.slots.map(()=>null);Bag.add(bolsa,'ore',5);bolsa.gold=30;bolsa.equipment.weapon='ironsword';Object.assign(bruto,{completed:['archive'],bag:bolsa});dados.set(KEY,JSON.stringify(bruto));
- const w=world('glasshouse');assert.equal(api.enterChapter(w),true);globalThis.AuroraCampaign=api;
- try{const custo=Camp.piece(w,'weapon').cost;assert.ok(Camp.forge(w,'weapon'));const s=api.read();assert.equal(s.gear.ironsword.rank,1);assert.equal(s.bag.gold,30-custo.coin);assert.equal(Bag.count(s.bag,'ore'),5-custo.ore);
+ const bruto=JSON.parse(dados.get(KEY)),bolsa=C.createWorld(1).bag;bolsa.slots=bolsa.slots.map(()=>null);Bag.add(bolsa,'ore',5);bolsa.gold=30;bolsa.equipment.weapon='ironsword';Object.assign(bruto,{completed:['archive'],petsMet:true,bag:bolsa});dados.set(KEY,JSON.stringify(bruto));
+ const w=world('glasshouse');assert.equal(api.enterChapter(w),true);assert.equal(Bag.count(w.bag,'ore'),0,'os materiais ficam no baú do Pátio');Bag.add(w.bag,'ore',5);globalThis.AuroraCampaign=api;
+ try{const custo=Camp.piece(w,'weapon').cost;assert.ok(Camp.forge(w,'weapon'));const s=api.read();assert.equal(s.gear.ironsword.rank,1);assert.equal(s.bag.gold,30-custo.coin);assert.equal(s.supplies.ore,5);assert.equal(Bag.count(w.bag,'ore'),5-custo.ore);
   assert.ok(Camp.forge(w,'weapon')||Camp.piece(w,'weapon').reason);Bag.add(w.bag,'sap',2);w.ultimaSala='dew';assert.equal(api.fall(w),true,'a expedição continua valendo');assert.ok(api.read().gear.ironsword.rank>=1);
  }finally{delete globalThis.AuroraCampaign;}
 });

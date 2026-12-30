@@ -25,7 +25,7 @@
     if (!w.room.cleared || !w.room.boss || progress.phase !== 'boss') return;
     w.projectiles.length = 0;
     const spot = { x: 266, y: 188 };
-    // Cada guardião vencido pela primeira vez solta um ovo adormecido.
+    // O Vigia guardava o ovo dos oito companheiros (0.64): cai só na primeira vez.
     if (w.campaignRun && !w.campaignRun.eggOwned && !w.campaignRun.eggDropped && root.AuroraCombat) {
       w.campaignRun.eggDropped = true;
       root.AuroraCombat.spawnLoot(w, spot.x, spot.y, [{ id: 'eggEmber', qty: 1 }], 0.6);

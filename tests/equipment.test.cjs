@@ -24,7 +24,7 @@ test('cada peça nova tem nome, texto, ícone e efeito próprios; toda arma tem 
  for(const [id,d]of Object.entries(Bag.items))if(d.type==='weapon'&&id!=='starter'){assert.ok(T.weapons[id],id+' tem ritmo');assert.match(fx,new RegExp('\\n    '+id+':\\{(el|luz)'));assert.match(som,new RegExp('\\n    '+id+': \\{ corta'));}
 });
 test('todo item da bolsa tem miniatura inteira',()=>{
- global.window=global;require('../dist/masmorra/icons.js');
+ global.window=global;require('../dist/masmorra/icons.js');require('../dist/masmorra/forja-art.js');
  for(const id of Object.keys(Bag.items)){const icon=globalThis.AuroraIcons.ITEMS[id];assert.ok(icon,id+' está sem miniatura');assert.ok(icon.map.length>=10&&icon.map.every(r=>r.length===icon.map[0].length&&[...r].every(c=>c==='.'||icon.pal[c])),id);assert.ok(icon.map.join('').replace(/\./g,'').length>20,id+' tem desenho');}
 });
 test('Voz do Sino: só o golpe final ressoa, duas vezes, cada uma mais fraca',()=>{

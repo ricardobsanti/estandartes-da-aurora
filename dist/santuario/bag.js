@@ -26,5 +26,22 @@ function recycle(bag, index) {
   bag.slots = candidate.slots;
   return gain;
 }
-const api={recycle,recycleValue,items,create,count,add,remove,equip,unequip,swap,stats,sort};root.SanctuaryBag=api;if(typeof module!=='undefined')module.exports=api;
+/* Desmanche (0.64): a peça volta a ser material. `rende` vem do catálogo (masmorra/forja.js); sem ele, vale o cobre de sempre. */
+function yieldOf(id) {
+  const item = items[id];
+  if (!item || item.quest || item.type === 'use') return [];
+  if (item.rende) return item.rende;
+  const ore = recycleValue(id);
+  return ore ? [{ id: 'ore', qty: ore }] : [];
+}
+function dismantle(bag, index) {
+  const slot = Number.isInteger(index) && bag.slots[index], list = slot ? yieldOf(slot.id) : [];
+  if (!list.length) return null;
+  const candidate = { ...bag, slots: bag.slots.map(item => item ? { ...item } : null) };
+  if (--candidate.slots[index].qty === 0) candidate.slots[index] = null;
+  for (const r of list) if (!add(candidate, r.id, r.qty)) return null;
+  bag.slots = candidate.slots;
+  return list;
+}
+const api={yieldOf,dismantle,recycle,recycleValue,items,create,count,add,remove,equip,unequip,swap,stats,sort};root.SanctuaryBag=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window==='undefined'?globalThis:window);

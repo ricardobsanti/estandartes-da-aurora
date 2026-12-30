@@ -4,7 +4,8 @@
   // Três jogos salvos. O primeiro usa a chave de sempre: quem já jogava continua no Jogo 1.
   const KEY = 'estandartes-kalandra:v1', SLOT_KEY = 'estandartes-espaco:v1', SLOTS_MAX = 3;
   const keyOf = slot => slot === 1 ? KEY : `${KEY}:${slot}`;
-  const INCUBATION_MS = 45000;
+  const Forja = () => root.AuroraForja || (typeof require === 'function' ? require('../masmorra/forja.js') : null);
+  const MATERIALS = ['ore', 'ember', 'sap', 'bone', 'shroud', 'gem', 'sal', 'vidro', 'ambar', 'gelonegro'];
   const MANTLE = 'crossingMantle';
   const SKILLS = ['whirlwind', 'frost'];
   const SLOTS = ['weapon', 'armor'];
@@ -17,11 +18,10 @@
   };
   const unlocked = (state, id) => Object.hasOwn(CHAPTERS, id) &&
     (!CHAPTERS[id].requires || state.completed.includes(CHAPTERS[id].requires));
-  /* Ovos e companheiros (0.52): cada capítulo concluído rende um ovo adormecido. O elemento e o companheiro
-     são escolhidos na Incubadora (pets.js). O número de ovos guardados sai dos capítulos concluídos. */
+  /* Companheiros (0.64): o ovo do Arquivo guarda os oito. Eles nascem no filme em que a Iara os apresenta (petsMet) e
+     moram no Ninho do Pátio; só um vai a cada expedição, e trocar ali é sempre livre. */
   const PETS = (root.AuroraPets || require('./pets.js')).PETS;
   const EGG_ITEM = 'eggEmber';
-  const eggsOf = state => Math.max(0, state.completed.length - state.pets.length - (state.incubating ? 1 : 0));
   /* Aprimoramento: atributos-base por nível de forja. */
   const FORGE = {
     weapon: { attack: 3 },
@@ -41,8 +41,8 @@
   const RUNE_COST = { gold: 5, material: 1 };
   const fresh = () => ({
     version: 1, revision: 0, created: 0, savedAt: 0, prologue: false, mantle: false, completed: [], bag: null,
-    supplies: { ore: 0, ember: 0 }, gear: {}, skills: [], points: 0,
-    eggs: 0, incubating: null, pets: [], companion: null, bestiaryKills: {}, shadow: null, voice: false,
+    supplies: Object.fromEntries(MATERIALS.map(id => [id, 0])), gear: {}, dons: [], skills: [], points: 0,
+    petsMet: false, pets: [], companion: null, bestiaryKills: {}, shadow: null, voice: false,
   });
   const copy = value => JSON.parse(JSON.stringify(value));
   const count = n => Number.isSafeInteger(n) && n >= 0 ? n : 0;
@@ -60,7 +60,8 @@
     state.completed = Array.isArray(value.completed) ? Object.keys(CHAPTERS).filter(id => value.completed.includes(id)) : [];
     state.bag = value.bag?.equipment && Array.isArray(value.bag.slots) ? value.bag : null;
     state.mantle = state.prologue && (value.mantle === true || !!state.bag || state.completed.length > 0);
-    for (const material of ['ore', 'ember']) state.supplies[material] = count(value.supplies?.[material]);
+    for (const material of MATERIALS) state.supplies[material] = count(value.supplies?.[material]);
+    state.dons = Array.isArray(value.dons) ? [...new Set(value.dons)].filter(id => Object.hasOwn(Forja()?.DONS || {}, id)) : [];
     for (const [id, entry] of Object.entries(value.gear || {})) {
       if (!/^[a-z][a-z0-9-]+$/i.test(id) || id === 'constructor' || id === 'prototype') continue;
       // Saves anteriores à 0.29 guardavam a Runa de Brasa como `rune: true`.
@@ -73,13 +74,9 @@
     if (value.bestiaryKills && typeof value.bestiaryKills === 'object') {
       for (const [k, v] of Object.entries(value.bestiaryKills)) if (count(v) > 0) state.bestiaryKills[k] = count(v);
     }
-    state.pets = Array.isArray(value.pets) ? [...new Set(value.pets)].filter(id => Object.hasOwn(PETS, id)) : [];
-    const incubating = value.incubating;
-    if (Object.hasOwn(PETS, incubating?.kind) && !state.pets.includes(incubating.kind) && count(incubating?.readyAt)) {
-      state.incubating = { kind: incubating.kind, readyAt: Math.min(incubating.readyAt, Date.now() + INCUBATION_MS) };
-    }
+    state.petsMet = value.petsMet === true && state.completed.includes('archive');
+    state.pets = state.completed.includes('archive') ? Object.keys(PETS) : [];
     state.companion = state.pets.includes(value.companion) ? value.companion : null;
-    state.eggs = eggsOf(state);
     state.voice = value.voice === true || state.completed.length > 0; // a voz da Iara, na primeira masmorra
     // A sombra que ficou onde a Aurora caiu, com o que ela tinha juntado (masmorra/sombra.js).
     const s = value.shadow;
@@ -89,14 +86,13 @@
     }
     return state;
   }
-  /* O companheiro já nasceu ou está chocando? */
-  const owns = (state, kind) => state.pets.includes(kind) || state.incubating?.kind === kind;
 
   // tab: armazenamento só desta aba. Duas abas podem jogar espaços diferentes sem misturar os saves.
   function create(storage, Bag, tab = null) {
     let memory = fresh(), slot = 1;
     // Itens que não existem mais (ou um save editado) não podem quebrar a mochila, o diário ou o resumo.
     function sanitize(state) {
+      Forja()?.defineTudo(state);
       if (state.shadow && Bag?.items) state.shadow.items = state.shadow.items.filter(i => Object.hasOwn(Bag.items, i.id));
       const bag = state.bag;
       if (!bag || !Bag?.items) return state;
@@ -107,6 +103,12 @@
         if (id != null && Bag.items[id]?.type !== type) bag.equipment[type] = type === 'weapon' ? 'starter' : null;
       }
       bag.gold = count(bag.gold);
+      // No Pátio, os materiais moram no baú da forja: a mochila fica para equipamentos e frascos.
+      bag.slots = bag.slots.map(x => {
+        if (!x || !MATERIALS.includes(x.id)) return x;
+        state.supplies[x.id] += x.qty;
+        return null;
+      });
       return state;
     }
     const rawOf = n => { try { return storage?.getItem(keyOf(n)) || null; } catch { return null; } };
@@ -158,7 +160,6 @@
     function save(state) {
       state.revision++;
       state.savedAt = Date.now();
-      state.eggs = eggsOf(state);
       memory = copy(state);
       try { storage?.setItem(keyOf(slot), JSON.stringify(state)); } catch { /* A página atual continua utilizável. */ }
       return copy(state);
@@ -183,19 +184,18 @@
       const state = read();
       const id = world.floor.id || 'archive';
       if (!state.mantle || !unlocked(state, id)) return false;
-      world.campaignRun = { id, revision: state.revision, created: state.created, eggOwned: state.completed.includes(id), companion: state.companion };
+      world.campaignRun = { id, revision: state.revision, created: state.created, eggOwned: id !== 'archive' || state.completed.includes(id), companion: state.companion };
       if (state.bag) {
         world.bag = copy(state.bag);
-        // Cada expedição começa com dois tônicos (três, se ela já guardava mais); o resto espera no Pátio.
+        // Cada expedição começa com pelo menos dois tônicos. O que sobrou das outras vai junto, sem limite.
         const had = Bag.count(world.bag, 'tonic');
         if (had < 2) Bag.add(world.bag, 'tonic', 2 - had);
-        else if (had > 3) { Bag.remove(world.bag, 'tonic', had - 3); world.campaignRun.tonicsKept = had - 3; }
       } else world.bag.equipment.armor = MANTLE;
       world.campaignRun.start = { items: carried(world.bag), gold: count(world.bag.gold) };
       if (state.shadow?.chapter === id) world.sombra = copy(state.shadow);
       world.gear = copy(state.gear);
       // A resistência do traje forjado aumenta a vida máxima de Aurora.
-      const vitality = armorRank(state, world.bag) * FORGE.armor.vitality;
+      const vitality = armorRank(state, world.bag) * FORGE.armor.vitality + (Bag.items[world.bag.equipment.armor]?.vida || 0);
       if (vitality) {
         world.hero.maxHp += vitality;
         world.hero.hp = world.hero.chipHp = world.hero.maxHp;
@@ -272,9 +272,9 @@
       // Outra aba salvou por cima, ou excluiu este jogo e começou outro no mesmo espaço.
       if (world.campaignRun.revision !== state.revision || world.campaignRun.created !== state.created) return false;
       state.bag = copy(world.bag);
-      if (world.campaignRun.tonicsKept) Bag.add(state.bag, 'tonic', world.campaignRun.tonicsKept);
       if (world.campaignRun.shadowDone) state.shadow = null;
-      for (const material of ['ore', 'ember']) {
+      for (const id of world.dons || []) learn(state, id);
+      for (const material of MATERIALS) {
         const recovered = Bag.count(state.bag, material);
         if (recovered) Bag.remove(state.bag, material, recovered);
         state.supplies[material] += recovered;
@@ -289,6 +289,7 @@
       if (!state.completed.includes(id)) {
         const reward = CHAPTERS[id];
         state.completed.push(id);
+        if (id === 'archive') state.pets = Object.keys(PETS);
         state.bag.gold += reward.gold;
         state.supplies.ore += reward.ore;
         state.supplies.ember += reward.ember;
@@ -330,19 +331,56 @@
       save(state);
       return true;
     }
-    function incubate(kind) {
+    /* ---------- Forja (masmorra/forja.js) ---------- */
+    const spare = (state, id) => count(state.supplies[id]);
+    /* O que falta para fazer a peça: nada, ou a lista do que ainda não há. */
+    function craftCheck(state, recipe) {
+      const F = Forja(), cost = F.custo(recipe), lack = Object.entries(cost.need).filter(([id, n]) => spare(state, id) < n).map(([id, n]) => ({ id, n: n - spare(state, id) }));
+      const gold = state.bag ? Math.max(0, cost.gold - state.bag.gold) : cost.gold;
+      const full = !!state.bag && !state.bag.slots.includes(null), unknown = recipe.dom && !state.dons.includes(recipe.dom);
+      return { cost, lack, gold, full, ok: !!state.bag && !lack.length && !gold && !full && !unknown };
+    }
+    /* Paga a receita e guarda a peça na mochila do Pátio. tempera: marteladas certas (0 a 3). Devolve o id da peça. */
+    function craft(recipe, tempera = 0) {
+      const F = Forja(), state = read(), id = F.idDe(recipe, Math.min(3, count(tempera)));
+      if (!F.receita(id) || !craftCheck(state, recipe).ok) return null;
+      F.define(id); forget(state, id);
+      const { cost } = craftCheck(state, recipe);
+      for (const [m, n] of Object.entries(cost.need)) state.supplies[m] -= n;
+      state.bag.gold -= cost.gold;
+      if (!Bag.add(state.bag, id, 1)) return null;
+      save(state);
+      return id;
+    }
+    /* Desmancha a peça guardada nesse espaço da mochila. Uma arma única ensina o dom à forja. */
+    function dismantle(index) {
+      const state = read(), slot = state.bag?.slots[index], id = slot?.id, list = id ? Bag.yieldOf(id) : [];
+      if (!list.length || !['weapon', 'armor', 'charm'].includes(Bag.items[id].type)) return null;
+      state.bag.slots[index] = null;
+      for (const r of list) state.supplies[r.id] = spare(state, r.id) + r.qty;
+      const dom = learn(state, id);
+      forget(state, id);
+      save(state);
+      return { id, list, dom };
+    }
+    function learn(state, id) {
+      if (!Object.hasOwn(Forja()?.DONS || {}, id) || state.dons.includes(id)) return null;
+      state.dons.push(id);
+      return id;
+    }
+    // Sem nenhuma cópia da peça, o nível de forja e a runa dela se perdem junto.
+    function forget(state, id) { if (!carried(state.bag)[id]) delete state.gear[id]; }
+    /* Veste a peça da mochila; a antiga volta para o mesmo espaço. */
+    function wear(index) {
       const state = read();
-      if (state.incubating || !state.eggs || !Object.hasOwn(PETS, kind || '') || owns(state, kind)) return false;
-      state.incubating = { kind, readyAt: Date.now() + INCUBATION_MS };
+      if (!state.bag || !Bag.equip(state.bag, index)) return false;
       save(state);
       return true;
     }
-    function hatch() {
+    function meetPets() {
       const state = read();
-      if (!state.incubating || state.incubating.readyAt > Date.now()) return false;
-      state.pets.push(state.incubating.kind);
-      if (!state.companion) state.companion = state.incubating.kind;
-      state.incubating = null;
+      if (state.petsMet || !state.completed.includes('archive')) return false;
+      state.petsMet = true;
       save(state);
       return true;
     }
@@ -357,8 +395,8 @@
       let n = 0; try { n = Number(s?.getItem(SLOT_KEY)); } catch { /* sem armazenamento */ }
       if (Number.isInteger(n) && n >= 1 && n <= SLOTS_MAX) { slot = n; break; }
     }
-    return { get slot() { return slot; }, slots, select, settle, remove, read, finishPrologue, acceptMantle, enterChapter, fall, wake, hearVoice, fieldForge, canReturn, returnFromChapter, equipment, improve, incubate, hatch, setCompanion,
-      PETS, RUNES, FORGE, MAX_RANK, INCUBATION_MS, CHAPTERS, unlocked, owns };
+    return { get slot() { return slot; }, slots, select, settle, remove, read, finishPrologue, acceptMantle, enterChapter, fall, wake, hearVoice, fieldForge, canReturn, returnFromChapter, equipment, improve, craftCheck, craft, dismantle, wear, meetPets, setCompanion,
+      PETS, RUNES, FORGE, MAX_RANK, MATERIALS, CHAPTERS, unlocked };
   }
 
   if (typeof module !== 'undefined') module.exports = { create, PETS, RUNES, FORGE };

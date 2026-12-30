@@ -8,6 +8,7 @@
   const D = root.AuroraDungeon || require('./dungeon.js');
   const Bag = root.SanctuaryBag || require('../santuario/bag.js');
   const Items = root.AuroraItems || require('./items.js');
+  const Forja = root.AuroraForja || (typeof require === 'function' ? require('./forja.js') : { DO_CAPITULO: {} });
   const Desafio = () => root.AuroraDesafio || require('./desafio.js'); // postura, marcados e emboscada (capítulos)
 
   const FACE_VEC = { down: { x: 0, y: 1 }, up: { x: 0, y: -1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 } };
@@ -25,6 +26,17 @@
   // Forja do Pátio: +3 de ataque por nível da arma; +1 de defesa por nível do traje (a vida extra entra no capítulo).
   const gearOf = (world, slot) => world.gear?.[world.bag.equipment[slot]] || null;
   const runeOf = (world, slot) => { const r = gearOf(world, slot)?.rune; return r === true ? 'ember' : r || null; };
+  /* Elementos (0.64): a arma toma o do companheiro que viaja junto. O Miolo de Gema e um talismã afinado aumentam a vantagem. */
+  const Pets = root.AuroraPets || (typeof require === 'function' ? require('../kalandra/pets.js') : null);
+  const elementOf = world => Pets?.PETS[world.pet?.id]?.element || null;
+  function ressonancia(world) {
+    const q = world.bag.equipment, el = elementOf(world);
+    return (Bag.items[q.weapon]?.ressoa || 0) + (el && Bag.items[q.charm]?.afina === el ? .12 : 0);
+  }
+  const vantagem = (world, type, element = elementOf(world)) => element && Pets ? Pets.matchup(element, type, ressonancia(world)) : 1;
+  // Forro do traje: criaturas daquele elemento ferem menos.
+  const forro = (world, type) => { const c = Bag.items[world.bag.equipment.armor]?.contra; return c && Pets?.foeElement(type) === c ? .75 : 1; };
+  const vida = def => def?.vida || 0;
   function heroStats(world) {
     const s = Bag.stats(world.bag);
     const bonus = (gearOf(world, 'weapon')?.rank || 0) * 3;
@@ -329,6 +341,7 @@
     // Capítulos mais adiante: golpes e disparos das criaturas (não os perigos do cenário) ferem mais.
     const tier = source && world.floor?.difficulty?.damage;
     if (tier) damage = Math.round(damage * tier);
+    if (source?.dono || source?.type) damage = Math.max(1, Math.round(damage * forro(world, source.dono || source.type)));
     if (h.state === 'dead' || h.state === 'special' || h.invul > 0) return false;
     if (h.state === 'roll' && h.t < TUNING.roll.invulnerableUntil) {
       if (h.t <= TUNING.roll.perfectWindow && !(h.dodgeCd > 0)) {
@@ -739,11 +752,11 @@
 
   /* Rastro e impacto próprios de cada arma (weapon-fx.js desenha). */
   function swingFx(world, step, combo, at = world.hero, dir = world.hero.attackDir) {
-    world.fx.push({ kind: 'armaCorte', arma: step.arma, x: at.x, y: at.y, dir: { ...dir }, reach: step.reach, arc: step.arc, active: step.active,
+    world.fx.push({ kind: 'armaCorte', arma: step.arma, el: elementOf(world), x: at.x, y: at.y, dir: { ...dir }, reach: step.reach, arc: step.arc, active: step.active,
       heavy: !!step.heavy, thrust: step.name === 'estocada', lado: world.hero.face === 'left' ? -1 : 1, seed: world.fxSeed = ((world.fxSeed || 0) + 1) % 97, t: 0 });
   }
   function hitFx(world, arma, e, z, more) {
-    world.fx.push({ kind: 'arma', arma, x: e.x, y: e.y, z, seed: world.fxSeed = ((world.fxSeed || 0) + 1) % 97, t: 0, ...more });
+    world.fx.push({ kind: 'arma', arma, el: elementOf(world), elo: vantagem(world, e.type), x: e.x, y: e.y, z, seed: world.fxSeed = ((world.fxSeed || 0) + 1) % 97, t: 0, ...more });
   }
   // O dom da arma, depois do acerto. A onda e a cura saem uma vez por golpe final.
   function weaponGift(world, e, step, damage) {
@@ -821,8 +834,9 @@
     const crit = (world.floor?.chapter || world.critEnabled) && stats.critChance > 0 && Math.random() * 100 < stats.critChance;
     const power = TUNING.weapons[step.arma] || {}, tip = power.tip && dist > step.reach * .6;
     const baseDmg = Math.round((step.attack ?? stats.attack) * step.mult * (tip ? power.tip : 1));
-    const finalDmg = crit ? Math.round(baseDmg * (power.crit || 1.75)) : baseDmg;
-    const landed = damageEnemy(world, e, finalDmg, step.knock, h.attackDir, { crit, arma: step.arma, peso: Desafio().PESO[step.heavy ? 'pesado' : step.dash ? 'arranque' : 'leve'], weight: step.heavy ? 1.4 : h.combo === 1 ? 1.05 : .85,
+    const elo = vantagem(world, e.type);
+    const finalDmg = Math.max(1, Math.round((crit ? Math.round(baseDmg * (power.crit || 1.75)) : baseDmg) * elo));
+    const landed = damageEnemy(world, e, finalDmg, step.knock, h.attackDir, { crit, arma: step.arma, elo, elemento: elementOf(world), peso: Desafio().PESO[step.heavy ? 'pesado' : step.dash ? 'arranque' : 'leve'], weight: step.heavy ? 1.4 : h.combo === 1 ? 1.05 : .85,
       hitstop: step.heavy ? .095 : h.combo === 1 ? .07 : .064 });
     if (landed === false) return; // casco anulou o golpe: sem runa nem energia
     enchantHit(world, e);
@@ -1041,6 +1055,7 @@
     if (e.dying >= 0) return;
     const cfg = enemyTuning(e);
     const ai = AI[e.type];
+    if (opts?.element) amount = Math.max(1, Math.round(amount * vantagem(world, e.type, { ember: 'fire', frost: 'water' }[opts.element])));
     amount = Desafio().dano(world, e, amount);
     if (ai?.hit && !(e.aberto > 0)) {
       // A criatura pode reduzir (casco) ou anular o golpe; devolve o dano final ou null.
@@ -1059,9 +1074,9 @@
     world.hitstop = Math.max(world.hitstop, opts?.hitstop ?? TUNING.hitstop);
     world.fx.push({ kind: 'impact', x: (e.x + world.hero.x) / 2 + dir.x * 6, y: e.y - 10, targetX: e.x, targetY: e.y, targetZ: cfg.impactZ ?? (e.type === 'eco' ? 13 : 23), angle: Math.atan2(dir.y, dir.x), weight: opts?.weight ?? 1, element: opts?.element, t: 0 });
     const isCrit = !!opts?.crit;
-    world.fx.push({ kind: 'number', x: e.x, y: e.y - 34, value: amount, color: 'enemy', crit: isCrit, t: 0 });
+    world.fx.push({ kind: 'number', x: e.x, y: e.y - 34, value: amount, color: 'enemy', crit: isCrit, elo: opts?.elo > 1 ? opts.elemento : opts?.elo < 1 ? 'fraco' : null, t: 0 });
     splatter(world, e.x, e.y, dir, cfg.material || (e.type === 'eco' ? 'ichor' : 'stone'), e.hp <= 0 || isCrit ? 2 : 1);
-    world.events.push({ type: 'enemyHit', enemy: e.type, amount, dir: { ...dir }, heavy: knock >= 150 || isCrit, crit: isCrit, ambient, arma: opts?.arma });
+    world.events.push({ type: 'enemyHit', enemy: e.type, amount, dir: { ...dir }, heavy: knock >= 150 || isCrit, crit: isCrit, ambient, arma: opts?.arma, elo: opts?.elo > 1 ? 1 : opts?.elo < 1 ? -1 : 0, elemento: opts?.elemento });
     if (e.hp <= 0) {
       e.dying = 0;
       e.state = 'dying';
@@ -1123,9 +1138,11 @@
       const passo = edt * Desafio().ritmo(world, e, dt);
       if (!passo) continue; // de guarda aberta
       e.t += passo;
+      const tiros = world.projectiles.length;
       if (AI[e.type]) AI[e.type].update(world, e, cfg, passo);
       else if (e.type === 'eco') updateEco(world, e, cfg, passo);
       else updateSentinela(world, e, cfg, dt);
+      for (let i = tiros; i < world.projectiles.length; i++) world.projectiles[i].dono ||= e.type;
     }
     world.enemies = world.enemies.filter((e) => !(e.dying >= TUNING.death.pale + 0.05));
   }
@@ -1275,10 +1292,17 @@
 
   // ---------- Loot ----------
 
+  // Material do capítulo: uma em cada quatro criaturas; as marcadas sempre.
+  function doLugar(world, e) {
+    const id = Forja.DO_CAPITULO[world.floor?.id || (world.floor?.chapter ? 'archive' : '')];
+    if (!id || e.noDrop) return [];
+    const boss = e.boss ? 3 : e.marca ? 2 : Math.random() < .26 ? 1 : 0;
+    return boss ? [{ id, qty: boss }] : [];
+  }
   function dropLoot(world, e) {
     if (e.type === 'sombra') { root.AuroraSombra?.larga(world, e); return; }
     if (e.noLoot) return;
-    spawnLoot(world, e.x, e.y, [...Items.roll(e.type), ...(e.marca ? Items.roll('marcado') : [])], 1);
+    spawnLoot(world, e.x, e.y, [...Items.roll(e.type), ...(e.marca ? Items.roll('marcado') : []), ...doLugar(world, e)], 1);
   }
 
   function updateLoot(world, dt) {
@@ -1311,8 +1335,6 @@
           world.bag.gold += it.qty;
           world.coinsRun = (world.coinsRun || 0) + it.qty;
           world.events.push({ type: 'coin', qty: it.qty });
-        } else if (it.id === 'tonic' && world.floor.difficulty && Bag.count(world.bag, 'tonic') >= TUNING.hero.tonicMax) {
-          if (!it.warned) { it.warned = true; world.events.push({ type: 'denied', reason: 'O cinto só leva ' + TUNING.hero.tonicMax + ' tônicos' }); }
         } else if (Bag.add(world.bag, it.id, it.qty || 1)) {
           it.taken = true;
           world.events.push({ type: 'pickup', id: it.id, name: Bag.items[it.id].name, rarity: it.rarity });
@@ -1411,7 +1433,7 @@
     return world.doorsOpen && h.state!=='jump' && h.state!=='sinking' && h.state!=='dead' && !world.finishBeat ? D.exitDirection(world.room,h.x,h.y) : null;
   }
 
-  const api = { freeHero, registerEnemy, AI, updateFx, updateEco, spawnEnemy, updateSentinela, splatter, swingFx, hitFx, amortece, poeCrosta, guardaSom, spawnLoot, dropLoot, openChest, spawnRewardChest, heroLantern, timeScale, dashEnvelope, skillEnvelope, spinProgress, gainEnergy, knowsSkill, knownSkills, selectedSkill, swapSkill, canAfford, enemyTuning, sentinelVolley, createWorld, createHero, createBag, heroStats, enterRoom, step, hurtHero, damageEnemy, faceOf, FACE_VEC, rollSpeed };
+  const api = { elementOf, ressonancia, vantagem, forro, freeHero, registerEnemy, AI, updateFx, updateEco, spawnEnemy, updateSentinela, splatter, swingFx, hitFx, amortece, poeCrosta, guardaSom, spawnLoot, dropLoot, openChest, spawnRewardChest, heroLantern, timeScale, dashEnvelope, skillEnvelope, spinProgress, gainEnergy, knowsSkill, knownSkills, selectedSkill, swapSkill, canAfford, enemyTuning, sentinelVolley, createWorld, createHero, createBag, heroStats, enterRoom, step, hurtHero, damageEnemy, faceOf, FACE_VEC, rollSpeed };
   root.AuroraCombat = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window === 'undefined' ? globalThis : window);

@@ -29,7 +29,7 @@
   padding:0 8px 2px 20px; cursor:pointer; font:clamp(16px,1.35vw,19px)/1 Pixelify,monospace; color:var(--ink); white-space:nowrap; }
 #turnBattle .tb-commands button svg { width:16px; height:16px; flex:none; color:#8a5a3a; }
 #turnBattle .tb-commands button span { flex:1; overflow:hidden; text-overflow:ellipsis; }
-#turnBattle .tb-commands.aim button svg { display:none; } /* na escolha do alvo a mira repetida só tirava espaço do nome */
+#turnBattle .tb-commands.aim button:not(.elo) svg { display:none; } /* só o elemento já descoberto aparece; na escolha do alvo a mira repetida só tirava espaço do nome */
 #turnBattle .tb-commands button small { font-size:12px; color:#8a6a4a; }
 #turnBattle .tb-commands button.off { color:#a3866a; }
 #turnBattle .tb-commands button.off svg { color:#b9a080; }

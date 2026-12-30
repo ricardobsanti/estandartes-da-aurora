@@ -71,7 +71,7 @@
     if(m.level==='items')return{title:'Itens',level:'items',index:m.sub,list:c.items.map(i=>({id:i.id,label:i.label,ok:i.ok,
       info:i.ok?i.info:i.reason,extra:'×'+i.qty}))};
     const list=TB.targets(b);
-    return{title:'Escolha o alvo',level:'target',index:m.target,list:list.map(f=>({id:'target',label:f.tag,ok:true,
+    return{title:'Escolha o alvo',level:'target',index:m.target,list:list.map(f=>({id:f.sabido||w.kills[f.e.type]?root.AuroraPets.foeElement(f.e.type)||'target':'target',label:f.tag,ok:true,
       info:f.cast?'Preparando '+TB.MOVES[f.cast.move].name:'Age em '+f.wait+(f.wait===1?' turno':' turnos'),extra:f.e.hp+'/'+f.e.maxHp}))};
   }
   function renderOrder(b){
@@ -100,7 +100,7 @@
     return '<span><kbd>'+k('a')+'</kbd> Escolher</span>'+(b.menu.level!=='root'?'<span><kbd>'+k('b')+'</kbd> Voltar</span>':'')+boost;
   }
   function renderList(view){
-    const html=view.list.map((it,i)=>'<li><button type="button" data-i="'+i+'" class="'+(it.ok?'':'off')+'">'+icon(it.id)+
+    const html=view.list.map((it,i)=>'<li><button type="button" data-i="'+i+'" class="'+(it.ok?'':'off')+(view.level==='target'&&it.id!=='target'?' elo':'')+'">'+icon(it.id)+
       '<span>'+it.label+'</span>'+(it.extra?'<small>'+it.extra+'</small>':'')+'</button></li>').join('');
     if(html!==lastList||view.level!==lastLevel){menu.list.innerHTML=html;menu.root.classList.toggle('aim',view.level==='target');lastList=html;lastLevel=view.level;lastIndex=-1;}
     if(view.index!==lastIndex){

@@ -330,22 +330,24 @@
   function recycleFocused() {
     const it = focusedItem();
     if (!it || it.from !== 'slot') return false;
-    const gain = Bag.recycleValue(it.id);
-    if (!gain) return false;
+    if (!Bag.yieldOf(it.id).length) return false;
     // Equipamento e itens raros pedem um segundo toque: reciclar por engano não tem volta.
     const precious = ['weapon', 'armor', 'charm'].includes(Bag.items[it.id]?.type) || Bag.items[it.id]?.rarity === 'Raro';
     if (precious && state.recycleArmed !== state.focus) {
       state.recycleArmed = state.focus;
-      flash('Aperte de novo para reciclar ' + (Bag.items[it.id]?.name || 'o item') + '.', false);
+      flash('Aperte de novo para desmanchar ' + (Bag.items[it.id]?.name || 'o item') + '.', false);
       return false;
     }
     state.recycleArmed = null;
     const bag = state.world.bag;
-    if (!Bag.recycle(bag, state.focus)) {
-      flash('Mochila cheia: abra espaço para receber o Cobre Bruto.', false);
+    const list = Bag.dismantle(bag, state.focus);
+    if (!list) {
+      flash('Mochila cheia: abra espaço para receber os materiais.', false);
       return false;
     }
-    flash(`Reciclado: +${gain} ${gain === 1 ? 'pedra' : 'pedras'} (Cobre Bruto)`, true);
+    // Desmanchar uma arma única ensina o dom dela à forja (campaign.js guarda na volta ao Pátio).
+    if (root.AuroraForja?.DONS[it.id]) (state.world.dons ||= []).push(it.id);
+    flash('Desmanchado: ' + list.map(r => `+${r.qty} ${Bag.items[r.id].name}`).join(', '), true);
     render();
     return true;
   }
@@ -363,7 +365,7 @@
     const extra = EQUIPPABLE.includes(d.type) ? bonusText(d) : '';
     const effect = EQUIPPABLE.includes(d.type) ? [statText(d), extra].filter(Boolean).join(' · ') : root.AuroraTuning.hero.brews?.[it.id] ? '+' + root.AuroraTuning.hero.brews[it.id] + ' de energia' : '';
     const label = actionLabel();
-    const stones = it.from === 'slot' ? Bag.recycleValue(it.id) : 0;
+    const parts = it.from === 'slot' ? Bag.yieldOf(it.id) : [];
     const touch = document.body.classList.contains('touch');
     let compare = '';
     if (it.from === 'slot' && EQUIPPABLE.includes(d.type)) {
@@ -380,7 +382,7 @@
     const lbl = (b) => root.AuroraGamepad?.label ? root.AuroraGamepad.label(b) : b.toUpperCase();
     const btns = [
       label ? `<button class="detail-act" id="detailAct">${touch ? '' : `<kbd>${pad ? lbl('a') : 'J'}</kbd>`}${label}</button>` : '',
-      stones ? `<button class="detail-act recycle" id="detailRecycle" title="Transformar em Cobre Bruto para melhorias">${touch ? '' : `<kbd>${pad ? lbl('y') : 'F'}</kbd>`}Reciclar +${stones} ◆</button>` : '',
+      parts.length ? `<button class="detail-act recycle" id="detailRecycle" title="Transformar em materiais">${touch ? '' : `<kbd>${pad ? lbl('y') : 'F'}</kbd>`}Desmanchar${parts.map(r => ` <span class="mini">${Icons.item(r.id)}</span>${r.qty}`).join('')}</button>` : '',
     ].filter(Boolean).join('');
     el.innerHTML = `
       <div class="detail-head">
@@ -488,7 +490,7 @@
          <dl class="beast-stats">
            <div><dt>HP</dt><dd>${cfg.hp ?? '—'}</dd></div>
            <div><dt>Força</dt><dd>${dmg}</dd></div>
-           <div><dt>Elemento</dt><dd>${b.element || '—'}</dd></div>
+           <div><dt>Elemento</dt><dd>${root.AuroraPets.ELEMENTS[root.AuroraPets.foeElement(state.bestiary)]?.name || '—'}</dd></div>
            <div><dt>Ritmo</dt><dd>${b.pace || '—'}</dd></div>
          </dl>
          <p class="lore">${b.text}</p>`
@@ -777,8 +779,8 @@
       const a = actionLabel();
       if (a) cmds.push([pad ? lbl('a') : 'J', a, 'act']);
       const it = focusedItem();
-      if (it && it.from === 'slot' && Bag.recycleValue(it.id) > 0) {
-        cmds.push([pad ? lbl('y') : 'F', `Reciclar (+${Bag.recycleValue(it.id)} ◆)`, 'recycle']);
+      if (it && it.from === 'slot' && Bag.yieldOf(it.id).length) {
+        cmds.push([pad ? lbl('y') : 'F', 'Desmanchar', 'recycle']);
       }
       cmds.push([pad ? lbl('x') : 'R', 'Organizar', 'sort']);
     }

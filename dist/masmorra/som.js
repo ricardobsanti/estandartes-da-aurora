@@ -127,7 +127,8 @@
       else {s('passo-'+(1+Math.floor(Math.random()*5)),(ev.material==='stone'?.16:.10)*v,{rate:ev.material==='stone'?rnd(.95,1.12):rnd(.75,.95),pan});if(ev.material==='stone')E.burst(sfx(),{type:'highpass',f:1600,a:.001,d:.025,v:.022*v,pan});}
     },
     swing(ev) {
-      if (ARMA[ev.arma]?.corta) return ARMA[ev.arma].corta(ev.combo || 0);
+      const arma = root.AuroraTuning?.weapons[ev.arma]?.estilo || ev.arma;
+      if (ARMA[arma]?.corta) return ARMA[arma].corta(ev.combo || 0);
       const k = ev.combo || 0;
       if (k === 2) { s('lamina-pesada', .55, { rate: 1.12 }); um('lamina', 4, .2, { rate: .8 }); }
       else um('lamina', 4, .46, { rate: k ? 1.12 : 1, pan: k ? .12 : -.12 });
@@ -196,7 +197,8 @@
     crostaParte() { s('gelo-parte', .46, { rate: 1.25 }); s('golpe-vidro-1', .24, { rate: 1.4 }); },
     petalReturn() { um('lamina', 4, .2, { rate: 1.75 }); s('petalas', .2, { rate: 1.5 }); },
     heavy(ev) {
-      if (ARMA[ev?.arma]?.pesa) return ARMA[ev.arma].pesa();
+      const arma = root.AuroraTuning?.weapons[ev?.arma]?.estilo || ev?.arma;
+      if (ARMA[arma]?.pesa) return ARMA[arma].pesa();
       s('lamina-pesada', .6); um('peso', 2, .3, { rate: 1.1, at: now() + .09 }); },
     // Passo-relâmpago: zunido que sobe ao sumir e um sino curto ao reaparecer.
     dashAttack() { air(900, 5200, .07, .1); s('magia', .18, { rate: 1.7 }); },
@@ -219,6 +221,8 @@
     waveHit() { s('agua-explode', .5); s('bolhas', .22, { rate: .8 }); },
     bolt() { s('impulso', .4, { rate: 1.35 }); s('bolhas', .24, { rate: 1.5 }); },
     // Na batalha por turnos é o bônus do tempo certo: só o brilho, porque o impacto já soou.
+    eloForte(ev) { MARK[ev.elemento]?.(1.2); E.bell(sfx(), 88, now() + .01, .035, 0, 1); },
+    eloFraco() { um('peso', 2, .2, { rate: .7 }); },
     parry(ev) {
       if (ev.battle) { E.bell(sfx(), 93, now() + .02, .05, 0, 1.4); E.bell(sfx(), 100, now() + .07, .03, .2, 1.1); return; }
       s('aparada', .7); E.bell(sfx(), 93, now() + .02, .05, 0, 1.4); K.dip(.4, .14);
@@ -231,7 +235,10 @@
       if (heavy) um('peso', 2, (ev.joint ? .62 : .44) * v, { rate: ev.joint ? .9 : 1.05 });
       if (ev.crit) { s('critico', .5 * v); K.dip(.45, .12); } else if (ev.joint) K.dip(.4, .22); else K.dip(heavy ? .5 : .68, .06);
       if (!ev.joint) MARK[ev.element]?.(v);
-      ARMA[ev.arma]?.bate?.(v, heavy, ev.crit);
+      const arma = root.AuroraTuning?.weapons[ev.arma]?.estilo || ev.arma; // arma forjada: a voz do metal (ou do dom) dela
+      ARMA[arma]?.bate?.(v, heavy, ev.crit);
+      if (ev.elo > 0) { MARK[ev.elemento]?.(v * 1.25); E.bell(sfx(), 88, now() + .01, .03 * v, 0, .9); }
+      else if (ev.elo < 0) um('peso', 2, .16 * v, { rate: .7 });
       if (ev.enemy === 'cincerro') sino(pick([64, 67, 71]), .045 * v, .9, { pan });
       if (ev.enemy === 'eco' && Math.random() < .5) s('eco-dor', .22, { rate: 1.15 });
       if (ev.enemy === 'larva' || ev.enemy === 'ninho') s('larva', .25, { rate: 1.2 });

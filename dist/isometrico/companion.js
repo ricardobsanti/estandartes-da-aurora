@@ -11,7 +11,7 @@
     return{id,element:Pets.PETS[id].element,x,y,face:1,state:'idle',t:0,walk:0,moving:false,z:0,born:1,
       fairy:true,time:0,ox:-14,oy:33,vx:0,vy:0,hx:x,hy:y,still:0,trail:[]};
   }
-  function attach(w,id){w.pet=Pets.has(id)?create(id,w.hero.x,w.hero.y):null;return w.pet;}
+  function attach(w,id){w.pet=Pets.has(id)?create(id,w.hero.x,w.hero.y):null;w.hero.elemento=w.pet?.element||null;return w.pet;}
   // Mola amortecida até o ombro da Aurora: quando ela corre, a fada fica para trás e alcança em curva;
   // parada, ela passeia num oito e, de vez em quando, dá uma volta inteira em torno da Aurora.
   function fly(p,h,dt,running=false){

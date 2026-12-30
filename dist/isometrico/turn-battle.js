@@ -371,8 +371,9 @@
       t+=i<steps.length-1?step.chainAt+.08:step.duration;
     });
     const back=t+.04,end=back+run+.14,face=faceToward(home,e),away=faceToward(e,home);
+    const forca=dom.turno||1; // armas lentas de forja: a força extra compensava a demora, que nos turnos não existe
     const strikes=segs.map(s=>strike('hit',s.start+s.step.windup+s.step.active*.5,{foes:[foe],
-      type:s.i<2?'corte':'luz',breaks:(s.i<2?1:boost)+(dom.tip&&s.i===segs.length-1?1:0),power:s.i<2?[.72,.84][s.i]:.9+.3*boost,heavy:!!s.step.heavy,lume:s.i===1,energy:10+(dom.energy||0),
+      type:s.i<2?'corte':'luz',breaks:(s.i<2?1:boost)+(dom.tip&&s.i===segs.length-1?1:0),power:(s.i<2?[.72,.84][s.i]:.9+.3*boost)*forca,heavy:!!s.step.heavy,lume:s.i===1,energy:10+(dom.energy||0),
       arma,dom,final:s.i===segs.length-1}));
     // Pétala que volta: um corte a mais, fraco, depois de cada acerto.
     if(dom.echo)for(const s of strikes)cues.push(cue(s.at+.2,()=>{if(foe.dead)return;damageFoe(w,b,foe,Math.max(1,Math.round(heroAttack(w)*s.power*dom.echo)),{type:'corte',quieto:true},false);armaFx(w,foe,arma,{volta:true});w.events.push({type:'petalReturn'});}));
@@ -627,9 +628,15 @@
   // rótulo 48); o resto sobe na diagonal (x e y juntos), que na tela é a vertical.
   const above=(e,lift,px)=>{const d=1.5*(px-lift);return{x:e.x-d,y:e.y-lift-d};};
   function label(w,at,text,color){w.fx.push({kind:'label',...at,text,color,t:0});}
+  // Elemento do golpe: o do companheiro nos golpes dele e na arma da Aurora; as técnicas têm o próprio; a luz não tem.
+  const elemento=(w,s)=>s.pet||{brasa:'fire',gelo:'water'}[s.type]||(s.arma||s.type==='corte'?Cb().elementOf?.(w):null);
   function damageFoe(w,b,f,amount,s,bonus){
     const e=f.e,h=w.hero;
     if(f.dead)return;
+    const el=elemento(w,s),elo=el?Pets.matchup(el,f.type,Cb().ressonancia?.(w)||0):1;
+    if(elo!==1){amount=Math.max(1,Math.round(amount*elo));
+      f.sabido=true;
+      if(b.act&&!s.quieto&&b.act.elo!==f){b.act.elo=f;label(w,above(e,48,f.def.height+36),elo>1?'Vantagem!':'Resistiu',elo>1?Pets.ELEMENTS[el].tones[4]:'#a9a3b4');if(elo>1)w.fx.push({kind:'eloForte',x:e.x,y:e.y,z:f.def.hit?.[1]??15,el,seed:b.fxSeed||1,t:0});w.events.push({type:elo>1?'eloForte':'eloFraco',elemento:el});}}
     // Fechado na casca: o golpe entra pela metade, e um aviso explica por quê (um por ação).
     const armor=f.cast&&MOVES[f.cast.move].atravessa!==s.type&&MOVES[f.cast.move].armor;
     if(armor){amount=Math.max(1,Math.round(amount*armor));if(b.act&&!b.act.armored){b.act.armored=true;label(w,above(e,48,f.def.height+30),MOVES[f.cast.move].warn||'Casca fechada!','#e8c8a0');}if(MOVES[f.cast.move].echo)f.cast.eco=(f.cast.eco||0)+amount;}
@@ -642,7 +649,7 @@
     if(s.pet&&!s.joint){const p=b.ally.p;Object.assign(dir,unit(e.x-p.x,e.y-p.y));}
     e.hp=Math.max(0,e.hp-amount);e.hitAt=w.time;e.showBar=true;e.chipDelay=T.enemyBar.chipDelay;f.recoil=.18;f.recoilDir=dir;
     if(!s.quieto)b.fx.push({kind:'hit',foe:f,type:s.pet==='earth'?'terra':s.pet==='wind'?'vento':s.type,crit:!!bonus,heavy:!!s.heavy,z:f.def.hit?.[1]??15,dx:f.def.hit?.[0]??-6,seed:b.fxSeed=(b.fxSeed||0)+1,t:0,life:.42});
-    const n=above(e,34,(f.def.num||34)+(bonus?10:0));w.fx.push({kind:'number',x:n.x+(bonus?8:0),y:n.y-(bonus?8:0),value:amount,color:'enemy',crit:!!bonus,t:0});
+    const n=above(e,34,(f.def.num||34)+(bonus?10:0));w.fx.push({kind:'number',x:n.x+(bonus?8:0),y:n.y-(bonus?8:0),value:amount,color:'enemy',crit:!!bonus,elo:elo>1?el:elo<1?'fraco':null,t:0});
     Cb().splatter?.(w,e.x,e.y,dir,f.def.material,bonus||s.heavy?2:1);
     w.events.push({type:'enemyHit',enemy:e.type,amount,dir,heavy:!!(s.heavy||bonus),crit:!!bonus,element:s.pet||s.type,joint:!!s.joint,arma:s.arma,ambient:!!s.quieto,battle:true});
     b.freeze=Math.max(b.freeze,bonus?.07:.05);
@@ -684,7 +691,7 @@
     if(s.dom.crosta)Cb().poeCrosta?.(w,s.dom.crosta);
     if(s.dom.fio){const f=alive(b).find(o=>o!==main);if(f){w.fx.push({kind:'fioLiga',x:main.e.x,y:main.e.y,tx:f.e.x,ty:f.e.y,seed:b.fxSeed||1,t:0});w.events.push({type:'fioLiga'});damageFoe(w,b,f,Math.max(1,Math.round(atk*s.power*s.dom.fio.mult)),{type:'corte',quieto:true},false);armaFx(w,f,s.arma);}}
     if(s.dom.guarda&&Cb().guardaSom?.(w,s.dom.guarda.turnos))for(const f of alive(b)){damageFoe(w,b,f,Math.max(1,Math.round(atk*s.dom.guarda.turno)),{type:'luz',quieto:true},false);armaFx(w,f,s.arma,{heavy:true});}
-    if(s.dom.heal)heal(w,w.hero.maxHp*.04);
+    if(s.dom.heal)heal(w,w.hero.maxHp*.04*s.dom.heal/3);
     if(s.dom.burn&&!main.dead){main.burn=main.e.burn=s.dom.burn.turns;main.burnPower=Math.max(1,Math.round(atk*s.dom.burn.mult));}
   }
   function land(w,b,s){
@@ -719,7 +726,7 @@
   }
   function hurtHero(w,b,s){
     const h=w.hero,tier=w.floor?.difficulty?.turn||w.floor?.difficulty?.damage||1,def=Cb().heroStats(w).defense||0,from=s.foe.e;
-    const bruto=Math.round(s.damage*tier*(s.scale||1));
+    const bruto=Math.round(s.damage*tier*(s.scale||1)*(Cb().forro?.(w,s.foe.type)||1));
     let dmg=Math.max(1,bruto-Math.min(def,Math.floor(bruto*.5)));
     dmg=Cb().amortece?.(w,dmg)??dmg;if(s.timed)dmg=Math.max(1,Math.round(dmg*.5));
     if(b.guard)dmg=Math.max(1,Math.round(dmg*b.guard.mult));

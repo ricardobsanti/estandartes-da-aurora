@@ -32,22 +32,19 @@ test('save antigo com Runa de Brasa booleana vira a runa de fogo',()=>{
   const c=campaign({gear:{starter:{rank:2,rune:true}}});
   assert.deepEqual(c.read().gear.starter,{rank:2,rune:'ember'});
 });
-test('incubadora começa vazia: ovos só chegam pelos capítulos',()=>{
-  const c=campaign({});
-  assert.equal(c.read().eggs,0);
-  assert.equal(c.incubate('nivea'),false);
-});
-test('cada capítulo concluído rende um ovo adormecido, uma única vez',()=>{
-  const c=campaign({});
+test('o ovo do Arquivo só existe na primeira passagem, e some da mochila ao voltar',()=>{
+  const c=campaign({});assert.deepEqual(c.read().pets,[]);
   let w=chapter(c);assert.equal(w.campaignRun.eggOwned,false);
-  Bag.add(w.bag,'eggEmber',1);finish(w);
-  assert.ok(c.returnFromChapter(w));
-  assert.equal(c.read().eggs,1);
+  Bag.add(w.bag,'eggEmber',1);finish(w);assert.ok(c.returnFromChapter(w));
   assert.equal(Bag.count(c.read().bag,'eggEmber'),0);
-  w=chapter(c);assert.equal(w.campaignRun.eggOwned,true);
-  Bag.add(w.bag,'eggEmber',1);finish(w);c.returnFromChapter(w);
-  assert.equal(c.read().eggs,1);
-  assert.equal(campaign({completed:['archive','glasshouse']}).read().eggs,2);
+  assert.equal(chapter(c).campaignRun.eggOwned,true);
+});
+test('os oito companheiros chegam juntos depois do Arquivo, e a apresentação acontece uma vez só',()=>{
+  const c=campaign({});assert.equal(c.meetPets(),false,'antes do Arquivo, não');assert.equal(c.setCompanion('nivea'),false);
+  const d=campaign({completed:['archive']}),s=d.read();assert.equal(s.petsMet,false);assert.equal(s.pets.length,8);
+  assert.ok(d.meetPets());assert.equal(d.meetPets(),false);assert.equal(d.read().petsMet,true);
+  assert.ok(d.setCompanion('musgo'));assert.equal(chapter(d).campaignRun!=null,true);assert.equal(d.read().companion,'musgo');
+  assert.ok(d.setCompanion(null));assert.equal(d.read().companion,null);assert.equal(d.setCompanion('dragão'),false);
 });
 test('forja melhora arma e traje; traje forjado aumenta defesa e vida no capítulo',()=>{
   const bag=C.createBag();bag.gold=100;bag.equipment.armor='coat';Bag.remove(bag,'coat',1);
@@ -76,25 +73,9 @@ test('encantamento: um por equipamento, troca substitui e cobra de novo',()=>{
   assert.ok(c.improve('rune','weapon','frost'));
   const s=c.read();assert.equal(s.gear.starter.rune,'frost');assert.equal(s.supplies.ember,1);assert.equal(s.bag.gold,10);
 });
-test('incubar, chocar e escolher o companheiro da jornada',()=>{
-  const c=campaign({completed:['archive','glasshouse']});
-  assert.equal(c.incubate(),false);assert.equal(c.incubate('dragão'),false);
-  assert.ok(c.incubate('emberling'));assert.equal(c.hatch(),false);assert.equal(c.read().eggs,1);
-  assert.equal(c.incubate('nivea'),false,'um ovo por vez no berço');
-  const s=c.read();
-  const st=memory();st.setItem(KEY,JSON.stringify({...s,incubating:{kind:'emberling',readyAt:1}}));
-  const d=create(st,Bag);
-  assert.ok(d.hatch());assert.deepEqual(d.read().pets,['emberling']);assert.equal(d.read().companion,'emberling');
-  assert.ok(d.setCompanion(null));assert.equal(d.read().companion,null);
-  assert.equal(d.setCompanion('dragão'),false);
-  assert.equal(d.incubate('emberling'),false,'o mesmo companheiro não nasce duas vezes');
-  assert.ok(d.incubate('nivea'));assert.equal(d.read().eggs,0);
-});
-test('save anterior à 0.52: o ovo de brasa guardado vira um ovo adormecido, com escolha',()=>{
-  const s=campaign({completed:['archive'],eggs:['emberling']}).read();
-  assert.equal(s.eggs,1);assert.deepEqual(s.pets,[]);
-  const t=campaign({completed:['archive'],eggs:[],pets:['emberling'],companion:'emberling'}).read();
-  assert.equal(t.eggs,0);assert.equal(t.companion,'emberling');
+test('saves com ovos e incubação de versões antigas continuam abrindo, com o companheiro escolhido',()=>{
+  const s=campaign({completed:['archive'],eggs:['emberling'],incubating:{kind:'nivea',readyAt:1},pets:['emberling'],companion:'emberling'}).read();
+  assert.equal(s.companion,'emberling');assert.equal(s.pets.length,8);assert.equal(s.petsMet,false);
 });
 
 /* Efeitos dos encantamentos no combate. */
@@ -137,14 +118,13 @@ test('save ilegível ganha uma cópia de segurança antes de ser sobrescrito',()
 test('ovo de missão não se recicla',()=>{
   assert.equal(Bag.recycleValue('eggEmber'),0);
 });
-test('com a mochila cheia, o ovo e o cobre do chão ainda chegam ao Pátio',()=>{
+test('com a mochila cheia, o cobre do chão ainda chega ao Pátio',()=>{
   const c=campaign();c.finishPrologue();c.acceptMantle();
   const w=chapter(c);finish(w);
   w.campaignOverflow=[{id:'eggEmber',qty:1},{id:'ore',qty:3}];
   const before=c.read().supplies.ore;
   assert.ok(c.returnFromChapter(w));
   const s=c.read();
-  assert.equal(s.eggs,1);
   assert.ok(s.supplies.ore>=before+3);
 });
 

@@ -5,7 +5,7 @@
   // O vídeo traz a cor em cima e a transparência embaixo; o WebGL junta as duas.
   // Desde a 0.63 o golpe forte de cada mini-chefe também tem o seu, que entra pelo lado dele.
   // Se o navegador não conseguir tocar o vídeo, a luta segue com a cena desenhada.
-  const film=(id,name,strike)=>({src:`assets/golpes/${id}.mp4?v=0.63.1`,end:3.42,lines:[[.20,1.32,`Vamos, ${name}!`],[1.38,2.70,`${strike}!`]]});
+  const film=(id,name,strike)=>({src:`assets/golpes/${id}.mp4?v=0.64.0`,end:3.42,lines:[[.20,1.32,`Vamos, ${name}!`],[1.38,2.70,`${strike}!`]]});
   const FILMS={
     emberling:film('emberling','Fagulha','Ciclone de Brasa'),fuligem:film('fuligem','Fuligem','Ciclone de Brasa'),
     nivea:film('nivea','Nívea','Maré Glacial'),espira:film('espira','Espira','Maré Glacial'),
@@ -14,7 +14,7 @@
   // Golpe forte dos mini-chefes: chave = o bicho, move = o golpe que abre a faixa. Sem fala: quem ruge é ele.
   const CHEFES={};
   for(const [k,move] of Object.entries({ermitao:'tomos',moreia:'clarao',ceifeira:'florada',caracol:'vitral',cavaleiro:'roseiral',urutau:'noite',fornalha:'anel',sineiro:'dobre',carneiro:'avalanche',aranha:'teia',monge:'dobreMudo silencio'}))
-    CHEFES[k]={src:`assets/golpes/chefe-${k}.mp4?v=0.63.1`,end:3.42,moves:move.split(' ')};
+    CHEFES[k]={src:`assets/golpes/chefe-${k}.mp4?v=0.64.0`,end:3.42,moves:move.split(' ')};
   const reel=k=>FILMS[k]||CHEFES[k],bossFilm=(k,move)=>!!CHEFES[k]?.moves.includes(move)&&has(k);
   const STALL=2.5;
   const base=typeof document==='undefined'?'':new URL('.',document.currentScript?.src||location.href).href;
@@ -56,7 +56,7 @@
   function play(){video.play()?.catch(e=>{if(e?.name==='AbortError')return;if(video.muted){bad=true;return;}video.muted=true;video.play()?.catch(()=>{bad=true;});});}
   // A fala da Aurora, com a letra das legendas dos filmes.
   function line(t){const l=reel(id).lines?.find(l=>t>=l[0]&&t<l[1])?.[2]||'';if(sub.textContent!==l)sub.textContent=l;sub.hidden=!l;}
-  function close(){if(!act)return;canvas.hidden=sub.hidden=true;video.pause();act=null;}
+  function close(){if(!act)return;root.KalandraAudio?.duck?.(0);canvas.hidden=sub.hidden=true;video.pause();act=null;}
   function update(w,paused){
     const b=w?.battle;
     if(!b){close();return;}
@@ -65,7 +65,7 @@
     const a=b.act?.film?b.act:null;
     if(a&&a!==act&&!a.film.done){
       const k=a.film.id||b.ally?.def.id;if(!has(k)||!reels[k]){a.film.done=true;return;}
-      if(video&&video!==reels[k])video.pause();id=k;video=reels[k];act=a;after=0;still=0;last=-1;sound();try{video.currentTime=0;}catch{}if(!paused)play();
+      if(video&&video!==reels[k])video.pause();id=k;video=reels[k];act=a;root.KalandraAudio?.duck?.(3);after=0;still=0;last=-1;sound();try{video.currentTime=0;}catch{}if(!paused)play();
     }
     if(!act)return;
     if(paused){if(!video.paused)video.pause();return;}

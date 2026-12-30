@@ -19,7 +19,6 @@
       speed: 105, // caminhada medida: ~105 px/s, sem aceleração e parada instantânea
       maxHp: 100,
       potions: 2,
-      tonicMax: 3, // quantos tônicos cabem no cinto durante um capítulo
       brews: { energyPotion: 50, dawnEssence: 100 }, // energia que cada frasco da cozinha devolve
       potion: { duration: 0.75, healAt: 0.6, heal: 35 },
       hurt: { knock: 0.14, knockSpeed: 150, invulnerable: 0.8 },

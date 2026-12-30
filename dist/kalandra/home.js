@@ -15,13 +15,12 @@
     gate:  { icon: 'portal', verb: 'Atravessar o portal', title: 'Expedições' },
     forge: { icon: 'anvil',  verb: 'Usar a Forja', title: 'Forja' },
     rune:  { icon: 'rune',   verb: 'Usar a Mesa de encantos', title: 'Encantos' },
-    nest:  { icon: 'egg',    verb: 'Abrir a Incubadora', title: 'Incubadora' },
+    nest:  { icon: 'egg',    verb: 'Abrir o Ninho', title: 'Ninho' },
   };
   const SLOT = { weapon: { name: 'Arma', icon: 'sword' }, armor: { name: 'Traje', icon: 'armor' } };
   const RUNE_ICON = { ember: 'flame', frost: 'frost', vigil: 'shield', tide: 'drop' };
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const icon = (name, cls = '') => `<i class="px i-${name}${cls ? ' ' + cls : ''}" aria-hidden="true"></i>`;
-  const mmss = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
   /* Etiquetas flutuantes das estações (botões: levam Aurora até a estação). */
   const markers = {};
@@ -148,15 +147,28 @@
     S.startAmbience();
     if (returned) {
       setTimeout(() => S.sfx('arrive'), 50);
-      const st = C.read();
-      notice(st.eggs && !st.incubating ? 'Aurora voltou ao Pátio trazendo um ovo ainda morno.' : 'Aurora voltou ao Pátio. Os recursos da expedição foram guardados.', 'portal', 2600);
+      notice('Aurora voltou ao Pátio. Os recursos da expedição foram guardados.', 'portal', 2600);
     } else locationCard();
+    if (!fromIntro) setTimeout(presentPets, returned ? 2200 : 900);
   }
 
+  /* Depois do Arquivo, uma vez por jogo: o ovo se abre e a Iara apresenta os oito companheiros (filme). Ao fim, o Ninho abre sozinho. */
+  function presentPets() {
+    const st = C.read();
+    if (hub.hidden || st.petsMet || !st.completed.includes('archive') || openId || !dialogue.hidden || !pause.hidden || root.AuroraFilme?.running || hub.classList.contains('is-leaving')) return;
+    courtyard.freeze(true);
+    const fim = () => {
+      C.meetPets(); renderHud(); if (hub.hidden) return;
+      S.startMusic(2); S.startAmbience(); courtyard.freeze(false);
+      setTimeout(() => { if (!hub.hidden && !openId && pause.hidden) openStation('nest'); }, 700);
+    };
+    S.stopMusic(.8); S.stopAmbience(.8);
+    if (!root.AuroraFilme?.play('companheiros', { onDone: fim })) fim();
+  }
   $('start-story').onclick = () => { S.unlock(); S.sfx('click'); C.read().prologue ? showHub() : playStory(); };
   Intro.load().catch(()=>{});
   // Áudio bloqueado até o primeiro gesto (ex.: ao voltar de um capítulo direto para o Pátio).
-  const wake = () => { S.unlock(); if(memories.active||root.AuroraChapterCine?.running)return; if (!hub.hidden) { S.startMusic(); S.startAmbience(); } else if (!title.hidden && !Intro.running && !splash) S.startMusic(3, 'musica-titulo', 5, .95); };
+  const wake = () => { S.unlock(); if(memories.active||root.AuroraChapterCine?.running||root.AuroraFilme?.running)return; if (!hub.hidden) { S.startMusic(); S.startAmbience(); } else if (!title.hidden && !Intro.running && !splash) S.startMusic(3, 'musica-titulo', 5, .95); };
   addEventListener('pointerdown', wake, { once: true });
   addEventListener('keydown', wake, { once: true });
   // Som de foco nos elementos interativos (menu, HUD, painéis).
@@ -177,9 +189,8 @@
   syncSound();
   function renderHud(first = false) {
     const state = C.read();
-    const egg = state.incubating;
-    courtyard.setEgg(egg ? (Date.now() >= egg.readyAt ? 'ready' : 'warm') : null, egg && Pets.ELEMENTS[C.PETS[egg.kind].element].tones);
     courtyard.setCompanion(state.companion);
+    courtyard.setFamily?.(state.petsMet ? state.pets.filter(id => id !== state.companion) : []);
     const now = { gold: state.bag?.gold || 0, ore: state.supplies.ore, ember: state.supplies.ember };
     $('hub-purse').innerHTML = [['gold', 'coin', 'moedas'], ['ore', 'ore', 'cobre bruto'], ['ember', 'ember', 'fragmentos de eco']].map(([k, ic, label]) => {
       const delta = purse && !first ? now[k] - purse[k] : 0;
@@ -292,7 +303,7 @@
       }
     }
     const was = openId;
-    if (was !== id) { book = null; pick = null; asking = false; }
+    if (was !== id) { book = null; Bench.reset(); pick = null; asking = false; }
     openId = id;
     veil.dataset.station = id;
     veil.classList.toggle('is-book', id === 'gate');
@@ -313,7 +324,7 @@
   }
   function closeStation(silent = false) {
     if (!openId) return;
-    openId = null; book = null;
+    openId = null; book = null; Bench.reset();
     veil.hidden = true;
     veil.classList.remove('is-book');
     courtyard.freeze(!pause.hidden || !dialogue.hidden);
@@ -323,7 +334,8 @@
     syncPrompt();
     $('courtyard').focus?.({ preventScroll: true });
   }
-  $('sv-back').onclick = () => closeStation();
+  const goBack = () => { if (openId === 'forge' && Bench.back()) return; closeStation(); };
+  $('sv-back').onclick = goBack;
   // Tocar fora da folha também a fecha.
   $('courtyard').addEventListener('pointerdown', () => { if (openId && openId !== 'gate' && pause.hidden) closeStation(); });
   addEventListener('resize', () => {
@@ -352,6 +364,7 @@
     current()?.scrollIntoView({ block: 'nearest' });
   }
   function moveOption(dir) {
+    if (openId === 'forge' && Bench.move(dir, pick)) return;
     const list = options(), at = list.indexOf(current());
     if (!list.length) return;
     if (!list.includes(document.activeElement) && document.activeElement !== document.body && document.activeElement !== $('courtyard') && !document.activeElement?.matches?.('.banner-btn')) return list[at].focus({ preventScroll: true });
@@ -359,10 +372,11 @@
     const step = { up: -cols, down: cols, left: -1, right: 1 }[dir];
     choose(list[(at + step + list.length) % list.length].dataset.opt);
   }
-  const confirmOption = () => veil.querySelector('.sv-detail .banner-btn')?.click();
+  const confirmOption = () => veil.querySelector('.sv-detail .banner-btn,.fj-forja .banner-btn')?.click();
   function hints() {
+    if (Bench.batendo) return '';
     const keys = usingPad ? ['Direcional', padLabel('a'), padLabel('b')] : ['Setas', 'Enter', 'Esc'];
-    return `<p class="sv-keys" aria-hidden="true">${['Escolher', 'Confirmar', 'Voltar'].map((t, i) => `<span><kbd>${keys[i]}</kbd>${t}</span>`).join('')}</p>`;
+    return `<p class="sv-keys" aria-hidden="true">${[openId === 'forge' && Bench.modo?.startsWith('criar') ? 'Trocar' : 'Escolher', 'Confirmar', 'Voltar'].map((t, i) => `<span><kbd>${keys[i]}</kbd>${t}</span>`).join('')}</p>`;
   }
   // Botão principal da opção escolhida, com o motivo escrito embaixo quando ainda não dá para usar.
   function mainAction(label, action, ok, why, { extra = '', ask = '' } = {}) {
@@ -460,13 +474,15 @@
       () => setTimeout(() => { closeStation(true); travel(id); }, 420));
   }
 
-  /* ---------- Forja: arma e traje na mesma lista ---------- */
+  /* ---------- Forja: a bancada (bancada.js); aqui fica só o aprimoramento ---------- */
+  const Bench = root.AuroraBancada.create({ esc, icon, option, optionList, mainAction, pick: id => { pick = id; asking = false; }, render: () => renderStation(), hud: () => renderHud(),
+    foca: () => (current() || veil.querySelector('.sv-detail .banner-btn,.fj-forja .banner-btn') || $('sv-back')).focus({ preventScroll: true }), notice, burst: (a, b) => courtyard.burst(a, b), aprimorar: state => forgeView(state) });
   const SLOTS = ['weapon', 'armor'];
   function forgeView(state) {
     const gold = state.bag?.gold || 0, all = Object.fromEntries(SLOTS.map(s => [s, C.equipment(state, s)]));
-    pick = pick || SLOTS.find(s => all[s].canForge) || 'weapon';
+    if (!SLOTS.includes(pick)) pick = SLOTS.find(s => all[s].canForge) || 'weapon';
     const list = SLOTS.map(s => { const { definition: d, gear } = all[s];
-      return option(s, icon(SLOT[s].icon), d ? esc(d.name) + (gear.rank ? ` <em>+${gear.rank}</em>` : '') : 'Nada equipado', SLOT[s].name, d ? pips(gear.rank) : ''); }).join('');
+      return option(s, d ? `<span class="fj-art">${root.AuroraIcons.item(state.bag.equipment[s])}</span>` : icon(SLOT[s].icon), d ? esc(d.name) + (gear.rank ? ` <em>+${gear.rank}</em>` : '') : 'Nada equipado', SLOT[s].name, d ? pips(gear.rank) : ''); }).join('');
     const info = all[pick], max = info.gear.rank >= C.MAX_RANK;
     return optionList('Equipamento', list) + `<div class="sv-detail">${stats(info)}
       ${info.definition && !max ? cost([['coin', info.forgeCost.gold, gold, 'moedas'], ['ore', info.forgeCost.material, state.supplies.ore, 'cobre bruto']]) : ''}
@@ -488,35 +504,22 @@
       ${old && !on ? `<p class="sv-text is-soft">Substitui a ${esc(old.name)}.</p>` : ''}
       ${mainAction(on ? 'Runa gravada' : `Gravar ${slot === 'weapon' ? 'na arma' : 'no traje'}`, 'rune', info.canEnchant(pick), why, { extra: `data-rune="${pick}"`, ask: old ? 'Confirmar a troca?' : '' })}</div>`;
   }
-  /* ---------- Incubadora: o ovo e os companheiros na mesma lista ---------- */
+  /* ---------- Ninho: os oito companheiros na mesma lista ---------- */
   const petCanvas = id => `<canvas class="pet-art" data-pet-art="${id}" width="66" height="55" aria-hidden="true"></canvas>`;
   function nestView(state) {
-    const egg = state.incubating, ready = !!egg && Date.now() >= egg.readyAt, choosing = !egg && state.eggs > 0;
-    const pets = choosing ? Object.keys(C.PETS) : state.pets;
-    const keys = [...(egg ? ['egg'] : []), ...pets];
-    // Na escolha, o cursor começa num companheiro que ainda não nasceu.
-    if (!keys.includes(pick)) pick = (choosing ? pets.find(id => !C.owns(state, id)) : keys[0]) || keys[0] || null;
-    const tag = id => state.companion === id ? '<i class="sv-tag">Vai junto</i>' : '';
-    const list = (egg ? option('egg', icon('egg'), `Ovo ${esc(C.PETS[egg.kind].of)}`, ready ? 'Está rachando!' : '<span class="sv-timer"></span>', '', ready ? ' is-ready' : ' is-warm') : '') +
-      pets.map(id => { const p = C.PETS[id], e = Pets.ELEMENTS[p.element];
-        return option(id, petCanvas(id), esc(p.pet), choosing ? `${icon(e.icon)} ${C.owns(state, id) ? 'Com você' : esc(e.name)}` : esc(p.kind), choosing ? '' : tag(id), choosing && !C.owns(state, id) ? ' is-asleep' : ''); }).join('');
-    const status = choosing ? `${state.eggs} ${state.eggs === 1 ? 'ovo adormecido' : 'ovos adormecidos'}: quem vai nascer?` : keys.length ? '' : 'Berço vazio';
-    const moves = p => `<dl class="nest-moves"><div><dt>${esc(p.strike.name)}</dt><dd>${esc(p.strike.text)}</dd></div>
-      <div><dt>${esc(p.aid.name)}</dt><dd>${esc(p.aid.text)}</dd></div><div><dt>Golpe conjunto</dt><dd>${esc(Pets.JOINTS[p.element].text)}</dd></div></dl>`;
-    let detail = '';
-    if (pick === 'egg') detail = `${ready ? '' : '<div class="sv-bar" role="progressbar" aria-label="Incubação" aria-valuemin="0" aria-valuemax="100"><i></i></div>'}
-      ${mainAction('Recolher companheiro', 'hatch', ready, 'O ovo ainda precisa de calor.')}`;
-    else if (pick) {
-      const p = C.PETS[pick], on = state.companion === pick;
-      detail = `<p class="sv-text"><b>${esc(p.kind)}.</b>${choosing ? '' : ' ' + esc(p.text)}</p>${moves(p)}` + (C.owns(state, pick)
-        ? mainAction(on ? 'Deixar no Pátio' : `Levar ${esc(p.pet)} junto`, 'companion', true, '', { extra: `data-pet="${on ? '' : pick}"` })
-        : mainAction(`Despertar ${esc(p.pet)}`, 'incubate', true, '', { extra: `data-kind="${pick}"`, ask: `Confirmar ${esc(p.pet)}?` }));
-    }
-    return (keys.length ? '' : `<div class="sv-egg is-empty">${icon('egg')}</div>`) + (status ? `<p class="sv-status">${status}</p>` : '') +
-      (keys.length ? optionList(choosing ? 'Quem vai nascer' : 'Companheiros', list, choosing ? 2 : 1) : '') +
-      (detail ? `<div class="sv-detail">${detail}</div>` : '<p class="sv-note">Cada capítulo concluído rende um ovo adormecido.</p>');
+    const pets = state.petsMet ? state.pets : [];
+    if (!pets.length) return `<div class="sv-egg is-empty">${icon('egg')}</div><p class="sv-status">Ninho vazio</p>`;
+    if (!pets.includes(pick)) pick = state.companion || pets[0];
+    const list = pets.map(id => { const p = C.PETS[id], e = Pets.ELEMENTS[p.element];
+      return option(id, petCanvas(id), esc(p.pet), `${icon(e.icon)} ${esc(e.name)}`, state.companion === id ? '<i class="sv-tag">Vai</i>' : ''); }).join('');
+    const p = C.PETS[pick], on = state.companion === pick, el = k => `${icon(Pets.ELEMENTS[k].icon)} ${esc(Pets.ELEMENTS[k].name)}`;
+    return optionList('Companheiros', list, 2) + `<div class="sv-detail"><p class="sv-text"><b>${esc(p.kind)}.</b> ${esc(p.text)}</p>
+      <dl class="nest-moves"><div><dt>${esc(p.strike.name)}</dt><dd>${esc(p.strike.text)}</dd></div>
+      <div><dt>${esc(p.aid.name)}</dt><dd>${esc(p.aid.text)}</dd></div><div><dt>Golpe conjunto</dt><dd>${esc(Pets.JOINTS[p.element].text)}</dd></div>
+      <div><dt>Arma da Aurora</dt><dd class="nest-elo"><span>vence ${el(Pets.VENCE[p.element])}</span><span>perde para ${el(Pets.perde(p.element))}</span></dd></div></dl>
+      ${mainAction(on ? 'Deixar no Pátio' : `Levar ${esc(p.pet)} junto`, 'companion', true, '', { extra: `data-pet="${on ? '' : pick}"` })}</div>`;
   }
-  // Os retratos respiram enquanto a Incubadora está aberta.
+  // Os retratos respiram enquanto o Ninho está aberto.
   let petFrame = 0;
   function petLoop() {
     cancelAnimationFrame(petFrame); PetArt.load();
@@ -536,13 +539,14 @@
       return;
     }
     const had = area.contains(document.activeElement);
-    area.innerHTML = { forge: forgeView, rune: runeView, nest: nestView }[openId](state) + hints();
+    area.innerHTML = { forge: st => Bench.view(st, pick), rune: runeView, nest: nestView }[openId](state) + hints();
+    veil.classList.toggle('is-bench', openId === 'forge' && !!Bench.modo);
+    if (openId === 'forge') $('sv-title').textContent = Bench.titulo || INFO.forge.title;
     // Com o mouse, clicar escolhe; o botão de baixo confirma. Enter e o controle confirmam na própria opção.
-    for (const b of options()) b.addEventListener('click', e => { if (e.detail || b.dataset.opt !== pick) choose(b.dataset.opt); else confirmOption(); });
+    for (const b of options()) b.addEventListener('click', e => { const seta = e.target.closest?.('[data-troca]'); if (seta) { pick = b.dataset.opt; Bench.troca(+seta.dataset.troca, pick); return; } if (e.detail || b.dataset.opt !== pick) choose(b.dataset.opt); else confirmOption(); });
     area.querySelectorAll('[data-hub-action]').forEach(b => b.addEventListener('click', act));
     if (openId === 'nest') petLoop();
     if (had) (current() || $('sv-back')).focus({ preventScroll: true });
-    refreshIncubator(state);
   }
   function act(e) {
     const t = e.currentTarget, kind = t.dataset.hubAction;
@@ -565,22 +569,20 @@
       travel(t.dataset.chapter || 'archive');
       return;
     }
+    if (kind === 'bench') { Bench.act(pick); return; }
     const slot = kind === 'rune' ? runeSlot(t.dataset.rune) : pick;
-    const done = kind === 'incubate' ? C.incubate(t.dataset.kind) : kind === 'hatch' ? C.hatch() :
-      kind === 'companion' ? C.setCompanion(t.dataset.pet || null) :
+    const done = kind === 'companion' ? C.setCompanion(t.dataset.pet || null) :
       kind === 'rune' ? C.improve('rune', slot, t.dataset.rune) : C.improve(kind, slot);
     if (!done) { S.sfx('deny'); return renderStation(); }
-    const fx = { forge: ['forge', 'forge', 'forge'], rune: ['enchant', 'rune', 'rune'], incubate: ['incubate', 'nest', 'incubate'], hatch: ['hatch', 'nest', 'hatch'] }[kind];
+    const fx = { forge: ['forge', 'forge', 'forge'], rune: ['enchant', 'rune', 'rune']}[kind];
     if (fx) { S.sfx(fx[0]); courtyard.burst(fx[1], fx[2]); } else S.sfx('click');
     const st = C.read(), info = kind === 'forge' ? C.equipment(st, slot) : null;
-    if (kind === 'incubate') pick = 'egg'; else if (kind === 'hatch') pick = st.pets[st.pets.length - 1];
     const message = {
       forge: info && `${info.definition?.name || SLOT[slot].name} chegou a +${info.gear.rank}!`,
       rune: `${C.RUNES[slot]?.[t.dataset.rune]?.name || 'Runa'} gravada.`,
-      incubate: `O ovo ${C.PETS[t.dataset.kind]?.of} começou a aquecer.`, hatch: `${C.PETS[st.pets[st.pets.length - 1]]?.pet || 'Um companheiro'} nasceu!`,
       companion: t.dataset.pet ? `${C.PETS[t.dataset.pet].pet} vai com você na próxima jornada.` : 'Você viajará sem companheiro.',
     };
-    notice(message[kind], { forge: 'anvil', rune: 'rune', incubate: 'egg', hatch: 'pet', companion: 'pet' }[kind], fx ? 1100 : 0);
+    notice(message[kind], { forge: 'anvil', rune: 'rune', companion: 'pet' }[kind], fx ? 1100 : 0);
     renderStation(); renderHud();
   }
   /* Travessia: o portal suga a luz, a tela some e o capítulo carrega. */
@@ -613,18 +615,6 @@
     courtyard.freeze(!pause.hidden || !!openId || !dialogue.hidden);
     S.startMusic(1.5); S.startAmbience(); renderHud();
   });
-  function refreshIncubator(state) {
-    if (hub.hidden) return;
-    const egg = state.incubating;
-    if (openId === 'nest' && egg) {
-      const left = egg.readyAt - Date.now(), bar = veil.querySelector('.sv-bar i'), timer = veil.querySelector('.sv-timer');
-      if (bar) { bar.style.width = (100 * (1 - Math.max(0, left) / C.INCUBATION_MS)).toFixed(1) + '%'; bar.parentElement.setAttribute('aria-valuenow', Math.round(100 * (1 - Math.max(0, left) / C.INCUBATION_MS))); }
-      if (timer) timer.textContent = `Eclode em ${mmss(left)}`;
-      if (left <= 0 && timer) renderStation();
-    }
-  }
-  setInterval(() => { if (!hub.hidden) { const st = C.read(); refreshIncubator(st); if (st.incubating) renderHud(); } }, 1000);
-
   /* ---------- Pausa ---------- */
   function setPause(on, silent = false) {
     if (on === !pause.hidden) return;
@@ -659,12 +649,12 @@
     e.preventDefault(); Gamepad.navigate(title, { nav: dir, tap: {} }); S.sfx('tab');
   });
   addEventListener('keydown', e => {
-    if (memories.active || root.AuroraChapterCine?.running || hub.hidden || Intro.running) return;
+    if (memories.active || root.AuroraChapterCine?.running || root.AuroraFilme?.running || hub.hidden || Intro.running) return;
     if (openId && openId !== 'gate' && pause.hidden && dialogue.hidden && !e.altKey && !e.ctrlKey && !e.metaKey) {
       if (ARROWS[e.code]) { e.preventDefault(); moveOption(ARROWS[e.code]); return; }
       // Tecla segurada não confirma duas vezes.
       if (e.repeat && ['Enter', 'NumpadEnter', 'Space'].includes(e.code)) { e.preventDefault(); return; }
-      if (e.code === 'KeyF' && !e.repeat) { e.preventDefault(); closeStation(); return; }
+      if (e.code === 'KeyF' && !e.repeat) { e.preventDefault(); goBack(); return; }
     }
     if (e.repeat) return;
     if (!dialogue.hidden && e.code==='Tab'){
@@ -693,7 +683,7 @@
     if (e.code === 'Escape') {
       e.preventDefault();
       if (hub.classList.contains('is-leaving')) return;
-      if (!dialogue.hidden) closeMentor(); else if (!pause.hidden) setPause(false); else if (openId) closeStation(); else setPause(true);
+      if (!dialogue.hidden) closeMentor(); else if (!pause.hidden) setPause(false); else if (openId) goBack(); else setPause(true);
     } else if ((e.code === 'Enter' || e.code === 'NumpadEnter') && openId && pause.hidden && !e.target.closest?.('button,a,input')) {
       e.preventDefault(); confirmOption();
     }
@@ -717,7 +707,7 @@
     }
     if (document.hidden) return;
     const {tap, held, dpad} = padFrame;
-    if(root.AuroraChapterCine?.running||memories.playing)return;
+    if(root.AuroraChapterCine?.running||root.AuroraFilme?.running||memories.playing)return;
     if(memories.active){memories.pad(padFrame);return;}
     if(saves.active){saves.pad(padFrame);return;}
     if(Options?.isOpen){Options.pad(padFrame);return;}
@@ -744,10 +734,10 @@
       else if (tap.rb || padFrame.nav === 'right') book.turn(1);
       else if (tap.a) book.page('right').querySelector('.banner-btn')?.click();
     } else if (openId) {
-      if (tap.b) closeStation();
+      if (tap.b) goBack();
       else if (tap.menu) setPause(true);
       else if (padFrame.nav) moveOption(padFrame.nav);
-      else if (tap.a) { if (document.activeElement === $('sv-back')) closeStation(); else confirmOption(); }
+      else if (tap.a) { if (document.activeElement === $('sv-back')) goBack(); else confirmOption(); }
     } else if (tap.menu) {
       setPause(true);
     } else if ((dpad && padFrame.nav) || (tap.a && $('station-map').contains(document.activeElement))) {

@@ -1,5 +1,5 @@
 /* Companheiros da Aurora (0.52): dois por elemento. Só dados, usados pelo save (campaign.js), pela
- * Incubadora (home.js), pela batalha por turnos (turn-battle.js) e pela exploração (companion.js).
+ * Ninho (home.js), pela batalha por turnos (turn-battle.js) e pela exploração (companion.js).
  *  - row: linha na folha assets/companheiros.png; of: contração com o artigo do nome;
  *  - strike: golpe do turno. reach diz o alvo e o movimento ('melee' vai até o inimigo, 'range' ataca de
  *    longe, 'all' acerta todos); power é a fração do ataque da Aurora em cada impacto; type é a trava que
@@ -49,8 +49,21 @@
     wind:{name:'Dança do Vendaval',text:'cinco cortes num inimigo',one:true},
     earth:{name:'Abalo da Montanha',text:'pedras em todos e enfraquece o próximo ataque'},
   };
+  /* Roda dos elementos (0.64): água apaga o fogo, fogo devora o vento, vento desgasta a terra, terra bebe a água.
+   * A arma da Aurora toma o elemento do companheiro da expedição; o golpe forte fere FORTE vezes, o fraco FRACO.
+   * `ressoa` (Miolo de Gema, talismãs afinados) aumenta só a vantagem. */
+  const VENCE={water:'fire',fire:'wind',wind:'earth',earth:'water'},FORTE=1.35,FRACO=.75;
+  const DE=Object.fromEntries(Object.entries({
+    fire:'mariposa fagulha flamula estrela fornalha escudeiro',
+    water:'cascudo ninho larva sapoRibeiro moreia caracol sineiro nevoa apagavelas cervalAntigo',
+    wind:'eco esporeira vespaAmbar cincerro coruja novico ceifeira urutau boneco lebre sincelo carneiro guardia', // neve e geada andam com o vento do norte: a brasa as derrete
+    earth:'sentinela vigia espinheiro caramujo loboMusgo javaliCasca tocoVivo ourico louvaOrquidea guardiaoPonte calado fiandeira badalo ermitao cavaleiro regente aranha monge',
+  }).flatMap(([e,l])=>l.split(' ').map(t=>[t,e])));
+  const foeElement=type=>DE[type]||null;
+  const perde=e=>Object.keys(VENCE).find(k=>VENCE[k]===e)||null;
+  function matchup(golpe,type,ressoa=0){const alvo=foeElement(type);if(!golpe||!alvo)return 1;return VENCE[golpe]===alvo?FORTE+ressoa:VENCE[alvo]===golpe?FRACO:1;}
   const has=id=>typeof id==='string'&&Object.hasOwn(PETS,id);
-  const api={ELEMENTS,PETS,JOINTS,AID_REST,has,ofElement:e=>Object.values(PETS).filter(p=>p.element===e)};
+  const api={VENCE,FORTE,FRACO,foeElement,perde,matchup,ELEMENTS,PETS,JOINTS,AID_REST,has,ofElement:e=>Object.values(PETS).filter(p=>p.element===e)};
   root.AuroraPets=api;
   if(typeof module!=='undefined')module.exports=api;
 })(typeof window==='undefined'?globalThis:window);

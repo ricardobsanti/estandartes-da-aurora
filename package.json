@@ -1,10 +1,10 @@
 {
   "name": "estandartes-da-aurora",
-  "version": "0.63.1",
+  "version": "0.64.0",
   "description": "Estandartes da Aurora: RPG isométrico em pixel art, da RibS Games",
   "scripts": {
     "dev": "node tools/serve.cjs",
-    "test": "node --test tests/core.test.cjs tests/animation.test.cjs tests/physics-camera.test.cjs tests/santuario.test.cjs tests/santuario-bag.test.cjs tests/masmorra.test.cjs tests/skills.test.cjs tests/records.test.cjs tests/iso-room.test.cjs tests/gardens.test.cjs tests/gamepad.test.cjs tests/gameplay.test.cjs tests/campaign.test.cjs tests/web-progression.test.cjs tests/combat-polish.test.cjs tests/desafio.test.cjs tests/studio-sound.test.cjs tests/chapter-tracks.test.cjs tests/forest.test.cjs tests/expedition-layout.test.cjs tests/expedition-population.test.cjs tests/expedition-encounters.test.cjs tests/object-polish.test.cjs tests/chapter-map.test.cjs tests/light-puzzle.test.cjs tests/trap-art.test.cjs tests/room-camera.test.cjs tests/turn-battle.test.cjs tests/mountain.test.cjs tests/mines.test.cjs tests/nest.test.cjs tests/shaft.test.cjs tests/abbey.test.cjs tests/peak.test.cjs tests/equipment.test.cjs tests/companion.test.cjs tests/acampamento.test.cjs",
+    "test": "node --test tests/core.test.cjs tests/animation.test.cjs tests/physics-camera.test.cjs tests/santuario.test.cjs tests/santuario-bag.test.cjs tests/masmorra.test.cjs tests/skills.test.cjs tests/records.test.cjs tests/iso-room.test.cjs tests/gardens.test.cjs tests/gamepad.test.cjs tests/gameplay.test.cjs tests/campaign.test.cjs tests/web-progression.test.cjs tests/combat-polish.test.cjs tests/desafio.test.cjs tests/studio-sound.test.cjs tests/chapter-tracks.test.cjs tests/forest.test.cjs tests/expedition-layout.test.cjs tests/expedition-population.test.cjs tests/expedition-encounters.test.cjs tests/object-polish.test.cjs tests/chapter-map.test.cjs tests/light-puzzle.test.cjs tests/trap-art.test.cjs tests/room-camera.test.cjs tests/turn-battle.test.cjs tests/mountain.test.cjs tests/mines.test.cjs tests/nest.test.cjs tests/shaft.test.cjs tests/abbey.test.cjs tests/peak.test.cjs tests/equipment.test.cjs tests/companion.test.cjs tests/acampamento.test.cjs tests/forja.test.cjs",
     "test:voz": "node tests/voz-browser.cjs",
     "test:combat-polish": "node tests/combat-polish-browser.cjs",
     "test:web-current": "node tests/web-current-browser.cjs",

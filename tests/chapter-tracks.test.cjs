@@ -8,7 +8,7 @@ const FILMS={};for(const m of read('chapter-cine.js').matchAll(/^\s+(\w+):\{src:
 // Filmes no meio do capítulo (Montanha): sem quadro final com título.
 const MEIO={};for(const m of read('filme.js').matchAll(/^\s+(\w+):\{src:'([^'?]+)[^']*',start:(\[[^\]]+\]),end:([\d.]+)\}/gm))MEIO[m[1]]={src:m[2],start:JSON.parse(m[3]),end:+m[4]};
 test('os filmes da Montanha existem e cada plano tem a sua lista de falas',()=>{
- assert.deepEqual(Object.keys(MEIO),['queda','guardado']);
+ assert.deepEqual(Object.keys(MEIO),['companheiros','queda','guardado']);
  for(const [id,f] of Object.entries(MEIO)){assert.ok(fs.statSync(path.join(__dirname,'../dist/kalandra/assets',f.src)).size>5e6,id);assert.ok(spans(f.start,f.end).every(d=>d>1),id);assert.equal(TRACKS[id+'_video'].length,f.start.length);}
 });
 test('os cinco filmes existem, com planos em ordem, enquadramento e título dentro do último plano',()=>{

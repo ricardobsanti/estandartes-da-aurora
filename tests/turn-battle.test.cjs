@@ -401,7 +401,7 @@ test('Bola de Neve: cada golpe de gelo põe uma camada, até três, e cada camad
  const dano=neve=>{const w=lutaEm('vila'),b=w.battle,f=b.boss;for(const o of b.foes)o.wait=99;f.cast={move:'bola',neve,turns:1,total:2,locks:[{type:'luz',broken:false}]};b.phase='act';b.act={hero:true,t:0,end:0,strikes:[],cues:[],pose(){}};for(let i=0;i<400&&b.act?.foe!==f;i++)TB.step(w,none,DT);return b.act.strikes.map(s=>s.damage);};
  const [d0,d1]=TB.MOVES.bola.damage,[c0,c1]=TB.MOVES.bola.cresce;assert.deepEqual(dano(0),[d0,d1]);assert.deepEqual(dano(3),[d0+3*c0,d1+3*c1]);
  const golpe=tipo=>{const w=lutaEm('vila'),b=w.battle,f=b.boss;f.cast={move:'bola',turns:9,total:2,locks:[{type:'luz',broken:false}]};const antes=f.e.hp;TB.damageFoe(w,b,f,20,{type:tipo},false);return{perdeu:antes-f.e.hp,neve:f.cast.neve||0};};
- assert.deepEqual(golpe('corte'),{perdeu:10,neve:0});assert.deepEqual(golpe('brasa'),{perdeu:20,neve:0});assert.deepEqual(golpe('gelo'),{perdeu:10,neve:1});
+ assert.deepEqual(golpe('corte'),{perdeu:10,neve:0});assert.deepEqual(golpe('brasa'),{perdeu:27,neve:0});assert.deepEqual(golpe('gelo'),{perdeu:10,neve:1});
 });
 // Campanário (0.62): o Monge do Sino Mudo tira a voz dos comandos.
 const preso=(w,id)=>TB.commands(w).root.find(r=>r.id===id);

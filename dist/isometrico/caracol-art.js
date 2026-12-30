@@ -10,7 +10,7 @@
 
   /* ---------- Corpo ---------- */
   const W=130,H=105,COLS=12,AX=74,AY=90,CLIPS={sleep:[0,8],wake:[8,12],idle:[20,10],fury:[30,8],walk:[38,8],tuck:[46,5],roll:[51,12],unroll:[63,6],rear:[69,4],spit:[73,3],back:[76,4],cast:[80,5],casting:[85,8],release:[93,6],shut:[99,6],open:[105,6],stagger:[111,6],hurt:[117,1],dying:[118,8]};
-  Art.register('caracol',{sheet:{w:W,h:H,cols:COLS,ax:AX,ay:AY,clips:CLIPS,src:'assets/caracol.png?v=0.63.1',head:[2,-86],face:[20,32]},draw,light});
+  Art.register('caracol',{sheet:{w:W,h:H,cols:COLS,ax:AX,ay:AY,clips:CLIPS,src:'assets/caracol.png?v=0.64.0',head:[2,-86],face:[20,32]},draw,light});
   function pick(e,f,time,reduced){
     const t=e.t||0,at=(id,k)=>CLIPS[id][0]+Math.min(CLIPS[id][1]-1,Math.floor(clamp(k)*CLIPS[id][1])),loop=(id,fps)=>CLIPS[id][0]+(reduced?0:Math.floor(time*fps)%CLIPS[id][1]),st=e.state;
     if(e.dying>=0)return at('dying',e.dying/1.1);

@@ -102,7 +102,7 @@
   for(let u=-11;u<=11;u++)for(let v=0;v<5;v++){const y=37-Math.abs(u)*.16+v*.9;s.px(m+u,y-4,v===0?BRICK[2]:!u?INK:v>1&&v<4&&(u+v)%3===0?NIGHT[2]:IVORY[4]);}
   for(const x of[-13,13]){rect(s,m+x,32,2,6,IVORY[4]);s.px(m+x,39,GOLD[4]);s.px(m+x,40,GOLD[3]);}
  });}
- // Incubadora: ninho trançado num tronco, com aquecedores de latão e panos.
+ // Ninho dos companheiros: ninho trançado num tronco, com aquecedores de latão e panos.
  function nestArt(){return sprite('nest',92,60,(s,m)=>{
   block(s,m,17,46,30,3,0,stone(STAGE,10,3,6));
   for(let v=0;v<17;v++){const w=17+Math.max(0,5-v)*1.1+(v>12?(v-12)*.8:0);for(let u=-w;u<=w;u++){const e=Math.sqrt(Math.max(0,1-(u/w)**2))*7,k=2.5-u/w*1.6+Math.sin(u*1.1+v*.2)*.8;s.px(m+u,18+v-e+3,Math.abs(u)>w-1?INK:WOOD[clamp(F(k),0,4)]);}}

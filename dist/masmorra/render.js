@@ -73,8 +73,8 @@
       Promise.all(Array.from({ length: 16 }, (_, i) => img('tile-' + i + '.png'))).then((a) => (assets.tiles = a)),
       img('idle.png').then((a) => (assets.idle = a)),
       // 0.53: corpo e rastros num par de folhas (tools/hero-frames/aurora.py); medidas em hero-atlas.js
-      img('aurora.png?v=0.63.1').then((a) => (assets.aurora = a)),
-      img('aurora-fx.png?v=0.63.1').then((a) => (assets.auroraFx = a)),
+      img('aurora.png?v=0.64.0').then((a) => (assets.aurora = a)),
+      img('aurora-fx.png?v=0.64.0').then((a) => (assets.auroraFx = a)),
       img('echo.png').then((a) => (assets.echo = a)),
       img('fire.png').then((a) => (assets.fire = a)),
     ]);
@@ -609,7 +609,7 @@
     let dx = s.ox + knockX, dy = s.oy - lift;
     if (pose) { dx = Math.round(s.ox + (s.flip ? -pose.x : pose.x)); dy = Math.round(s.oy - lift + pose.y); }
     // Rastro da lâmina (aurora-fx.png), na cor da runa: atrás do corpo quando o golpe vai para o fundo da sala.
-    const trail = () => { const n = s.fx.n + (RUNE_ROW[rune] || 0) * ATLAS.runes, own = !RUNE_ROW[rune] && h.state === 'attack' && root.AuroraWeaponFx?.trail(h.attackStep?.arma, assets.auroraFx); g.drawImage(own || assets.auroraFx, n % ATLAS.cols * s.size, Math.floor(n / ATLAS.cols) * s.size, s.size, s.size, dx, dy, s.size, s.size); };
+    const trail = () => { const n = s.fx.n + (RUNE_ROW[rune] || 0) * ATLAS.runes, own = !RUNE_ROW[rune] && h.state === 'attack' && root.AuroraWeaponFx?.trail(h.attackStep?.arma, assets.auroraFx, h.elemento); g.drawImage(own || assets.auroraFx, n % ATLAS.cols * s.size, Math.floor(n / ATLAS.cols) * s.size, s.size, s.size, dx, dy, s.size, s.size); };
     if (s.fx?.back) trail();
     g.drawImage(img, s.sx, s.sy, s.size, s.size, dx, dy, s.size, s.size);
     if (s.fx && !s.fx.back) trail();
@@ -911,8 +911,10 @@
         g.restore();
         text(g, String(f.value), nx, ny - 2, p < 0.07 ? '#ffffff' : '#ffe84a', p < 0.09 ? 14 : 12);
       } else {
-        const color = f.color === 'hero' ? PALETTE.heroNumber : p < 0.15 ? '#ffffff' : PALETTE.enemyNumber;
-        text(g, String(f.value), nx, ny, color, p < 0.08 ? 10 : 8);
+        // Vantagem de elemento: número na cor do elemento, um pouco maior. Desvantagem: apagado e menor.
+        const tom = f.elo && root.AuroraPets?.ELEMENTS[f.elo]?.tones[3], fraco = f.elo === 'fraco';
+        const color = f.color === 'hero' ? PALETTE.heroNumber : fraco ? '#8f8a9c' : p < 0.15 ? '#ffffff' : tom || PALETTE.enemyNumber;
+        text(g, String(f.value), nx, ny, color, (p < 0.08 ? 10 : 8) + (tom ? 2 : fraco ? -1 : 0));
       }
       g.globalAlpha = 1;
     } else if (f.kind === 'heal') {

@@ -432,7 +432,9 @@
   /* Abafa a trilha quando uma janela (1) ou a pausa (2) está aberta. */
   function duck(level = 0) {
     if (!music || !ctx) return;
-    music.tilt.frequency.setTargetAtTime(level ? [0, 2400, 650][level] : 9000, ctx.currentTime, .18);
+    // 3: um filme de golpe fala por cima da batalha; a trilha recua inteira.
+    music.tilt.frequency.setTargetAtTime(level ? [0, 2400, 650, 1500][level] : 9000, ctx.currentTime, level === 3 ? .06 : .18);
+    if (music.dip) { music.dip.gain.cancelScheduledValues(ctx.currentTime); music.dip.gain.setTargetAtTime(level === 3 ? .3 : 1, ctx.currentTime, level === 3 ? .06 : .25); }
   }
 
   /* ---------- Ambiente espacial do Pátio ----------
@@ -580,22 +582,6 @@
       play('gema', { v: .3, at: t + .6, rate: 1.2 });
       tone(buses.sfx, { f: 73.4, end: 146.8, type: 'triangle', at: t, a: .3, d: 1.2, v: .07 });
       play('vinheta-curta', { v: .3, at: t + 1.25 });
-    },
-    incubate() {
-      const t = ctx.currentTime;
-      play('tecido', { v: .4 });
-      for (let i = 0; i < 7; i++) { const f = 260 + Math.random() * 300; tone(buses.sfx, { f, end: f * 2.6, at: t + .3 + i * .12, a: .004, d: .07, v: .07 }); }
-      [50, 57, 62, 66, 69].forEach((n, i) => tone(buses.sfx, { f: hz(n), type: 'triangle', at: t + .2 + i * .04, a: .5, d: 1.6, v: .03, pan: (i - 2) * .2 }));
-      play('vinheta-curta', { v: .32, at: t + .9 });
-    },
-    hatch() { // casca rachando três vezes, piados e a vinheta de eclosão
-      const t = ctx.currentTime;
-      [0, .38, .66].forEach((k, i) => play('casca', { v: .45 + i * .1, at: t + k, rate: .9 + i * .12 }) ||
-        burst(buses.sfx, { at: t + k, type: 'highpass', f: 2200, d: .03, v: .22 }));
-      burst(buses.sfx, { at: t + .9, type: 'bandpass', f: 900, to: 3000, d: .2, v: .14 });
-      for (const k of [1.0, 1.16, 1.4]) tone(buses.sfx, { f: 1900, end: 2900, at: t + k, a: .005, d: .09, v: .05 });
-      play('vinheta-eclosao', { v: .48, at: t + 1.15 }) || [62, 66, 69, 74, 78, 81].forEach((n, i) => pluck(buses.sfx, n, t + 1.3 + i * .09, .2, (i - 2.5) * .15));
-      bell(buses.sfx, 93, t + 1.9, .035, 0, 3);
     },
     portal() { // sucção crescente (gravação) e impacto grave ao atravessar
       const t = ctx.currentTime;

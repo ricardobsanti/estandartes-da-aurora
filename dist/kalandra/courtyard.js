@@ -11,7 +11,7 @@
     forge: { x: 64, y: 125, label: 'Forja', height: 56, radius: 23 },
     rune:  { x: 146, y: 50, label: 'Encantos', height: 54, radius: 19 },
     gate:  { x: 275, y: 57, label: 'Expedições', height: 79, radius: 26, reach: 56 },
-    nest:  { x: 292, y: 191, label: 'Incubadora', height: 48, radius: 22 },
+    nest:  { x: 292, y: 191, label: 'Ninho', height: 48, radius: 22 },
   };
   const LAMPS = [[344, 20], [16, 232]];
   // Corpo de cada coisa em pé: retângulos no chão. O portal fecha também o vão atrás dele.
@@ -125,16 +125,6 @@
     Scene.nest(g, s, t);
     const [a, b] = point(x, y, 21);
     L.glow(g, a, b, 22, '#ffd0a0', .22 + Math.sin(t * 2) * .04);
-    if (s.egg) { // ovo aquecendo no berço
-      const wob = Math.sin(t * (s.egg === 'ready' ? 9 : 2)) * (s.egg === 'ready' ? 1.2 : .4);
-      g.save(); g.translate(a, b - 2); g.rotate(wob * .12);
-      g.fillStyle = '#2a1a1a'; g.beginPath(); g.ellipse(0, -3, 5, 6.5, 0, 0, Math.PI * 2); g.fill();
-      g.fillStyle = '#f2e6cf'; g.beginPath(); g.ellipse(0, -3, 4, 5.5, 0, 0, Math.PI * 2); g.fill();
-      const T = s.tones || ['', '', '#e2553a', '#ffb36b'];
-      L.dot(g, -2, -5, T[2], 2, 1); L.dot(g, 1, -2, T[2], 2, 1); L.dot(g, -1, 0, T[3], 1, 1);
-      g.restore();
-      L.glow(g, a, b - 4, 14, T[3], .3 + Math.sin(t * 3) * .1);
-    }
     L.dot(g, a + Math.sin(t * 2) * 6, b - 3, '#b8ddba');
   }
   const renderStation={forge:Scene.forge,rune:Scene.rune,nest,gate:Scene.gate};
@@ -149,7 +139,7 @@
   function create(canvas, opts = {}) {
     const g = canvas.getContext('2d');
     const stage = bakeStage(), h = { x: 196, y: 154, walking: 0, face: 'up' };
-    const hooded = new Image(), Sheet = root.AuroraHeroAtlas; hooded.src = 'santuario/assets/aurora.png?v=0.63.1';
+    const hooded = new Image(), Sheet = root.AuroraHeroAtlas; hooded.src = 'santuario/assets/aurora.png?v=0.64.0';
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     const keys = new Set(), vectors = { KeyW: [0, -1], KeyS: [0, 1], KeyA: [-1, 0], KeyD: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
     let wearingMantle = false, conversation = null;
@@ -230,14 +220,6 @@
         flashes.push({ x: s.x, y: s.y, z: 34, r: 70, color: '#7fe8ff', life: 1, max: 1 });
         add(46, i => ({ kind: 'spiral', x: s.x, y: s.y, z: 26, orbit: 6 + (i % 7) * 3, ang: i * .8, vz: 22 + Math.random() * 26, life: 1.2 + Math.random() * .8, color: i % 3 ? '#9ff3e6' : '#c9a6ff', size: i % 5 ? 1 : 2 }));
         rings.push({ x: s.x, y: s.y, r0: 6, r1: 70, life: 1, max: 1, color: '#8ff0ff' });
-      } else if (kind === 'incubate' || kind === 'hatch') {
-        const big = kind === 'hatch';
-        flashes.push({ x: s.x, y: s.y, z: 30, r: big ? 90 : 50, color: big ? '#fff1c4' : '#ffb36b', life: big ? 1.2 : .8, max: big ? 1.2 : .8 });
-        add(big ? 60 : 22, () => {
-          const a = Math.random() * 6.28, v = big ? 20 + Math.random() * 50 : 8 + Math.random() * 14;
-          return { kind: 'spark', x: s.x, y: s.y, z: 30, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 30 + Math.random() * 50, grav: big ? 60 : 20, life: .9 + Math.random() * .9, color: Math.random() < .5 ? '#ffe08a' : big ? '#ffffff' : '#ffb36b', size: Math.random() < .3 ? 2 : 1 };
-        });
-        rings.push({ x: s.x, y: s.y, r0: 8, r1: big ? 90 : 46, life: 1, max: 1, color: '#ffd28a' });
       } else if (kind === 'portal') {
         portalFlash = 1.6;
         add(80, i => ({ kind: 'vortex', x: s.x + Math.cos(i) * 60, y: s.y + Math.sin(i) * 60, z: 10 + Math.random() * 40, cx: s.x, cy: s.y, life: 1.4 + Math.random() * .6, color: i % 3 ? '#7ff5e6' : '#ffffff', size: i % 4 ? 1 : 2 }));
@@ -352,8 +334,17 @@
     }
 
     /* ---------- Companheiro: a fada de luz que voa junto da Aurora (companion.js) ---------- */
-    let fairy = null;
+    let fairy = null, family = [];
     const Companion = root.AuroraCompanion, CompanionArt = root.AuroraCompanionArt;
+    function drawFamily(front) {
+      if (!wearingMantle || fall < 1 || !(time > 0)) return;
+      for (const p of family) {
+        if (p.frente !== front) continue;
+        const [x, y] = point(p.px, p.py);
+        L.glow(g, x + p.ox, y - p.oy, 16, root.AuroraPets.PETS[p.id].light[1], .16);
+        CompanionArt.fairy(g, p, x, y, time + p.volta, motion.matches);
+      }
+    }
     function drawFairy(behind) {
       if (!fairy || !wearingMantle || fall < 1 || !!fairy.behind !== behind) return;
       const [x, y] = point(h.x, h.y);
@@ -413,6 +404,11 @@
       cam.x += (cam.tx - cam.x) * Math.min(1, dt * 5); cam.y += (cam.ty - cam.y) * Math.min(1, dt * 5);
       ambient(dt); updateParts(dt);
       if (fairy) Companion.fly(fairy, h, dt);
+      for (const p of family) {
+        const a = p.volta + (motion.matches ? 0 : time * p.passo), n = stations.nest;
+        p.px = n.x + Math.cos(a) * p.raio; p.py = n.y + Math.sin(a) * p.raio; p.frente = Math.cos(a) + Math.sin(a) > 0;
+        Companion.fly(p, { x: p.px, y: p.py, face: 'down' }, dt);
+      }
 
       const [ox, oy] = offset(), bx = Math.round(-PAD + cam.x * .3), by = Math.round(cam.y * .3);
       g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false;
@@ -449,6 +445,7 @@
         if (p.kind === 'tree') Scene.live(g, motion.matches ? 0 : time);
         if (p.kind === 'lamp') { const q = point(p.x, p.y, Scene.LAMP_Z); L.glow(g, q[0], q[1], 30, '#ff9b36', .32 + Math.sin(time * 9 + p.x) * .05 + Math.sin(time * 23 + p.y) * .03); }
       } });
+      if (family.length) { const d = stations.nest.x + stations.nest.y; ordered.push({ depth: d - 12, draw: () => drawFamily(false) }, { depth: d + 12, draw: () => drawFamily(true) }); }
       ordered.push({ depth: h.x + h.y, draw: () => { drawFairy(true); hero(moving); drawFairy(false); } });
       ordered.sort((a, b) => a.depth - b.depth).forEach(o => o.draw());
       if (!motion.matches) Scene.petals(g, time);
@@ -540,7 +537,8 @@
           if(opts.portrait)Art.portrait(opts.portrait,0,mode,motion.matches);
         }
       },
-      setEgg(state, tones) { stations.nest.egg = state || null; stations.nest.tones = tones || null; },
+      // Quem não vai na expedição fica solto pelo Pátio, cada um na sua volta em torno do Ninho.
+      setFamily(ids) { if (ids.join() === family.map(p => p.id).join()) return; family = Companion ? ids.map((id, i) => Object.assign(Companion.create(id, stations.nest.x, stations.nest.y), { volta: i * 2.4, passo: .22 + i % 3 * .06, raio: 26 + i % 4 * 13 })) : []; },
       setCompanion(id) { if ((fairy?.id || null) !== (id || null)) fairy = id && Companion ? Companion.create(id, h.x, h.y) : null; },
       burst,
       // Posição de uma estação em pixels CSS (para efeitos de tela, como o vórtice do portal).

@@ -75,7 +75,7 @@
     runeblade: { name: 'Lâmina Rúnica', type: 'weapon', icon: 'sword', rarity: 'Raro', attack: 28, description: 'As runas brilham a cada golpe certeiro.' },
     cryptmail: { name: 'Cota da Cripta', type: 'armor', icon: 'hero', rarity: 'Incomum', defense: 4, description: 'Malha de anéis escurecida pelo tempo. Reduz o dano recebido em 4.' },
     wardencloak: { name: 'Manto do Guardião', type: 'armor', icon: 'hero', rarity: 'Raro', defense: 6, description: 'Tecido rúnico dos antigos guardiões. Reduz o dano recebido em 6.' },
-    eggEmber: { name: 'Ovo adormecido', type: 'material', icon: 'egg', rarity: 'Raro', quest: true, description: 'Morno ao toque. Na Incubadora do Pátio de Kalandra, Aurora escolhe quem vai nascer.' },
+    eggEmber: { name: 'Ovo adormecido', type: 'material', icon: 'egg', rarity: 'Raro', quest: true, description: 'Morno ao toque. Há mais de uma respiração lá dentro.' },
     moonamulet: { name: 'Amuleto Lunar', type: 'charm', icon: 'magic', rarity: 'Raro', energy: 4, description: 'Enche a barra da Alvorada mais rápido (+4 por golpe).' },
   };
   for (const [id, def] of Object.entries(NEW_ITEMS)) if (!Bag.items[id]) Bag.items[id] = def;

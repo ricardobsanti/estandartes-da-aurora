@@ -52,7 +52,7 @@
     const trial=params.get('prototipo');if(['salao','cisterna','orquidario','adega','guarda','clareira','carvoaria','aldeia','acampamento','estufa','vila','montanha','ninho','campanario'].includes(trial))w.prototype=trial;if(trial==='montanha')w.lugar=params.get('sala'); // andares de teste das salas grandes (long-hall.js)
     M.prepare(w,chapter);
     if(fromKalandra&&!w.preview&&!w.prototype)Campaign.enterChapter(w);
-    // ?pet=nivea nos andares de teste; no capítulo, o companheiro escolhido na Incubadora.
+    // ?pet=nivea nos andares de teste; no capítulo, o companheiro escolhido no Ninho.
     root.AuroraCompanion?.attach(w,w.campaignRun?.companion||(w.prototype?params.get('pet'):null));if(w.pet)root.AuroraCompanionArt?.load();
     w.testBond=!!w.prototype&&params.has('laco'); // ?laco: nos andares de teste, o Laço fica sempre cheio
     cache.clear();

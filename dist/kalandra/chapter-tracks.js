@@ -68,6 +68,22 @@
    [],
    []
   ],
+  // Os oito companheiros, depois do Capítulo I (filme.js)
+  companheiros_video:[
+   [row(1.5,6.7,'Naquela noite, o ovo trazido do Arquivo começou a brilhar.')],
+   [row(.8,3.9,'Iara… ele está se mexendo!','Aurora')],[],
+   [row(.7,5.2,'Não é um só. São oito vidas.','Iara')],
+   [row(.45,5.6,'Fagulha e Fuligem. O Fogo devora o Vento.','Iara')],
+   [row(.45,6.2,'Brisa e Rajada. O Vento desgasta a Terra.','Iara')],
+   [row(.45,6.1,'Seixo e Musgo. A Terra bebe a Água.','Iara')],
+   [row(.45,6.3,'Nívea e Espira. E a Água apaga o Fogo.','Iara')],
+   [row(.6,5.3,'A sua arma toma a força de quem vai com você.','Iara'),row(5.5,9.7,'E isso pode mudar o rumo de uma batalha.','Iara')],
+   [row(.6,5.4,'Quando o laço se enche, os dois viram um golpe só.','Iara')],
+   [row(.7,5.1,'Mas só um pode ir em cada expedição.','Iara')],
+   [row(.8,3.9,'E se eu escolher errado?','Aurora')],
+   [row(.7,6,'Volte. Aqui, você sempre pode escolher de novo.','Iara')],[],
+   [row(1.4,6.6,'Desde aquela noite, o Pátio nunca mais ficou em silêncio.')]
+  ],
   // Montanha do Silêncio, no meio do capítulo (filme.js)
   queda_video:[
    [],[],[row(.65,3.3,'Por favor… não quebre.','Aurora')],[],[],[],[],

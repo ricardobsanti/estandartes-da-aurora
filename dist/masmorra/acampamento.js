@@ -13,7 +13,7 @@
     { id: 'tonic', need: { sap: 3 } },
   ];
   const SLOTS = ['weapon', 'armor'], MAX_RANK = 3, GAIN = { attack: 3, defense: 1, vitality: 10 };
-  const BREWS = T.hero.brews, LIMIT = T.hero.tonicMax;
+  const BREWS = T.hero.brews; // 0.64: o cinto não tem limite, quem se cuida acumula
   const lower = name => name[0].toLowerCase() + name.slice(1);
   const copy = bag => ({ ...bag, slots: bag.slots.map(s => s ? { ...s } : null) });
 
@@ -21,8 +21,8 @@
   function recipe(w, id) {
     const r = RECIPES.find(q => q.id === id); if (!r) return null;
     const need = Object.entries(r.need).map(([item, n]) => ({ id: item, n, have: Bag.count(w.bag, item) })), have = Bag.count(w.bag, id);
-    const lack = need.find(q => q.have < q.n), full = have >= LIMIT;
-    return { id, def: Bag.items[id], need, have, ok: !lack && !full, reason: full ? 'O cinto já está cheio' : lack ? 'Falta ' + lower(Bag.items[lack.id].name) : '' };
+    const lack = need.find(q => q.have < q.n);
+    return { id, def: Bag.items[id], need, have, ok: !lack, reason: lack ? 'Falta ' + lower(Bag.items[lack.id].name) : '' };
   }
   const recipes = w => RECIPES.map(r => recipe(w, r.id));
   function cook(w, id) {
@@ -76,7 +76,7 @@
     return null;
   }
 
-  const api = { RECIPES, STATIONS, SLOTS, MAX_RANK, GAIN, LIMIT, recipe, recipes, cook, piece, forge, brewFor, drink, count, target };
+  const api = { RECIPES, STATIONS, SLOTS, MAX_RANK, GAIN, recipe, recipes, cook, piece, forge, brewFor, drink, count, target };
   root.AuroraCamp = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window === 'undefined' ? globalThis : window);
