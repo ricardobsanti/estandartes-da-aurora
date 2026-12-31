@@ -294,7 +294,7 @@
       held.padBlock = false; held.padRoll = false;
       if (Menu.state.open) { if(tap.b||tap.menu||tap.view)Menu.key('Escape'); else if(nav)Menu.key(Gamepad.arrows[nav]); else if(tap.a)Menu.key('Enter'); else if(tap.x)Menu.key('Delete'); return; }
       if (tap.b || tap.menu) setPaused(false);
-      else { window.AuroraCheats?.segura(buttons.x); Gamepad.navigate(pausePanel, padFrame); }
+      else { window.AuroraCheats?.pad(tap); Gamepad.navigate(pausePanel, padFrame); }
       return;
     }
     if (!running) {

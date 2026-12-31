@@ -5,11 +5,11 @@
   'use strict';
   const BASE=new URL('assets/',document.currentScript.src).href,reduced=matchMedia('(prefers-reduced-motion: reduce)'),SOUND=()=>root.KalandraAudio;
   const FILMES={
-    companheiros:{src:'companheiros.mp4?v=0.65.0',start:[0, 7.6, 12.0, 19.2, 24.8, 31.4, 38.0, 44.6, 51.2, 61.2, 69.8, 75.4, 79.6, 86.0, 92.2],end:109.2},
-    queda:{src:'montanha-queda.mp4?v=0.65.0',start:[0, 4.8, 8.0, 12.4, 13.9, 17.1, 20.9, 25.9],end:31.1},
-    labirinto:{src:'labirinto-abertura.mp4?v=0.65.0',start:[0, 7.4, 13.8, 20.4, 27.8, 39.4, 44.6, 53.6, 59.6, 67.2, 73.8, 82.4],end:101},
-    guardado:{src:'montanha-guardado.mp4?v=0.65.0',start:[0, 5.4, 12.0, 16.8, 23.8, 32.2, 41.6, 47.8, 53.8, 58.8, 69.0, 74.4],end:84.9},
-    final:{src:'labirinto-final.mp4?v=0.65.0',start:[0, 6.8, 14.2, 21.6, 26.2, 33.8, 37.8, 41.6, 45.4, 49.8, 56.2, 63.4, 69.8, 75.4, 83.4, 89.8, 97.6, 104.8, 111.4, 120.6, 126.2, 134.2, 139.8, 144.4, 150.8, 157.0, 165.6, 171.2, 177.6, 184.2, 186.8, 192.6, 196.6, 205.2],end:227.2},
+    companheiros:{src:'companheiros.mp4?v=0.65.1',start:[0, 7.6, 12.0, 19.2, 24.8, 31.4, 38.0, 44.6, 51.2, 61.2, 69.8, 75.4, 79.6, 86.0, 92.2],end:109.2},
+    queda:{src:'montanha-queda.mp4?v=0.65.1',start:[0, 4.8, 8.0, 12.4, 13.9, 17.1, 20.9, 25.9],end:31.1},
+    labirinto:{src:'labirinto-abertura.mp4?v=0.65.1',start:[0, 7.4, 13.8, 20.4, 27.8, 39.4, 44.6, 53.6, 59.6, 67.2, 73.8, 82.4],end:101},
+    guardado:{src:'montanha-guardado.mp4?v=0.65.1',start:[0, 5.4, 12.0, 16.8, 23.8, 32.2, 41.6, 47.8, 53.8, 58.8, 69.0, 74.4],end:84.9},
+    final:{src:'labirinto-final.mp4?v=0.65.1',start:[0, 6.8, 14.2, 21.6, 26.2, 33.8, 37.8, 41.6, 45.4, 49.8, 56.2, 63.4, 69.8, 75.4, 83.4, 89.8, 97.6, 104.8, 111.4, 120.6, 126.2, 134.2, 139.8, 144.4, 150.8, 157.0, 165.6, 171.2, 177.6, 184.2, 186.8, 192.6, 196.6, 205.2],end:227.2},
   };
   // Título que aparece sobre o último plano: [de, até] em segundos do filme (uma lista, quando há mais de um).
   const TITULO={labirinto:{de:90,ate:97.80000000000001,chapa:'CAPÍTULO V',texto:'Labirinto sem Luz'},companheiros:{de:99.6,ate:106.8,texto:'Os oito companheiros'},

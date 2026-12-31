@@ -16,7 +16,7 @@
 
   /* ---------- Corpo ---------- */
   const W=120,H=121,COLS=12,AX=65,AY=109,CLIPS={sleep:[0,10],wake:[10,14],idle:[24,14],fury:[38,12],walk:[50,10],arma:[60,7],lanca:[67,6],pega:[73,6],ergue:[79,8],crava:[87,6],desce:[93,6],tece:[99,12],abre:[111,9],mostra:[120,12],fecha:[132,10],stagger:[142,10],hurt:[152,1],dying:[153,16]};
-  Art.register('tecela',{sheet:{w:W,h:H,cols:COLS,ax:AX,ay:AY,clips:CLIPS,src:'assets/tecela.png?v=0.65.0',head:[-2,-112],face:[50,17]},draw,light});
+  Art.register('tecela',{sheet:{w:W,h:H,cols:COLS,ax:AX,ay:AY,clips:CLIPS,src:'assets/tecela.png?v=0.65.1',head:[-2,-112],face:[50,17]},draw,light});
   function pick(e,f,time,reduced){
     const t=e.t||0,at=(id,k)=>CLIPS[id][0]+Math.min(CLIPS[id][1]-1,F(clamp(k)*CLIPS[id][1])),loop=(id,fps)=>CLIPS[id][0]+(reduced?0:F(time*fps)%CLIPS[id][1]),st=e.state;
     if(e.dying>=0)return at('dying',e.dying/1.9);if(st==='cena')return at(...e.clip);if(st==='sleep')return loop('sleep',5);if(st==='wake')return at('wake',t/1.15);

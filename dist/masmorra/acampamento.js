@@ -12,7 +12,7 @@
     { id: 'dawnEssence', need: { sap: 2, gem: 1 } },
     { id: 'tonic', need: { sap: 3 } },
   ];
-  const SLOTS = ['weapon', 'armor'], MAX_RANK = 3, GAIN = { attack: 3, defense: 1, vitality: 10 };
+  const SLOTS = ['weapon', 'armor'], MAX_RANK = 3, GAIN = { attack: 3, defense: 1, vitality: [10, 10, 20] };
   const BREWS = T.hero.brews; // 0.64: o cinto não tem limite, quem se cuida acumula
   const lower = name => name[0].toLowerCase() + name.slice(1);
   const copy = bag => ({ ...bag, slots: bag.slots.map(s => s ? { ...s } : null) });
@@ -46,7 +46,7 @@
     const p = piece(w, slot); if (!p.ok) return false;
     Bag.remove(w.bag, 'ore', p.cost.ore); w.bag.gold -= p.cost.coin;
     const gear = w.gear || (w.gear = {}); gear[p.id] = { rune: null, ...gear[p.id], rank: p.rank + 1 };
-    if (slot === 'armor') { const h = w.hero; h.maxHp += GAIN.vitality; h.hp += GAIN.vitality; h.chipHp = h.hp; }
+    if (slot === 'armor') { const h = w.hero; h.maxHp += GAIN.vitality[p.rank]; h.hp += GAIN.vitality[p.rank]; h.chipHp = h.hp; }
     root.AuroraCampaign?.fieldForge?.(w, p.id);
     return true;
   }

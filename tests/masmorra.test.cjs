@@ -445,3 +445,17 @@ test('queda: Aurora desliza, ajoelha, se desfaz e a lanterna apaga sem trocar de
   Object.assign(h, { x: D.INNER.x1 + 4, y: D.DOOR.e.y });
   assert.equal(C.step(w, idle(), 1 / 60), null);
 });
+
+test('vida cheia acende todos os corações, qualquer que seja a vida máxima', () => {
+  const { coracoes } = require('../dist/masmorra/tuning.js');
+  for (let max = 20; max <= 300; max++) {
+    const { n, quartos } = coracoes(max, max);
+    assert.equal(quartos, n * 4, 'vida máxima ' + max);
+    assert.ok(coracoes(1, max).quartos >= 1, 'com 1 de vida ainda resta um pedaço');
+    assert.equal(coracoes(0, max).quartos, 0);
+    let antes = 0;
+    for (let hp = 0; hp <= max; hp++) { const q = coracoes(hp, max).quartos; assert.ok(q >= antes); antes = q; }
+  }
+  assert.deepEqual(coracoes(130, 130), { n: 7, quartos: 28 });
+  assert.deepEqual(coracoes(50, 100), { n: 5, quartos: 10 });
+});

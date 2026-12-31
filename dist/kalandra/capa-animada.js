@@ -337,10 +337,10 @@
       loadImage(`${assetBase}/capa-base.jpg`),
       loadImage(`${assetBase}/capa-sky-fg.png`),
       loadImage(`${assetBase}/capa-portal.png`),
-      loadImage(`${assetBase}/capa-busto.webp?v=0.65.0`),
+      loadImage(`${assetBase}/capa-busto.webp?v=0.65.1`),
     ]).then(([baseImg, skyFgImg, portalImg, bustoImg]) => {
       assets = { baseImg, skyFgImg, portalImg };
-      try { busto = montaBusto(`${assetBase}/capa-busto.mp4?v=0.65.0`, bustoImg, reduced); } catch { busto = null; }
+      try { busto = montaBusto(`${assetBase}/capa-busto.mp4?v=0.65.1`, bustoImg, reduced); } catch { busto = null; }
       if (stopped) busto?.para();
       if (!stopped && !raf) raf = requestAnimationFrame(tick);
       if (opts.onReady) opts.onReady();

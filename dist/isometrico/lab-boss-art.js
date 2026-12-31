@@ -30,7 +30,7 @@
 
   /* ---------- Acendedor sem Chama ---------- */
   const W=189,H=161,COLS=12,AX=129,AY=142,CLIPS={sleep:[0,10],wake:[10,14],idle:[24,14],fury:[38,12],walk:[50,12],arma:[62,7],estica:[69,12],roda:[81,10],crava:[91,10],ergue:[101,8],desce:[109,11],abre:[120,8],suga:[128,12],cheio:[140,12],junta:[152,7],estoura:[159,10],stagger:[169,10],hurt:[179,1],dying:[180,16]};
-  Art.register('acendedor',{sheet:{w:W,h:H,cols:COLS,ax:AX,ay:AY,clips:CLIPS,src:'assets/acendedor.png?v=0.65.0',head:[-3,-112],face:[113,50]},draw,light});
+  Art.register('acendedor',{sheet:{w:W,h:H,cols:COLS,ax:AX,ay:AY,clips:CLIPS,src:'assets/acendedor.png?v=0.65.1',head:[-3,-112],face:[113,50]},draw,light});
   function pick(e,f,time,reduced){
     const t=e.t||0,at=(id,k)=>CLIPS[id][0]+Math.min(CLIPS[id][1]-1,F(clamp(k)*CLIPS[id][1])),loop=(id,fps)=>CLIPS[id][0]+(reduced?0:F(time*fps)%CLIPS[id][1]),st=e.state;
     if(e.dying>=0)return at('dying',e.dying/1.7);

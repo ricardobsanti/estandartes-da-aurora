@@ -47,7 +47,9 @@ test('forja de campo: cobra moedas e cobre, melhora o que está equipado e para 
  for(let n=0;n<Camp.MAX_RANK;n++){const p=Camp.piece(w,'weapon'),ouro=w.bag.gold,cobre=Bag.count(w.bag,'ore');assert.equal(Camp.forge(w,'weapon'),true);assert.equal(w.bag.gold,ouro-p.cost.coin);assert.equal(Bag.count(w.bag,'ore'),cobre-p.cost.ore);assert.equal(w.gear.ironsword.rank,n+1);}
  assert.ok(C.heroStats(w).attack>=ataque+Camp.MAX_RANK*Camp.GAIN.attack);const ouro=w.bag.gold;assert.equal(Camp.forge(w,'weapon'),false);assert.equal(w.bag.gold,ouro);
  w.gear={};w.bag.gold=0;assert.equal(Camp.forge(w,'weapon'),false);assert.equal(Camp.piece(w,'weapon').reason,'Faltam moedas');assert.equal(Camp.forge(w,'charm'),false);
- w.bag.gold=99;w.bag.equipment.armor='mantle' in Bag.items?'mantle':Object.keys(Bag.items).find(k=>Bag.items[k].type==='armor');const vida=w.hero.maxHp;assert.ok(Camp.forge(w,'armor'));assert.equal(w.hero.maxHp,vida+Camp.GAIN.vitality);
+ w.bag.gold=99;w.bag.equipment.armor='mantle' in Bag.items?'mantle':Object.keys(Bag.items).find(k=>Bag.items[k].type==='armor');const vida=w.hero.maxHp;assert.ok(Camp.forge(w,'armor'));assert.equal(w.hero.maxHp,vida+10);
+ w.bag.gold=200;Bag.add(w.bag,'ore',20);assert.ok(Camp.forge(w,'armor'));assert.ok(Camp.forge(w,'armor'));assert.equal(w.hero.maxHp,vida+40,'traje no nível máximo');assert.equal(Camp.forge(w,'armor'),false);
+ assert.deepEqual(Camp.GAIN.vitality,require('../dist/kalandra/campaign.js').FORGE.armor.vitality,'Pátio e acampamento dão a mesma vida');
 });
 test('forja de campo fica gravada mesmo que a Aurora caia, e as moedas do Pátio não voltam em dobro',()=>{
  const dados=new Map(),api=create({getItem:k=>dados.get(k)??null,setItem:(k,v)=>dados.set(k,String(v)),removeItem:k=>dados.delete(k)},Bag);api.finishPrologue();api.acceptMantle();

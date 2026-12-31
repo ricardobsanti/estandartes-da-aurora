@@ -1,6 +1,6 @@
 /*
- * Caderno secreto para testar o jogo. Na pausa (do capítulo ou do Pátio), segurar o botão de atacar:
- * J no teclado, X no Xbox, □ no PlayStation; no toque, segurar a palavra "Pausa".
+ * Caderno secreto para testar o jogo. Com a pausa aberta (do capítulo ou do Pátio): T no teclado,
+ * Y no Xbox, △ no PlayStation, ou três cliques (toques) na palavra "Pausa".
  * As chaves (vida, Alvorada…) valem até a aba fechar; o resto muda a expedição ou o save na hora.
  */
 (function (root) {
@@ -10,7 +10,7 @@
   const Bag = () => root.SanctuaryBag, K = () => root.AuroraCampaign, TB = () => root.AuroraTurnBattle;
   const mundo = () => root.auroraDungeon?.world || null;          // capítulo
   const patio = () => !root.auroraDungeon && !!K()?.ajusta;       // Pátio
-  const KEY = 'estandartes-cheats', SEGURA = 900;
+  const KEY = 'estandartes-cheats';
   const on = (() => { try { return JSON.parse(root.sessionStorage.getItem(KEY)) || {}; } catch { return {}; } })();
   const guarda = () => { try { root.sessionStorage.setItem(KEY, JSON.stringify(on)); } catch { /* sem armazenamento */ } };
   let mudou = false, destino = null;
@@ -110,36 +110,24 @@
     vive(w, dt); passagem(w);
   }
 
-  /* ---------- Abrir: segurar o ataque na pausa ---------- */
+  /* ---------- Abrir: um toque, com a pausa na tela ---------- */
   const painel = () => { const p = doc.getElementById('pausePanel') || doc.getElementById('pause'); return p && !p.hidden && !O.isOpen ? p : null; };
   function abre() {
-    solta();
     if (!painel()) return;
     destino = null; mudou = false;
     O.open('batalha', doc.activeElement, [], { title: 'Trapaças', tabs: [['batalha', 'Batalha'], ['mochila', 'Mochila'], ['caminho', 'Caminho']],
       // No Pátio, o que mudou no save aparece ao fechar: a página recomeça já no Pátio.
       onClose() { if (mudou && patio()) { root.history.replaceState(null, '', '#patio'); root.location.reload(); } } });
   }
-  let timer = 0, desde = 0;
-  function solta() { clearTimeout(timer); timer = 0; }
-  function comeca() { solta(); if (painel()) timer = setTimeout(abre, SEGURA); }
-  root.addEventListener('keydown', e => { if (e.code === 'KeyJ' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) comeca(); }, true);
-  root.addEventListener('keyup', e => { if (e.code === 'KeyJ') solta(); }, true);
-  root.addEventListener('blur', solta);
-  doc.addEventListener('pointerdown', e => { if (e.target.closest?.('#pauseTitle, #pause-title')) { e.preventDefault(); comeca(); } });
-  for (const ev of ['pointerup', 'pointercancel']) doc.addEventListener(ev, solta);
-  doc.addEventListener('contextmenu', e => { if (e.target.closest?.('#pauseTitle, #pause-title')) e.preventDefault(); });
-  /* Controle: chamado a cada quadro da pausa. Só conta se o botão foi apertado já dentro dela. */
-  let ultimo = 0, preso = false;
-  function segura(held) {
-    const now = root.performance.now();
-    if (now - ultimo > 250) { preso = !!held; desde = 0; } // a pausa acabou de abrir
-    ultimo = now;
-    if (!held) { preso = false; desde = 0; return; }
-    if (preso) return;
-    if (!desde) desde = now;
-    else if (now - desde >= SEGURA) { preso = true; abre(); }
-  }
+  root.addEventListener('keydown', e => { if (e.code === 'KeyT' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) abre(); }, true);
+  let cliques = [];
+  doc.addEventListener('click', e => {
+    if (!e.target.closest?.('#pauseTitle, #pause-title')) { cliques = []; return; }
+    cliques = [...cliques.filter(t => e.timeStamp - t < 1500), e.timeStamp];
+    if (cliques.length >= 3) { cliques = []; abre(); }
+  });
+  /* Controle: chamado a cada quadro da pausa. */
+  const pad = tap => { if (tap.y) abre(); };
 
-  root.AuroraCheats = { tick, segura, abre, on, TRAPACAS };
+  root.AuroraCheats = { tick, pad, abre, on, TRAPACAS };
 })(window);

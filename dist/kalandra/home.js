@@ -409,7 +409,7 @@
     const rows = info.slot === 'weapon'
       ? [['Ataque', (info.definition.attack || 0) + r * F.attack, (info.definition.attack || 0) + (r + 1) * F.attack]]
       : [['Defesa', (info.definition.defense || 0) + r * F.defense, (info.definition.defense || 0) + (r + 1) * F.defense],
-         ['Vida máxima', '+' + r * F.vitality, '+' + (r + 1) * F.vitality]];
+         ['Vida máxima', '+' + C.vidaTraje(r), '+' + C.vidaTraje(r + 1)]];
     return `<dl class="sv-stats">${rows.map(([k, v, n]) => `<div><dt>${k}</dt><dd>${v}${max ? '' : `<span class="arrow" aria-label="depois">▸</span><em>${n}</em>`}</dd></div>`).join('')}</dl>`;
   }
   function cost(list) {
@@ -754,7 +754,7 @@
     }
     if (!pause.hidden) {
       if (tap.b || tap.menu) setPause(false);
-      else { root.AuroraCheats?.segura(held.x); Gamepad.navigate(pause, padFrame); }
+      else { root.AuroraCheats?.pad(tap); Gamepad.navigate(pause, padFrame); }
     } else if (openId === 'gate' && book) {
       if (tap.b) closeStation();
       else if (tap.menu) setPause(true);

@@ -128,6 +128,13 @@
     },
   };
 
+  /* Corações do HUD: um a cada 20 de vida máxima, e a vida se divide igualmente entre eles.
+     Traje e forja somam de 10 em 10 (ou menos): com a conta fixa de 20, o último nunca enchia. */
+  TUNING.coracoes = (hp, maxHp) => {
+    const n = Math.max(1, Math.ceil(maxHp / 20));
+    return { n, quartos: Math.max(0, Math.min(n * 4, Math.ceil(hp / maxHp * n * 4 - 1e-6))) };
+  };
+
   root.AuroraTuning = TUNING;
   if (typeof module !== 'undefined') module.exports = TUNING;
 })(typeof window === 'undefined' ? globalThis : window);

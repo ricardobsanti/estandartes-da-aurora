@@ -29,8 +29,9 @@
   /* Aprimoramento: atributos-base por nível de forja. */
   const FORGE = {
     weapon: { attack: 3 },
-    armor: { defense: 1, vitality: 10 },
+    armor: { defense: 1, vitality: [10, 10, 20] }, // vida que cada nível soma: no máximo, +40
   };
+  const vidaTraje = rank => FORGE.armor.vitality.slice(0, rank).reduce((a, b) => a + b, 0);
   /* Encantamentos: um por equipamento; trocar substitui o anterior. */
   const RUNES = {
     weapon: {
@@ -201,7 +202,7 @@
       if (state.shadow?.chapter === id) world.sombra = copy(state.shadow);
       world.gear = copy(state.gear);
       // A resistência do traje forjado aumenta a vida máxima de Aurora.
-      const vitality = armorRank(state, world.bag) * FORGE.armor.vitality + (Bag.items[world.bag.equipment.armor]?.vida || 0);
+      const vitality = vidaTraje(armorRank(state, world.bag)) + (Bag.items[world.bag.equipment.armor]?.vida || 0);
       if (vitality) {
         world.hero.maxHp += vitality;
         world.hero.hp = world.hero.chipHp = world.hero.maxHp;
@@ -418,7 +419,7 @@
       if (Number.isInteger(n) && n >= 1 && n <= SLOTS_MAX) { slot = n; break; }
     }
     return { get slot() { return slot; }, slots, select, settle, remove, read, finishPrologue, acceptMantle, enterChapter, fall, wake, hearVoice, fieldForge, canReturn, returnFromChapter, equipment, improve, craftCheck, craft, dismantle, wear, meetPets, setCompanion, setEquipe, abreLab, ajusta,
-      PETS, RUNES, FORGE, MAX_RANK, MATERIALS, CHAPTERS, unlocked };
+      PETS, RUNES, FORGE, vidaTraje, MAX_RANK, MATERIALS, CHAPTERS, unlocked };
   }
 
   if (typeof module !== 'undefined') module.exports = { create, PETS, RUNES, FORGE };

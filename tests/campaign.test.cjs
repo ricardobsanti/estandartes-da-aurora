@@ -56,6 +56,7 @@ test('forja melhora arma e traje; traje forjado aumenta defesa e vida no capítu
   assert.equal(s.supplies.ore,20-2-2-3);assert.equal(s.bag.gold,100-8-8-13);
   const w=chapter(c),plain=C.createWorld(3);
   assert.equal(w.hero.maxHp,plain.hero.maxHp+20);assert.equal(w.hero.hp,w.hero.maxHp);
+  assert.deepEqual([0,1,2,3].map(c.vidaTraje),[0,10,20,40]);
   assert.equal(C.heroStats(w).defense,2+2);
   assert.equal(C.heroStats(w).attack,C.heroStats(plain).attack+3);
 });

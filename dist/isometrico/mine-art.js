@@ -6,7 +6,7 @@
   const {smooth}=Px,{NEVE,GELO,css,laje,parede,pingente,nevoa}=Neve,clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,src=document.currentScript?.src||location.href;
   const ramp=s=>s.split(' ').map(c=>{const n=parseInt(c,16);return[n>>16,n>>8&255,n&255];});
   const ROCHA=ramp('0a0d1a 141a2e 212a44 34405e 4e5e7c 7482a0'),NEGRO=ramp('060a18 0b1428 12203c 1c3254 3c6c94 9cd4e8'),ALTO=168;
-  const sheet=new Image();let ready=false;sheet.onload=()=>{ready=true;};sheet.src=new URL('assets/mina.png?v=0.65.0',src).href;
+  const sheet=new Image();let ready=false;sheet.onload=()=>{ready=true;};sheet.src=new URL('assets/mina.png?v=0.65.1',src).href;
   function put(g,name,i,x,y){if(!ready)return;const q=Atlas[name][i];if(q)g.drawImage(sheet,q[0],q[1],q[2],q[3],R(x)+q[4],R(y)+q[5],q[2],q[3]);}
   const glow=(g,x,y,r,c,a)=>root.AuroraLumen?.glow(g,x,y,r,c,a),seen=(q,v,m)=>q.x>-m&&q.y>-m&&q.x<v.w+m&&q.y<v.h+m;
   let sala=null,N=null;const da=room=>{root.AuroraSlope.da(room);sala=room;N=room.neve;return tone;},mundo=()=>root.auroraDungeon?.world?.room||sala;

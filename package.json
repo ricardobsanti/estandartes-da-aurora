@@ -1,6 +1,6 @@
 {
   "name": "estandartes-da-aurora",
-  "version": "0.65.0",
+  "version": "0.65.1",
   "description": "Estandartes da Aurora: RPG isométrico em pixel art, da RibS Games",
   "scripts": {
     "dev": "node tools/serve.cjs",

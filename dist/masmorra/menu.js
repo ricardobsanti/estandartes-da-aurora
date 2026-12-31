@@ -711,7 +711,7 @@
     const change = (label, a, b) => `<li><span>${label}</span><b>${a}<i>▸</i><em>${b}</em></b></li>`;
     const max = forge && p.rank >= Camp.MAX_RANK;
     const gains = !forge || !p.def || max ? '' : `<ul class="camp-need">${state.pick === 'weapon' ? change('Ataque', shown(p.def) + p.rank * G.attack, shown(p.def) + (p.rank + 1) * G.attack)
-      : change('Defesa', (p.def.defense || 0) + p.rank * G.defense, (p.def.defense || 0) + (p.rank + 1) * G.defense) + change('Vida', w.hero.maxHp, w.hero.maxHp + G.vitality)}</ul>`;
+      : change('Defesa', (p.def.defense || 0) + p.rank * G.defense, (p.def.defense || 0) + (p.rank + 1) * G.defense) + change('Vida', w.hero.maxHp, w.hero.maxHp + G.vitality[p.rank])}</ul>`;
     const need = forge ? (p.def && !max ? have('coin', p.cost.coin, p.have.coin) + have('ore', p.cost.ore, p.have.ore) : '') : p.need.map(q => have(q.id, q.n, q.have)).join('');
     right.innerHTML = `<header><h2>${p.def ? p.def.name : 'Nada equipado'}</h2></header>
       <article class="tech-detail camp-detail" data-station="${state.station}">

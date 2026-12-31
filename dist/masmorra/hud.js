@@ -11,7 +11,6 @@
   'use strict';
   const TAU = Math.PI * 2;
   const INK = '#120a16';
-  const HP_PER_HEART = 20;
   const S = { world: null, hp: null, energy: null, shake: 0, heal: 0, last: 0, hearts: [], cards: [], bits: [], pop: {}, tonics: null, skillCd: {} };
   const jit = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
   const J = (a, b, amp) => (jit(a, b) - 0.5) * 2 * amp;
@@ -377,8 +376,7 @@
     const U = Math.max(0.75, Math.min(1.6, Math.min(view.w / 620, view.h / 540)));
     const lw = Math.max(2, 3 * U);
     if (S.world !== world) Object.assign(S, { world, hp: h.hp, energy: h.energy, hearts: [], cards: [], bits: [], tonics: null, skillCd: {} });
-    const nHearts = Math.ceil(h.maxHp / HP_PER_HEART);
-    const quarters = Math.ceil((Math.max(0, h.hp) / HP_PER_HEART) * 4);
+    const { n: nHearts, quartos: quarters } = TUNING.coracoes(h.hp, h.maxHp);
     while (S.hearts.length < nHearts) S.hearts.push({ fill: 4, hit: 0, bounce: 0 });
     const lowHp = h.hp > 0 && h.hp / h.maxHp < 0.3;
     if (h.hp < S.hp - 0.01) S.shake = Math.min(1, S.shake + 0.6 + ((S.hp - h.hp) / h.maxHp) * 3);

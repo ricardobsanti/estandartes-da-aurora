@@ -8,7 +8,7 @@
   const clamp=(v,a,b)=>v<a?a:v>b?b:v,css=c=>'rgb('+c.map(R).join(',')+')';
   const NEVE=ramp('19294a 2f4a78 4e719e 7e9fc2 b0cbe2 ecf8ff'),PEDRA=ramp('0c1220 1c2438 303c56 46546e 62728c 8a9ab2'),GELO=ramp('0b1a30 12304e 1e4d72 34759a 6cb2cc c0ecf2'),PENHA=ramp('0a0f1c 111a2c 1a263e 263652 38496a 52678a');
   const FOGO=['#a8401c','#f08a2c','#ffc45c','#fff4c8'];
-  const sheet=new Image();let ready=false;sheet.onload=()=>{ready=true;};sheet.src=new URL('assets/nevada.png?v=0.65.0',src).href;
+  const sheet=new Image();let ready=false;sheet.onload=()=>{ready=true;};sheet.src=new URL('assets/nevada.png?v=0.65.1',src).href;
   function put(g,name,i,x,y){if(!ready)return;const q=Atlas[name][i];if(!q)return;const [sx,sy,w,hh,dx,dy]=q;g.drawImage(sheet,sx,sy,w,hh,R(x)+dx,R(y)+dy,w,hh);}
   const glow=(g,x,y,r,c,a)=>root.AuroraLumen?.glow(g,x,y,r,c,a);
   const dist=(L,x,y)=>{let m=999;for(let i=1;i<L.length;i++){const [a,b]=L[i-1],[c,d]=L[i],u=clamp(((x-a)*(c-a)+(y-b)*(d-b))/((c-a)**2+(d-b)**2||1),0,1);m=Math.min(m,Math.hypot(x-a-u*(c-a),y-b-u*(d-b)));}return m;};

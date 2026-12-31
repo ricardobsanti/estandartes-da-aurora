@@ -73,8 +73,8 @@
       Promise.all(Array.from({ length: 16 }, (_, i) => img('tile-' + i + '.png'))).then((a) => (assets.tiles = a)),
       img('idle.png').then((a) => (assets.idle = a)),
       // 0.53: corpo e rastros num par de folhas (tools/hero-frames/aurora.py); medidas em hero-atlas.js
-      img('aurora.png?v=0.65.0').then((a) => (assets.aurora = a)),
-      img('aurora-fx.png?v=0.65.0').then((a) => (assets.auroraFx = a)),
+      img('aurora.png?v=0.65.1').then((a) => (assets.aurora = a)),
+      img('aurora-fx.png?v=0.65.1').then((a) => (assets.auroraFx = a)),
       img('echo.png').then((a) => (assets.echo = a)),
       img('fire.png').then((a) => (assets.fire = a)),
     ]);
@@ -1414,7 +1414,6 @@
     '...xrx...',
     '....x....',
   ];
-  const HP_PER_HEART = 20;
   // Ordem dos quartos (como uma torta): cima-esq., baixo-esq., baixo-dir., cima-dir.
   const quarterOf = (x, y) => (x <= 4 ? (y <= 4 ? 0 : 1) : (y <= 4 ? 3 : 2));
 
@@ -1465,8 +1464,7 @@
     const now = performance.now() / 1000, dt = HUD.last ? Math.min(0.1, Math.max(0, now - HUD.last)) : 0;
     HUD.last = now;
     const boil = Math.floor(now * 12), fast = Math.floor(now * 30);
-    const nHearts = Math.ceil(h.maxHp / HP_PER_HEART);
-    const quarters = Math.ceil((Math.max(0, h.hp) / HP_PER_HEART) * 4); // quartos cheios
+    const { n: nHearts, quartos: quarters } = TUNING.coracoes(h.hp, h.maxHp);
     if (HUD.world !== world) { HUD.world = world; HUD.hp = h.hp; HUD.energy = h.energy; HUD.hearts = []; HUD.cards = []; HUD.bits = []; }
     while (HUD.hearts.length < nHearts) HUD.hearts.push({ fill: 4, hit: 0, bounce: 0 });
     const lowHp = h.hp > 0 && h.hp / h.maxHp < 0.3;

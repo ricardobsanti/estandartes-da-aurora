@@ -13,7 +13,7 @@
     if(sheets[el])return sheets[el].wait;
     const s=sheets[el]={img:new Image(),ok:false};
     s.wait=new Promise(done=>{s.img.onload=()=>{s.ok=true;done(true);};s.img.onerror=()=>done(false);});
-    s.img.src=new URL('assets/golpes-'+FILE[el]+'.png?v=0.65.0',src).href;
+    s.img.src=new URL('assets/golpes-'+FILE[el]+'.png?v=0.65.1',src).href;
     return s.wait;
   }
   /* ---------- Ferramentas ---------- */

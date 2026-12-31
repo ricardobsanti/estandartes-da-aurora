@@ -36,7 +36,7 @@
 
   /* ---------- Corpo ---------- */
   const W=112,H=99,COLS=12,AX=60,AY=83,CLIPS={sleep:[0,8],wake:[8,12],idle:[20,12],fury:[32,10],paw:[42,7],run:[49,8],butt:[57,3],toss:[60,6],rear:[66,6],stomp:[72,6],shake:[78,6],cast:[84,5],casting:[89,8],tuck:[97,5],ball:[102,8],open:[110,6],stagger:[116,8],hurt:[124,1],dying:[125,10]};
-  Art.register('carneiro',{sheet:{w:W,h:H,cols:COLS,ax:AX,ay:AY,clips:CLIPS,src:'assets/carneiro.png?v=0.65.0',head:[-30,-62],face:[12,29]},draw,light});
+  Art.register('carneiro',{sheet:{w:W,h:H,cols:COLS,ax:AX,ay:AY,clips:CLIPS,src:'assets/carneiro.png?v=0.65.1',head:[-30,-62],face:[12,29]},draw,light});
   function pick(e,f,time,reduced){
     const t=e.t||0,at=(id,k)=>CLIPS[id][0]+Math.min(CLIPS[id][1]-1,F(clamp(k)*CLIPS[id][1])),loop=(id,fps)=>CLIPS[id][0]+(reduced?0:F(time*fps)%CLIPS[id][1]),st=e.state;
     if(e.dying>=0)return at('dying',e.dying/1.15);
