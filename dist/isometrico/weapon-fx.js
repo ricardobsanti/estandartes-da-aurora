@@ -22,6 +22,8 @@
     vozSino:['#10201e','#27584e','#5c9c84','#dcc078','#fff0c8','#ffffff'],
     chifreGeada:['#101c3c','#24508c','#4c9cd4','#98dcf4','#e4fafc','#ffffff'],
     bordaoMudo:['#1a1a30','#4a4a78','#a07838','#e0b860','#fff0b8','#ffffff'],
+    varaVigilia:['#24100c','#7c3418','#d8742c','#ffb84c','#ffecb0','#ffffff'],
+    tesouraNomes:['#160f26','#46386a','#7c88a8','#c8b8dc','#eef0fa','#ffffff'],
     agulhaVidro:['#1c1640','#4a3890','#7c5cd0','#b49cf4','#e4dcff','#ffffff'],
     penaLua:['#1e1a3c','#4c4a84','#8c90c4','#d8d4e4','#fff8dc','#ffffff'],
   };
@@ -50,6 +52,7 @@
     cristal:[['..4..','.453.','.453.','.443.','..3..'],['.5.','.4.','.3.']],
     raio:[['...55','..54.','.4554','..43.','.3...'],['.55','.4.','3..']],
     osso:[['4...4','.444.','3...3'],['4.4','.3.']],
+    linha:[['.44....','4..3..3','4...33.','.3.....'],['..44.','.4..3','3....','.33..']],linha2:[['4......','.43..33','...33..'],['3...','.4..','..4.','..3.']],
     fogofatuo:[['..4..','.44..','.454.','.4554','..34.'],['.4.','454','.3.']],
     broto:[['44.44','.434.','..3..','..2..'],['4.4','.3.']],
     borboleta:[['44.44','45354','.434.','4.3.4'],['4.4','.3.','4.4']],
@@ -146,6 +149,8 @@
       fagulhas(g,q,t,f,'vozSino',9,{v:70});ressoa(g,q,t,TOM.vozSino,f.heavy?34:14,f.seed,f.heavy?3:1);if(f.heavy)onda(g,q,t,TOM.vozSino,28,f.seed);roda(g,q,t,f.seed,uma('vozSino',['sino','estrela'],3),{n:f.heavy?7:3,r:f.heavy?27:18,gira:.12,sobe:20,peso:20,balanca:5,vida:1});}},
     chifreGeada:{luz:'#98dcf4',solta:uma('chifreGeada',['floco','lasca'],3),n:5,sobe:14,peso:22,vida:.8,bate(g,q,t,f){fagulhas(g,q,t,f,'chifreGeada',9,{v:85});if(f.heavy)pontas(g,q,t,f.seed);roda(g,q,t,f.seed,uma('chifreGeada',['floco','lasca','floco'],3),{n:f.heavy?9:4,r:f.heavy?30:20,gira:.1,sobe:18,peso:22,balanca:4,vida:1.05});}},
     bordaoMudo:{luz:'#e0b860',solta:uma('bordaoMudo',['sino','estrela'],2),n:3,sobe:12,peso:30,vida:.7,bate(g,q,t,f){fagulhas(g,q,t,f,'bordaoMudo',9,{v:85,grav:90});ressoa(g,q,t,TOM.bordaoMudo,f.heavy?30:12,f.seed,f.heavy?2:1);if(f.heavy)trinca(g,q,t,f.seed);roda(g,q,t,f.seed,uma('bordaoMudo',['estrela','sino'],2),{n:f.heavy?7:3,r:f.heavy?27:18,gira:-.1,sobe:18,peso:24,balanca:3,vida:1});}},
+    varaVigilia:{luz:'#ffb84c',solta:uma('varaVigilia',['fogofatuo','faisca'],7),n:5,sobe:22,peso:-18,vida:.75,bate(g,q,t,f){fagulhas(g,q,t,f,'varaVigilia',f.heavy?12:7,{grav:20});if(f.heavy)onda(g,q,t,TOM.varaVigilia,26,f.seed);roda(g,q,t,f.seed,uma('varaVigilia',['fogofatuo','conta','faisca'],6),{n:f.heavy?8:4,r:f.heavy?26:17,gira:.3,sobe:28,peso:-8,balanca:3,vida:1.05});}},
+    tesouraNomes:{luz:'#c8b8dc',solta:uma('tesouraNomes',['linha','linha2','faisca'],6),n:5,sobe:14,peso:12,vida:.9,bate(g,q,t,f){fagulhas(g,q,t,f,'tesouraNomes',f.heavy?11:7,{v:100});roda(g,q,t,f.seed,uma('tesouraNomes',['linha','linha2','linha'],4),{n:f.heavy?10:5,r:f.heavy?32:21,gira:.2,sobe:20,peso:10,balanca:6,vida:1.2});}},
     agulhaVidro:{luz:'#b49cf4',solta:uma('agulhaVidro',['caco','lasca','caco2'],6),n:4,sobe:14,peso:18,vida:.7,bate(g,q,t,f){fagulhas(g,q,t,f,'agulhaVidro',8,{v:95});ponto(g,q,t,f.seed,f.heavy?3:1);roda(g,q,t,f.seed,uma('agulhaVidro',['caco','lasca','caco2'],4),{n:f.heavy?9:4,r:f.heavy?30:20,gira:-.15,sobe:14,peso:20,balanca:3,vida:1});}},
     linguaBrasa:{luz:'#ff9a34',solta:uma('linguaBrasa',['brasa'],8),n:7,sobe:30,peso:-30,vida:.75,bate(g,q,t,f){if(f.volta){lambe(g,q,t,f.seed,4,17,11);roda(g,q,t,f.seed,uma('linguaBrasa',['brasa'],8),{n:3,r:13,sobe:26,balanca:3,vida:.9});return;}
       fagulhas(g,q,t,f,'linguaBrasa',10,{grav:-20});if(f.heavy)lambe(g,q,t,f.seed,8,31,20);roda(g,q,t,f.seed,uma('linguaBrasa',['brasa'],8),{n:f.heavy?10:5,r:f.heavy?27:19,gira:.16,sobe:32,peso:-10,balanca:4,vida:1.1});}},
@@ -225,7 +230,7 @@
   /* ---------- Golpes do elemento ----------
    * Cada elemento tem um desenho para cada jeito de bater: corte (lâminas), ponta (estocadas) e peso (martelos e espadões).
    * O golpe final traz o desenho inteiro; os primeiros da sequência alternam três versões miúdas. T: 1 no final, ~.6 nos leves. */
-  const JEITO={thornSpear:'ponta',forestSpear:'ponta',lancaRoseira:'ponta',agulhaVidro:'ponta',linguaBrasa:'corte',quebraCasco:'peso',ironsword:'peso',vozSino:'peso',bordaoMudo:'peso',
+  const JEITO={thornSpear:'ponta',forestSpear:'ponta',lancaRoseira:'ponta',agulhaVidro:'ponta',varaVigilia:'corte',linguaBrasa:'corte',quebraCasco:'peso',ironsword:'peso',vozSino:'peso',bordaoMudo:'peso',
     lanca:'ponta',florete:'ponta',punhal:'ponta',martelo:'peso',espadao:'peso',machado:'peso'},jeitos=new Map();
   const jeito=id=>{if(!jeitos.has(id))jeitos.set(id,JEITO[id]||JEITO[root.AuroraForja?.receita(id)?.forma]||'corte');return jeitos.get(id);};
   const tomDe=(k,topo=5)=>Math.max(1,topo-(k<.3?0:k<.5?1:k<.72?2:3));
@@ -284,8 +289,18 @@
   // Sons guardados do Bordão: sininhos que giram em volta dela, por trás e pela frente do corpo.
   function guarda(g,w,o){const H=w.hero,n=H.guarda||0;if(!n||H.state==='dead'||!root.AuroraTuning?.weapons[w.bag?.equipment?.weapon]?.guarda)return;const p=M.project(H.x,H.y,M.elevation(H.x,H.y)),x=o.x+p.x,y=o.y+p.y-(H.lift||0)-18,t=w.time||0,novo=clamp((t-(H.guardaAt||0))/.4),c=TOM.bordaoMudo;
     Fx.volta(g,H,x,o.y+p.y,(g,frente)=>{for(let i=0;i<n;i++){const a=t*2.1+i/n*TAU,s=Math.sin(a);if((s>=0)!==frente)continue;const r=i===n-1?15+16*(1-novo):15,X=x+Math.cos(a)*r,Y=y+s*r*.4+Math.sin(t*3+i)*1.5;peca(g,'sino',c,R(X),R(Y),.2,0);for(let j=1;j<6;j++)dot(g,x+Math.cos(a-j*.16)*r,y+Math.sin(a-j*.16)*r*.4+2,c[j<3?3:2],1);}});}
+  // Pavios acesos (Vara do Acendedor): chaminhas que giram sobre o alvo; no terceiro acerto, tudo pega de uma vez.
+  // Tesoura: duas lâminas de luz se fecham em cruz no alvo, e uma linha partida cai para os lados.
+  function arremates(g,w,o){const c=TOM.tesouraNomes;for(const f of w.fx){if(f.kind!=='arremate'||f.t>.8)continue;const p=M.project(f.x,f.y,M.elevation(f.x,f.y)),x=o.x+p.x,y=o.y+p.y-20,k=clamp(f.t/.12),som=1-clamp((f.t-.16)/.3);
+    if(som>0)for(const s of[-1,1]){const a=-Math.PI/2+s*(1.15*(1-k*k)+.62),ca=Math.cos(a),sa=Math.sin(a);for(let i=-34;i<=40;i++){const u=Math.abs(i-3)/38,L=Math.max(1,R((1-u)**.7*9*som));if(h(i+f.seed)>som*1.5)continue;dot(g,x+ca*i-L/2-1,y+sa*i,c[1],L+2,1);dot(g,x+ca*i-L/2,y+sa*i,c[u<.5?5:4],L,1);}}
+    if(f.t>.1){const v=f.t-.1;for(const s of[-1,1])for(let i=0;i<22;i++){const u=i/22;if(h(i*3+s)<v*1.2)continue;dot(g,x+s*(4+i*1.1+v*34),y+Math.sin(u*6+v*12)*4*u+v*v*70+i*v*.9,c[u<.2?5:3],2,1);}root.AuroraLumen?.glow(g,x,y,34,'#c8b8dc',.6-v);}}}
+  function pavios(g,w,o){const c=TOM.varaVigilia,t=w.time||0;
+    for(const e of w.enemies){if(!e.pavio||e.dying>=0||e.hide)continue;const alto=Math.min(74,(e.battle&&w.battle?.foes.find(f=>f.e===e)?.def.height*.72)||30)+(e.lift||0),p=M.project(e.x,e.y,M.elevation(e.x,e.y)),x=o.x+p.x,y=o.y+p.y;
+      Fx.volta(g,e,x,y,(g,frente)=>{for(let i=0;i<e.pavio;i++){const a=t*2.2+i*Math.PI,s=Math.sin(a);if((s>=0)!==frente)continue;const X=x+Math.cos(a)*15,Y=y-alto+s*5,novo=i===e.pavio-1?clamp((t-(e.pavioAt||0))/.25):1;chama(g,X,Y,11*novo,4,.1,t,i,c);root.AuroraLumen?.glow(g,X,Y-4,13,'#ffb84c',.4*novo);}});}
+    for(const f of w.fx)if(f.kind==='pavioEstoura'&&f.t<.95){const p=M.project(f.x,f.y,M.elevation(f.x,f.y)),q={x:o.x+p.x,y:o.y+p.y-18,pe:o.y+p.y};if(f.t<.12)estrela(g,q.x,q.y,f.t,c,2);for(let i=0;i<12;i++){const k=(f.t-.03*h(i))/.8;if(k<0||k>=1)continue;const a=i/12*TAU+f.seed,r=(8+26*sai(k*1.4))*(.7+.5*h(i+f.seed));chama(g,q.x+Math.cos(a)*r,q.pe+Math.sin(a)*r*.45,(18+16*h(i*3))*sai(k*4),6,k,f.t,i,c);}onda(g,q,f.t,c,46,f.seed);roda(g,q,f.t,f.seed,uma('varaVigilia',['fogofatuo','brasa'],8),{n:12,r:38,gira:.35,sobe:44,peso:-16,balanca:4,vida:.9});root.AuroraLumen?.glow(g,q.x,q.y,74,'#ffb84c',.6*Math.max(0,1-f.t*2));}
+  }
   function draw(g,w,o,reduced){
-    const H=w.hero;if(H.crosta&&H.state!=='dead'){const p=M.project(H.x,H.y,M.elevation(H.x,H.y));crosta(g,w,o,{x:p.x,y:p.y-(H.lift||0)},0,0,clamp(((w.time||0)-H.crosta.at)/.35)||1);}
+    pavios(g,w,o);arremates(g,w,o);const H=w.hero;if(H.crosta&&H.state!=='dead'){const p=M.project(H.x,H.y,M.elevation(H.x,H.y));crosta(g,w,o,{x:p.x,y:p.y-(H.lift||0)},0,0,clamp(((w.time||0)-H.crosta.at)/.35)||1);}
     for(const f of w.fx)if(f.kind==='crostaParte'&&f.t<.6){const p=M.project(f.x,f.y,M.elevation(f.x,f.y));crosta(g,w,o,p,f.t/.6,f.seed,1);sparks(g,o.x+p.x,o.y+p.y-16,f.t,{n:18,c:TOM.chifreGeada,v:95,seed:f.seed,up:36,grav:120,life:.6});}
     guarda(g,w,o);for(const f of w.fx)if(f.kind==='somSolta'&&f.t<.9){const p=M.project(f.x,f.y,M.elevation(f.x,f.y)),q={x:o.x+p.x,y:o.y+p.y-16,pe:o.y+p.y};for(let j=0;j<4;j++)onda(g,q,f.t,TOM.bordaoMudo,82,f.seed+j,j*.07);ressoa(g,q,f.t,TOM.bordaoMudo,46,f.seed,4);root.AuroraLumen?.glow(g,q.x,q.y,80,'#ffe2a0',.5*Math.max(0,1-f.t*2));sparks(g,q.x,q.y,f.t,{n:26,c:TOM.bordaoMudo,v:150,seed:f.seed,up:50,grav:90,life:.8});}
     for(const f of w.fx)if(f.kind==='fioLiga'&&f.t<.75){const a=M.project(f.x,f.y,M.elevation(f.x,f.y)),b=M.project(f.tx,f.ty,M.elevation(f.tx,f.ty)),k=clamp(f.t/.16),A=root.AuroraAranha,p={x:o.x+a.x,y:o.y+a.y-20},q={x:o.x+b.x,y:o.y+b.y-20};A?.fio(g,p,q,{k,t:w.time||0,seed:f.seed,grosso:2,cede:f.t>.2?8*(f.t-.2):0,treme:f.t<.35?2:0,apaga:clamp((f.t-.35)/.4)});if(k<1)A?.lasca(g,p.x+(q.x-p.x)*k,p.y+(q.y-p.y)*k,6,Math.atan2(q.y-p.y,q.x-p.x));}

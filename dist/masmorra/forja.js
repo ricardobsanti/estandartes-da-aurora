@@ -17,10 +17,11 @@
     vidro: { name: 'Vidro-Vivo', type: 'material', icon: 'gem', rarity: 'Material', description: 'Caco das estufas que continua crescendo, devagar, como se ainda fosse planta.' },
     ambar: { name: 'Âmbar da Chuva', type: 'material', icon: 'gem', rarity: 'Material', description: 'Resina que endureceu em volta de uma gota. A gota ainda se mexe.' },
     gelonegro: { name: 'Gelo Negro', type: 'material', icon: 'gem', rarity: 'Material', description: 'Não derrete na mão. Quem o segura muito tempo esquece por que o pegou.' },
+    cera: { name: 'Cera da Vigília', type: 'material', icon: 'gem', rarity: 'Material', description: 'Pingou das velas que alguém acendeu para esperar. Continua morna.' },
   };
   for (const [id, d] of Object.entries(NOVOS)) if (!Bag.items[id]) Bag.items[id] = d;
-  const DO_CAPITULO = { archive: 'sal', glasshouse: 'vidro', forest: 'ambar', mountain: 'gelonegro' };
-  const MATERIAIS = ['ore', 'ember', 'sap', 'bone', 'shroud', 'gem', 'sal', 'vidro', 'ambar', 'gelonegro'];
+  const DO_CAPITULO = { archive: 'sal', glasshouse: 'vidro', forest: 'ambar', mountain: 'gelonegro', lab: 'cera' };
+  const MATERIAIS = ['ore', 'ember', 'sap', 'bone', 'shroud', 'gem', 'sal', 'vidro', 'ambar', 'gelonegro', 'cera'];
 
   /* ---------- Partes ---------- */
   // f: nome feminino (só muda a concordância). turno: força nos turnos, onde a velocidade não conta.
@@ -58,6 +59,7 @@
     ambar:  { name: 'Âmbar da Chuva', rarity: 'Raro', atk: 34, def: 8, energia: 6, gold: 46, need: { ore: 4, ambar: 5 }, estilo: 'forestSpear', luck: 4 },
     gelo:   { name: 'Gelo Negro', rarity: 'Raro', atk: 39, def: 10, energia: 7, gold: 60, need: { ore: 5, gelonegro: 5 }, estilo: 'agulhaVidro', atkSpeed: 3 },
     aurora: { name: 'Aço da Aurora', rarity: 'Raro', atk: 41, def: 12, energia: 8, gold: 85, need: { ore: 6, gem: 2, sal: 2, vidro: 2, ambar: 2, gelonegro: 2 }, estilo: 'runeblade', crit: 4, luck: 4 },
+    vigilia: { name: 'Aço da Vigília', rarity: 'Raro', atk: 45, def: 13, energia: 8, gold: 90, need: { ore: 6, ember: 3, cera: 6 }, estilo: 'linguaBrasa', crit: 5, luck: 2 },
   };
   const NADA = { name: 'Nenhum', text: 'Sem custo e sem traço.', need: {}, gold: 0 };
   const MIOLOS = {
@@ -89,9 +91,9 @@
   // Dons: desmanchar uma arma única ensina o dom dela à forja, para sempre.
   const DONS = {
     quebraCasco: 'Onda de Pedra', sabreMare: 'Luz da Maré', laminaPetala: 'Pétala que Volta', espadaVitral: 'Fio de Vitral', lancaRoseira: 'Ponta da Rosa', penaLua: 'Sopro da Lua',
-    linguaBrasa: 'Chama Presa', vozSino: 'Ressonância', chifreGeada: 'Casca de Geada', agulhaVidro: 'Costura', bordaoMudo: 'Som Guardado',
+    linguaBrasa: 'Chama Presa', vozSino: 'Ressonância', chifreGeada: 'Casca de Geada', agulhaVidro: 'Costura', bordaoMudo: 'Som Guardado', varaVigilia: 'Pavio Aceso', tesouraNomes: 'Por um Fio',
   };
-  const TRACOS = ['wave', 'energy', 'echo', 'crit', 'tip', 'heal', 'burn', 'toll', 'crosta', 'guarda', 'fio'];
+  const TRACOS = ['wave', 'energy', 'echo', 'crit', 'tip', 'heal', 'burn', 'toll', 'crosta', 'guarda', 'fio', 'pavio', 'arremata'];
   const DOM_CUSTO = { gold: 25, need: { gem: 1 } };
   // Têmpera: acertos nas três marteladas.
   const TEMPERAS = [{ name: 'Crua', k: 1 }, { name: 'Firme', k: 1.03 }, { name: 'Fina', k: 1.06 }, { name: 'Obra-prima', k: 1.1 }];
@@ -164,7 +166,8 @@
   // Peças do mundo: a raridade manda. Únicas rendem o material do capítulo delas. Forjadas devolvem metade, arredondada para cima.
   const LUGAR = { quebraCasco: 'sal', sabreMare: 'sal', conchaSonora: 'sal', laminaPetala: 'vidro', espadaVitral: 'vidro', lancaRoseira: 'vidro', capaParreira: 'vidro', thornSpear: 'vidro', barkMantle: 'vidro', dewCharm: 'vidro',
     penaLua: 'ambar', linguaBrasa: 'ambar', vozSino: 'ambar', colarAvela: 'ambar', mantoFuligem: 'ambar', guizoBarqueiro: 'ambar', forestSpear: 'ambar', forestMantle: 'ambar', forestCharm: 'ambar',
-    chifreGeada: 'gelonegro', agulhaVidro: 'gelonegro', bordaoMudo: 'gelonegro', veuGeleira: 'gelonegro', cachecolVila: 'gelonegro' };
+    chifreGeada: 'gelonegro', agulhaVidro: 'gelonegro', bordaoMudo: 'gelonegro', veuGeleira: 'gelonegro', cachecolVila: 'gelonegro',
+    varaVigilia: 'cera', tesouraNomes: 'cera' };
   const EXTRA = { weapon: 'bone', armor: 'shroud', charm: 'ember' };
   function rende(id, r = receita(id)) {
     if (r) return Object.entries(custo(r).need).map(([m, n]) => ({ id: m, qty: Math.ceil(n / 2) }));

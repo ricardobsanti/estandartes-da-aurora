@@ -56,8 +56,8 @@
   const DE=Object.fromEntries(Object.entries({
     fire:'mariposa fagulha flamula estrela fornalha escudeiro',
     water:'cascudo ninho larva sapoRibeiro moreia caracol sineiro nevoa apagavelas cervalAntigo',
-    wind:'eco esporeira vespaAmbar cincerro coruja novico ceifeira urutau boneco lebre sincelo carneiro guardia', // neve e geada andam com o vento do norte: a brasa as derrete
-    earth:'sentinela vigia espinheiro caramujo loboMusgo javaliCasca tocoVivo ourico louvaOrquidea guardiaoPonte calado fiandeira badalo ermitao cavaleiro regente aranha monge',
+    wind:'eco esporeira vespaAmbar cincerro coruja novico ceifeira urutau boneco lebre sincelo carneiro guardia acendedor', // neve e geada andam com o vento do norte: a brasa as derrete
+    earth:'sentinela vigia espinheiro caramujo loboMusgo javaliCasca tocoVivo ourico louvaOrquidea guardiaoPonte calado fiandeira badalo ermitao cavaleiro regente aranha monge mariposaoca carregador',
   }).flatMap(([e,l])=>l.split(' ').map(t=>[t,e])));
   const foeElement=type=>DE[type]||null;
   const perde=e=>Object.keys(VENCE).find(k=>VENCE[k]===e)||null;

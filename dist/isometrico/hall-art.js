@@ -31,7 +31,7 @@
   }
 
   // Salas grandes com arte própria (piso, enfeites, vida) e os vãos que elas trazem: cada uma no seu arquivo.
-  const BIG={deep:'AuroraCistern',palm:'AuroraPalm',cellar:'AuroraCellar',guard:'AuroraGuard',grove:'AuroraGrove',kiln:'AuroraKiln',hamlet:'AuroraHamlet',snowbound:'AuroraSnowbound',slope:'AuroraSlope',mine:'AuroraMine',abbey:'AuroraAbbey',peak:'AuroraPeak',campMata:'AuroraCampArt',campNeve:'AuroraCampArt',campVidro:'AuroraCampArt'},BAYS={lancetas:'AuroraGuard',tapete:'AuroraGuard',armas:'AuroraGuard',garrafas:'AuroraCellar',vitral:'AuroraCellar',sluice:'AuroraCistern',estufa:'AuroraPalm',lua:'AuroraPalm'},big=room=>BIG[room.theme]&&root[BIG[room.theme]];
+  const BIG={deep:'AuroraCistern',palm:'AuroraPalm',cellar:'AuroraCellar',guard:'AuroraGuard',grove:'AuroraGrove',kiln:'AuroraKiln',hamlet:'AuroraHamlet',snowbound:'AuroraSnowbound',slope:'AuroraSlope',mine:'AuroraMine',abbey:'AuroraAbbey',peak:'AuroraPeak',lab:'AuroraLabArt',campMata:'AuroraCampArt',campNeve:'AuroraCampArt',campVidro:'AuroraCampArt'},BAYS={lancetas:'AuroraGuard',tapete:'AuroraGuard',armas:'AuroraGuard',garrafas:'AuroraCellar',vitral:'AuroraCellar',sluice:'AuroraCistern',estufa:'AuroraPalm',lua:'AuroraPalm'},big=room=>BIG[room.theme]&&root[BIG[room.theme]];
 
   /* ---------- Paredes ---------- */
   function wallSheet(len,bays,seed){
@@ -170,11 +170,12 @@
     slope:{wall:126,calm:[.66,.94,1.34],cru:1.16,stone:ST.steel,floor:room=>root.AuroraSlope.da(room),bays:{n:[],w:[]}},
     mine:{wall:126,calm:[.66,.94,1.34],cru:1.2,stone:ST.steel,floor:room=>root.AuroraMine.da(room),bays:{n:[],w:[]}},
     abbey:{wall:126,calm:[.66,.94,1.34],cru:1.2,stone:ST.steel,floor:room=>root.AuroraAbbey.da(room),bays:{n:[],w:[]}},
+    lab:{wall:126,calm:[.8,.95,1.2],cru:1.25,stone:ST.steel,floor:room=>root.AuroraLabArt.da(room),bays:{n:[],w:[]}},
     peak:{wall:126,calm:[.66,.94,1.34],cru:1.2,stone:ST.steel,floor:room=>root.AuroraPeak.da(room),bays:{n:[],w:[]}},
     kiln:{wall:112,calm:[1.06,.95,.95],lift:1.16,stone:ST.bronze,floor:()=>root.AuroraKiln.tone,bays:{n:[],w:[]}},
     hamlet:{wall:126,calm:[.92,1.05,1.0],lift:1.12,stone:ST.bronze,floor:()=>root.AuroraHamlet.tone,bays:{n:[],w:[]}},
     snowbound:{wall:126,calm:[.66,.94,1.34],cru:1.16,stone:ST.steel,floor:()=>root.AuroraSnowbound.tone,bays:{n:[],w:[]}},
-    campMata:{calm:[1,1,1],bays:{n:[],w:[]}},campNeve:{calm:[1,1,1],bays:{n:[],w:[]}},campVidro:{calm:[1,1,1],bays:{n:[],w:[]}}, // o planetinha se desenha sozinho (camp-art.js)
+    campMata:{calm:[1,1,1],bays:{n:[],w:[]}},campNeve:{calm:[1,1,1],bays:{n:[],w:[]}},campNoite:{calm:[1,1,1],bays:{n:[],w:[]}},campVidro:{calm:[1,1,1],bays:{n:[],w:[]}}, // o planetinha se desenha sozinho (camp-art.js)
     guard:{wall:112,calm:[.86,.97,1.19],stone:ST.steel,floor:()=>root.AuroraGuard.tone,
       bays:{n:[[0,110,'armas'],[110,220,'lancetas'],[220,300,'blind'],[300,380,'blind'],[380,460,'blind'],[460,540,'blind'],[540,613,'blind']],w:[[0,28,'slit'],[28,142,'tapete'],[142,222,'blind'],[222,302,'blind'],[302,392,'blind']]}},
     archive:{calm:[.84,1,1.22],stone:ST.sea,n:['books','sea','blind'],w:['blind','books'],floor:()=>parquet(PAL.deck)},

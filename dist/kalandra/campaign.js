@@ -5,7 +5,7 @@
   const KEY = 'estandartes-kalandra:v1', SLOT_KEY = 'estandartes-espaco:v1', SLOTS_MAX = 3;
   const keyOf = slot => slot === 1 ? KEY : `${KEY}:${slot}`;
   const Forja = () => root.AuroraForja || (typeof require === 'function' ? require('../masmorra/forja.js') : null);
-  const MATERIALS = ['ore', 'ember', 'sap', 'bone', 'shroud', 'gem', 'sal', 'vidro', 'ambar', 'gelonegro'];
+  const MATERIALS = ['ore', 'ember', 'sap', 'bone', 'shroud', 'gem', 'sal', 'vidro', 'ambar', 'gelonegro', 'cera'];
   const MANTLE = 'crossingMantle';
   const SKILLS = ['whirlwind', 'frost'];
   const SLOTS = ['weapon', 'armor'];
@@ -15,6 +15,7 @@
     glasshouse: { title: 'Jardins de Vidro', requires: 'archive', gold: 26, ore: 3, ember: 2 },
     forest: {title:'Floresta dos Ecos',requires:'glasshouse',gold:42,ore:5,ember:3},
     mountain: { title: 'Montanha do Silêncio', requires: 'forest', gold: 60, ore: 7, ember: 4 },
+    lab: { title: 'Labirinto sem Luz', requires: 'mountain', gold: 90, ore: 9, ember: 6 },
   };
   const unlocked = (state, id) => Object.hasOwn(CHAPTERS, id) &&
     (!CHAPTERS[id].requires || state.completed.includes(CHAPTERS[id].requires));
@@ -22,6 +23,9 @@
      moram no Ninho do Pátio; só um vai a cada expedição, e trocar ali é sempre livre. */
   const PETS = (root.AuroraPets || require('./pets.js')).PETS;
   const EGG_ITEM = 'eggEmber';
+  /* No Labirinto vão quatro de uma vez, um por elemento. Quem não escolhe no Ninho leva o primeiro de cada um. */
+  const ELEMENTOS = ['fire', 'water', 'wind', 'earth'];
+  const quatro = quer => Object.fromEntries(ELEMENTOS.map(e => { const ids = Object.keys(PETS).filter(id => PETS[id].element === e); return [e, ids.includes(quer?.[e]) ? quer[e] : ids[0]]; }));
   /* Aprimoramento: atributos-base por nível de forja. */
   const FORGE = {
     weapon: { attack: 3 },
@@ -42,7 +46,7 @@
   const fresh = () => ({
     version: 1, revision: 0, created: 0, savedAt: 0, prologue: false, mantle: false, completed: [], bag: null,
     supplies: Object.fromEntries(MATERIALS.map(id => [id, 0])), gear: {}, dons: [], skills: [], points: 0,
-    petsMet: false, pets: [], companion: null, bestiaryKills: {}, shadow: null, voice: false,
+    petsMet: false, pets: [], companion: null, equipe: quatro(), labAberto: false, bestiaryKills: {}, shadow: null, voice: false,
   });
   const copy = value => JSON.parse(JSON.stringify(value));
   const count = n => Number.isSafeInteger(n) && n >= 0 ? n : 0;
@@ -77,6 +81,8 @@
     state.petsMet = value.petsMet === true && state.completed.includes('archive');
     state.pets = state.completed.includes('archive') ? Object.keys(PETS) : [];
     state.companion = state.pets.includes(value.companion) ? value.companion : null;
+    state.equipe = quatro(value.equipe);
+    state.labAberto = value.labAberto === true && state.completed.includes('mountain');
     state.voice = value.voice === true || state.completed.length > 0; // a voz da Iara, na primeira masmorra
     // A sombra que ficou onde a Aurora caiu, com o que ela tinha juntado (masmorra/sombra.js).
     const s = value.shadow;
@@ -184,7 +190,7 @@
       const state = read();
       const id = world.floor.id || 'archive';
       if (!state.mantle || !unlocked(state, id)) return false;
-      world.campaignRun = { id, revision: state.revision, created: state.created, eggOwned: id !== 'archive' || state.completed.includes(id), companion: state.companion };
+      world.campaignRun = { id, revision: state.revision, created: state.created, eggOwned: id !== 'archive' || state.completed.includes(id), companion: state.companion, equipe: id === 'lab' ? Object.values(state.equipe) : null };
       if (state.bag) {
         world.bag = copy(state.bag);
         // Cada expedição começa com pelo menos dois tônicos. O que sobrou das outras vai junto, sem limite.
@@ -391,11 +397,27 @@
       save(state);
       return true;
     }
+    function setEquipe(kind) {
+      const state = read(), e = PETS[kind]?.element;
+      if (!e || !state.pets.includes(kind) || state.equipe[e] === kind) return false;
+      state.equipe[e] = kind;
+      save(state);
+      return true;
+    }
+    function abreLab() {
+      const state = read();
+      if (state.labAberto || !unlocked(state, 'lab')) return false;
+      state.labAberto = true;
+      save(state);
+      return true;
+    }
+    /* Muda o save em uso por uma função (cheats.js, no Pátio). */
+    function ajusta(fn) { const state = read(); fn(state); return save(state); }
     for (const s of [tab, storage]) {
       let n = 0; try { n = Number(s?.getItem(SLOT_KEY)); } catch { /* sem armazenamento */ }
       if (Number.isInteger(n) && n >= 1 && n <= SLOTS_MAX) { slot = n; break; }
     }
-    return { get slot() { return slot; }, slots, select, settle, remove, read, finishPrologue, acceptMantle, enterChapter, fall, wake, hearVoice, fieldForge, canReturn, returnFromChapter, equipment, improve, craftCheck, craft, dismantle, wear, meetPets, setCompanion,
+    return { get slot() { return slot; }, slots, select, settle, remove, read, finishPrologue, acceptMantle, enterChapter, fall, wake, hearVoice, fieldForge, canReturn, returnFromChapter, equipment, improve, craftCheck, craft, dismantle, wear, meetPets, setCompanion, setEquipe, abreLab, ajusta,
       PETS, RUNES, FORGE, MAX_RANK, MATERIALS, CHAPTERS, unlocked };
   }
 

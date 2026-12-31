@@ -12,6 +12,15 @@
       fairy:true,time:0,ox:-14,oy:33,vx:0,vy:0,hx:x,hy:y,still:0,trail:[]};
   }
   function attach(w,id){w.pet=Pets.has(id)?create(id,w.hero.x,w.hero.y):null;w.hero.elemento=w.pet?.element||null;return w.pet;}
+  /* Quatro companheiros na mesma expedição (Labirinto sem Luz): um por elemento. Só um voa ao lado da Aurora; os outros esperam
+   * na luz dela. A troca é imediata, vale no meio da luta e leva o elemento da arma junto. */
+  const ORDEM=['fire','water','wind','earth'];
+  function equipe(w,ids){w.equipe={};for(const e of ORDEM)w.equipe[e]=(ids||[]).find(id=>Pets.has(id)&&Pets.PETS[id].element===e)||Pets.ofElement(e)[0].id;attach(w,w.equipe.fire);return w.equipe;}
+  function troca(w,element){
+    const id=w.equipe?.[element],a=w.pet;if(!id||w.hero.state==='dead'||a?.id===id)return false;if(root.AuroraLab?.refem?.(w)===element){w.events.push({type:'petPreso',element});return false;}if(w.battle)return (root.AuroraTurnBattle||require('./turn-battle.js')).trocaPet(w,id);
+    const p=attach(w,id);if(a)Object.assign(p,{ox:a.ox,oy:a.oy,vx:a.vx,vy:a.vy,hx:a.hx,hy:a.hy,room:a.room,time:a.time,face:a.face});
+    p.trocou=w.time;w.fx.push({kind:'petTroca',de:a?.element,el:element,t:0});w.events.push({type:'petTroca',element});return true;
+  }
   // Mola amortecida até o ombro da Aurora: quando ela corre, a fada fica para trás e alcança em curva;
   // parada, ela passeia num oito e, de vez em quando, dá uma volta inteira em torno da Aurora.
   function fly(p,h,dt,running=false){
@@ -39,7 +48,7 @@
     if(p.room!==w.room){p.room=w.room;p.hx=w.hero.x;p.hy=w.hero.y;p.trail.length=0;}
     fly(p,w.hero,dt,!!w.hero.running);
   }
-  const api={create,attach,update,fly,SIDE,REACH};
+  const api={ORDEM,equipe,troca,create,attach,update,fly,SIDE,REACH};
   root.AuroraCompanion=api;
   if(typeof module!=='undefined')module.exports=api;
 })(typeof window==='undefined'?globalThis:window);

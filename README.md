@@ -2,13 +2,14 @@
 
 RPG indie de fantasia em pixel art para navegador, com suporte a **PC (teclado/mouse e controles Xbox e PlayStation)** e **celular em paisagem**.
 
-- **Versão atual:** `0.64.1`
+- **Versão atual:** `0.65.0`
 - **Execução local:** `npm run dev` → http://127.0.0.1:4173/
 - **Publicação:** GitHub Actions testa e publica `dist/` no GitHub Pages (`.github/workflows/pages.yml`).
 
 ---
 
 ## Atualizações recentes
+- **0.65.0** — Capítulo V, o Labirinto sem Luz: a jornada da Aurora chega ao fim. Quatro companheiros vão juntos, um de cada elemento, e ela troca entre eles a qualquer momento. São nove salas de enigmas com os elementos, dois mini-chefes e o confronto final, com filme de abertura, filme de encerramento e créditos.
 - **0.64.1** — O filme dos oito companheiros agora toca sempre: abrir o Ninho antes da hora inicia o filme, e o que estiver aberto no Pátio só adia a cena. A Iara foi redesenhada nesse filme, com o rosto e os olhos no lugar, e no encerramento do Capítulo I a cachoeira não deforma mais a ponte.
 - **0.64.0** — Forja nova: no Pátio, a Aurora cria armas, trajes e talismãs combinando forma, metal, miolo e dom, desmancha o que não usa para recuperar material e aprende o dom de cada peça desmanchada. Os elementos passam a valer na batalha: Fogo vence Vento, Vento vence Terra, Terra vence Água e Água vence Fogo, e a arma toma o elemento do companheiro que vai na expedição, com golpes desenhados para cada elemento e tipo de arma. Os oito companheiros agora nascem num filme novo, depois do Capítulo I, em que a Iara os apresenta; eles moram no Ninho do Pátio, onde a escolha de quem vai é sempre livre. Os tônicos se acumulam sem limite, e as vozes ficaram mais altas em todos os filmes e nos golpes conjuntos.
 - **0.63.1** — Tela de título com uma Aurora só: a de pixel art saiu do terraço, e a de anime agora aparece de busto na frente do portal, maior e em resolução cheia, com a luz do vórtice no rosto e a da lanterna no cabelo. Ela continua piscando, atenta e confiante, com o cabelo e a capa ao vento.

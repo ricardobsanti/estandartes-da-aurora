@@ -20,7 +20,21 @@
     strata:'#544a48',crack:'#120f14',ink:'#0c0a0e',lip:'#6a5e58',root:'#3a2c28',drip:'#5a3a30',moss:['#2a2426','#3e3434','#564844'],ivyCool:false,glint:'#c8643a'};
   PAL.neve={s:['#34466a','#263654','#1b2842','#131e34','#0d1626'],e:['#26344f','#1c2840','#141e33','#0e1728','#0a101d'],
     strata:'#6a86a8',crack:'#0a1120',ink:'#070c18',lip:'#a8c4da',root:'#3a5a7c',drip:'#8fc8e4',moss:['#5a769a','#8aa8c4','#c0d8e8'],ivyCool:true,glint:'#d8f4ff'};
-  const palOf=room=>{if(room?.neve)return PAL.neve;if(room?.mata)return PAL[room.mata.biome==='cinza'?'cinza':'bosque'];const id=root.auroraDungeon?.world?.floor?.id;return PAL[id==='glasshouse'?'glasshouse':'archive'];};
+  // Labirinto sem Luz: pedra quase preta, cada sala com o seu fio de cor.
+  const lab=(a,b,lip,moss,drip)=>({s:a,e:b,strata:lip,crack:'#04060c',ink:'#03040a',lip,root:'#2c2a34',drip,moss,ivyCool:true,glint:drip});
+  PAL.estufa=lab(['#1c2c2c','#152222','#101a1c','#0b1216','#070b10'],['#152422','#101b1c','#0c1417','#080e12','#05080d'],'#3a5a4c',['#184040','#28605a','#48907c'],'#6cc8a4');
+  PAL.moinho=lab(['#1e3040','#162432','#101b27','#0b131d','#070c14'],['#172634','#111d29','#0c151f','#080f17','#05090f'],'#4c7688',['#0f282a','#184040','#28605a'],'#7cc4d0');
+  PAL.estatuas=lab(['#282444','#1e1b36','#161429','#0f0e1e','#090914'],['#1f1c37','#17152a','#110f20','#0b0a17','#07060f'],'#645e90',['#1a1830','#2c2848','#443e68'],'#a898dc');
+  PAL.largo=lab(['#33271f','#261d1a','#1b1516','#120e11','#0a080c'],['#271e1b','#1c1617','#141013','#0d0b0f','#070609'],'#705541',['#332723','#4e3b30','#705541'],'#d8a868');
+  PAL.forja=lab(['#33201e','#261817','#1a1113','#110c0f','#09070b'],['#271817','#1b1213','#130d10','#0c080c','#060508'],'#74443a',['#2c1a1a','#4a2a26','#6e3e34'],'#e0703c');
+  PAL.galeria=lab(['#2c2238','#20182a','#17111f','#100c17','#09070e'],['#221a2c','#191321','#120e19','#0c0912','#07050b'],'#6c5072',['#2a1a2c','#4a2c40','#6c4658'],'#dcb45c');
+  PAL.tear=lab(['#20283f','#181e30','#111623','#0c0f1a','#07090f'],['#181e30','#121724','#0d111b','#090c14','#05070c'],'#56648c',['#1c2238','#303a5c','#4c5a84'],'#a89cd8');
+  PAL.relogio=lab(['#26302f','#1c2424','#141a1b','#0e1214','#080a0c'],['#1d2525','#151b1c','#101415','#0b0e10','#060809'],'#525f59',['#2c2018','#4c3822','#78582e'],'#dcc070');
+  PAL.quarto=lab(['#2a3346','#1f2736','#161c29','#0f131d','#080b12'],['#202838','#171d2b','#111520','#0b0f17','#06080e'],'#7488a8',['#33291f','#54463a','#7c6a58'],'#d8dcf0');
+  PAL.escadaria=lab(['#2c2826','#211e1f','#181617','#100f11','#09080b'],['#221f1f','#191718','#121112','#0c0b0d','#070608'],'#8a8074',['#3a322c','#5e5348','#8a7c6a'],'#f0cc8c');
+  PAL.trono=lab(['#2a2240','#1f1930','#161224','#0f0c1a','#080710'],['#201a32','#171326','#110e1c','#0b0914','#06050d'],'#645694',['#221a2a','#382c40','#54445a'],'#b49cec');
+  PAL.ponte=lab(['#1d302e','#162523','#101b1b','#0b1315','#070c0f'],['#162523','#101b1b','#0c1416','#080e11','#05090c'],'#5a7c74',['#1c3a36','#2e5a52','#4c8478'],'#8fd8c0');
+  const palOf=room=>{if(room?.lab)return PAL[room.lab.lugar];if(room?.neve)return PAL.neve;if(room?.mata)return PAL[room.mata.biome==='cinza'?'cinza':'bosque'];const id=root.auroraDungeon?.world?.floor?.id;return PAL[id==='glasshouse'?'glasshouse':'archive'];};
 
   /* Perfil da quilha: mais funda perto da quina da frente (o ponto mais baixo da ilha), em saliências largas. */
   const macio=(u,seed)=>{const i=Math.floor(u),f=u-i,s=f*f*(3-2*f);return hash(i,seed)*(1-s)+hash(i+1,seed)*s;};

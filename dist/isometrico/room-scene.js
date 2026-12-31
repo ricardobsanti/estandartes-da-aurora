@@ -25,6 +25,7 @@
   I.autoStart=I.portalArrival&&!I.returnToHub;
   if(chapter==='glasshouse')I.playLabel='Entrar nos Jardins';
   if(chapter==='mountain')I.playLabel='Subir a Montanha';
+  if(chapter==='lab')I.playLabel='Entrar no Labirinto';
   if(chapter==='forest'){I.playLabel='Entrar na Floresta';I.load=()=>Promise.all([A.load(),root.AuroraForestArt.load(),root.AuroraMonsterArt.load()]).then(warmForest);}
   else{const first=I.load;I.load=()=>Promise.all([first?.(),root.AuroraMonsterArt.load()]);}
   /* Aquecimento (0.42.1): as folhas das criaturas são montadas na tela do portal; os quadros de vento das
@@ -49,11 +50,11 @@
     });
   }
   I.prepareWorld=w=>{
-    const trial=params.get('prototipo');if(['salao','cisterna','orquidario','adega','guarda','clareira','carvoaria','aldeia','acampamento','estufa','vila','montanha','ninho','campanario'].includes(trial))w.prototype=trial;if(trial==='montanha')w.lugar=params.get('sala'); // andares de teste das salas grandes (long-hall.js)
+    const trial=params.get('prototipo');if(['salao','cisterna','orquidario','adega','guarda','clareira','carvoaria','aldeia','acampamento','estufa','vila','montanha','ninho','campanario','labirinto'].includes(trial))w.prototype=trial;if(['montanha','labirinto'].includes(trial))w.lugar=params.get('sala'); // andares de teste das salas grandes (long-hall.js)
     M.prepare(w,chapter);
     if(fromKalandra&&!w.preview&&!w.prototype)Campaign.enterChapter(w);
     // ?pet=nivea nos andares de teste; no capítulo, o companheiro escolhido no Ninho.
-    root.AuroraCompanion?.attach(w,w.campaignRun?.companion||(w.prototype?params.get('pet'):null));if(w.pet)root.AuroraCompanionArt?.load();
+    root.AuroraCompanion?.attach(w,w.campaignRun?.companion||(w.prototype?params.get('pet'):null));if(w.floor?.id==='lab')root.AuroraCompanion.equipe(w,w.campaignRun?.equipe||(params.get('pets')||'').split(','));if(w.pet)root.AuroraCompanionArt?.load();
     w.testBond=!!w.prototype&&params.has('laco'); // ?laco: nos andares de teste, o Laço fica sempre cheio
     cache.clear();
   };
@@ -117,7 +118,7 @@
     g.save();g.globalCompositeOperation='multiply';g.fillStyle='#9aa3bf';g.fillRect(0,0,view.w,view.h);g.restore();
     if(lightCanvas.width!==view.w||lightCanvas.height!==view.h){lightCanvas.width=view.w;lightCanvas.height=view.h;}
     const lg=lightCanvas.getContext('2d');lg.imageSmoothingEnabled=false;
-    lg.globalCompositeOperation='source-over';lg.clearRect(0,0,view.w,view.h);lg.fillStyle='rgba(6,8,20,.8)';lg.fillRect(0,0,view.w,view.h);
+    lg.globalCompositeOperation='source-over';lg.clearRect(0,0,view.w,view.h);lg.fillStyle=w.room.lab?'rgba(5,6,16,.9)':'rgba(6,8,20,.8)';lg.fillRect(0,0,view.w,view.h);
     lg.globalCompositeOperation='destination-out';
     const step=I.reduced?0:Math.floor(time*6);
     for(const l of w.studyLights){
@@ -532,6 +533,7 @@
     g.restore();
   }
   function effect(g,w,o,f){
+    if(w.equipe&&root.AuroraLabArt.fx(g,w,o,f))return;
     if(f.kind==='emberTrail'){emberTrail(g,o,f);return;}
     if(f.kind==='dawn'){root.AuroraDawnArt.blast(g,o,f,I.reduced);return;}
     if (['step','dust','shards'].includes(f.kind)) return;
@@ -641,7 +643,7 @@
     const forest=!!w.room.forest;
     const mata=!!w.room.mata; // sala grande da Floresta: o fundo é o do capítulo, o resto segue as salas grandes
     const ilha=!!w.room.ilha; // planetinha do acampamento: céu, globo e pontes são todos de camp-art.js
-    if(ilha)root.AuroraCampArt.ceu(g,view,o,t,w.room);else if(forest||mata)root.AuroraForestArt.backdrop(g,view,o,t,w.room);if(w.room.neve)root.AuroraSnowbound.ceu(g,view,o,t);if(w.room.theme==='peak')root.AuroraPeak.ceu(g,view,o,t);if(mata||w.room.neve)root.AuroraFloating.keel(g,o,w.room,t,I.reduced);else if(!forest&&!ilha){root.AuroraTides.backdrop(g,view,o,t);root.AuroraFloating.backdrop(g,view,t,w.room);root.AuroraFloating.keel(g,o,w.room,t,I.reduced);}
+    if(ilha)root.AuroraCampArt.ceu(g,view,o,t,w.room);else if(forest||mata)root.AuroraForestArt.backdrop(g,view,o,t,w.room);if(w.room.neve)root.AuroraSnowbound.ceu(g,view,o,t);if(w.room.theme==='peak')root.AuroraPeak.ceu(g,view,o,t);if(w.room.lab)root.AuroraLabArt.ceu(g,view,o,t,w.room);if(mata||w.room.neve||w.room.lab)root.AuroraFloating.keel(g,o,w.room,t,I.reduced);else if(!forest&&!ilha){root.AuroraTides.backdrop(g,view,o,t);root.AuroraFloating.backdrop(g,view,t,w.room);root.AuroraFloating.keel(g,o,w.room,t,I.reduced);}
     if(!cache.has(w.room))cache.set(w.room,ilha?root.AuroraCampArt.bake(w.room):forest?root.AuroraForestArt.bake(w.room):archive?bakeArchive(w.room):CA.bake(w.room));const b=cache.get(w.room);g.drawImage(b.canvas,o.x-b.origin.x,o.y-b.origin.y);
     if(forest)root.AuroraForestScenery.live(g,o,w.room,t);
     if(!forest)shadows(g,w,o);
@@ -694,6 +696,7 @@
       const some=w.battle&&!e.battle?1-Math.min(1,w.battle.zoom/root.AuroraTurnBattle.SOME):1;if(some<.04)continue;
       const q=point(o,e.x,e.y,M.elevation(e.x,e.y));
       const corpo=g=>{
+        if(e.type==='breu')return root.AuroraLabArt.breu(g,e,q,w,I.reduced);
         if(e.type==='sombra')return root.AuroraDesafioArt.sombra(g,e,q,w,t,I.reduced);
         if(root.AuroraTurnBattleArt?.draw(g,e,q,w,I.reduced))return;
         if(root.AuroraMonsterArt.draw(g,e,q,w,I.reduced)||root.AuroraForestArt.enemy(g,e,q,w,I.reduced)||Gardens.enemy(g,e,q,w,I.reduced))return;
@@ -702,7 +705,7 @@
       };
       if(w.battle)corpos.set(e,corpo);
       for(const z of root.AuroraMonsterArt.falsos(e,w))list.push({depth:z.x+z.y,draw:()=>z.draw(g,point(o,z.x,z.y,M.elevation(z.x,z.y)))});
-      list.push({depth:e.x+e.y,draw:()=>{if(e.marca||e.aberto>0){root.AuroraDesafioArt.tras(g,q,e,w,t);corpo(g);root.AuroraDesafioArt.frente(g,q,e,w,t);return;}if(some===1)return corpo(g);g.save();g.globalAlpha=some;corpo(g);g.restore();}});
+      list.push({depth:e.x+e.y,draw:()=>{if(e.marca||e.aberto>0){root.AuroraDesafioArt.tras(g,q,e,w,t);corpo(g);root.AuroraDesafioArt.frente(g,q,e,w,t);return;}if(some===1){corpo(g);if(w.equipe)root.AuroraLabArt.estado(g,e,q,w,t);return;}g.save();g.globalAlpha=some;corpo(g);g.restore();}});
     }
     // O chefe vencido cai e fica um instante no chão antes de se desfazer.
     const downed=root.AuroraBossSheets.corpse(w);
@@ -733,7 +736,7 @@
     }});
     let lit=null;
     list.sort((a,b)=>a.depth-b.depth);for(const it of list)it.draw();
-    if(!forest){if(!mata&&!ilha&&!w.room.neve)A.rim(g,w,o);CA.doorSeals(g,w,o,t,'front');lighting(g,w,o,view,time);root.AuroraBossSheets.relight(g,w);root.AuroraLightPuzzleArt?.bloom(g,o,w,t);atmosphere(g,w,o,time);}else root.AuroraForestArt.lighting(g,w,o,view,t);
+    if(!forest){if(!mata&&!ilha&&!w.room.neve&&!w.room.lab)A.rim(g,w,o);CA.doorSeals(g,w,o,t,'front');lighting(g,w,o,view,time);root.AuroraBossSheets.relight(g,w);root.AuroraLightPuzzleArt?.bloom(g,o,w,t);atmosphere(g,w,o,time);}else root.AuroraForestArt.lighting(g,w,o,view,t);
     // Como os chefes, a Aurora recebe de volta um pouco da própria cor depois da sombra do salão.
     if(lit){g.save();g.globalCompositeOperation='lighter';g.globalAlpha=w.battle?.12:.24;R.drawHero(g,{...lit,echo:true},I.reduced?w.time:time,R.runeOf(w));g.restore();}
     // A gentle breathing warm rim keeps Aurora readable in the blue ambient pass.
@@ -752,7 +755,7 @@
     for(const e of w.enemies){
       if(e.boss||w.battle||e.tres||e.lift>40||root.AuroraTurnBattle?.isBoss(e.type))continue; // a barra não pode dizer qual das três é a verdadeira
       const q=point(o,e.x,e.y,M.elevation(e.x,e.y));
-      R.drawEnemyBar(g,{...e,x:q.x,y:q.y,barLift:root.AuroraForestCreatures.barLift(e.type)||{guardiaoPonte:96,louvaOrquidea:65,loboMusgo:44,javaliCasca:51,sapoRibeiro:57,vespaAmbar:62,tocoVivo:57,sentinela:51,cascudo:39,ourico:41,fagulha:62,cincerro:56,boneco:64,apagavelas:78,lebre:44,calado:80,sincelo:62,fiandeira:72,novico:82,badalo:56,coruja:62,flamula:62,estrela:58,nevoa:68,mariposa:54,ninho:43,larva:22}[e.type]||46});
+      R.drawEnemyBar(g,{...e,x:q.x,y:q.y,barLift:root.AuroraForestCreatures.barLift(e.type)||{guardiaoPonte:96,louvaOrquidea:65,loboMusgo:44,javaliCasca:51,sapoRibeiro:57,vespaAmbar:62,tocoVivo:57,sentinela:51,cascudo:39,ourico:41,fagulha:62,cincerro:56,boneco:64,apagavelas:78,lebre:44,calado:80,sincelo:62,fiandeira:72,novico:82,badalo:56,coruja:62,flamula:62,estrela:58,nevoa:68,mariposa:54,mariposaoca:66,carregador:62,semrosto:70,breu:52,ninho:43,larva:22}[e.type]||46});
     }
     // Na câmera próxima os textos ficam para depois da lente (battleText), nítidos.
     root.AuroraWeaponFx?.draw(g,w,o,I.reduced);
@@ -783,7 +786,7 @@
     }
     const phase=w.progression.phase,room=w.room;
     // Na sala do chefe, baixa em segundo plano o filme de encerramento (só na primeira conclusão).
-    if(room.boss&&w.campaignRun?.id&&cinePrefetched!==w.campaignRun.id){cinePrefetched=w.campaignRun.id;if(!Campaign.read().completed.includes(cinePrefetched))root.AuroraChapterCine?.prefetch?.(cinePrefetched);}
+    if(room.boss&&w.campaignRun?.id&&cinePrefetched!==w.campaignRun.id){cinePrefetched=w.campaignRun.id;if(!Campaign.read().completed.includes(cinePrefetched))root[cinePrefetched==='lab'?'AuroraFilme':'AuroraChapterCine']?.prefetch?.(cinePrefetched==='lab'?'final':cinePrefetched);}
     // Só a frase da sala: o que fazer nela, quem joga descobre.
     const text=w.campaignRun?.conflict?'O progresso mudou em outra aba':phase==='mastered'&&room.boss?'Capítulo concluído':room.subtitle||'';
     if(statusLine.textContent!==text)statusLine.textContent=text;
@@ -810,7 +813,9 @@
     w.campaignOverflow=over;
     const id=w.campaignRun?.id,first=!!id&&!Campaign.read().completed.includes(id);
     if(Campaign.returnFromChapter(w)){
-      const home=()=>location.assign('../#retorno'),cine=root.AuroraChapterCine;
+      const home=()=>location.assign(first&&id==='lab'?'../#creditos':'../#retorno'),cine=root.AuroraChapterCine;
+      // Fim do jogo: o filme final e, já no Pátio, os créditos.
+      if(first&&id==='lab'){if(!root.AuroraFilme?.running&&!root.AuroraFilme?.play('final',{onDone:home}))home();return;}
       // Primeira conclusão: a história continua numa cena antes de voltar ao Pátio.
       if(first&&cine?.has(id)&&!cine.running){root.AuroraSound?.stop?.();cine.play(id,{onDone:home});}
       else if(!cine?.running)home();

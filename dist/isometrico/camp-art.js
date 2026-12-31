@@ -8,7 +8,7 @@
   const clamp=(v,a,b)=>v<a?a:v>b?b:v,css=c=>'rgb('+c.map(R).join(',')+')';
   const TERRA=ramp('1a1614 2a2320 3b322b 4e4338 645646 7d6d58'),PEDRA=ramp('14161c 24282e 373d42 4d5456 666e6c 848a80'),MADEIRA=ramp('120f12 281e1c 40302a 5a4638 76604a 94795c');
   const FOGO=['#b8301c','#ee6a24','#ffb03c','#ffe07a','#fff8d4'],BRASA=['#5a1a16','#a03418','#e86a28','#ffb84c','#ffe9a0'];
-  const sheet=new Image();let ready=false;sheet.onload=()=>{ready=true;};sheet.src=new URL('assets/acampamento.png?v=0.64.1',src).href;
+  const sheet=new Image();let ready=false;sheet.onload=()=>{ready=true;};sheet.src=new URL('assets/acampamento.png?v=0.65.0',src).href;
   // No planeta de neve as mesmas peças ganham neve assentada em tudo o que é quase plano e fica por cima.
   let nevado=null,frio=false;
   function assenta(){
@@ -30,6 +30,7 @@
   const VERSAO={
     mata:{globo:ramp('121a22 1f2c34 304148 455a5c 607870 84988a b0c0a4'),relva:ramp('16241e 22382a 325038 476a46 648658 8aa672'),ceu:['#05070f','#080c18','#0c1322','#121c2e'],via:'#4a6a78',crateras:[[-.62,.62,.2],[.34,.78,.26],[.74,.36,.14],[-.16,.42,.12],[-.9,.3,.1],[.02,1.12,.16]]},
     neve:{globo:ramp('101a30 1c2c48 2c4464 42607e 6484a0 98b8cc d8ecf4'),relva:ramp('22365a 324c74 48688e 6888a8 94b4ca cce2ec'),ceu:['#040814','#081022','#0d1a32','#152844'],via:'#4c6c94',crateras:[[-.56,.66,.22],[.42,.8,.2],[.8,.4,.14],[-.1,.5,.16],[-.92,.36,.1],[.08,1.1,.16]]},
+    noite:{globo:ramp('0c0e1c 171a30 262a48 393f62 545c82 7a82a6 b0b4cc'),relva:ramp('14162a 20243e 303656 454c70 646a90 9096b6'),ceu:['#020308','#05060e','#090a18','#100f24'],via:'#3e3c64',crateras:[[.86,.34,.12],[-.94,.32,.1]]},
     vidro:{globo:ramp('17162a 27273e 3b3d56 545a72 727c8e 98a4ac c4d0c8'),relva:ramp('1a2222 28352f 3a4c3e 526850 70866a 98a884'),ceu:['#06060f','#0b0a1a','#120f25','#1b1632'],via:'#6a5a80',crateras:[[-.5,.7,.24],[.5,.6,.18],[.12,.95,.2],[-.86,.42,.12],[.86,.3,.1],[-.1,.36,.1]]},
   };
   const [FX,FY]=[204,214],[OX,OY,OW,OD]=[282,146,50,38];
@@ -98,6 +99,17 @@
       for(const [x,y,l,w,c]of[[86,168,13,3,0],[96,158,20,4,1],[80,154,9,2,0],[318,206,12,3,1],[328,198,18,3,0],[334,212,8,2,1],[232,78,11,3,0],[242,72,16,3,1]]){const p=pe(o,x,y);for(let v=0;v<l;v++){const k=v/l,q=R(w*(k>.6?(1-k)/.4:1));for(let i=-q;i<=q;i++)dot(g,p.x+i+k*3,p.y-v,css(GEMA[Math.abs(i)===q?0:i<0?(c?4:3):(c?2:1)]));if(q>1)dot(g,p.x+k*3,p.y-v,css(GEMA[5]));}dot(g,p.x-w-1,p.y+1,css(V.relva[1]),w*2+3,1);}
       for(let i=0;i<44;i++){const a=h(i,71)*TAU,r=RAIO*(.62+h(i,72)*.33),x=C.x+Math.cos(a)*r,y=C.y+Math.sin(a)*r;if(trilha(x,y,{n:1})<14||((x-OX)/OW)**2+((y-OY)/OD)**2<1.5)continue;const p=pe(o,x,y),c=['#d898b0','#b8a0dc','#f0d4dc'][i%3];dot(g,p.x,p.y-3,css(V.relva[3]),1,3);dot(g,p.x-1,p.y-5,c,3,1);dot(g,p.x,p.y-6,c,1,3);dot(g,p.x,p.y-5,'#fff4e0');}
     },
+    noite(g,o,cx,cy,V){
+      // Uma cidade inteira pendurada no lado de baixo: telhados, chaminés e as janelas, que se acendem ao vivo (luz).
+      for(const [i,c]of CASAS.entries()){const p=noGlobo(cx,cy,c.lon,c.lat),x=R(p.x),y=R(p.y),w=c.w,a=c.a,T=[['#2a3052','#454e7c','#6c78a8'],['#352a50','#55447a','#80689e'],['#26394c','#3f6272','#648a96']][i%3],L=['#54344e','#80506c','#b07888'];
+        dot(g,x-w-2,y,css(V.globo[0]),w*2+5,3);for(let v=0;v<a;v++){dot(g,x-w,y-v,T[1],w,1);dot(g,x,y-v,T[0],w+1,1);dot(g,x-w,y-v,T[2]);if(v%3===0)dot(g,x-w+1+(v*5)%Math.max(2,w-1),y-v,T[0],2,1);}
+        const t=c.torre?w*2+5:w+2;for(let v=0;v<t;v++){const l=R((w+2)*(1-v/t));dot(g,x-l,y-a-v,L[1],l,1);dot(g,x,y-a-v,L[0],l+1,1);dot(g,x-l,y-a-v,L[2]);}dot(g,x-w-2,y-a+1,'#0c0e1c',w*2+5,1);
+        if(!c.torre){dot(g,x+w-3,y-a-w-2,L[0],3,6);dot(g,x+w-3,y-a-w-2,L[2],3,1);}for(const [u,v]of c.janelas){dot(g,x+u-1,y-v-1,'#0a0a18',4,5);dot(g,x+u,y-v,'#2a2a44',2,3);}if(!c.torre)dot(g,x-w+2,y-4,'#0a0a18',3,5);}
+      // Escadinhas de pedra de uma casa a outra, e um poste em cada curva.
+      for(let i=1;i<CASAS.length;i++){const a=CASAS[i-1],b=CASAS[i];if(Math.hypot(a.lon-b.lon,a.lat-b.lat)>.52)continue;for(let j=2;j<15;j++){const k=j/16,p=noGlobo(cx,cy,a.lon+(b.lon-a.lon)*k,a.lat+(b.lat-a.lat)*k+Math.sin(k*Math.PI)*.07);dot(g,p.x-2,p.y+1,css(V.globo[0]),5,1);dot(g,p.x-2,p.y,css(V.globo[5]),4,1);}}
+      // Flores-de-vela: cera que escorreu na relva e endureceu, com o pavio no meio.
+      for(let i=0;i<30;i++){const a=h(i,71)*TAU,r=RAIO*(.58+h(i,72)*.36),x=C.x+Math.cos(a)*r,y=C.y+Math.sin(a)*r;if(trilha(x,y,{n:1,w:1})<16||((x-OX)/OW)**2+((y-OY)/OD)**2<1.5)continue;const p=pe(o,x,y),l=3+F(h(i,3)*6);dot(g,p.x-2,p.y,css(V.relva[0]),6,2);dot(g,p.x-1,p.y-l,'#8c8474',3,l+1);dot(g,p.x-1,p.y-l,'#d8ccb0',1,l);dot(g,p.x-1,p.y-l,'#f0e6cc',3,1);dot(g,p.x,p.y-l-2,'#1a1420',1,2);if(i%3===0)dot(g,p.x+2,p.y-2,'#b8ac94',2,2);}
+    },
     neve(g,o,cx,cy,V){
       // Beiral de neve fofa e, dele, os pingentes.
       for(let i=0;i<520;i++){const a=-.27*Math.PI+i/520*Math.PI*1.04,x=C.x+Math.cos(a)*RAIO,y=C.y+Math.sin(a)*RAIO,p=P(o,x,y),n=R(4+smooth(i,2,23,4)*7+smooth(i,5,7,4)*3);for(let j=-2;j<n;j++)dot(g,p.x,p.y+j,css(V.relva[j<1?5:j<n*.5?4:j<n-1?3:1]));}
@@ -107,6 +119,7 @@
       // Montes que o vento juntou.
       for(const [x,y,r]of[[252,82,13],[300,96,9],[78,176,12],[330,214,12],[176,330,8],[96,286,8]]){const p=pe(o,x,y);for(let v=0;v<r*.75;v++){const l=R(r*1.25*Math.sqrt(1-(v/(r*.75))**2));for(let j=-l;j<=l;j++){const k=3.3+v/r*2-j/l*.9+(h(j+30,v)-.5)*.5;dot(g,p.x+j,p.y-v,css(V.relva[clamp(F(k),2,5)]));}}dot(g,p.x-r,p.y+1,css(V.relva[1]),r*2,1);}
     }};
+  const CASAS=[[-.98,.34,5,9],[-.72,.2,6,11],[-.52,.52,7,12],[-.34,.2,5,16,1],[-.16,.66,6,10],[.04,.3,8,13],[.24,.78,5,9],[.3,.22,5,10],[.5,.5,6,17,1],[.68,.24,7,11],[.92,.46,5,9],[-.42,.92,5,8],[.02,1.04,5,8]].map(([lon,lat,w,a,torre])=>({lon,lat,w,a,torre,janelas:torre?[[-1,a-4],[-1,a-10]]:w>6?[[-4,a-4],[2,a-4],[2,4]]:[[0,a-4]]}));
   const LUMES=[[-.72,.2],[.2,.3],[.84,.24],[-.24,.62]],CRISTAIS=[[-.62,.16,30,5,-.16],[-.5,.24,42,6,.02],[-.36,.2,22,4,.2],[.5,.12,26,5,-.12],[.62,.2,38,6,.08],[.78,.1,20,4,.26],[.08,.34,24,5,0]];
   function bake(room){
     const V=VERSAO[room.ilha],vultos=room.props.filter(p=>p.kind!=='hallFogueira').map(p=>{const w=(p.footprint?.w||(p.r||9)*2)/2,d=(p.footprint?.d||(p.r||9)*2)/2,l=Math.hypot(p.x-FX,p.y-FY)||1;return{x:p.x,y:p.y,w,d,r:p.kind==='hallCaldeirao'?17:p.kind==='hallLampiao'?4:Math.max(6,Math.min(w,d)),c:(p.x-FX)/l,s:(p.y-FY)/l,n:clamp((p.height||20)*.9,22,64)};});
@@ -209,7 +222,15 @@
     bola(g,x,y-25,8);dot(g,x-4,y-27,'#0c1220',2);dot(g,x+2,y-27,'#0c1220',2);dot(g,x-1,y-24,'#c8743c',5,2);dot(g,x+3,y-23,'#8a4424',2,1);for(let i=-2;i<3;i++)dot(g,x+i,y-21+(Math.abs(i)<2?1:0),'#24324c');
     for(let i=-7;i<=7;i++){const d=R(Math.sqrt(49-i*i)*.3);dot(g,x+i,y-18+d,'#243c5c',1,4);dot(g,x+i,y-18+d,i%4?'#4c7c9c':'#a8d0dc',1,3);}for(let i=0;i<9;i++)dot(g,x-7-R(i*.4+v*i*.12),y-16+i,i%4?'#3c6484':'#a8d0dc',3,1);
     glow(g,x,y-20,30,'#9cc4e8',.12);};
-  Object.assign(Hall.COVER,{hallBonequinho:[16,38],hallCaldeirao:[28,68],hallForja:[44,150],hallBigorna:[14,34],hallLampiao:[14,62],hallArvorinha:[44,116],hallRedoma:[20,52]});
+  // Uma janela sem casa: batente de madeira, a cortina que respira e a vela no peitoril.
+  const janela=(()=>{const c=document.createElement('canvas');c.width=60;c.height=84;const g=c.getContext('2d'),M=MADEIRA,x=30,y=76;g.fillStyle='rgba(6,6,20,.5)';for(let j=-5;j<=5;j++){const l=R(23*Math.sqrt(1-j*j/30));g.fillRect(x-l,y+j,l*2,1);}
+    const viga=(a,b,w,q)=>{dot(g,a-1,b-1,INK,w+2,q+2);for(let j=0;j<q;j++)for(let i=0;i<w;i++)dot(g,a+i,b+j,css(M[clamp(F(3.2-(w>q?j/q:i/w)*2+(h(w>q?i>>3:i,w>q?j:j>>3,a)-.5)*1.3),1,5)]));};
+    viga(x-19,y-62,5,62);viga(x+14,y-62,5,62);viga(x-22,y-68,44,6);for(let i=0;i<48;i++){const v=R(7*Math.sin(i/47*Math.PI));dot(g,x-24+i,y-69-v,INK,1,v+3);dot(g,x-24+i,y-68-v,css(M[i<24?4:3]),1,2);dot(g,x-24+i,y-66-v,css(M[2]),1,Math.max(0,v-1));}
+    viga(x-1,y-61,2,36);viga(x-14,y-45,28,2);viga(x-25,y-26,50,5);for(let i=0;i<4;i++)viga(x-14+i*7,y-20,6,14+(i%2)*2);return c;})();
+  D.hallJanelinha=(g,q,p,t)=>{const x=R(q.x),y=R(q.y),f=pisca(t,2),v=Math.sin(t*1.1);glow(g,x,y-40,40,'#ffc878',.2+.06*f);g.globalAlpha=.3+.05*f;dot(g,x-14,y-61,'#ffcf80',28,35);g.globalAlpha=1;g.drawImage(janela,x-30,y-76);
+    for(const s of[-1,1])for(let j=0;j<33;j++){const l=9-Math.sin(j/33*Math.PI)*3.4+(j>24?(j-24)*.32:0)+v*.9*j/33,a=s<0?x-14:x+14-l;for(let i=0;i<l;i++)dot(g,a+i,y-61+j,(F(i+j*.14)%3===0)?'#8c7cae':j%8===7?'#e8dcf0':'#b8a8d0');}
+    dot(g,x-5,y-28,INK,11,3);dot(g,x-4,y-28,'#c8a45c',9,1);dot(g,x-4,y-27,'#7c5a30',9,1);dot(g,x-3,y-38,INK,6,10);dot(g,x-2,y-37,'#e8dcc0',4,9);dot(g,x+1,y-37,'#b8a888',1,9);dot(g,x-2,y-35,'#fff6dc',1,5);labareda(g,x,y-38,2.4,9+f*2,t,1);glow(g,x,y-43,17,'#ffd890',.42+.12*f);};
+  Object.assign(Hall.COVER,{hallJanelinha:[24,72],hallBonequinho:[16,38],hallCaldeirao:[28,68],hallForja:[44,150],hallBigorna:[14,34],hallLampiao:[14,62],hallArvorinha:[44,116],hallRedoma:[20,52]});
 
   /* ---------- Vida ---------- */
   const seen=(q,v,m)=>q.x>-m&&q.y>-m&&q.x<v.w+m&&q.y<v.h+m;
@@ -227,15 +248,18 @@
       dot(g,x-2,y+3,'#3a2620',5,1);dot(g,x-3,y+4,'#3a2620',7,6);dot(g,x-2,y+4,c,5,6);dot(g,x-1,y+5,l,3,4);dot(g,x-2,y+7,'#8a4c2c',5,1);dot(g,x-1,y+7,c,3,1);dot(g,x-2,y+10,'#3a2620',5,1);dot(g,x,y+11,c,1,2);});
   }
   // Luz que multiplica: a noite tinge tudo e cada fogo devolve a cor inteira do que alcança, sem névoa por cima.
-  const NOITE={mata:'#8c96b4',vidro:'#968eb6',neve:'#8a9cc4'};let mapa=null;
+  const NOITE={mata:'#8c96b4',vidro:'#968eb6',neve:'#8a9cc4',noite:'#7e80ae'};let mapa=null;
   function luz(g,w,o,view,t){
     const LU=root.AuroraLumen,M=root.AuroraRoomModel;if(!mapa){mapa=document.createElement('canvas');}if(mapa.width!==view.w||mapa.height!==view.h){mapa.width=view.w;mapa.height=view.h;}
     const m=mapa.getContext('2d');m.globalCompositeOperation='source-over';m.globalAlpha=1;m.fillStyle=NOITE[w.room.ilha];m.fillRect(0,0,view.w,view.h);m.globalCompositeOperation='lighter';
     for(const l of w.studyLights){if(l.soft)continue;const q=P(o,l.x,l.y,altura(l.x,l.y)+l.z*.5),r=R(l.radius*M.K*1.45*(1+.03*Math.sin(t*7+l.x)));LU.drawDisc(m,q.x,q.y,LU.disc(l.color,r,R(r*.72),[[0,.95],[.3,.66],[.62,.3],[1,0]],8));}
     m.globalCompositeOperation='source-over';g.save();g.globalCompositeOperation='multiply';g.drawImage(mapa,0,0);g.restore();
     if(w.room.ilha==='mata')for(const [i,[lon,lat]]of LUMES.entries()){const c=P(o,C.x,C.y),p=noGlobo(c.x,c.y,lon,lat);glow(g,p.x,p.y-2,15,'#ffbe68',.24+.07*Math.sin(t*1.1+i*2));}
+    if(w.room.ilha==='noite')janelas(g,o,t);
     if(w.room.ilha==='vidro')for(const [i,[lon,lat,l]]of CRISTAIS.entries()){const c=P(o,C.x,C.y),p=noGlobo(c.x,c.y,lon,lat);glow(g,p.x,p.y+l*.5,17,'#e08cc0',.16+.06*Math.sin(t*.9+i));}
   }
+  // Cada janela da cidade tem a sua hora: umas ficam, outras se apagam e tornam a acender.
+  function janelas(g,o,t){const c=P(o,C.x,C.y);CASAS.forEach((k,i)=>k.janelas.forEach(([u,v],j)=>{const s=Math.sin(t*(.13+.1*h(i,j,3))+h(i,j)*9);if(s<-.1)return;const p=noGlobo(c.x,c.y,k.lon,k.lat),a=Math.min(1,(s+.1)*6)*(.9+.1*pisca(t,i+j));g.globalAlpha=a;dot(g,R(p.x)+u,R(p.y)-v,'#ffc868',2,3);dot(g,R(p.x)+u,R(p.y)-v,'#fff0b8',1,2);g.globalAlpha=1;glow(g,R(p.x)+u+1,R(p.y)-v+1,11,'#ffb858',.36*a);}));}
   // Poeira de estrela que gira devagar em volta do planeta: passa por trás e volta pela frente.
   function live(g,w,o,view,t){
     if(w.room.ilha==='neve')root.AuroraSnowbound?.flocos(g,o,t,view); // neva de leve

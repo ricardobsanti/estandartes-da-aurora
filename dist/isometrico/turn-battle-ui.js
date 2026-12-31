@@ -49,7 +49,9 @@
     wind:'M8 2h4v1h1v3h-1v1H1V5h9V4H8zM1 8h13v1h1v3h-1v1h-4v-2h3v-1H1zM1 11h7v1h1v2H8v1H5v-2h2z',
     earth:'M6 2h4v1h2v2h2v4h1v4H1V9h1V6h2V3h2zM6 4v3H4v3h3V7h2V4zM10 8v3h3V8z',
     joint:'M3 2h4v1h1v2H7V4H4v4h2v2H3V9H2V3h1zM9 2h4v1h1v6h-1v1h-3V8h2V4H9v2H8V3h1zM7 6h2v2h1v3H9v3H7v-3H6V8h1z',
+    petAcende:'M8 1c1 3-1 3 1 5 1 0 1-1 1-2 2 2 3 4 3 6a5 5 0 0 1-10 0c0-3 3-4 5-9zM8 9c-1 1-2 2-2 3a2 2 0 0 0 4 0c0-1-1-1-2-3z',
     petAid:'M3 2h4v1h2V2h4v1h1v5h-1v2h-2v2H9v2H7v-2H5v-2H3V8H2V3h1zM7 5v2H5v2h2v2h2V9h2V7H9V5z',
+    wait:'M3 1h10v2h-1v2h-1v1h-1v1H9v2h1v1h1v1h1v2h1v2H3v-2h1v-2h1v-1h1V9h1V7H6V6H5V5H4V3H3zM6 3v1h4V3z',
     petWait:'M3 1h10v2h-1v2h-1v1h-1v1H9v2h1v1h1v1h1v2h1v2H3v-2h1v-2h1v-1h1V9h1V7H6V6H5V5H4V3H3zM6 3v1h4V3z',
     target:'M7 0h2v5H7zM7 11h2v5H7zM0 7h5v2H0zM11 7h5v2h-5zM6 6h4v4H6z',
   };
@@ -75,14 +77,15 @@
       info:f.cast?'Preparando '+TB.MOVES[f.cast.move].name:'Age em '+f.wait+(f.wait===1?' turno':' turnos'),extra:f.e.hp+'/'+f.e.maxHp}))};
   }
   function renderOrder(b){
-    const Art=root.AuroraTurnBattleArt,list=TB.forecast(b,5),kind=a=>a.who?a.who.type:a.ally?b.ally.def.id:'aurora',name=a=>a.who?a.who.tag:a.ally?b.ally.def.pet:'Aurora';
+    // Com todos os lampiões apagados, ninguém sabe de quem é a próxima vez.
+    const Art=root.AuroraTurnBattleArt,cego=!!b.postes&&TB.acesos(b)===0,list=TB.forecast(b,5),kind=a=>a.who?cego&&a.who!==b.act?.foe?'escuro':b.orven?.parte===3?'orvenVela':a.who.type:a.ally?b.ally.def.id:'aurora',name=a=>a.who?cego&&a.who!==b.act?.foe?'…':a.who.tag:a.ally?b.ally.def.pet:'Aurora';
     const target=b.phase==='command'&&b.menu.level==='target'?TB.targets(b)[b.menu.target]:null;
     const rows=list.map(a=>name(a)+(a.release||'')+(Art.face(kind(a)).done?'':'~')),key=rows.join('|');
     if(key!==lastOrder){
       // A fila andou: a folha sobe uma linha, em vez de trocar de repente.
       const moved=lastOrder&&lastOrder.split('|').slice(1).every((r,i)=>r===rows[i]);
       order.list.replaceChildren(...list.map((a,i)=>{
-        const li=document.createElement('li'),c=document.createElement('canvas'),s=document.createElement('span'),note=a.release?TB.MOVES[a.release].note||TB.MOVES[a.release].name:i?'':'Agora';
+        const li=document.createElement('li'),c=document.createElement('canvas'),s=document.createElement('span'),note=cego&&a.who?'':a.release?TB.MOVES[a.release].note||TB.MOVES[a.release].name:i?'':'Agora';
         li.className=(a.who?a.who.def.boss?'boss':'foe':a.ally?'hero ally':'hero')+(i?'':' now')+(a.release?' heavy':'');
         c.width=c.height=24;c.getContext('2d').drawImage(Art.face(kind(a)),0,0);
         s.textContent=name(a);
@@ -124,7 +127,7 @@
     world=w;
     if(!warmed)warm(w,ctx.view);
     const b=w?.battle;
-    document.body.classList.toggle('in-battle',!!b);
+    document.body.classList.toggle('in-battle',!!b||w?.room?.velaAt!==undefined);
     if(!b){root.AuroraJointFilm?.update(w,false);if(!el.classList.contains('warming'))set(el,'hidden',true);lastOrder='';return;}
     set(el,'hidden',false);
     const shown=b.zoom>.5&&!['outro'].includes(b.phase);
@@ -134,10 +137,10 @@
     el.classList.toggle('cine',shown&&!!b.act?.cine?.(b.act.t)); // golpe conjunto: tarjas fechadas e folhas recolhidas
     // Mini-chefe no alto.
     const be=b.boss.e;
-    set(boss.name,'textContent',b.boss.def.name+(b.boss.fury?(b.boss.def.fem?' · Enfurecida':' · Enfurecido'):''));
+    set(boss.name,'textContent',b.orven?['Orven, o Regente Vazio','O Vazio','Orven'][b.orven.parte-1]:b.boss.def.name+(b.boss.fury?(b.boss.def.fem?' · Enfurecida':' · Enfurecido'):''));
     style(boss.fill,'width',pct(Math.max(0,be.hp)/be.maxHp));
     style(boss.chip,'width',pct(Math.max(0,be.chip??be.hp)/be.maxHp));
-    boss.root.classList.toggle('fury',!!b.boss.fury);
+    boss.root.classList.toggle('fury',!!b.boss.fury);style(boss.fill.parentElement,'visibility',b.orven?.parte===3?'hidden':'visible'); // de joelhos, já não há o que derrubar
     // Fila de turnos.
     const fight=['command','act','enemy'].includes(b.phase);
     order.root.classList.toggle('open',shown&&fight);if(fight)renderOrder(b);

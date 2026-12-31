@@ -98,6 +98,42 @@
       name: 'Larva de Coral', element: 'Coral / Maré', pace: 'Muito rápido',
       text: 'Pequena, rápida e sempre em bando.',
     },
+    breu: {
+      name: 'Breu', element: 'Escuro / Eco', pace: 'Lento',
+      text: 'O escuro também sente falta de companhia. Junta-se pelos cantos, abre dois olhos e vai atrás de qualquer coisa que brilhe.',
+    },
+    mariposaoca: {
+      name: 'Mariposa Oca', element: 'Papel / Cinza', pace: 'Veloz',
+      text: 'Bebe a luz e nunca se enche: por dentro não há onde guardá-la. As asas ainda trazem desenhados os olhos de quem a viu passar.',
+    },
+    carregador: {
+      name: 'Carregador', element: 'Pano / Saudade', pace: 'Fujão',
+      text: 'Recolhe tudo o que ficou sozinho, para que ninguém dê pela falta. Não sabe o que fazer com as coisas; só não suporta vê-las esquecidas.',
+    },
+    semrosto: {
+      name: 'Sem-Rosto', element: 'Tinta / Os quatro', pace: 'Inconstante',
+      text: 'Alguém encomendou um retrato e não soube dizer de quem. O pintor esperou, a tela esperou, e um dia ela desceu da parede para perguntar.',
+    },
+    debaixo: {
+      name: 'Bicho de Debaixo', element: 'Poeira / Medo', pace: 'À espreita',
+      text: 'Guarda tudo o que cai atrás da cama: botões, bolinhas de vidro, um pé de meia. Agarra tornozelos porque ninguém lhe ensinou a pedir colo.',
+    },
+    cuco: {
+      name: 'Cuco Sem Hora', element: 'Madeira / Mola', pace: 'Pontual',
+      text: 'Foi feito para cantar uma vez por hora. Desde que a hora parou de vir, ele sai para procurá-la, bate em quem encontra e volta para casa sem ter cantado.',
+    },
+    tecela: {
+      name: 'Tecelã do Esquecimento', element: 'Linha / Silêncio', pace: 'Minichefe',
+      text: 'Bordava o nome de cada criança que nascia no reino. Mandaram que desfizesse os pontos, um por um. Ela guarda as linhas no vestido, porque não teve coragem de jogar nenhuma fora.',
+    },
+    orven: {
+      name: 'Orven, o Regente Vazio', element: 'Vazio / Memória', pace: 'Guardião final',
+      text: 'Tirou de cada guardião aquilo que mais doía e guardou tudo numa sala só. Prometeu a si mesmo um mundo onde ninguém sentisse falta de ninguém. Começou por ele.',
+    },
+    acendedor: {
+      name: 'Acendedor sem Chama', element: 'Ferro / Pavio', pace: 'Minichefe',
+      text: 'Acendia as ruas da cidade, um lampião por noite, até que alguém lhe pediu que apagasse todos. Obedeceu. A última chama que apagou foi a dele.',
+    },
   };
 
   const state = {

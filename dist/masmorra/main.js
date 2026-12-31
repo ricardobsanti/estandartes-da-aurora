@@ -112,6 +112,7 @@
   const KEYMAP = {
     KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right',
     KeyJ: 'attack', KeyK: 'special', KeyQ: 'technique', KeyR: 'swapSkill', KeyF: 'interact', KeyV: 'jump', Space: 'roll', ShiftLeft: 'roll', KeyE: 'potion', KeyC: 'brew', KeyL: 'block',
+    Digit1: 'pet:fire', Digit2: 'pet:water', Digit3: 'pet:wind', Digit4: 'pet:earth', Numpad1: 'pet:fire', Numpad2: 'pet:water', Numpad3: 'pet:wind', Numpad4: 'pet:earth', // Labirinto sem Luz: troca de companheiro
     Enter: 'confirm', NumpadEnter: 'confirm', Backspace: 'back', KeyX: 'back',
   };
   addEventListener('keydown', (e) => {
@@ -145,7 +146,7 @@
   const pausePanel = document.createElement('div');
   pausePanel.id = 'pausePanel'; pausePanel.className = 'veil'; pausePanel.hidden = true;
   pausePanel.setAttribute('role', 'dialog'); pausePanel.setAttribute('aria-modal', 'true'); pausePanel.setAttribute('aria-labelledby', 'pauseTitle');
-  pausePanel.innerHTML = '<section class="pause-col"><h1 id="pauseTitle">Pausa</h1><nav class="game-menu"><button id="resumeGame" class="primary">Continuar</button><button id="pauseMap">Mapa</button><button data-sheet="options">Opções</button><button id="pauseRestart">Recomeçar capítulo</button><a id="pauseQuit" href="../#patio">Voltar a Kalandra</a></nav></section>';
+  pausePanel.innerHTML = '<section class="pause-col"><h1 id="pauseTitle">Pausa</h1><nav class="game-menu"><button id="resumeGame" class="primary">Continuar</button><button id="pauseMap">Mapa</button><button data-sheet="options">Opções</button><button id="pauseSala" hidden>Recomeçar a sala</button><button id="pauseRestart">Recomeçar capítulo</button><a id="pauseQuit" href="../#patio">Voltar a Kalandra</a></nav></section>';
   stage.append(pausePanel);
   function utilityIcon(name) {
     const paths = {
@@ -168,6 +169,7 @@
     const was = paused;
     paused = !!value && running && world?.hero.state !== 'dead';
     pausePanel.hidden = !paused; document.body.classList.toggle('game-paused', paused);
+    $('pauseSala').hidden = !world?.room?.lab;
     if (was !== paused) { window.AuroraSound?.pause(paused); window.AuroraSound?.ui(paused ? 'open' : 'close'); }
     if (!paused) window.AuroraGameMenu?.closeSheet();
     if (paused) $('resumeGame').focus();
@@ -183,6 +185,9 @@
   $('touchActions').append(jumpButton);
   jumpButton.addEventListener('pointerdown',e=>{e.preventDefault();if(running&&!paused&&!Menu.state.open)pressed.add('jump');});
   $('resumeGame').onclick = () => setPaused(false);
+  $('pauseSala').onclick = () => { if (!paused) return; setPaused(false); foraDoPasso(() => window.AuroraLab.recomeca(world)); };
+  // O que acontece fora do passo do combate deixa os eventos para o próximo quadro.
+  function foraDoPasso(fn) { const antes = world.events.length; fn(); (world.pending || (world.pending = [])).push(...world.events.splice(antes)); }
   $('pauseMap').onclick = () => {
     if (!paused || Menu.state.open) return;
     resetInput(); pausePanel.hidden=true;
@@ -272,7 +277,7 @@
 
   const Gamepad = window.AuroraGamepad;
   const padActions = { a:'roll', x:'attack', rb:'special', rt:'technique', y:'swapSkill', ls:'interact', rs:'brew' };
-  let padFrame;
+  let padFrame, padMira = false;
   function pollPad(now) {
     padFrame = Gamepad.read(now);
     const { held: buttons, tap, nav } = padFrame;
@@ -289,7 +294,7 @@
       held.padBlock = false; held.padRoll = false;
       if (Menu.state.open) { if(tap.b||tap.menu||tap.view)Menu.key('Escape'); else if(nav)Menu.key(Gamepad.arrows[nav]); else if(tap.a)Menu.key('Enter'); else if(tap.x)Menu.key('Delete'); return; }
       if (tap.b || tap.menu) setPaused(false);
-      else Gamepad.navigate(pausePanel, padFrame);
+      else { window.AuroraCheats?.segura(buttons.x); Gamepad.navigate(pausePanel, padFrame); }
       return;
     }
     if (!running) {
@@ -318,6 +323,10 @@
       return;
     }
     if (tap.view) return openMenu();
+    // Analógico direito: uma direção para cada companheiro (vale ao empurrar, e só de novo depois de soltar).
+    const mira = padFrame.mira || { x: 0, y: 0 }, forte = Math.hypot(mira.x, mira.y) > .6;
+    if (forte && !padMira && world.equipe) pressed.add('pet:' + (Math.abs(mira.x) > Math.abs(mira.y) ? (mira.x > 0 ? 'wind' : 'water') : (mira.y > 0 ? 'earth' : 'fire')));
+    padMira = forte || padMira && Math.hypot(mira.x, mira.y) > .3;
     held.padBlock = buttons.lb || (!world.floor.chapter && buttons.lt);
     held.padRoll = buttons.a;
     if (transition) return;
@@ -350,6 +359,7 @@
     const input = {
       move: { x, y }, attack: pressed.has('attack'), roll: pressed.has('roll'), potion: pressed.has('potion') || menuPotion, brew: pressed.has('brew') || menuBrew, special: pressed.has('special'),
       skill: pressed.has('technique') ? 'technique' : null, swapSkill: pressed.has('swapSkill'),
+      pet: [...pressed].find((k) => k.startsWith('pet:'))?.slice(4) || null,
       interact: pressed.has('interact'), jump: pressed.has('jump'),
       block: keys.has('block') || held.mouseBlock || held.touchBlock || held.padBlock,
       rollHeld: keys.has('roll') || held.touchRoll || held.padRoll,
@@ -370,7 +380,7 @@
   function battleInput() {
     const nav = ['up', 'down', 'left', 'right'].find(k => pressed.has(k)) || null;
     const confirm = ['confirm', 'attack', 'interact', 'roll'].some(k => pressed.has(k));
-    const input = { nav, confirm, press: confirm, back: pressed.has('back'), boost: ['boost', 'block', 'swapSkill'].some(k => pressed.has(k)) };
+    const input = { nav, confirm, press: confirm, back: pressed.has('back'), pet: ['fire', 'water', 'wind', 'earth'].find(e => pressed.has('pet:' + e)) || null, boost: ['boost', 'block', 'swapSkill'].some(k => pressed.has(k)) };
     pressed.clear(); menuPotion = menuBrew = false;
     return input;
   }
@@ -490,7 +500,7 @@
   // Queda ou subida entre salas que não são vizinhas: passa o filme, se houver, e só então troca de sala.
   function viaja(v) {
     const to = [...world.floor.rooms.values()].find(r => r.id === v.sala), from = world.room;
-    const vai = () => { transition = { from, to, dir: null, onde: v.onde, chega: v.chega, t: filme ? .45 : 0 }; };
+    const vai = () => { transition = { from, to, dir: null, porta: v.porta || null, onde: v.onde, chega: v.chega, t: filme ? .45 : 0 }; };
     const filme = !!window.AuroraFilme?.play(v.filme, { onDone: vai });
     if (!filme) vai();
   }
@@ -518,7 +528,7 @@
           world.hero.x += sx * 30 * dt; world.hero.y += sy * 30 * dt; world.hero.walk += 30 * dt; world.hero.moving = true;
         }
         if (transition.t >= 0.5) {
-          C.enterRoom(world, transition.to, transition.dir);
+          C.enterRoom(world, transition.to, transition.dir || transition.porta);
           transition.chega?.(world);
           if (transition.onde) { Object.assign(world.hero, transition.onde, { state: 'move', t: 0, lift: 0 }); C.freeHero(world); }
           transition.entered = true;
@@ -540,8 +550,11 @@
       return;
     }
     if (world.finished) return;
+    if (window.AuroraCheats) foraDoPasso(() => window.AuroraCheats.tick(world, dt));
     if (Iso?.battle?.(world)) {
-      Iso.battleStep(world, battleInput(), dt);
+      const mando = battleInput();
+      if (mando.pet && world.equipe) foraDoPasso(() => window.AuroraCompanion.troca(world, mando.pet));
+      Iso.battleStep(world, mando, dt);
       handleEvents(world.events);
       window.AuroraSound?.events(world.events);
       window.AuroraSound?.frame(world, dt);
@@ -550,6 +563,7 @@
     }
     let input=readInput();
     if(Menu.state.open)return;
+    if (input.pet && world.equipe) foraDoPasso(() => window.AuroraCompanion.troca(world, input.pet));
     if (input.interact && Iso?.collect?.(world)) {
       openMenu('techniques');
       return;
@@ -718,11 +732,11 @@
     hg.setTransform(1, 0, 0, 1, 0, 0); hg.clearRect(0, 0, hudCanvas.width, hudCanvas.height);
     hg.setTransform(hudView.dpr, 0, 0, hudView.dpr, 0, 0);
     // Na batalha a ficha da Aurora e o nome do mini-chefe vêm do painel da luta (turn-battle-ui.js).
-    if (!world.battle) {
+    if (!world.battle && world.room.velaAt === undefined) {
       R.drawHud(hg, world, hudView, { touch });
       if(Iso&&window.AuroraIsoScenery)window.AuroraHud?.places?.(hg,window.AuroraIsoScenery.labels,hudView);
       Iso?.drawHud?.(hg, world, hudView);
-    }
+    } else window.AuroraLabArt?.hud(hg, world, hudView);
     window.AuroraTurnBattleUI?.update(world, { camera: Iso?.lastCamera, view, pad: Gamepad.active });
     window.AuroraHud?.notifications?.(hg,toasts,hudView,{touch});
   }

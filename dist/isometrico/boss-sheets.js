@@ -2,7 +2,7 @@
  * pelo estado do combate e a queda, que fica em cena depois que o chefe sai da lista de inimigos. Nada aqui muda a luta. */
 (function(root){
   'use strict';
-  const M=root.AuroraRoomModel,V='?v=0.64.1',R=Math.round,TAU=Math.PI*2,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+  const M=root.AuroraRoomModel,V='?v=0.65.0',R=Math.round,TAU=Math.PI*2,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
   const ATLAS=root.AuroraBossAtlas,loaded={},cells={},hash=n=>{const s=Math.sin(n*127.1+11.7)*43758.5453;return s-Math.floor(s);};
   function load(type){
     if(loaded[type])return loaded[type];
@@ -61,7 +61,7 @@
   // Depois da sombra do salão, o chefe recebe a própria luz de volta: o mesmo quadro somado, ponto sobre ponto.
   const marks=[];
   function mark(w,type,n,x,y,flip,k=.3){if(marks.length&&marks[0].w!==w)marks.length=0;marks.push({type,n,x,y,flip,k,w});}
-  function relight(g,w){const list=marks.splice(0).filter(l=>l.w===w);if(!list.length)return;g.save();g.globalCompositeOperation='lighter';for(const l of list){g.globalAlpha=l.k;blit(g,l.type,l.n,l.x,l.y,l.flip);}g.restore();}
+  function relight(g,w){const list=marks.splice(0).filter(l=>l.w===w);if(!list.length)return;g.save();g.globalCompositeOperation='lighter';for(const l of list){g.globalAlpha=l.k;if(l.pinta){l.pinta(g,l.k);continue;}blit(g,l.type,l.n,l.x,l.y,l.flip);}g.restore();}
   const GLOWS={vigia:[[96,190,178],[150,112,220],[232,104,92]],regente:[[90,190,130],[214,110,180],[236,140,64]],cervalAntigo:[[96,196,170],[84,160,236],[240,176,84]]};
   function light(w){const e=w.enemies.find(e=>e.boss&&e.dying<0),t=e&&(e.type==='sentinela'?'vigia':e.type),c=GLOWS[t];if(!c)return[];
     return[{x:e.x,y:e.y,z:34,radius:w.bossState?.cast?136:112,color:c[(w.bossState?.phase||1)-1],soft:true}];}
@@ -89,5 +89,7 @@
     const [x,y,w,h]=root.AuroraCreatures.bounds(im),s=Math.min((size-4)/w,(size-4)/h);g.imageSmoothingEnabled=false;
     g.drawImage(im,x,y,w,h,R((size-w*s)/2),R((size-h*s)/2),R(w*s),R(h*s));return true;
   }
-  root.AuroraBossSheets={relight,mark,light,load,frames,fall,cell,blit,draw,pick,corpse,drawCorpse,portrait,ATLAS};
+  // Quem tem folha própria (Orven) pede de volta a sua luz com a própria pintura.
+  function marca(w,pinta,k){marks.push({w,pinta,k});}
+  root.AuroraBossSheets={marca,relight,mark,light,load,frames,fall,cell,blit,draw,pick,corpse,drawCorpse,portrait,ATLAS};
 })(window);

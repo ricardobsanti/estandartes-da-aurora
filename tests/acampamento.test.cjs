@@ -4,7 +4,7 @@ const D=require('../dist/masmorra/dungeon.js'),C=require('../dist/masmorra/comba
 const Camp=require('../dist/masmorra/acampamento.js'),Room=require('../dist/isometrico/camp-room.js'),Items=require('../dist/masmorra/items.js');
 require('../dist/isometrico/long-hall.js');
 const TB=require('../dist/isometrico/turn-battle.js'),{create}=require('../dist/kalandra/campaign.js'),KEY='estandartes-kalandra:v1',DT=1/60,none={};
-const CAMPOS=[['glasshouse','camp'],['forest','lanternCamp']];
+const CAMPOS=[['glasshouse','camp'],['forest','lanternCamp'],['mountain','campo'],['lab','campo']];
 const world=(id,seed=7)=>{const w=C.createWorld(seed);M.prepare(w,id);return w;};
 const sala=(w,id)=>[...w.floor.rooms.values()].find(r=>r.id===id);
 const com=(w,itens)=>{w.bag.slots=w.bag.slots.map(()=>null);for(const [id,n]of Object.entries(itens))assert.ok(Bag.add(w.bag,id,n),id);return w;};

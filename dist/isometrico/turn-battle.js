@@ -79,6 +79,16 @@
     // Reza no alto do campanário. Tira a voz dos comandos: o último usado (Voto) ou, enquanto reza enfurecido, todos os que ela usar.
     monge:{name:'Monge do Sino Mudo',short:'Monge',hp:1030,speed:2,first:2,approach:48,radius:16,height:96,hit:[-4,38],num:90,boss:true,prize:'bordaoMudo',material:'stone',rage:'O Monge arranca o próprio voto!',
       pattern:['martelo','voto','corda','dobreMudo'],fury:['silencio','martelo','corda','dobreMudo','voto'],furyAt:.5},
+    // Apaga um lampião do campo a cada golpe (apaga). Com menos luz, os golpes nele quase não acham corpo; enfurecido, bebe a brasa (bebe).
+    acendedor:{name:'Acendedor sem Chama',short:'Acendedor',hp:1010,speed:2,first:2,approach:54,radius:15,height:98,hit:[-2,40],num:92,boss:true,prize:'varaVigilia',material:'stone',rage:'Uma luz roubada arde na cabeça do Acendedor!',
+      pattern:['apagador','cinzas','ultimaLuz','passo'],fury:['chamaPresa','passo','ultimaLuz','apagador','cinzas'],furyAt:.5},
+    // Tece fios em volta de si (tece): só o elemento do primeiro o parte, o errado embaralha tudo; enquanto houver fio, a Aurora esquece um comando.
+    tecela:{name:'Tecelã do Esquecimento',short:'Tecelã',hp:1060,speed:2,first:2,approach:50,radius:17,height:98,hit:[-2,38],num:92,boss:true,prize:'tesouraNomes',fem:true,material:'cloth',rage:'Os pontos se desfazem: a Tecelã abre os olhos!',
+      pattern:['retece','agulhas','mortalha','lancadeira'],fury:['retece','lancadeira','mortalha','agulhas'],furyAt:.5},
+    // Chefe final. Três partes (b.orven): heranças dos guardiões; companheiros apagados um a um; e a vela, que só cresce se ninguém bater.
+    orven:{name:'Orven, o Regente Vazio',short:'Orven',hp:1280,speed:1,first:1,approach:46,radius:16,height:104,hit:[-2,44],num:98,boss:true,final:true,material:'cloth',rage:'O capuz se esvazia: não há mais ninguém ali',
+      pattern:['hVigia','maoVazia','hRegente','coroaOca','hCervo','maoVazia','hGuardia','coroaOca'],fury:['apagar','ninguem','apagar','maoVazia','apagar','ninguem','coroaOca','apagar'],furyAt:.5},
+    mariposaoca:{name:'Mariposa Oca',short:'Mariposa',hp:108,speed:3,first:2,approach:24,radius:9,height:58,hit:[0,30],num:52,fem:true,material:'ichor',pattern:['bebeLuz','cinzaAsas']},
     novico:{name:'Noviço Oco',short:'Noviço',hp:110,speed:3,first:2,approach:30,radius:9,height:70,hit:[0,30],num:60,material:'ichor',pattern:['sineta','habito']},
     badalo:{name:'Badalo',short:'Badalo',hp:120,speed:3,first:3,approach:28,radius:10,height:46,hit:[0,18],num:42,material:'stone',pattern:['bigorna','carrilhao']},
     fiandeira:{name:'Fiandeira',short:'Fiandeira',hp:102,speed:3,first:2,approach:30,radius:9,height:66,hit:[4,28],num:58,fem:true,material:'stone',pattern:['laco','costura']},
@@ -149,6 +159,20 @@
     dobreMudo:{name:'Dobre Mudo',note:'Dobre',cast:2,ranged:true,locks:['corte','gelo','corte'],furyLocks:['corte','gelo','luz','corte'],hits:BossMoves.TIMES.dobreMudo.hit,damage:[12,9,9,24]},
     // emudece: até o golpe sair, cada comando usado não pode ser repetido.
     silencio:{name:'Grande Silêncio',note:'Silêncio',cast:3,ranged:true,emudece:true,locks:['corte','gelo','brasa','luz'],hold:'still',hits:BossMoves.TIMES.silencio.hit,damage:[9,9,9,28]},
+    apagador:{name:'Apagador',apaga:1,hits:BossMoves.TIMES.apagador.hit,damage:[14,18],heavy:true},
+    cinzas:{name:'Chuva de Cinzas',note:'Cinzas',ranged:true,apaga:1,hits:BossMoves.TIMES.cinzas.hit,damage:[9,9,9,13]},
+    passo:{name:'Passo no Escuro',note:'Passo',apaga:1,hits:BossMoves.TIMES.passo.hit,damage:[12,20],heavy:true},
+    // Puxa para a cabeça todas as luzes que ainda houver no campo e as devolve de uma vez: quanto mais lampiões acesos, mais forte.
+    ultimaLuz:{name:'Última Luz',cast:2,ranged:true,apaga:4,colhe:.09,locks:['corte','brasa','corte'],furyLocks:['corte','gelo','luz','corte'],hits:BossMoves.TIMES.ultimaLuz.hit,damage:[9,9,9,27]},
+    // A chama roubada: a brasa a alimenta (cresceCom) e não o fere; o gelo entra dobrado e a apaga.
+    chamaPresa:{name:'Chama Roubada',note:'Chama',cast:2,ranged:true,bebe:'brasa',apagaCom:'gelo',cresce:[4,6],warn:'A chama cresceu!',locks:['gelo','corte','gelo'],hold:'cheio',hits:BossMoves.TIMES.chamaPresa.hit,damage:[12,19]},
+    retece:{name:'Fio do Esquecimento',note:'Fio',ranged:true,tece:true,hits:BossMoves.TIMES.retece.hit,damage:[13]},
+    agulhas:{name:'Chuva de Agulhas',note:'Agulhas',ranged:true,hits:BossMoves.TIMES.agulhas.hit,damage:[9,9,9,17]},
+    lancadeira:{name:'Lançadeira',ranged:true,hits:BossMoves.TIMES.lancadeira.hit,damage:[14,19],heavy:true},
+    // Cada fio ainda esticado aperta mais a mortalha (fios: dano a mais por fio).
+    mortalha:{name:'Mortalha de Nomes',note:'Mortalha',cast:2,ranged:true,fios:.1,locks:['corte','brasa','gelo'],furyLocks:['corte','brasa','luz','gelo'],hits:BossMoves.TIMES.mortalha.hit,damage:[9,9,9,28]},
+    ...(root.AuroraLabMoves||require('./lab-moves.js')).MOVES,
+    ...(root.AuroraRegentMoves||require('./lab-regent-moves.js')).MOVES,
     ...Escort.MOVES, // dois golpes para cada monstro da guarda (escort-moves.js)
     esporo:{name:'Esporo',ranged:true,hits:BossMoves.TIMES.esporo.hit,damage:[8]},
     clarao:{name:'Clarão do Abismo',cast:2,locks:['corte','gelo','corte'],furyLocks:['corte','gelo','luz','corte'],
@@ -165,7 +189,7 @@
 
   // Golpe que o inimigo usa no passo dado do seu ciclo.
   const caidos=b=>b.foes.filter(f=>f.dead&&!f.def.boss);
-  function moveAt(b,f,step){const list=f.fury&&f.def.fury?f.def.fury:f.def.pattern,id=list[step%list.length];return MOVES[id].fallen&&!caidos(b).length?MOVES[id].or:id;}
+  function moveAt(b,f,step){if(f.def.final&&b.orven.parte===3)return'calado';const list=f.fury&&f.def.fury?f.def.fury:f.lista||f.def.pattern,id=list[Math.max(0,step)%list.length];return MOVES[id].fallen&&!caidos(b).length||MOVES[id].some&&!b.ally?MOVES[id].or:id;}
   // Levanta de novo quem caiu, com parte da vida.
   function erguer(w,b,scale){
     for(const f of caidos(b)){
@@ -173,6 +197,73 @@
       Object.assign(f,{dead:false,cast:null,stagger:0,burn:0,recoil:0,wait:2,slowed:false,erguido:.8});foeAt(f,f.home.x,f.home.y,unit(b.home.x-f.home.x,b.home.y-f.home.y));
     }
   }
+
+  /* ---------- Lampiões do campo (Acendedor sem Chama) ---------- */
+  // Quanto do golpe acha corpo, conforme quantos lampiões do campo estão acesos.
+  const CORPO=[.22,.5,.74,.9,1],acesos=b=>b.postes?b.postes.filter(p=>p.on).length:4;
+  function apagaPoste(w,b,de){const p=b.postes?.filter(p=>p.on);if(!p?.length)return null;const q=p[(b.turn*7+b.apagou++*3)%p.length];q.on=false;q.at=w.time;q.de=de?{x:de.x,y:de.y}:null;w.events.push({type:'posteApaga',resta:p.length-1});return q;}
+  function acendePoste(w,b,n=1){const p=b.postes?.filter(p=>!p.on)||[];for(const q of p.slice(0,n)){q.on=true;q.at=w.time;q.de=null;}if(p.length)w.events.push({type:'posteAcende',n:Math.min(n,p.length)});return p.length;}
+  // Outro companheiro toma o lugar do que está no campo; não gasta a vez, e cada um guarda o próprio descanso.
+  function trocaPet(w,id){const b=w.battle,a=b?.ally;if(!a||b.phase!=='command'||!Pets.has(id)||a.def.id===id)return false;
+    if(b.orven?.foram.some(q=>q.id===id)){w.events.push({type:'petPreso',element:Pets.PETS[id].element});return false;}
+    (b.descanso||={})[a.def.id]=a.rest;const de=a.p.element;a.def=Pets.PETS[id];a.rest=b.descanso[id]||0;Object.assign(a.p,{id,element:a.def.element,trocou:w.time,born:0});w.hero.elemento=a.def.element;
+    if(b.menu.level==='target'&&b.pending?.kind!=='attack'){b.menu.level='root';b.pending=null;}b.menu.pet=0;b.fx.push({kind:'petBloom',element:a.def.element,x:a.p.x,y:a.p.y,seed:b.turn+3,t:0,life:.6});w.events.push({type:'petTroca',element:a.def.element,de});return true;}
+
+  /* ---------- Fios do esquecimento (Tecelã) ---------- */
+  const ELS=['fire','water','wind','earth'],GUARDA=.35,sorte=(...k)=>{const v=Math.sin(k.reduce((a,b,i)=>a+b*[127.1,311.7,74.7][i],3.3))*43758.5453;return v-Math.floor(v);};
+  const fiosDe=b=>b?.fios?.L.length||0,esquecido=(b,id)=>fiosDe(b)>0&&b.fios.esquece.includes(id);
+  const embaralha=(L,s)=>L.map((v,i)=>[sorte(i,s,1.7),v]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]);
+  function tece(w,b,f){
+    const n=f.fury?4:3,s=b.turn+(b.teceu=(b.teceu||0)+1)*7+(b.novelo??=Math.floor(Math.random()*900));
+    b.fios={L:embaralha(ELS,s).slice(0,n).map((el,i)=>({el,nasce:w.time+i*.09,de:i,mudou:-9})),mortos:[],max:n,esquece:embaralha(['skills','joint','items','dawn'],s+3).slice(0,f.fury?2:1)};
+    w.events.push({type:'fioTece',n});
+  }
+  // Um julgamento por ação: a sequência de golpes de um mesmo comando conta uma vez.
+  function puxaFio(w,b,f,el,junto){
+    const F=b.fios,a=F.L[0];
+    if(a.el===el||junto){F.L.shift();F.mortos.push({...a,quebra:w.time});F.L.forEach((q,i)=>{q.de=i+1;q.mudou=w.time;});w.events.push({type:'fioRompe',element:a.el,resta:F.L.length});
+      if(!F.L.length){f.stagger=.9;if(!f.cast)f.wait=Math.min(f.def.speed+1,f.wait+1);w.events.push({type:'fioAcaba'});}return;}
+    const s=b.turn*3+(b.novelo||0)+(F.erros=(F.erros||0)+1)*11,antes=[...F.L];if(F.L.length<F.max)F.L.push({el:ELS.find(e=>!F.L.some(q=>q.el===e)),nasce:w.time+.2,de:F.max-1,mudou:-9});
+    F.L=embaralha(F.L,s);if(F.L[0]===a&&F.L.length>1)F.L.push(F.L.shift());F.L.forEach(q=>{const i=antes.indexOf(q);if(i>=0){q.de=i;q.mudou=w.time;}});F.erro=w.time;w.events.push({type:'fioErra'});
+  }
+
+  /* ---------- Orven, o Regente Vazio ---------- */
+  const TROPA=['fire','water','wind','earth'],SOBRA=.14,FRASES=['Não olhe.','Vá embora.','Por que você não luta?','…Está quente.'];
+  // Tira de campo o companheiro que está nele; o próximo que restar entra. Sem mais ninguém, a Aurora luta sozinha.
+  function apagaPet(w,b){
+    const O=b.orven,a=b.ally;if(!a||!O)return false;const el=a.def.element;O.foram.push({el,id:a.def.id,at:w.time});(b.descanso||={})[a.def.id]=a.rest;
+    w.events.push({type:'petApaga',element:el,restam:4-O.foram.length});
+    const prox=TROPA.find(e=>w.equipe?.[e]&&!O.foram.some(q=>q.el===e));if(prox)poePet(w,b,a,w.equipe[prox]);
+    else{O.sozinha=a;b.ally=null;a.p.hide=true;a.p.apagado=true;w.hero.elemento=null;b.bond=0;b.bonus=b.again=false;}return true;
+  }
+  function poePet(w,b,a,id){a.def=Pets.PETS[id];a.rest=b.descanso?.[id]||0;Object.assign(a.p,{id,element:a.def.element,trocou:w.time,born:0,hide:false,apagado:false,fairy:false,x:a.home.x,y:a.home.y});b.ally=a;w.hero.elemento=a.def.element;
+    b.fx.push({kind:'petBloom',element:a.def.element,x:a.home.x,y:a.home.y,seed:b.turn+3,t:0,life:.6});}
+  function devolvePet(w,b){
+    const O=b.orven,q=O.foram.pop();if(!q)return false;const a=b.ally||O.sozinha;if(!a)return false;if(b.ally)(b.descanso||={})[a.def.id]=a.rest;O.sozinha=null;O.voltou={el:q.el,at:w.time};
+    poePet(w,b,a,q.id);w.events.push({type:'petVolta',element:q.el,n:4-O.foram.length});return true;
+  }
+  const efeito={apagaPet,levaTodos(w,b){while(b.ally&&apagaPet(w,b));},
+    cresce(w,b){const O=b.orven;if(O.vela<4)O.vela++;O.cresceu=w.time;devolvePet(w,b);b.bond=O.vela>=4&&b.ally?BOND.max:0;w.events.push({type:'velaCresce',n:O.vela});},
+    mingua(w,b){const O=b.orven;for(let n=O.estouro?O.vela:1;n>0&&O.vela>0;n--){O.vela--;apagaPet(w,b);}O.minguou=w.time;O.estouro=false;b.bond=0;w.events.push({type:'velaMingua',n:O.vela});}};
+  // Vez dele na última parte: responde ao que a Aurora fez desde a vez anterior.
+  function vezDaVela(w,b,f){
+    const O=b.orven,bateu=O.bateu;O.bateu=false;f.wait=1;
+    if(bateu){b.banner={kicker:'Orven',text:'Deixe-me apagar!',t:0};return Boss.run('desespero',w,b,f,O.estouro?1.4:1);}
+    b.banner={kicker:'Orven',text:FRASES[Math.min(O.vela,3)],t:0};return Boss.run(O.vela<2?'fraca':'lembra',w,b,f);
+  }
+  function cai(w,b,f){const O=b.orven;O.cair=false;O.parte=3;O.vela=0;O.bateu=false;f.cast=null;f.wait=1;f.stagger=0;f.burn=f.e.burn=0;b.guard=null;b.shield=0;b.tide=0;b.boost=0;b.banner=null;f.e.hp=f.e.chip=Math.round(f.e.maxHp*SOBRA);return Boss.run('quedaOrven',w,b,f);}
+  // Os quatro, juntos, em volta de uma vela. Não é um golpe.
+  function velaAct(w,b){
+    const h=w.hero,a=b.ally,f=b.boss,X={sobe:1.1,voa:2,acende:3.6,luz:4.4,hit:[3.6],end:7.4},home={...b.home},perto={x:lerp(home.x,f.home.x,.5),y:lerp(home.y,f.home.y,.5)},O=b.orven;
+    b.bonus=true;b.banner=null;const cues=[cue(0,()=>{cena(b,{id:'orven_vela',element:'fire',home:{...f.home},hero:home,pet:{...a.home},T:X});w.events.push({type:'velaChama'});}),
+      cue(X.voa,()=>w.events.push({type:'velaVoa'})),cue(X.acende,()=>{O.acesa=w.time;w.events.push({type:'velaAcende'});})];
+    return{kind:'vela',duo:true,element:'fire',strikes:[],end:X.end,cues,pose(w,t){
+      if(t<X.sobe)heroAt(w,home.x,home.y,faceToward(home,f.e));
+      else{const k=smooth((t-X.sobe)/1.3);heroAt(w,lerp(home.x,perto.x,k),lerp(home.y,perto.y,k),faceToward(home,f.e));}
+      h.state='move';h.t=0;petIdle(b);a.p.hide=t>X.sobe;foeAt(f,f.home.x,f.home.y,unit(home.x-f.home.x,home.y-f.home.y));f.e.state='cena';f.e.clip=t<X.acende?['joelho',(t*.7)%1]:['olha',clamp((t-X.acende)/1.6)];
+    },cam:t=>t<X.sobe?{...a.home,z:22,zoom:1.24,rate:4}:t<X.acende?{x:f.home.x,y:f.home.y,z:26,zoom:1.32,rate:2.6}:{x:lerp(home.x,f.home.x,.76),y:lerp(home.y,f.home.y,.76),z:34,zoom:1.44,rate:1.6},cine:()=>true,fim(){f.dead=true;f.cast=null;O.fim=true;}};
+  }
+  const esperaAct=(w,b)=>({kind:'wait',end:.3,strikes:[],cues:[],pose(){heroIdle(w,b);w.hero.state='move';}});
 
   /* ---------- Início ---------- */
   function slotOf(focus,[sx,sy]){const d=fromScreen(sx,sy);return{x:Math.round(focus.x+d.x),y:Math.round(focus.y+d.y)};}
@@ -216,7 +307,10 @@
     w.battle={phase:'intro',t:0,time:0,focus,home,camera,start:{x:h.x,y:h.y},foes,boss:foes[0],ally,who:'hero',shield:0,guard:null,tide:0,again:false,bonus:false,bond:w.testBond?BOND.max:0,
       menu:{level:'root',index:0,sub:0,target:0,pet:0},boost:0,lumes:0,act:null,queue:[],fx:[],zoom:0,turn:0,
       away:null,banner:{kicker:'Mini-chefe',text:title,t:0},brace:0,react:null,freeze:0,surprise:!!opts.surprise,
+      postes:def.postes?def.postes.map(([x,y])=>({x,y,on:true,at:-9})):null,apagou:0,
+      orven:foes[0].def.final?{parte:1,foram:[],vela:0,bateu:false,cair:false,at:w.time}:null,
       stats:{timedHits:0,timedBlocks:0,locks:0,interrupts:0},title,pending:null};
+    if(foes[0].def.final)foes[0].lista=(root.AuroraRegentMoves||require('./lab-regent-moves.js')).roteiro();
     Object.assign(h,{state:'move',t:0,running:true,moving:true,invul:0,attackBuffer:0,rollBuffer:0,skill:null,skillReleased:false,skillBuffer:null,potionBuffer:0,platform:null,air:null,mudo:0,guarda:0});
     w.projectiles=[];w.hitstop=0;w.skillBeat=null;w.dashBeat=null;w.finishBeat=null;
     w.events.push({type:'battleStart'},{type:'bossIntro',battle:true,enemy:foes[0].type});
@@ -240,7 +334,7 @@
   // Comandos sem voz (Monge do Sino Mudo): b.mudos guarda quantos turnos faltam; ATE vale enquanto durar o Grande Silêncio.
   const ATE=99,rezando=b=>alive(b).some(f=>f.cast&&MOVES[f.cast.move].emudece),semVoz=(b,id)=>{const n=b?.mudos?.[id]||0;return n>0&&(n<ATE||rezando(b));};
   // Nunca fica sem o que fazer: se nada mais serve, a espada volta a responder.
-  function emudece(b,list,serve){for(const r of list)if(r.ok&&semVoz(b,r.id)){r.ok=false;r.reason='Sem voz';r.mudo=true;}if(!list.some(r=>r.ok&&(serve[r.id]??true))){const r=list[0];r.ok=true;r.mudo=false;}return list;}
+  function emudece(b,list,serve){for(const r of list)if(esquecido(b,r.id)){r.ok=false;r.reason='Esquecido';r.mudo=true;}for(const r of list)if(r.ok&&semVoz(b,r.id)){r.ok=false;r.reason='Sem voz';r.mudo=true;}if(!list.some(r=>r.ok&&(serve[r.id]??true))){const r=list[0];r.ok=true;r.mudo=false;}return list;}
   function commands(w){
     const h=w.hero,known=Cb().knownSkills(h),tonics=Bag().count(w.bag,'tonic'),cheia=h.energy>=T.special.max-1e-6;
     const frascos=Object.entries(T.hero.brews).map(([id,n])=>({id,label:Bag().items[id]?.name||id,qty:Bag().count(w.bag,id),ok:!cheia,reason:'Energia cheia',info:n>=T.special.max?'Enche toda a energia':'Devolve '+n+' de energia'})).filter(i=>i.qty>0);
@@ -251,6 +345,7 @@
       pet:a?[
         {id:'petStrike',label:a.def.strike.name,ok:true,hint:a.def.strike.text,target:reach==='all'?'all':'one'},
         {id:'petAid',label:a.def.aid.name,ok:!a.rest,reason:'Descansando: volta em '+a.rest+(a.rest===1?' turno':' turnos'),hint:a.def.aid.text},
+        ...(w.battle.postes&&a.def.element==='fire'?[{id:'petAcende',label:'Reacender',ok:acesos(w.battle)<4,reason:'Tudo aceso',hint:'Uma chama para o campo'}]:[]),
         {id:'petWait',label:'Esperar',ok:true,hint:'Passa a vez sem agir'},
       ]:[],
       root:emudece(w.battle,[
@@ -258,7 +353,8 @@
         {id:'skills',label:'Técnicas',ok:skills.length>0,reason:'Nenhuma técnica aprendida',hint:'Gastam energia'},
         {id:'items',label:'Itens',ok:tonics>0||frascos.length>0,reason:'Sem tônicos',hint:frascos.length?'Frascos do cinto':'Tônico: +'+T.hero.potion.heal+' de vida'},
         {id:'dawn',label:'Alvorada',ok:h.energy>=T.special.max-1e-6,reason:'Energia incompleta',hint:'Luz em todos os inimigos'},
-        ...(a?[{id:'joint',label:'Golpe conjunto',ok:w.battle.bond>=BOND.max,reason:Pets.JOINTS[a.def.element].name+': o Laço está em '+Math.floor(w.battle.bond)+'%',hint:Pets.JOINTS[a.def.element].name+': '+Pets.JOINTS[a.def.element].text,one:!!Pets.JOINTS[a.def.element].one}]:[]),
+        ...(a?[{id:'joint',label:'Golpe conjunto',ok:w.battle.bond>=BOND.max&&(w.battle.orven?.parte!==3||w.battle.orven.vela>=4),reason:Pets.JOINTS[a.def.element].name+': o Laço está em '+Math.floor(w.battle.bond)+'%',hint:Pets.JOINTS[a.def.element].name+': '+Pets.JOINTS[a.def.element].text,one:!!Pets.JOINTS[a.def.element].one}]:[]),
+        ...(w.battle.orven?[{id:'wait',label:'Esperar',ok:true,hint:'Passa a vez sem agir'}]:[]),
       ],{skills:skills.some(s=>s.ok),items:tonics>0&&h.hp<h.maxHp||frascos.some(i=>i.ok)}),
       skills,
       items:[{id:'tonic',label:'Tônico',qty:tonics,ok:tonics>0&&h.hp<h.maxHp,reason:tonics?'Vida cheia':'Sem tônicos',info:'Recupera '+T.hero.potion.heal+' de vida'},...frascos],
@@ -293,7 +389,7 @@
     }
     if(!input.confirm)return;
     if(m.level==='root'){
-      const it=top[m[key]];
+      const it=top[m[key]=Math.min(m[key],top.length-1)]; /* a lista encurta quando um companheiro some */
       if(!it.ok)return deny(w,b,it.reason);
       w.events.push({type:'battleConfirm'});
       if(it.id==='petStrike'){if(it.target==='all')return begin(w,b,{kind:'petStrike'});b.pending={kind:'petStrike'};return toTargets(b);}
@@ -301,8 +397,8 @@
       if(it.id==='attack'){b.pending={kind:'attack'};return toTargets(b);}
       if(it.id==='skills'){m.level='skills';m.sub=Math.min(m.sub,c.skills.length-1);return;}
       if(it.id==='items'){m.level='items';m.sub=0;return;}
-      if(it.id==='dawn')return begin(w,b,{kind:'dawn'});
-      if(it.id==='joint'){if(!it.one)return begin(w,b,{kind:'joint'});b.pending={kind:'joint'};return toTargets(b);}
+      if(it.id==='dawn')return begin(w,b,{kind:'dawn'});if(it.id==='wait')return begin(w,b,{kind:'wait'});
+      if(it.id==='joint'){if(!it.one||b.orven?.parte===3)return begin(w,b,{kind:'joint'});b.pending={kind:'joint'};return toTargets(b);}
     }
     if(m.level==='skills'){
       const s=c.skills[m.sub];
@@ -340,15 +436,15 @@
   function begin(w,b,cmd){
     if(b.who==='pet'){
       b.pending=null;b.menu.level='root';b.phase='act';
-      b.act=cmd.kind==='petAid'?aidAct(w,b):cmd.kind==='petWait'?waitAct(w,b):Script.petStrike(w,b,cmd.target);
+      b.act=cmd.kind==='petAid'?aidAct(w,b):cmd.kind==='petWait'?waitAct(w,b):cmd.kind==='petAcende'?acendeAct(w,b):Script.petStrike(w,b,cmd.target);
       b.act.hero=true;b.act.pet=true;b.act.t=0;return;
     }
     b.ultimo=RAIZ[cmd.kind];if(rezando(b)){(b.mudos||={})[b.ultimo]=ATE;w.events.push({type:'foeCue',id:'muted'});}
-    const boost=['item','dawn','joint'].includes(cmd.kind)?0:b.boost;
+    const boost=['item','dawn','joint','wait'].includes(cmd.kind)?0:b.boost;
     b.lumes-=boost;b.boost=0;b.pending=null;b.menu.level='root';
     b.phase='act';
     b.act=cmd.kind==='attack'?attackAct(w,b,cmd.target,boost):cmd.kind==='skill'?(cmd.id==='frost'?frostAct(w,b,cmd.target,boost):spinAct(w,b,boost)):
-      cmd.kind==='dawn'?dawnAct(w,b):cmd.kind==='joint'?jointAct(w,b,cmd.target):potionAct(w,b,cmd.id);
+      cmd.kind==='dawn'?dawnAct(w,b):cmd.kind==='wait'?esperaAct(w,b):cmd.kind==='joint'?(b.orven?.parte===3?velaAct(w,b):jointAct(w,b,cmd.target)):potionAct(w,b,cmd.id);
     b.act.hero=true;b.act.t=0;
   }
   function heroAt(w,x,y,face,running=false){
@@ -469,7 +565,7 @@
     if(h.hp>before){w.fx.push({kind:'heal',x:h.x,y:h.y-26,value:h.hp-before,t:0});w.events.push({type:'healed'});}
   }
   function bond(w,b,n){
-    if(!b.ally)return;const before=b.bond;b.bond=Math.min(BOND.max,b.bond+n);
+    if(!b.ally||b.orven?.parte===3)return;const before=b.bond;b.bond=Math.min(BOND.max,b.bond+n);
     if(before<BOND.max&&b.bond>=BOND.max)w.events.push({type:'specialReady',battle:true});
   }
   /* ---------- Golpe conjunto: a Aurora e o companheiro agem juntos, cada elemento do seu jeito ---------- */
@@ -506,6 +602,9 @@
     act.cues.push(cue(.55,()=>{b.fx.push({kind:'petAura',element:el,t:0,life:.8});AID[a.def.aid.id](w,b);bond(w,b,BOND.aid);}));
     return{kind:'petAid',strikes:[],...act};
   }
+  // O companheiro de fogo leva uma chama a um lampião apagado; com o Laço cheio de brasa, a dois.
+  function acendeAct(w,b){const p=b.postes.find(p=>!p.on);b.banner={kicker:b.ally.def.pet,text:'Reacender',t:0};
+    return{kind:'petAcende',strikes:[],end:1.3,alvo:p,cues:[cue(.42,()=>{b.fx.push({kind:'petAura',element:'fire',t:0,life:.8});w.events.push({type:'petToca',element:'fire'});}),cue(.8,()=>{acendePoste(w,b,2);bond(w,b,BOND.aid);})],pose(w,t){petIdle(b);b.ally.p.z=Math.sin(Math.PI*clamp((t-.15)/.6))*12;}};}
   function waitAct(w,b){return{kind:'petWait',end:.25,strikes:[],cues:[],pose(){petIdle(b);}};}
 
   /* ---------- Ações dos inimigos ---------- */
@@ -531,7 +630,7 @@
       idleFoe(w,b,f);
     }};
   }
-  const Boss=BossMoves.create({strike,cue,foeAt,idleFoe,unit,MOVES,caidos,erguer});
+  const Boss=BossMoves.create({strike,cue,foeAt,idleFoe,unit,MOVES,caidos,erguer,efeito});
   // Bote da moreia: a cauda fica no poço. Ela se encolhe, lança o corpo por cima da mureta, morde e recua.
   // O lugar dela no chão nunca muda; o alcance é do desenho (LUNGE em turn-battle-art.js, no mesmo compasso).
   function lunge(w,b,f,move){
@@ -553,14 +652,14 @@
   }
   function castStart(w,b,f,move){
     const e=f.e,m=MOVES[move];
-    f.cast={move,turns:m.cast,total:m.cast,locks:locksFor(w,f.fury&&m.furyLocks?m.furyLocks:m.locks)};
+    f.cast={move,turns:m.cast,total:m.cast,locks:m.guarda?Array.from({length:(f.herdou=(f.herdou||0)+1)>4?2:1},()=>({type:'selo',broken:false})):locksFor(w,f.fury&&m.furyLocks?m.furyLocks:m.locks)};
     return{end:1.15,strikes:[],cues:[cue(.25,()=>w.events.push({type:'battleCast',move}))],pose(w,t){
       foeAt(f,f.home.x,f.home.y,unit(b.home.x-f.home.x,b.home.y-f.home.y));const prep=Boss.prep[move];if(prep){e.state='cena';e.clip=prep(t);e.lift=f.def.perch||0;}else e.state=t<1?'cast':'casting';e.t=t;}};
   }
   function castRelease(w,b,f){
-    const e=f.e,move=f.cast.move,m=MOVES[move],broken=f.cast.locks.filter(l=>l.broken).length,scale=Math.max(.4,1-.2*broken);
+    const e=f.e,move=f.cast.move,m=MOVES[move],broken=f.cast.locks.filter(l=>l.broken).length,scale=Math.max(.4,1-.2*broken)*(f.cast.nutrido?1.3:1);
     const h=w.hero,strikes=m.hits.map((at,i)=>strike('block',at,{foe:f,damage:m.damage[i],scale,heavy:i===m.hits.length-1,tome:i}));
-    f.eco=f.cast.eco||0;f.toques=f.cast.toques||0;f.neve=f.cast.neve||0;f.tom=f.cast.tom||null;if(Boss.has(move)){f.cast=null;const act=Boss.run(move,w,b,f,scale);act.cues.unshift(cue(0,()=>w.events.push({type:'battleRelease',move})));return act;}
+    f.luzes=b.postes?acesos(b):0;f.fios=fiosDe(b);f.eco=f.cast.eco||0;f.toques=f.cast.toques||0;f.neve=f.cast.neve||0;f.tom=f.cast.tom||null;if(Boss.has(move)){f.cast=null;const act=Boss.run(move,w,b,f,scale);act.cues.unshift(cue(0,()=>w.events.push({type:'battleRelease',move})));return act;}
     // Os tomos caem do alto: aparecem antes do impacto e o desenho mostra a sombra crescendo.
     const cues=move==='clarao'?strikes.map((s,i)=>cue(Math.max(0,s.at-.3),()=>b.fx.push({kind:'flash',x:h.x,y:h.y,seed:i,big:s.heavy,t:0,life:.75,hit:.3}))):strikes.map((s,i)=>cue(Math.max(0,s.at-.55),()=>b.fx.push({kind:'tome',x:h.x+[-10,9,-4,3][i%4],y:h.y+[4,-6,7,-2][i%4],t:0,life:.98,hit:.55,big:s.heavy})));
     cues.unshift(cue(0,()=>w.events.push({type:'battleRelease',move})));
@@ -572,6 +671,7 @@
   function withFilm(f,move,act){if(root.AuroraJointFilm?.bossFilm?.(f.type,move))act.film={id:f.type,hold:.3,from:.3,done:false};return act;}
   function foeAct(w,b,f){
     f.slowed=false;
+    if(b.orven?.cair)return cai(w,b,f);if(b.orven?.parte===3)return vezDaVela(w,b,f);
     if(f.cast){b.banner={kicker:f.def.name,text:MOVES[f.cast.move].name,t:0};f.wait=f.def.speed;return withFilm(f,f.cast.move,castRelease(w,b,f));}
     const move=moveAt(b,f,f.step);
     f.step++;
@@ -632,11 +732,16 @@
   const elemento=(w,s)=>s.pet||{brasa:'fire',gelo:'water'}[s.type]||(s.arma||s.type==='corte'?Cb().elementOf?.(w):null);
   function damageFoe(w,b,f,amount,s,bonus){
     const e=f.e,h=w.hero;
-    if(f.dead)return;
+    if(f.dead)return;if(w.forca>1&&!s.quieto)amount*=w.forca;
     const el=elemento(w,s),elo=el?Pets.matchup(el,f.type,Cb().ressonancia?.(w)||0):1;
     if(elo!==1){amount=Math.max(1,Math.round(amount*elo));
       f.sabido=true;
       if(b.act&&!s.quieto&&b.act.elo!==f){b.act.elo=f;label(w,above(e,48,f.def.height+36),elo>1?'Vantagem!':'Resistiu',elo>1?Pets.ELEMENTS[el].tones[4]:'#a9a3b4');if(elo>1)w.fx.push({kind:'eloForte',x:e.x,y:e.y,z:f.def.hit?.[1]??15,el,seed:b.fxSeed||1,t:0});w.events.push({type:elo>1?'eloForte':'eloFraco',elemento:el});}}
+    if(f.def.boss&&!s.quieto&&fiosDe(b)){amount=Math.max(1,Math.round(amount*GUARDA));if(b.act&&!b.act.fio&&(el||s.joint)){b.act.fio=true;puxaFio(w,b,f,el,!!s.joint);}}
+    // Pouca luz no campo: o golpe quase não acha corpo.
+    if(b.postes&&!s.quieto){const n=acesos(b);if(n<4){amount=Math.max(1,Math.round(amount*CORPO[n]));if(n<2&&b.act&&!b.act.vazou){b.act.vazou=true;w.events.push({type:'breuVaza'});}}}
+    const mv=f.cast&&MOVES[f.cast.move];
+    if(mv?.bebe){if(s.type===mv.bebe){if(!s.quieto&&(f.cast.neve||0)<3){f.cast.neve=(f.cast.neve||0)+1;e.neveAt=w.time;w.events.push({type:'foeCue',id:'flameGrow'});}if(b.act&&!b.act.armored){b.act.armored=true;label(w,above(e,48,f.def.height+30),mv.warn,'#ffb45c');}return;}if(s.type===mv.apagaCom)amount=Math.round(amount*1.8);}
     // Fechado na casca: o golpe entra pela metade, e um aviso explica por quê (um por ação).
     const armor=f.cast&&MOVES[f.cast.move].atravessa!==s.type&&MOVES[f.cast.move].armor;
     if(armor){amount=Math.max(1,Math.round(amount*armor));if(b.act&&!b.act.armored){b.act.armored=true;label(w,above(e,48,f.def.height+30),MOVES[f.cast.move].warn||'Casca fechada!','#e8c8a0');}if(MOVES[f.cast.move].echo)f.cast.eco=(f.cast.eco||0)+amount;}
@@ -644,10 +749,16 @@
     const prisma=f.cast&&MOVES[f.cast.move].prisma;
     if(prisma&&!s.quieto){const de=b.act||f.cast;if(de.prisma===undefined||de===f.cast)de.prisma=f.cast.tom||null;if(de.prisma===s.type){amount=Math.max(1,Math.round(amount*prisma));if(b.act&&!b.act.armored){b.act.armored=true;label(w,above(e,48,f.def.height+30),MOVES[f.cast.move].warn,'#d8c8ff');w.events.push({type:'foeCue',id:'prismBack'});}}else if(f.cast.tom!==s.type)w.events.push({type:'foeCue',id:'prismTurn'});f.cast.tom=e.tom=s.type;e.tomAt=w.time;}
     if(f.cast&&MOVES[f.cast.move].conta&&!s.quieto){f.cast.toques=(f.cast.toques||0)+1;e.toqueAt=w.time;w.events.push({type:'foeCue',id:'count'+Math.min(5,f.cast.toques)});}
-    if(f.cast&&MOVES[f.cast.move].cresce&&s.type==='gelo'&&!s.quieto&&(f.cast.neve||0)<3){f.cast.neve=(f.cast.neve||0)+1;e.neveAt=w.time;w.events.push({type:'foeCue',id:'snowGrow'});}
+    if(f.cast&&MOVES[f.cast.move].cresce&&!MOVES[f.cast.move].bebe&&s.type==='gelo'&&!s.quieto&&(f.cast.neve||0)<3){f.cast.neve=(f.cast.neve||0)+1;e.neveAt=w.time;w.events.push({type:'foeCue',id:'snowGrow'});}
+    // Herança: o elemento que vence o do guardião lembrado parte um selo por ação (o golpe conjunto, todos); o que ele vence o fortalece.
+    if(mv?.guarda&&el&&!s.quieto&&b.act&&!b.act.selo){
+      if(Pets.VENCE[el]===mv.guarda){b.act.selo=true;f.cede=s.joint?9:1;amount=Math.round(amount*1.5);}
+      else if(Pets.VENCE[mv.guarda]===el){b.act.selo=true;f.cast.nutrido=true;e.nutriu=w.time;w.events.push({type:'foeCue',id:'heirFeed'});}
+    }
+    if(b.orven?.parte===3&&!s.quieto){b.orven.bateu=true;amount=Math.max(1,Math.round(amount*.5));}
     const dir=unit(e.x-h.x,e.y-h.y);
     if(s.pet&&!s.joint){const p=b.ally.p;Object.assign(dir,unit(e.x-p.x,e.y-p.y));}
-    e.hp=Math.max(0,e.hp-amount);e.hitAt=w.time;e.showBar=true;e.chipDelay=T.enemyBar.chipDelay;f.recoil=.18;f.recoilDir=dir;
+    e.hp=Math.max(0,e.hp-amount);if(b.orven)segura(b,f);e.hitAt=w.time;e.showBar=true;e.chipDelay=T.enemyBar.chipDelay;f.recoil=.18;f.recoilDir=dir;
     if(!s.quieto)b.fx.push({kind:'hit',foe:f,type:s.pet==='earth'?'terra':s.pet==='wind'?'vento':s.type,crit:!!bonus,heavy:!!s.heavy,z:f.def.hit?.[1]??15,dx:f.def.hit?.[0]??-6,seed:b.fxSeed=(b.fxSeed||0)+1,t:0,life:.42});
     const n=above(e,34,(f.def.num||34)+(bonus?10:0));w.fx.push({kind:'number',x:n.x+(bonus?8:0),y:n.y-(bonus?8:0),value:amount,color:'enemy',crit:!!bonus,elo:elo>1?el:elo<1?'fraco':null,t:0});
     Cb().splatter?.(w,e.x,e.y,dir,f.def.material,bonus||s.heavy?2:1);
@@ -663,17 +774,24 @@
       w.events.push({type:'bossPhase',phase:2,battle:true,enemy:e.type});
     }
   }
+  // Ele não cai de uma vez: cada parte da luta tem de acontecer.
+  function segura(b,f){
+    const e=f.e,O=b.orven,meio=Math.floor(e.maxHp*f.def.furyAt);
+    if(O.parte===1&&e.hp<=meio){e.hp=meio;O.parte=2;O.at=b.time;}
+    else if(O.parte===2&&e.hp<=0){e.hp=1;O.cair=true;}
+    else if(O.parte===3&&e.hp<=0){e.hp=Math.round(e.maxHp*SOBRA);O.estouro=true;} // bater até o fim só o faz recomeçar
+  }
   function breakLocks(w,b,f,type,count){
     if(!f.cast||f.dead||!count)return;
     for(const l of f.cast.locks){
       if(!count)break;
-      if(l.broken||type!=='any'&&l.type!==type)continue;
+      if(l.broken||(l.type==='selo'?type!=='selo':type!=='any'&&l.type!==type))continue;
       l.broken=true;count--;b.stats.locks++;
       b.fx.push({kind:'lockBreak',foe:f,lock:f.cast.locks.indexOf(l),type:l.type,t:0,life:.6});
       w.events.push({type:'shellBreak',battle:true});
     }
     if(f.cast.locks.every(l=>l.broken)){
-      f.cast=null;f.wait=f.def.speed+1;f.stagger=.9;b.stats.interrupts++;
+      const volta=MOVES[f.cast.move].devolve;f.cast=null;if(volta&&b.orven)devolvePet(w,b);f.wait=f.def.speed+1;f.stagger=.9;b.stats.interrupts++;
       label(w,above(f.e,48,f.def.height+18),'Interrompido!','#f1e6cc');
       b.banner={kicker:f.def.name,text:'Golpe interrompido!',t:0};
       w.events.push({type:'interrupt'});
@@ -698,14 +816,16 @@
     const atk=heroAttack(w),h=w.hero;
     for(const f of s.foes){
       if(f.dead)continue;
-      damageFoe(w,b,f,Math.max(1,Math.round(atk*s.power)),s,false);
+      damageFoe(w,b,f,Math.max(1,Math.round(atk*s.power*(s.arma&&f===s.foes[0]&&Cb().arremate?.(w,f.e,s.dom?.arremata)||1))),s,false);
       const burst={ember:['blaze',.85],frost:['ice',1.15],light:['pillar',.55]}[s.element];
       if(burst&&burst[0]!=='ice'&&!s.cena&&!(s.joint&&!s.heavy))b.fx.push({kind:burst[0],foe:f,boss:f.def.boss,seed:b.fxSeed,t:0,life:burst[1]});
+      if(f.cede){const n=f.cede;f.cede=0;breakLocks(w,b,f,'selo',n);}
       breakLocks(w,b,f,s.type,s.breaks);
       if(s.extra)breakLocks(w,b,f,'luz',s.extra);
+      if(b.postes&&s.type==='brasa'&&!s.quieto&&b.act&&!b.act.reacendeu){b.act.reacendeu=true;acendePoste(w,b,s.joint?4:1);} // a brasa que passa pega no pavio de um lampião
       if(s.chill&&!f.dead&&!f.cast&&!(s.pet&&f.slowed)){f.slowed=true;f.wait=Math.min(f.wait+1,f.def.speed+1);f.e.chilled=2.4;label(w,above(f.e,48,f.def.height+8),'+1 turno','#b8f5ff');}
     }
-    if(s.arma){armaFx(w,s.foes[0],s.arma,{heavy:s.heavy||s.final});if(s.final)gift(w,b,s,atk);}
+    if(s.arma){armaFx(w,s.foes[0],s.arma,{heavy:s.heavy||s.final});const pv=s.dom?.pavio,m=s.foes[0];if(pv&&!m.dead&&Cb().acendePavio?.(w,m.e,pv.n))for(const f of alive(b))damageFoe(w,b,f,Math.max(1,Math.round(atk*s.power*(f===m?pv.mult:pv.perto))),{type:'brasa',quieto:true},false);if(s.final)gift(w,b,s,atk);}
     if(s.pet&&!s.joint&&!b.act.bonded){b.act.bonded=true;bond(w,b,BOND.strike);}
     if(s.energy)Cb().gainEnergy?Cb().gainEnergy(w,s.energy):(h.energy=Math.min(T.special.max,h.energy+s.energy));
     if(s.lume&&b.lumes<LUMES.max){
@@ -748,6 +868,7 @@
     else if(s.heavy)b.fx.push({kind:'slam',x:h.x,y:h.y,seed:b.turn+1,t:0,life:.8});
     else if(s.tome===undefined)b.fx.push({kind:'dust',x:h.x,y:h.y,seed:b.turn+3,t:0,life:.6});
     b.freeze=Math.max(b.freeze,s.timed?.06:.05);
+    {const r=!s.timed&&s.rouba;if(r&&b.lumes>0){b.lumes--;b.boost=Math.min(b.boost,b.lumes);w.events.push({type:'foeCue',id:'lumeGone'});}}
     if(b.act?.cala&&!s.timed&&b.ultimo){b.mudos={[b.ultimo]:3};b.calou=w.time;w.events.push({type:'foeCue',id:'muted'});}
     if(h.hp<=0)defeat(w,b,from);
   }
@@ -779,6 +900,7 @@
     else if(b.tide&&!b.bonus){b.tide--;b.fx.push({kind:'petAura',element:'water',t:0,life:.95});heal(w,w.hero.maxHp*.12);}
   }
   function endHeroTurn(w,b){
+    if(b.orven?.cair){b.bonus=b.again=false;b.turn++;b.queue=[b.boss];return nextFoe(w,b);}
     if(b.ally&&alive(b).length){
       if(b.who==='hero'&&!b.bonus)return command(w,b,'pet');
       if(b.who==='pet'&&b.again){b.again=false;b.bonus=true;b.turn++;return command(w,b,'hero');}
@@ -795,13 +917,20 @@
     if(!f)return command(w,b,'hero');
     if(f.dead)return nextFoe(w,b);
     const release=f.cast?.move||null;
-    b.phase='enemy';b.act=foeAct(w,b,f);b.act.cam||=Boss.camera(b,f,b.act);b.act.t=0;b.act.foe=f;b.act.release=release;
+    b.phase='enemy';b.act=foeAct(w,b,f);{const m=MOVES[release||(f.cast?'':moveAt(b,f,f.step-1))];if(m?.apaga&&b.postes){const n=m.apaga;(b.act.cues||=[]).push(cue((b.act.strikes.at(-1)?.at??.6)+.12,()=>{for(let i=0;i<n;i++)if(!apagaPoste(w,b,f.e))break;}));}}if(MOVES[release||(f.cast?'':moveAt(b,f,f.step-1))]?.tece)(b.act.cues||=[]).push(cue(BossMoves.TIMES.retece.prende,()=>tece(w,b,f)));b.act.cam||=Boss.camera(b,f,b.act);b.act.t=0;b.act.foe=f;b.act.release=release;
   }
   function victory(w,b){
-    b.phase='victory';b.t=0;b.act=null;
+    b.phase='victory';b.t=0;b.act=null;if(b.orven){b.banner={kicker:'',text:'A vela ficou acesa',t:0};if(b.ally)petIdle(b);w.events.push({type:'orvenLembra'});return;}
     b.banner={kicker:'Vitória',text:b.title+(b.boss.def.fem?' derrotada':' derrotado'),t:0};
     if(b.ally)petIdle(b);
     w.events.push({type:'bossDown',battle:true,enemy:b.boss.e.type});
+  }
+  // Encerra a luta na vez da Aurora ou do companheiro (cheats.js). Orven não cai: a vela dele se acende.
+  function vence(w){
+    const b=w.battle;if(b?.phase!=='command')return false;
+    if(b.orven){const O=b.orven;while(O.foram.length&&devolvePet(w,b));Object.assign(O,{parte:3,vela:4,cair:false,fim:true,acesa:w.time});b.boss.dead=true;}
+    else for(const f of b.foes)if(!f.dead){f.dead=true;Object.assign(f.e,{hp:0,dying:0,state:'dying'});if(!f.def.boss)w.kills[f.type]=(w.kills[f.type]||0)+1;w.events.push({type:'enemyDied',enemy:f.type,battle:true});}
+    for(const f of b.foes)f.cast=null;b.boost=0;b.pending=null;victory(w,b);return true;
   }
   function defeat(w,b,from){
     const h=w.hero;
@@ -819,9 +948,10 @@
     // Quem mora no poço deixa as moedas na beira, do lado da Aurora.
     const side=b.boss.def.swims?unit(b.home.x-boss.x,b.home.y-boss.y):{x:0,y:0};
     for(const e of b.loot||[])Cb().dropLoot?.(w,e); // o que os abatidos na última hora deixariam
-    Cb().spawnLoot?.(w,boss.x+side.x*78,boss.y+side.y*78,[{id:'coin',qty:36},...(b.boss.def.prize?root.AuroraItems.fresh(w.bag,[{id:b.boss.def.prize,qty:1}]):[])],1.3);
+    if(!b.orven)Cb().spawnLoot?.(w,boss.x+side.x*78,boss.y+side.y*78,[{id:'coin',qty:36},...(b.boss.def.prize?root.AuroraItems.fresh(w.bag,[{id:b.boss.def.prize,qty:1}]):[])],1.3);
     const h=w.hero;Object.assign(h,{state:'move',t:0,running:false,moving:false,attackStep:null,skill:null,released:false,invul:.6,hop:0,blur:false,hide:false,echo:null});
     if(b.ally){const p=b.ally.p;Object.assign(p,{fairy:true,ox:(toScreen(p).x-toScreen(h).x),oy:toScreen(h).y-toScreen(p).y+14,hx:h.x,hy:h.y,vx:0,vy:0,trail:[],still:0});}
+    if(b.orven){Object.assign(room,{boss:true,cleared:true,velaAt:b.orven.acesa??w.time,velaFim:w.time});room.props.push({kind:'hallLabOrven',x:b.boss.home.x,y:b.boss.home.y,r:0,blockers:[],height:60,quem:{...boss,type:'orven',x:b.boss.home.x,y:b.boss.home.y,state:'idle',vela:b.orven.acesa??w.time,hitAt:-9,dying:-1}});if(w.progression)w.progression.phase='mastered';}
     w.battle=null;
     w.events.push({type:'battleEnd',result:'victory'});
   }
@@ -897,7 +1027,7 @@
     w.time+=dt;
     Cb().updateFx?.(w,dt);
     life(w,b,dt);
-    const out=b.phase==='victory'&&b.t>1.6||b.phase==='outro';
+    const out=b.phase==='victory'&&b.t>(b.orven?3.4:1.6)||b.phase==='outro';
     b.zoom=clamp(b.zoom+(out?-dt/.7:dt/.9));
     if(b.react&&(b.react.t-=dt)<=0)b.react=null;
     if(b.brace>0)b.brace=Math.max(0,b.brace-dt);
@@ -942,7 +1072,7 @@
       resolve(w,b,a);
       if(b.phase==='defeat')return;
       if(a.t>=a.end&&a.strikes.every(s=>s.done)){
-        b.act=null;
+        b.act=null;a.fim?.();
         if(!a.hero&&a.strikes.length&&b.guard&&--b.guard.uses<=0)b.guard=null;
         w.hero.echo=null;if(b.ally)b.ally.p.echo=null;
         if(a.hero)endHeroTurn(w,b);else nextFoe(w,b);
@@ -951,7 +1081,7 @@
     }
     if(b.phase==='victory'){
       heroIdle(w,b);petIdle(b);
-      if(b.t>=1.6){b.phase='outro';b.t=0;}
+      if(b.t>=(b.orven?3.4:1.6)){b.phase='outro';b.t=0;}
       return;
     }
     if(b.phase==='outro'&&b.zoom<=0)finish(w,b);
@@ -964,7 +1094,7 @@
   }
 
   const active=w=>!!w?.battle;
-  const api={SOME,ALLY_HP,BOND,forecast,isBoss,FOES,MOVES,WINDOW,TYPES,LUMES,SKILL_TYPE,ROOT,start,check,step,active,damageFoe,commands,targets,choose,hover,press,locksFor,fromScreen,slotOf,toScreen};
+  const api={SOME,ALLY_HP,BOND,forecast,isBoss,FOES,MOVES,WINDOW,TYPES,LUMES,SKILL_TYPE,ROOT,CORPO,SOBRA,apagaPet,devolvePet,acesos,apagaPoste,acendePoste,trocaPet,tece,puxaFio,fiosDe,esquecido,start,check,step,active,vence,damageFoe,commands,targets,choose,hover,press,locksFor,fromScreen,slotOf,toScreen};
   // Sem IA no mapa: o mini-chefe só dorme. Um golpe de exploração não fere, mas acorda (ataque surpresa).
   for(const id of BOSSES)Cb().registerEnemy?.(id,{spawn(e){e.state='sleep';},update(world,e){e.state='sleep';},hit(world,e){e.provoked=true;return null;}});
   root.AuroraTurnBattle=api;

@@ -6,7 +6,7 @@
  * Só lógica, sem desenho: turn-battle.js entrega as ferramentas em create(). */
 (function(root){
   'use strict';
-  const Escort=root.AuroraEscortMoves||require('./escort-moves.js');
+  const Escort=root.AuroraEscortMoves||require('./escort-moves.js'),Lab=root.AuroraLabMoves||require('./lab-moves.js'),Regente=root.AuroraRegentMoves||require('./lab-regent-moves.js');
   const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),lerp=(a,b,k)=>a+(b-a)*k;
   const smooth=k=>{k=clamp(k);return k*k*(3-2*k);},entra=k=>clamp(k)**2,sai=k=>1-(1-clamp(k))**3;
   const span=(t,a,b)=>clamp((t-a)/(b-a)),arco=(k,z)=>Math.sin(Math.PI*clamp(k))*z;
@@ -63,10 +63,10 @@
     ...Escort.TIMES, // a guarda dos mini-chefes
   };
   function create(K){
-    const {strike,cue,foeAt,idleFoe,unit,MOVES,caidos,erguer}=K;
+    const {strike,cue,foeAt,idleFoe,unit,MOVES,caidos,erguer,efeito={}}=K;
     const push=(b,data)=>b.fx.push({kind:'scene',clock:b.act,element:'glass',t:0,life:b.act.end+.2,...data});
     const sfx=(w,id)=>w.events.push({type:'foeCue',id});
-    const blocks=(f,move,scale=1)=>MOVES[move].hits.map((at,i)=>strike('block',at,{foe:f,damage:MOVES[move].damage[i],scale,tome:MOVES[move].ranged?i:undefined,heavy:i===MOVES[move].hits.length-1&&!!(MOVES[move].heavy||MOVES[move].cast)}));
+    const blocks=(f,move,scale=1)=>MOVES[move].hits.map((at,i)=>strike('block',at,{foe:f,damage:MOVES[move].damage[i],scale,rouba:MOVES[move].rouba,tome:MOVES[move].ranged?i:undefined,heavy:i===MOVES[move].hits.length-1&&!!(MOVES[move].heavy||MOVES[move].cast)}));
     const cena=(f,name,k,lift=0)=>{const e=f.e;e.state='cena';e.clip=[name,clamp(k,0,.999)];e.lift=lift;e.hide=false;};
     const scene=(w,b,f,id,X,extra={})=>push(b,{id,home:{...f.home},c:{...b.home},T:X,seed:b.turn+1,...extra});
 
@@ -614,8 +614,8 @@
           idleFoe(w,b,f);
         },cam:t=>t<X.apaga?{x:home.x,y:home.y,z:44,zoom:1.24,rate:6}:t<X.hit[3]+.5?{x:lerp(h.x,home.x,.12),y:lerp(h.y,home.y,.12),z:28,zoom:t<X.junta?1.18:t<X.hit[3]?1.32:1.12,rate:t<X.hit[3]?4:13}:null,cine:t=>t<X.hit[3]+.5};
       },
-    };Object.assign(M,extra);
-    const PREP={dobreMudo:t=>t<.6?['abre',t/.6]:['casting',(t*1.1)%1],silencio:t=>t<.6?['reza',t/.6]:['still',(t*.8)%1],teia:t=>['weave',(t*1.2)%1],geodo:t=>['shut',t/.6],avalanche:t=>t<.5?['cast',t/.5]:['casting',(t*1.1)%1],bola:t=>t<.55?['tuck',t/.55]:['ball',(t*1.4)%1],dobre:t=>t<.5?['cast',t/.5]:['casting',(t*1.1)%1],hora:t=>['still',(t*.9)%1],anel:t=>t<.5?['cast',t/.5]:['casting',(t*1.1)%1],engole:t=>t<.55?['inhale',t/.55]:['maw',(t*1.1)%1],
+    };Object.assign(M,extra,Lab.create({cue,foeAt,idleFoe,unit,blocks,cena,scene,sfx,MOVES}),Regente.create({cue,foeAt,idleFoe,unit,blocks,cena,scene,sfx,efeito}));
+    const PREP={...Lab.PREP,...Regente.PREP,dobreMudo:t=>t<.6?['abre',t/.6]:['casting',(t*1.1)%1],silencio:t=>t<.6?['reza',t/.6]:['still',(t*.8)%1],teia:t=>['weave',(t*1.2)%1],geodo:t=>['shut',t/.6],avalanche:t=>t<.5?['cast',t/.5]:['casting',(t*1.1)%1],bola:t=>t<.55?['tuck',t/.55]:['ball',(t*1.4)%1],dobre:t=>t<.5?['cast',t/.5]:['casting',(t*1.1)%1],hora:t=>['still',(t*.9)%1],anel:t=>t<.5?['cast',t/.5]:['casting',(t*1.1)%1],engole:t=>t<.55?['inhale',t/.55]:['maw',(t*1.1)%1],
       toco:t=>t<.7?['freeze',t/.7]:['frozen',(t*.8)%1],broto:t=>t<.7?['fold',t/.7]:['bud',(t*.8)%1],casca:t=>t<.5?['tuck',t/.5]:['shut',(t*.8)%1],
       juramento:t=>t<.6?['kneel',t/.6]:['vow',(t*1.1)%1],roseiral:t=>t<.3?['lift',t/.3]:t<.6?['plant',(t-.3)/.3]:['casting',(t*1.1)%1]};
     // Câmera de quem não traz a sua: mostra quem ataca e desliza até a Aurora na hora do golpe.
@@ -625,6 +625,7 @@
     }
     return{has:id=>id in M,run:(id,...a)=>M[id](...a),prep:PREP,camera};
   }
+  Object.assign(TIMES,Lab.TIMES,Regente.TIMES);
   const api={create,TIMES};
   root.AuroraBossMoves=api;
   if(typeof module!=='undefined')module.exports=api;

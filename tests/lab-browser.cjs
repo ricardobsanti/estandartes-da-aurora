@@ -1,0 +1,16 @@
+// Labirinto sem Luz no navegador: teclas 1 a 4, chegada livre, recomeço pela pausa, fotos e fluidez de cada sala.
+const {chromium}=require('@playwright/test'),{fork}=require('node:child_process'),path=require('node:path'),assert=require('node:assert/strict');
+const server=fork(path.resolve(__dirname,'../tools/serve.cjs'),[],{env:{...process.env,PORT:process.env.PORTA||'4207'},stdio:'pipe'}),FOTOS=process.env.FOTOS;
+(async()=>{await new Promise(r=>server.stdout.once('data',r));const browser=await chromium.launch({executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'});try{
+ const errors=[];for(const sala of(process.env.SALAS||'estufa,moinho,estatuas,largo,ponte,forja,galeria,tear,campo,relogio,quarto,escadaria,trono').split(',')){
+  const p=await browser.newPage({viewport:{width:1280,height:720}});p.on('pageerror',e=>errors.push(sala+': '+e.message+' '+(e.stack||'').split('\n')[1]));p.on('console',m=>{if(m.type()==='error'&&errors.length<9)errors.push(sala+': '+m.text().slice(0,300))});p.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url())});
+  await p.addInitScript(()=>{localStorage.setItem('estandartes-som','0');localStorage.setItem('estandartes-tutorial:v1',JSON.stringify({version:1,enabled:false,done:[]}));});
+  await p.goto('http://127.0.0.1:'+(process.env.PORTA||'4207')+'/isometrico/sala.html?prototipo=labirinto&sala='+sala);await p.locator('#play:enabled').click();await p.waitForFunction(()=>window.auroraDungeon?.running,null,{timeout:30000});await p.waitForTimeout(1500);
+  const foto=n=>FOTOS?p.screenshot({path:path.join(FOTOS,sala+'-'+n+'.png')}):0;await foto('chegada');
+  const at=()=>p.evaluate(()=>[auroraDungeon.world.hero.x,auroraDungeon.world.hero.y]),a=await at();let far=0;for(const k of['KeyW','KeyS','KeyA','KeyD']){await p.keyboard.down(k);await p.waitForTimeout(230);await p.keyboard.up(k);const b=await at();far=Math.max(far,Math.hypot(b[0]-a[0],b[1]-a[1]));}assert(far>12,sala+': a Aurora não anda ao chegar');
+  for(const [k,el]of[['Digit2','water'],['Digit3','wind'],['Digit4','earth'],['Digit1','fire']]){await p.keyboard.press(k);await p.waitForTimeout(150);const [tem,refem]=await p.evaluate(()=>[auroraDungeon.world.pet.element,AuroraLab.refem(auroraDungeon.world)]);if(el===refem)assert.notEqual(tem,el,'preso, não atende');else assert.equal(tem,el);}
+  if(process.env.CENAS)for(const [n,fn]of Object.entries(require(path.resolve(process.env.CENAS))[sala]||{})){await p.evaluate(fn);await p.waitForTimeout(900);await foto(n);}
+  const f=await p.evaluate(()=>new Promise(r=>{const T=[];let l=performance.now();const q=n=>{T.push(n-l);l=n;T.length<150?requestAnimationFrame(q):r(T.slice(10).sort((a,b)=>a-b));};requestAnimationFrame(q);}));console.log(sala,'quadro mediano',f[70].toFixed(1),'ms; 95%',f[133].toFixed(1),'ms');
+  await p.keyboard.press('Escape');if(sala==='campo')assert.equal(await p.locator('#pauseSala').isVisible(),false,'o acampamento não tem o que recomeçar');else{await p.locator('#pauseSala').click();await p.waitForTimeout(400);assert.equal(await p.evaluate(()=>document.getElementById('pausePanel').hidden),true);}await p.close();}
+ assert.deepEqual(errors,[]);console.log('OK Labirinto sem Luz no navegador');
+}finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>server.kill());

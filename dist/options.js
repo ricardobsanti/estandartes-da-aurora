@@ -26,7 +26,9 @@
   const TABS = [['som', 'Som'], ['controles', 'Controles'], ['jogo', 'Jogo'], ['cenas', 'Cenas']];
   /* "Cenas" (rever prólogo e capítulos) só existe quando quem abre passa a lista: o menu principal. */
   let scenes = [];
-  const tabs = () => TABS.filter(([id]) => id !== 'cenas' || scenes.length);
+  /* Outro caderno com a mesma folha: { title, tabs, onClose } no lugar de "Opções" (cheats.js). */
+  let extra = null;
+  const tabs = () => extra ? extra.tabs : TABS.filter(([id]) => id !== 'cenas' || scenes.length);
 
   /* Comandos por tipo de entrada: só ação e botão. */
   const CONTROLS = {
@@ -64,11 +66,13 @@
   function step(id, dir = 1) {
     const o = OPTS[id];
     if (!o || !o.has()) return false;
-    if (o.level) {
+    if (o.step) { if (!o.step(dir)) return false; }
+    else if (o.level) {
       const v = Math.max(0, Math.min(10, o.get() + dir));
       if (v === o.get()) return false;
       o.set(v);
     } else {
+      if (!o.values) return false; // linha que só executa
       const i = o.values.indexOf(o.get());
       o.set(o.values[(i + dir + o.values.length) % o.values.length]);
     }
@@ -85,7 +89,8 @@
       ? `<span class="opt-bar" aria-hidden="true">${Array.from({ length: 10 }, (_, i) => `<i data-level="${i + 1}" class="${i < v ? 'on' : ''}"></i>`).join('')}</span><b>${v * 10}%</b>`
       : `<b>${esc(o.text(v))}</b>`;
     return `<button type="button" class="${cls}" data-opt="${id}" aria-label="${esc(o.label)}: ${esc(text(id))}"><span class="opt-name">${esc(o.label)}</span>` +
-      `<span class="opt-val"><i class="opt-arrow" data-dir="-1" aria-hidden="true">◂</i>${val}<i class="opt-arrow" data-dir="1" aria-hidden="true">▸</i></span></button>`;
+      (o.values || o.level || o.step ? `<span class="opt-val"><i class="opt-arrow" data-dir="-1" aria-hidden="true">◂</i>${val}<i class="opt-arrow" data-dir="1" aria-hidden="true">▸</i></span></button>`
+        : `<span class="opt-val">${val}<i class="opt-arrow" aria-hidden="true">▸</i></span></button>`);
   }
   function rowsHtml(ids, cls) { return ids.map(id => rowHtml(id, cls)).join(''); }
   /* Clique: seta ajusta; barra escolhe o nível; no resto da linha, avança. */
@@ -93,6 +98,7 @@
     row.addEventListener('click', e => {
       const id = row.dataset.opt, arrow = e.target.closest('[data-dir]'), seg = e.target.closest('[data-level]');
       if (seg) setLevel(id, +seg.dataset.level === OPTS[id].get() ? +seg.dataset.level - 1 : +seg.dataset.level);
+      else if (OPTS[id].run && !arrow) { sound('click'); OPTS[id].run(); after?.(id); return; }
       else step(id, arrow ? +arrow.dataset.dir : 1);
       sound('click');
       after?.(id);
@@ -122,19 +128,25 @@
     el.id = 'optionsSheet'; el.className = 'options-veil'; el.hidden = true;
     el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'optionsTitle');
     el.innerHTML = `<section class="options-card">
-        <h2 id="optionsTitle">Opções</h2>
-        <nav class="options-tabs" role="tablist" aria-label="Seções"><kbd class="opt-hint" data-hint="prev">Q</kbd>${TABS.map(([id, name]) =>
-          `<button type="button" role="tab" data-otab="${id}">${name}</button>`).join('')}<kbd class="opt-hint" data-hint="next">E</kbd></nav>
+        <h2 id="optionsTitle"></h2>
+        <nav class="options-tabs" role="tablist" aria-label="Seções"></nav>
         <div class="options-body"></div>
         <nav class="options-foot"><button type="button" class="opt-back" data-oclose>Voltar</button></nav>
       </section>`;
     (doc.getElementById('stage') || doc.body).append(el);
-    el.querySelectorAll('[data-otab]').forEach(b => b.addEventListener('click', () => { if (tab !== b.dataset.otab) { sound('tab'); show(b.dataset.otab); } }));
+    el.querySelector('.options-tabs').addEventListener('click', e => { const b = e.target.closest('[data-otab]'); if (b && tab !== b.dataset.otab) { sound('tab'); show(b.dataset.otab); } });
     el.querySelector('[data-oclose]').addEventListener('click', () => close());
     el.addEventListener('click', e => { if (e.target === el) close(); });
     el.addEventListener('pointerover', e => { const b = e.target.closest('button'); if (b && b !== hoverLast) { hoverLast = b; sound('hover'); } });
   }
   let hoverLast = null;
+  function head() {
+    el.querySelector('#optionsTitle').textContent = extra?.title || 'Opções';
+    el.querySelector('.options-tabs').innerHTML = `<kbd class="opt-hint" data-hint="prev">Q</kbd>${(extra?.tabs || TABS).map(([id, name]) =>
+      `<button type="button" role="tab" data-otab="${id}">${name}</button>`).join('')}<kbd class="opt-hint" data-hint="next">E</kbd>`;
+    const cenas = el.querySelector('[data-otab="cenas"]');
+    if (cenas) cenas.hidden = !scenes.length;
+  }
   function show(next, keepFocus = false) {
     tab = next;
     el.querySelectorAll('[data-otab]').forEach(b => { const on = b.dataset.otab === tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
@@ -182,15 +194,15 @@
       state === 'unsupported' ? 'Controle com outro mapeamento detectado.' : 'Pressione um botão do controle para detectá-lo.';
     if (node.textContent !== label) node.textContent = label;
   }
-  function open(which = 'som', from, list = []) {
+  function open(which = 'som', from, list = [], folha = null) {
     if (!el) build();
-    scenes = list;
-    el.querySelector('[data-otab="cenas"]').hidden = !scenes.length;
+    scenes = list; extra = folha;
+    head();
     opener = from || doc.activeElement;
     const map = { sound: 'som', controls: 'controles', options: tab };
     el.hidden = false;
     doc.body.classList.add('options-open');
-    show(tabs().some(([id]) => id === (map[which] || which)) ? (map[which] || which) : 'som');
+    show(tabs().some(([id]) => id === (map[which] || which)) ? (map[which] || which) : tabs()[0][0]);
     sound('open');
     setTimeout(() => (el.querySelector('.options-body [data-opt], .options-body button') || el.querySelector('[data-oclose]'))?.focus({ preventScroll: true }), 30);
   }
@@ -200,7 +212,10 @@
     doc.body.classList.remove('options-open');
     sound('close');
     if (opener?.isConnected) opener.focus?.({ preventScroll: true });
+    const fim = extra?.onClose;
+    extra = null;
     for (const fn of closeFns) fn();
+    fim?.();
   }
   function focusables() {
     return [...el.querySelectorAll('[data-otab], .options-body button, [data-oclose]')].filter(b => b.getClientRects().length);

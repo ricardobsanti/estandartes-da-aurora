@@ -12,7 +12,7 @@
   };
   const directions=['up','down','left','right'];
   const arrows={up:'ArrowUp',down:'ArrowDown',left:'ArrowLeft',right:'ArrowRight'};
-  const neutral={connected:false,stick:{x:0,y:0},move:{x:0,y:0},held:{},tap:{},dpad:null,nav:null};
+  const neutral={connected:false,stick:{x:0,y:0},mira:{x:0,y:0},move:{x:0,y:0},held:{},tap:{},dpad:null,nav:null};
   const LABELS = {
     xbox: { a:'A', b:'B', x:'X', y:'Y', lb:'LB', rb:'RB', lt:'LT', rt:'RT', ls:'LS', rs:'RS', view:'View', menu:'Menu' },
     ps:   { a:'✕', b:'○', x:'□', y:'△', lb:'L1', rb:'R1', lt:'L2', rt:'R2', ls:'L3', rs:'R3', view:'Share', menu:'Options' },
@@ -30,8 +30,8 @@
       held[name]=!!(button?.pressed||button?.value>=.55);
       tap[name]=!!(previous&&held[name]&&!previous[name]);
     }
-    const stick=axes(p.axes[0],p.axes[1]);
-    return {held,tap,stick,pressed:Object.values(tap).some(Boolean),
+    const stick=axes(p.axes[0],p.axes[1]),mira=axes(p.axes[2],p.axes[3]);
+    return {held,tap,stick,mira,pressed:Object.values(tap).some(Boolean),
       moving:Math.hypot(stick.x,stick.y)>.38||directions.some(dir=>held[dir])};
   }
   function create(getPads){
@@ -59,7 +59,7 @@
       status=pick?'connected':pads.length?'unsupported':'waiting';
       if(!pick){device=null;lastDir=null;active=false;return neutral;}
       kind=padKind(pick);
-      const {held,tap,stick}=pick;
+      const {held,tap,stick,mira}=pick;
       const changed=pick.index!==device;
       const dpad=directions.find(name=>held[name])||null;
       const dx=Number(held.right)-Number(held.left),dy=Number(held.down)-Number(held.up);
@@ -73,7 +73,7 @@
       else if(nav)repeatAt=now+125;
       if(stick.x||stick.y||Object.values(held).some(Boolean))active=true;
       device=pick.index;lastDir=dir;
-      return {connected:true,stick,move,held,tap,dpad,nav};
+      return {connected:true,stick,mira,move,held,tap,dpad,nav};
     }
     const label = btn => (LABELS[kind] || LABELS.xbox)[btn] || btn.toUpperCase();
     return {read,forget,label,usePointerOrKeyboard(){active=false;},get active(){return active;},get status(){return status;},get kind(){return kind;}};

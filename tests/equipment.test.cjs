@@ -3,7 +3,7 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),fs=requir
 const C=require('../dist/masmorra/combat.js'),M=require('../dist/isometrico/room-model.js'),Items=require('../dist/masmorra/items.js'),Bag=require('../dist/santuario/bag.js'),T=require('../dist/masmorra/tuning.js');
 require('../dist/isometrico/long-hall.js');
 const TB=require('../dist/isometrico/turn-battle.js'),DT=1/60,none={};
-const PREMIOS={ermitao:['salao','quebraCasco'],moreia:['cisterna','sabreMare'],ceifeira:['orquidario','laminaPetala'],caracol:['adega','espadaVitral'],cavaleiro:['guarda','lancaRoseira'],urutau:['clareira','penaLua'],fornalha:['carvoaria','linguaBrasa'],sineiro:['aldeia','vozSino'],carneiro:['vila','chifreGeada'],aranha:['ninho','agulhaVidro'],monge:['campanario','bordaoMudo']};
+const PREMIOS={ermitao:['salao','quebraCasco'],moreia:['cisterna','sabreMare'],ceifeira:['orquidario','laminaPetala'],caracol:['adega','espadaVitral'],cavaleiro:['guarda','lancaRoseira'],urutau:['clareira','penaLua'],fornalha:['carvoaria','linguaBrasa'],sineiro:['aldeia','vozSino'],carneiro:['vila','chifreGeada'],aranha:['ninho','agulhaVidro'],monge:['campanario','bordaoMudo'],acendedor:['largo','varaVigilia'],tecela:['tear','tesouraNomes']};
 const NOVOS=Object.entries(Items.NEW_ITEMS).filter(([,d])=>d.unique).map(([id])=>id);
 // Aurora diante de um boneco que não reage; o acaso do crítico fica desligado.
 function treino(arma,combo=0,longe=26){
@@ -16,10 +16,10 @@ function treino(arma,combo=0,longe=26){
 }
 test('cada peça nova tem nome, texto, ícone e efeito próprios; toda arma tem ritmo e dom',()=>{
  global.window=global;require('../dist/masmorra/icons.js');const nomes=new Set();
- assert.equal(NOVOS.length,18);
+ assert.equal(NOVOS.length,20);
  for(const id of NOVOS){const d=Bag.items[id];assert.equal(d.name,Items.NEW_ITEMS[id].name);assert.ok(d.description.endsWith('.'));assert.ok(!nomes.has(d.name));nomes.add(d.name);
   const icon=globalThis.AuroraIcons.ITEMS[id];assert.equal(icon.map.length,12);assert.ok(icon.map.every(r=>r.length===12&&[...r].every(c=>c==='.'||icon.pal[c])),id+' tem ícone inteiro');
-  if(d.type==='weapon'){assert.ok(d.gift.endsWith('.'));const p=T.weapons[id];assert.ok(p.wave||p.energy||p.echo||p.crit||p.tip||p.heal||p.burn||p.toll||p.crosta||p.fio||p.guarda,id+' tem dom');}}
+  if(d.type==='weapon'){assert.ok(d.gift.endsWith('.'));const p=T.weapons[id];assert.ok(p.wave||p.energy||p.echo||p.crit||p.tip||p.heal||p.burn||p.toll||p.crosta||p.fio||p.guarda||p.pavio||p.arremata,id+' tem dom');}}
  const fx=fs.readFileSync(path.join(__dirname,'../dist/isometrico/weapon-fx.js'),'utf8'),som=fs.readFileSync(path.join(__dirname,'../dist/masmorra/som.js'),'utf8');
  for(const [id,d]of Object.entries(Bag.items))if(d.type==='weapon'&&id!=='starter'){assert.ok(T.weapons[id],id+' tem ritmo');assert.match(fx,new RegExp('\\n    '+id+':\\{(el|luz)'));assert.match(som,new RegExp('\\n    '+id+': \\{ corta'));}
 });
@@ -49,9 +49,19 @@ test('Bordão do Silêncio: guarda dois golpes finais e solta tudo no terceiro, 
  const t=treino('bordaoMudo',2),h=t.h,E=[];t.o.x=h.x-50;t.o.y=h.y;const golpe=()=>{Object.assign(h,{state:'move',t:0,combo:0,comboTimer:0});const v0=t.o.hp;let n=h.guarda||0;for(let i=0;i<240;i++){C.step(t.w,{move:{x:0,y:0},attack:i%6===0,faceMove:{x:1,y:0}},DT);E.push(...t.w.events);for(const q of t.w.enemies)Object.assign(q,{state:'stagger',t:-999,vx:0,vy:0});Object.assign(t.o,{x:h.x-50,y:h.y});if((h.guarda||0)!==n)break;if(h.state!=='attack')Object.assign(h,{x:560,y:330});}return v0-t.o.hp;};
  assert.equal(golpe(),0);assert.equal(h.guarda,1);assert.equal(golpe(),0);assert.equal(h.guarda,2);assert.ok(golpe()>0,'o som alcança quem está atrás');assert.equal(h.guarda,0);assert.equal(E.filter(e=>e.type==='somSolta').length,1);
 });
+test('Vara do Acendedor: cada acerto acende um pavio; o terceiro estoura e alcança quem está perto',()=>{
+ const t=treino('varaVigilia'),P=T.weapons.varaVigilia.pavio,E=[];Object.assign(t.o,{x:t.e.x+4,y:t.e.y+30});
+ const um=()=>{Object.assign(t.h,{x:560,y:330,state:'move',t:0,combo:0,comboTimer:0});const v=[t.e.hp,t.o.hp];for(let i=0;i<40;i++){C.step(t.w,{move:{x:0,y:0},attack:i===0,faceMove:{x:1,y:0}},DT);E.push(...t.w.events);for(const q of t.w.enemies)Object.assign(q,{state:'stagger',t:-999,vx:0,vy:0});}return[v[0]-t.e.hp,v[1]-t.o.hp];};
+ const a=um();assert.equal(t.e.pavio,1);um();assert.equal(t.e.pavio,2);const c=um();assert.equal(t.e.pavio,0);
+ assert.ok(c[0]>a[0]*1.4,'o terceiro pesa mais: '+c+' e '+a);assert.equal(E.filter(e=>e.type==='pavioEstoura').length,1);assert.equal(P.n,3);
+});
+test('Tesoura da Tecelã: o corte só pesa mais em quem já está por um fio',()=>{
+ const P=T.weapons.tesouraNomes.arremata,um=vida=>{const t=treino('tesouraNomes');t.e.hp=vida;t.e.maxHp=9999;t.bate(40);return[vida-t.e.hp,t.w.fx.some(f=>f.kind==='arremate')];};
+ const cheio=um(9999)[0],fraco=um(Math.floor(9999*P.abaixo)-1)[0];assert.ok(cheio>0);assert.ok(Math.abs(fraco/cheio-P.mult)<.05,fraco+' e '+cheio);
+});
 test('cada mini-chefe deixa a sua arma; quem já a tem recebe uma gema',()=>{
  for(const [boss,[page,arma]]of Object.entries(PREMIOS)){assert.equal(TB.FOES[boss].prize,arma);
-  for(const tem of [false,true]){const w=C.createWorld(7);w.prototype=page;M.prepare(w);const e=w.enemies.find(e=>e.type===boss);Object.assign(w.hero,{x:e.x-90,y:e.y+60,state:'move',maxHp:9999,hp:9999});if(tem)w.bag.equipment.weapon=arma;w.events=[];assert.ok(TB.check(w));
+  for(const tem of [false,true]){const w=C.createWorld(7);w.prototype=page==='largo'||page==='tear'?'labirinto':page;w.lugar=page;M.prepare(w);const e=w.enemies.find(e=>e.type===boss);Object.assign(w.hero,{x:e.x-90,y:e.y+60,state:'move',maxHp:9999,hp:9999});if(tem)w.bag.equipment.weapon=arma;w.events=[];assert.ok(TB.check(w));
    for(let i=0;i<9000&&w.battle;i++){const b=w.battle;for(const f of b.foes)if(f.e.hp>1)f.e.hp=1;let inp=none;if(b.phase==='command'){if(b.menu.level==='root'){b.menu.index=0;b.menu.pet=0;inp={confirm:true};}else inp={confirm:true};}TB.step(w,inp,DT);}
    assert.equal(w.battle,null,boss+': vitória');const ids=w.loot.map(l=>l.id);assert.equal(ids.includes(arma),!tem,boss);if(tem)assert.ok(ids.includes('gem'));
    const l=w.loot.find(l=>l.id===arma);if(l)assert.ok(Number.isFinite(l.x+l.y));}}

@@ -324,8 +324,8 @@ test('Vira Toco: imóvel sente metade, guarda na memória e devolve parte, dentr
 });
 
 // Golpes de quem acompanha os mini-chefes (0.56): dois por espécie, e nenhum repetido entre elas.
-const PAGINAS={salao:'ermitao',cisterna:'moreia',orquidario:'ceifeira',adega:'caracol',guarda:'cavaleiro',clareira:'urutau',carvoaria:'fornalha',aldeia:'sineiro',vila:'carneiro',ninho:'aranha',campanario:'monge'};
-function lutaEm(page,antes){const w=C.createWorld(7);w.prototype=page;M.prepare(w);const e=w.enemies.find(e=>e.type===PAGINAS[page]);Object.assign(w.hero,{x:e.x-90,y:e.y+60,state:'move',maxHp:9999,hp:9999});antes?.(w,e);w.events=[];assert.ok(TB.check(w),page);untilPhase(w,'command');return w;}
+const PAGINAS={salao:'ermitao',cisterna:'moreia',orquidario:'ceifeira',adega:'caracol',guarda:'cavaleiro',clareira:'urutau',carvoaria:'fornalha',aldeia:'sineiro',vila:'carneiro',ninho:'aranha',campanario:'monge',largo:'acendedor',tear:'tecela'};
+function lutaEm(page,antes,companheiros){const w=C.createWorld(7);w.prototype=page==='largo'||page==='tear'?'labirinto':page;w.lugar=page;M.prepare(w);if(companheiros)require('../dist/isometrico/companion.js').equipe(w,[]);const e=w.enemies.find(e=>e.type===PAGINAS[page]);Object.assign(w.hero,{x:e.x-90,y:e.y+60,state:'move',maxHp:9999,hp:9999});antes?.(w,e);w.events=[];assert.ok(TB.check(w),page);untilPhase(w,'command');return w;}
 function golpeDe(w,f,move){const b=w.battle,def=f.def;for(const o of b.foes)o.wait=99;f.def={...def,pattern:[move]};f.step=0;f.wait=1;
  b.phase='act';b.act={hero:true,t:0,end:0,strikes:[],cues:[],pose(){}};let last=w.hero.hp,hits=0,moved=0,lift=0;
  for(let i=0;i<900;i++){TB.step(w,none,DT);if(w.hero.hp<last)hits++;last=w.hero.hp;moved=Math.max(moved,Math.hypot(f.e.x-f.home.x,f.e.y-f.home.y));lift=Math.max(lift,f.e.lift||0);if(b.phase==='command')break;}
@@ -426,6 +426,37 @@ test('Bordão do Silêncio nos turnos: o segundo Atacar solta o som guardado em 
  const ataca=()=>{for(const f of b.foes)f.wait=99;b.menu.index=0;TB.step(w,{confirm:true},DT);b.menu.target=TB.targets(b).indexOf(b.boss);TB.step(w,{confirm:true},DT);for(let i=0;i<600&&!(b.phase==='command'&&i>5);i++)TB.step(w,none,DT);};
  const antes=vida();ataca();assert.deepEqual(vida(),antes);assert.equal(w.hero.guarda,1);ataca();assert.ok(vida().every((v,i)=>v<antes[i]));assert.equal(w.hero.guarda,0);
 });
+// Largo dos Lampiões (Cap. V): a luz do campo decide quanto do golpe acha corpo.
+test('Acendedor: cada golpe acerta nos instantes marcados, volta ao lugar e apaga os lampiões que diz apagar',()=>{
+ for(const [move,release]of [['apagador'],['cinzas'],['passo'],['ultimaLuz',true],['chamaRoubada',true]].map(([m,r])=>[m==='chamaRoubada'?'chamaPresa':m,r])){const w=lutaEm('largo'),b=w.battle;assert.deepEqual(b.foes.map(f=>f.type),['acendedor','mariposaoca','mariposaoca']);assert.equal(TB.acesos(b),4);
+  const s=strikeNow(w,move,release,[{type:'luz',broken:false}]);assert.equal(s.hits,TB.MOVES[move].hits.length,move);assert.deepEqual(TB.MOVES[move].hits,BM.TIMES[move].hit);assert.equal(TB.acesos(b),Math.max(0,4-(TB.MOVES[move].apaga||0)),move);assert.ok(!b.boss.e.vulto,move+': à vista');}
+});
+test('lampiões: no escuro o golpe quase não acha corpo; a brasa e o companheiro de fogo reacendem',()=>{
+ const w=lutaEm('largo',null,true),b=w.battle,f=b.boss,bate=(tipo='corte')=>{const v=f.e.hp;TB.damageFoe(w,b,f,100,{type:tipo},false);return v-f.e.hp;};f.e.hp=f.e.maxHp=9999;const claro=bate();for(let i=0;i<4;i++)TB.apagaPoste(w,b,f.e);assert.equal(TB.apagaPoste(w,b,f.e),null);const escuro=bate();assert.ok(escuro<claro*.3,escuro+' de '+claro);
+ const cmd=()=>TB.commands(w).pet.find(c=>c.id==='petAcende');assert.ok(b.ally.def.element==='fire'&&cmd().ok);TB.acendePoste(w,b,4);assert.equal(cmd().ok,false);assert.equal(bate(),claro);
+});
+test('quatro companheiros na luta: a troca é livre na vez de comandar e cada um guarda o próprio descanso',()=>{
+ const w=lutaEm('largo',null,true),b=w.battle;assert.ok(w.equipe);b.ally.rest=2;const antes=b.ally.def.id;assert.ok(TB.trocaPet(w,w.equipe.water));assert.equal(b.ally.def.element,'water');assert.equal(b.ally.rest,0);assert.equal(w.pet.element,'water');assert.ok(TB.trocaPet(w,antes));assert.equal(b.ally.rest,2);
+ b.phase='enemy';assert.equal(TB.trocaPet(w,w.equipe.wind),false,'só na vez de comandar');
+});
+// Casa dos Teares (Cap. V): os fios guardam a Tecelã, e a Aurora esquece um comando enquanto houver fio.
+test('Tecelã: cada golpe acerta nos instantes marcados e volta ao lugar; o Fio do Esquecimento estende os fios',()=>{
+ for(const [move,release]of [['retece'],['agulhas'],['lancadeira'],['mortalha',true]]){const w=lutaEm('tear'),b=w.battle;assert.deepEqual(b.foes.map(f=>f.type),['tecela','fiandeira','fiandeira']);
+  const s=strikeNow(w,move,release,[{type:'luz',broken:false}]);assert.equal(s.hits,TB.MOVES[move].hits.length,move);assert.deepEqual(TB.MOVES[move].hits,BM.TIMES[move].hit);assert.equal(TB.fiosDe(b),move==='retece'?3:0,move);}
+});
+test('fios: só o elemento da vez rompe o primeiro; o errado embaralha e repõe; sem fio, o golpe entra inteiro',()=>{
+ const w=lutaEm('tear',null,true),b=w.battle,f=b.boss,tipo={fire:'brasa',water:'gelo',wind:'vento',earth:'terra'},ordem=()=>b.fios.L.map(q=>q.el);f.e.hp=f.e.maxHp=9999;
+ const bate=el=>{b.act={};TB.trocaPet(w,w.equipe[el]);w.hero.elemento=el;const v=f.e.hp;w.events=[];TB.damageFoe(w,b,f,100,{type:'corte',arma:'starter'},false);return v-f.e.hp;};
+ const livre=bate('fire');TB.tece(w,b,f);assert.equal(b.fios.esquece.length,1);assert.equal(new Set(ordem()).size,3);assert.ok(TB.commands(w).root.some(c=>c.reason==='Esquecido'&&!c.ok));
+ const errado=['fire','water','wind','earth'].find(e=>e!==ordem()[0]),primeiro=ordem()[0];assert.ok(bate(errado)<livre*.5,'os fios seguram o golpe');assert.equal(TB.fiosDe(b),3);assert.notEqual(ordem()[0],primeiro);
+ assert.ok(bate(ordem()[0])>0);assert.equal(TB.fiosDe(b),2);bate(['fire','water','wind','earth'].find(e=>e!==ordem()[0]));assert.equal(TB.fiosDe(b),3,'o erro devolve um fio');
+ for(let i=0;i<3;i++)bate(ordem()[0]);assert.equal(TB.fiosDe(b),0);assert.ok(w.events.some(e=>e.type==='fioAcaba'));assert.ok(!TB.commands(w).root.some(c=>c.reason==='Esquecido'));assert.equal(bate('fire'),livre);
+ f.fury=true;TB.tece(w,b,f);assert.equal(TB.fiosDe(b),4);assert.equal(b.fios.esquece.length,2);
+});
+test('Chama Roubada: a brasa a alimenta até três vezes; o gelo a abafa',()=>{
+ const golpe=tipo=>{const w=lutaEm('largo'),b=w.battle,f=b.boss;f.cast={move:'chamaPresa',turns:9,total:2,locks:[{type:'luz',broken:false}]};const v=f.e.hp;TB.damageFoe(w,b,f,20,{type:tipo},false);return{perdeu:v-f.e.hp,neve:f.cast.neve||0};};
+ assert.deepEqual(golpe('brasa'),{perdeu:0,neve:1});assert.ok(golpe('gelo').perdeu>golpe('corte').perdeu*1.5);
+});
 test('Língua de Brasa nos turnos: o alvo queima por dois turnos, sem somar chamas, e pode cair queimando',()=>{
  const w=lutaEm('carvoaria',w=>{w.bag.equipment.weapon='linguaBrasa';}),b=w.battle,f=b.boss,P=T.weapons.linguaBrasa.burn;for(const o of b.foes)o.wait=99;
  b.menu.index=0;b.lastTarget=f;TB.step(w,{confirm:true},DT);TB.step(w,{confirm:true},DT);const a=b.act;assert.equal(a.kind,'attack');let queimou=0;
@@ -439,4 +470,16 @@ test('quem não luta sai da sala durante a batalha e volta ao posto no fim; o ab
  assert.ok(b.loot.includes(caido));assert.ok(b.away.includes(ferido));
  for(const f of b.foes)f.e.hp=1;for(let i=0;i<9000&&w.battle;i++)TB.step(w,attacker()(w),DT);
  assert.equal(w.battle,null,'vitória');assert.ok(w.enemies.includes(ferido));assert.ok(!w.enemies.includes(caido));
+});
+// Salão do Regente Vazio (Cap. V): três partes; na última só vence quem para de bater.
+function salao(){const w=C.createWorld(7);w.prototype='labirinto';w.lugar='trono';M.prepare(w);require('../dist/isometrico/companion.js').equipe(w,[]);const e=w.enemies.find(e=>e.type==='orven');Object.assign(w.hero,{x:e.x-60,y:e.y+40,state:'move',maxHp:99999,hp:99999});w.events=[];assert.ok(TB.check(w));untilPhase(w,'command');return w;}
+function mandaEm(w,id){const b=w.battle,c=TB.commands(w),L=b.who==='pet'?c.pet:c.root,i=L.findIndex(q=>q.id===id);assert.ok(i>=0,id+' em '+L.map(q=>q.id));TB.choose(w,'root',i);TB.step(w,none,DT);for(let k=0;k<3&&w.battle&&b.phase==='command'&&b.menu.level!=='root';k++){TB.choose(w,b.menu.level,0);TB.step(w,none,DT);}for(let i=0;i<4000&&w.battle&&b.phase!=='command';i++)TB.step(w,none,DT);}
+test('Orven: apaga os companheiros, cai a coroa, atacar encolhe a vela e esperar a faz crescer até o golpe dos quatro',()=>{
+ const w=salao(),b=w.battle,O=b.orven,passaPet=()=>{if(w.battle&&b.who==='pet')mandaEm(w,'petWait');};assert.equal(O.parte,1);for(const f of b.foes)f.wait=0;
+ let voltas=0;while(O.parte<3&&voltas++<300){if(b.who==='pet')mandaEm(w,'petStrike');else mandaEm(w,'attack');if(O.parte===1&&voltas>3)b.boss.e.hp=Math.min(b.boss.e.hp,b.boss.e.maxHp*.52);}
+ assert.equal(O.parte,3,'a coroa caiu');assert.ok(!TB.commands(w).root.find(c=>c.id==='joint')?.ok,'ninguém para chamar ainda');
+ passaPet();const antes=O.vela;mandaEm(w,'wait');passaPet();assert.equal(O.vela,antes+1);mandaEm(w,'attack');passaPet();assert.ok(O.vela<=antes+1,'bater nunca faz crescer');
+ for(let i=0;i<8&&O.vela<4;i++){mandaEm(w,'wait');passaPet();}assert.equal(O.vela,4);assert.ok(TB.commands(w).root.find(c=>c.id==='joint').ok);
+ mandaEm(w,'joint');for(let i=0;i<2000&&w.battle;i++)TB.step(w,none,DT);assert.equal(w.battle,null);assert.equal(w.room.cleared,true);assert.ok(w.room.velaAt>0);
+ const L=require('../dist/isometrico/lab-rules.js');for(let i=0;i<600&&!w.leaving;i++){w.time+=DT;L.update(w,DT);}assert.equal(w.leaving,true,'a sala termina sozinha');
 });

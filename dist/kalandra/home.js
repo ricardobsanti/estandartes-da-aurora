@@ -47,7 +47,7 @@
   let openingMentor = false, mentorLine = 0, mentorPages = [];
   let openId = null, near = null, pick = null, asking = false, noticeTimer, cardTimer, purse = null;
 
-  const memories=root.AuroraMemories.create({audio:S,
+  const memories=root.AuroraMemories.create({audio:S,fim:()=>C.read().completed.includes('lab'),
     onOpen(){if(!hub.hidden)courtyard.freeze(true);},
     onClose(){if(!title.hidden)titleOptions('cenas');if(!hub.hidden)courtyard.freeze(!pause.hidden||!!openId||!dialogue.hidden);},
     onReplayEnd(){if(!title.hidden)S.startMusic(1,'musica-titulo',5,.95);else{S.startMusic(1);S.startAmbience();S.duck(!pause.hidden?2:openId?1:0);}}
@@ -160,7 +160,7 @@
   function presentPets() {
     clearTimeout(petsTimer);
     if (hub.hidden || hub.classList.contains('is-leaving') || !petsDue()) return;
-    if (openId || !dialogue.hidden || !pause.hidden || root.AuroraFilme?.running) { petsTimer = setTimeout(presentPets, 700); return; }
+    if (openId || !dialogue.hidden || !pause.hidden || root.AuroraFilme?.running || root.AuroraCreditos?.running) { petsTimer = setTimeout(presentPets, 700); return; }
     courtyard.freeze(true);
     const fim = viu => {
       // Só conta como visto se passou de verdade; se o vídeo não carregou, o Ninho abre assim mesmo e o filme fica para a próxima volta.
@@ -172,10 +172,18 @@
     S.stopMusic(.8); S.stopAmbience(.8);
     if (!root.AuroraFilme?.play('companheiros', { onDone: fim })) fim(false);
   }
+  /* Depois do filme final o jogo volta para cá: os créditos sobem sobre o Pátio com todos os guardiões curados. */
+  function finale() {
+    showHub(false);
+    clearTimeout(cardTimer); $('location-card').hidden = true;
+    courtyard.freeze(true); S.stopAmbience(.5); S.startMusic(2.5, 'musica-titulo', 5, .95);
+    const volta = () => { courtyard.freeze(false); S.startMusic(3); S.startAmbience(); $('courtyard').focus?.({ preventScroll: true }); };
+    if (!root.AuroraCreditos?.play({ onDone: volta })) volta();
+  }
   $('start-story').onclick = () => { S.unlock(); S.sfx('click'); C.read().prologue ? showHub() : playStory(); };
   Intro.load().catch(()=>{});
   // Áudio bloqueado até o primeiro gesto (ex.: ao voltar de um capítulo direto para o Pátio).
-  const wake = () => { S.unlock(); if(memories.active||root.AuroraChapterCine?.running||root.AuroraFilme?.running)return; if (!hub.hidden) { S.startMusic(); S.startAmbience(); } else if (!title.hidden && !Intro.running && !splash) S.startMusic(3, 'musica-titulo', 5, .95); };
+  const wake = () => { S.unlock(); if(memories.active||root.AuroraChapterCine?.running||root.AuroraFilme?.running)return; if(root.AuroraCreditos?.running)return void S.startMusic(1.5,'musica-titulo',5,.95); if (!hub.hidden) { S.startMusic(); S.startAmbience(); } else if (!title.hidden && !Intro.running && !splash) S.startMusic(3, 'musica-titulo', 5, .95); };
   addEventListener('pointerdown', wake, { once: true });
   addEventListener('keydown', wake, { once: true });
   // Som de foco nos elementos interativos (menu, HUD, painéis).
@@ -197,6 +205,7 @@
   function renderHud(first = false) {
     const state = C.read();
     courtyard.setCompanion(state.companion);
+    courtyard.setHealed?.(state.completed.includes('lab'));
     courtyard.setFamily?.(state.petsMet ? state.pets.filter(id => id !== state.companion) : []);
     const now = { gold: state.bag?.gold || 0, ore: state.supplies.ore, ember: state.supplies.ember };
     $('hub-purse').innerHTML = [['gold', 'coin', 'moedas'], ['ore', 'ore', 'cobre bruto'], ['ember', 'ember', 'fragmentos de eco']].map(([k, ic, label]) => {
@@ -240,6 +249,7 @@
     if(state.completed.includes('glasshouse')&&!state.completed.includes('forest'))return 'A floresta perdeu a lembrança da chuva. Orven não deixou marcas somente no vidro.';
     if(!state.completed.includes('glasshouse'))return 'Os Jardins guardam outra costura. Alguém cuidou deles com muito amor e, depois, com muito medo.';
     if(state.completed.includes('forest')&&!state.completed.includes('mountain'))return 'O frio que entra pela fenda não é de inverno. É de casa fechada há muito tempo. Orven já morou onde neva assim.';
+    if(state.completed.includes('mountain')&&!state.completed.includes('lab'))return 'Ele apagou as luzes uma por uma, e a do Pátio será a última. Leve os quatro. O escuro separa quem vai sozinho.';
     return 'As fendas ficaram mais quietas desde que você voltou. Descanse um pouco. Amanhã a gente decide o que fazer com esse silêncio.';
   }
   function drawMentorLine() {
@@ -417,12 +427,13 @@
     { const n = info.forgeCost.material - state.supplies.ore; return n === 1 ? 'Falta 1 unidade de cobre bruto.' : `Faltam ${n} unidades de cobre bruto.`; }
   }
   /* ---------- Expedições: livro com uma expedição por página dupla ---------- */
-  const XP = ['archive', 'glasshouse', 'forest', 'mountain'], ROMAN = ['I', 'II', 'III', 'IV'];
+  const XP = ['archive', 'glasshouse', 'forest', 'mountain', 'lab'], ROMAN = ['I', 'II', 'III', 'IV', 'V'];
   const XP_INFO = {
     archive: { rooms: 10, boss: 'Vigia do Selo', text: 'Salas alagadas sob a biblioteca da maré e um selo que alguém ainda guarda.' },
     glasshouse: { rooms: 16, boss: 'Regente das Raízes', text: 'Uma estufa tomada por trepadeiras, com vidraças a saltar e uma semente acesa no coração.' },
     forest: { rooms: 23, boss: 'Cerval das Cachoeiras', text: 'Clareiras, rios e ruínas de uma floresta antiga que esqueceu a chuva.' },
     mountain: { rooms: 27, boss: 'Guardiã da Geleira', text: 'Uma vila sob a neve, minas sem voz e um mosteiro que se calou. Lá em cima, alguém ainda espera.' },
+    lab: { rooms: 13, boss: 'Orven', text: 'Onde as luzes do mundo se apagaram. Uma chama só não basta: desta vez, quatro companheiros vão juntos.' },
   };
   let book = null;
   function xpState(i) {
@@ -518,14 +529,16 @@
     const pets = state.petsMet || petsFailed ? state.pets : [];
     if (!pets.length) return `<div class="sv-egg is-empty">${icon('egg')}</div><p class="sv-status">Ninho vazio</p>`;
     if (!pets.includes(pick)) pick = state.companion || pets[0];
+    const lab = C.unlocked(state, 'lab');
     const list = pets.map(id => { const p = C.PETS[id], e = Pets.ELEMENTS[p.element];
-      return option(id, petCanvas(id), esc(p.pet), `${icon(e.icon)} ${esc(e.name)}`, state.companion === id ? '<i class="sv-tag">Vai</i>' : ''); }).join('');
+      return option(id, petCanvas(id), esc(p.pet), `${icon(e.icon)} ${esc(e.name)}`, (state.companion === id ? '<i class="sv-tag">Vai</i>' : '') + (lab && state.equipe[p.element] === id ? '<i class="sv-tag is-lab">V</i>' : '')); }).join('');
     const p = C.PETS[pick], on = state.companion === pick, el = k => `${icon(Pets.ELEMENTS[k].icon)} ${esc(Pets.ELEMENTS[k].name)}`;
     return optionList('Companheiros', list, 2) + `<div class="sv-detail"><p class="sv-text"><b>${esc(p.kind)}.</b> ${esc(p.text)}</p>
       <dl class="nest-moves"><div><dt>${esc(p.strike.name)}</dt><dd>${esc(p.strike.text)}</dd></div>
       <div><dt>${esc(p.aid.name)}</dt><dd>${esc(p.aid.text)}</dd></div><div><dt>Golpe conjunto</dt><dd>${esc(Pets.JOINTS[p.element].text)}</dd></div>
       <div><dt>Arma da Aurora</dt><dd class="nest-elo"><span>vence ${el(Pets.VENCE[p.element])}</span><span>perde para ${el(Pets.perde(p.element))}</span></dd></div></dl>
-      ${mainAction(on ? 'Deixar no Pátio' : `Levar ${esc(p.pet)} junto`, 'companion', true, '', { extra: `data-pet="${on ? '' : pick}"` })}</div>`;
+      ${mainAction(on ? 'Deixar no Pátio' : `Levar ${esc(p.pet)} junto`, 'companion', true, '', { extra: `data-pet="${on ? '' : pick}"` })}
+      ${lab ? `<button type="button" class="nest-lab" data-hub-action="equipe" data-pet="${pick}" ${state.equipe[p.element] === pick ? 'disabled' : ''}>${state.equipe[p.element] === pick ? 'Vai ao Labirinto' : 'Levar ao Labirinto'}</button>` : ''}</div>`;
   }
   // Os retratos respiram enquanto o Ninho está aberto.
   let petFrame = 0;
@@ -579,7 +592,7 @@
     }
     if (kind === 'bench') { Bench.act(pick); return; }
     const slot = kind === 'rune' ? runeSlot(t.dataset.rune) : pick;
-    const done = kind === 'companion' ? C.setCompanion(t.dataset.pet || null) :
+    const done = kind === 'equipe' ? C.setEquipe(t.dataset.pet) : kind === 'companion' ? C.setCompanion(t.dataset.pet || null) :
       kind === 'rune' ? C.improve('rune', slot, t.dataset.rune) : C.improve(kind, slot);
     if (!done) { S.sfx('deny'); return renderStation(); }
     const fx = { forge: ['forge', 'forge', 'forge'], rune: ['enchant', 'rune', 'rune']}[kind];
@@ -590,7 +603,8 @@
       rune: `${C.RUNES[slot]?.[t.dataset.rune]?.name || 'Runa'} gravada.`,
       companion: t.dataset.pet ? `${C.PETS[t.dataset.pet].pet} vai com você na próxima jornada.` : 'Você viajará sem companheiro.',
     };
-    notice(message[kind], { forge: 'anvil', rune: 'rune', companion: 'pet' }[kind], fx ? 1100 : 0);
+    if (kind === 'equipe') message.equipe = `${C.PETS[t.dataset.pet].pet} vai com você ao Labirinto.`;
+    notice(message[kind], { equipe: 'pet', forge: 'anvil', rune: 'rune', companion: 'pet' }[kind], fx ? 1100 : 0);
     renderStation(); renderHud();
   }
   /* Travessia: o portal suga a luz, a tela some e o capítulo carrega. */
@@ -612,7 +626,13 @@
       fade.classList.add('is-vortex');
       root.AuroraPortalVortex.play(fade, { x: at?.[0], y: at?.[1], palette: chapter, duration: 1.9 });
     }
-    travelTimer = setTimeout(() => { location.href = 'isometrico/sala.html?jornada=kalandra&entrada=portal&capitulo=' + chapter; }, 1900);
+    const parte = () => { location.href = 'isometrico/sala.html?jornada=kalandra&entrada=portal&capitulo=' + chapter; };
+    // A primeira ida ao Labirinto passa pelo filme de abertura; depois ele fica em Rever cenas.
+    const abre = chapter === 'lab' && !C.read().labAberto && root.AuroraFilme;
+    if (abre) root.AuroraFilme.prefetch('labirinto');
+    travelTimer = setTimeout(() => {
+      if (!abre || !root.AuroraFilme.play('labirinto', { onDone(viu) { if (viu !== false) C.abreLab(); parte(); } })) parte();
+    }, 1900);
   }
   // Voltar pelo navegador restaura a página do cache ainda "atravessando o portal": desfaz a travessia.
   let travelTimer = 0;
@@ -715,7 +735,7 @@
     }
     if (document.hidden) return;
     const {tap, held, dpad} = padFrame;
-    if(root.AuroraChapterCine?.running||root.AuroraFilme?.running||memories.playing)return;
+    if(root.AuroraChapterCine?.running||root.AuroraFilme?.running||root.AuroraCreditos?.running||memories.playing)return;
     if(memories.active){memories.pad(padFrame);return;}
     if(saves.active){saves.pad(padFrame);return;}
     if(Options?.isOpen){Options.pad(padFrame);return;}
@@ -734,7 +754,7 @@
     }
     if (!pause.hidden) {
       if (tap.b || tap.menu) setPause(false);
-      else Gamepad.navigate(pause, padFrame);
+      else { root.AuroraCheats?.segura(held.x); Gamepad.navigate(pause, padFrame); }
     } else if (openId === 'gate' && book) {
       if (tap.b) closeStation();
       else if (tap.menu) setPause(true);
@@ -768,6 +788,7 @@
   if(arrivalLink && saved.prologue){
     replayArrival=saved.mantle;
     showHub('standing');
-  }else if(['#patio','#retorno'].includes(location.hash) && saved.prologue)showHub(false,location.hash==='#retorno');
+  }else if(location.hash==='#creditos' && saved.completed.includes('lab'))finale();
+  else if(['#patio','#retorno'].includes(location.hash) && saved.prologue)showHub(false,location.hash==='#retorno');
   else showTitle(true);
 })(window);

@@ -482,7 +482,7 @@ html.using-gamepad .sv-page :is(button,a,input):not(.sv-opt):focus { outline:2px
 @keyframes pbCastLand { 0%,48% { opacity:0;width:30%; } 62% { opacity:.24;width:24%; } 88% { opacity:.32;width:6%; } 100% { opacity:0;width:0; } }
 /* Abas: os três marcadores verdes da arte viram I, II e III; a aba aberta fica laranja e salta para fora. */
 .pb-tabs { position:absolute;inset:0;pointer-events:none; }
-.pb-tab { pointer-events:auto;position:absolute;left:92.4%;top:calc(23% + var(--i) * 15.2%);width:7.2%;height:9%;padding:0 0 0 1.2%;border:0;
+.pb-tab { pointer-events:auto;position:absolute;left:92.4%;top:calc(22% + var(--i) * 13.2%);width:7.2%;height:9%;padding:0 0 0 1.2%;border:0;
   display:grid;place-items:center;background:#2b7a70;color:#d9fff6;font:4.2cqh Pixelify,monospace;cursor:pointer;
   clip-path:polygon(0 0,100% 0,82% 50%,100% 100%,0 100%);box-shadow:inset 0 3px 0 #fff3,inset 0 -3px 0 #0004;transition:transform .12s steps(2),width .12s steps(2); }
 .pb-tab:hover { transform:translateX(6%); }
@@ -619,3 +619,9 @@ html.using-gamepad .pb-book :is(button):focus { outline:2px solid #1d6f76;outlin
 .fj-troca i::before { content:"";width:9px;height:14px;background:currentColor;clip-path:polygon(0 0,33% 0,33% 14%,66% 14%,66% 36%,100% 36%,100% 64%,66% 64%,66% 86%,33% 86%,33% 100%,0 100%); } .fj-troca i[data-troca="-1"]::before { scale:-1 1; }
 .fj-grande { width:54px;height:54px; } .fj-grande svg { width:48px;height:48px; }
 @media (max-height:740px) { .station-veil.is-bench .sv-list { max-height:190px; } .station-veil[data-station="forge"] .sv-opt { min-height:38px; } .station-veil[data-station="forge"] .sv-opt-art { width:30px;height:30px; } .sv-page .fj-parte { min-height:0;font-size:.82rem; } .fj-bau .fj-art,.fj-bau .fj-art svg { width:22px;height:22px; } }
+
+/* Ninho: quem vai ao Labirinto (um por elemento) */
+.nest-lab { align-self:center;padding:6px 16px;border:2px solid #5a48a0;background:#f9e9c4;color:#4a3a88;font:1rem Pixelify,monospace;cursor:pointer;box-shadow:2px 3px 0 #4a2c1e38; }
+.nest-lab:is(:hover,:focus-visible) { background:#5a48a0;color:#fff4dc;outline:none; }
+.nest-lab:disabled { border-style:dashed;background:none;color:#4a3a88;box-shadow:none;cursor:default; }
+.sv-tag.is-lab { display:inline-block;margin-left:6px;padding:0 6px;background:#5a48a0;color:#fff4dc; }

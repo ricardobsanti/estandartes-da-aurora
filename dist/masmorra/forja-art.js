@@ -5,7 +5,7 @@
   const K = '#1a1220', I = root.AuroraIcons;
   const METAL = {
     cobre: ['#ffd6a8', '#d0783f', '#8a4526'], ferro: ['#e4eaf0', '#8d9aa8', '#4c5666'], prata: ['#e8fff8', '#7fd0c8', '#2c7480'], vidro: ['#fff0c0', '#b06cd8', '#5c2c8c'],
-    ambar: ['#fff0b0', '#eca83c', '#9a5a18'], gelo: ['#cfe4ff', '#4c5f9c', '#1f2850'], aurora: ['#ffffff', '#ffd2a0', '#d0709c'],
+    ambar: ['#fff0b0', '#eca83c', '#9a5a18'], gelo: ['#cfe4ff', '#4c5f9c', '#1f2850'], aurora: ['#ffffff', '#ffd2a0', '#d0709c'], vigilia: ['#fff6d8', '#e0b47c', '#5a3c78'],
   };
   const MIOLO = { nada: '#c9a24a', osso: '#efe6d0', rocha: '#c6a878', eco: '#7ff0e4', brasa: '#ff7a3c', seiva: '#8fdc7c', mare: '#5cc4f0', runa: '#c49cff', vento: '#9be8c0', gema: '#ff9ccc' };
   const MAPA = {
@@ -32,6 +32,7 @@
     vidro: { pal: { k: K, w: '#ffffff', l: '#d8a4ff', d: '#8c48c4', g: '#7cd88c' }, map: ['......kk....', '.....kwk....', '....kwlk.kk.', '....kwldkwk.', '...kwwldkldk', '...kwlldkldk', '.kkkwlddkdk.', '.kwkllddkk..', '.klkklddk...', '..kgkddkgk..', '...kggggk...', '....kkkk....'] },
     ambar: { pal: { k: K, w: '#fff6c8', l: '#f8b848', d: '#b06420', g: '#68c8e8' }, map: ['............', '....kkkk....', '...kwwllk...', '..kwwllllk..', '.kwwlkklldk.', '.kwlkgwkldk.', '.kllkggkldk.', '.klllkklddk.', '..kllllddk..', '...kddddk...', '....kkkk....', '............'] },
     gelonegro: { pal: { k: '#0c0a18', w: '#d4e8ff', l: '#4a5a98', d: '#232c58', g: '#141a38' }, map: ['.....kk.....', '....kwlk....', '...kwlldk...', '...kwlldk.k.', '.k.klldgkkwk', 'kwkklddgkwlk', 'kllkldggklgk', 'klldkdgkldgk', '.kldkdgkdgk.', '..kdkggkgk..', '...kkkkkk...', '............'] },
+    cera: { pal: { k: K, w: '#fffbe8', l: '#f0dcb0', d: '#b48a68', g: '#ffb040' }, map: ['.....kk.....', '....kggk....', '....kwgk....', '.....kk.....', '...kkkkkk...', '..kwwlldlk..', '..klwllddk..', '..kwllldlk..', '..klwlkddkk.', '.kwlldkddldk', '.kkkkkkkkkk.', '............'] },
   };
   Object.assign(I.ITEMS, material);
   const base = I.item, pronto = new Map();

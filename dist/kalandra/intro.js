@@ -19,7 +19,7 @@
   let grain, voiceCue=false;
   /* Filme animado (desenho por partes, com som próprio). O roteiro procedural abaixo continua
    * valendo para movimento reduzido e como reserva se o vídeo falhar ou travar. */
-  const VIDEO_SRC = 'kalandra/assets/prologo-animado.mp4?v=0.64.1';
+  const VIDEO_SRC = 'kalandra/assets/prologo-animado.mp4?v=0.65.0';
   const VSTART = [0, 5.2, 10.6, 15.0, 18.4, 21.3, 24.0, 27.3, 31.5, 37.7, 41.3, 45.3], VEND = 58.9;   // início de cada plano no filme
   const VFOCUS = [0.3, 0.3, 0.4, 0.3, 0.5, 0.3, 0.2, 0.2, 0.4, 0.5, 0.15, 0.5];             // o que fica no quadro em telas largas (0 topo, 1 base)
   // Planos do filme; `still` é o quadro equivalente do roteiro desenhado.

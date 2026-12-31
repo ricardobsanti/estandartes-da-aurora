@@ -139,7 +139,7 @@
     room.visited = true;
     const h = world.hero;
     if (fromDir) Object.assign(h, D.entryPoint(fromDir));
-    else { h.x = D.W / 2; h.y = (D.INNER.y0 + D.INNER.y1) / 2 + 20; }
+    else { h.x = D.W / 2; h.y = (D.INNER.y0 + D.INNER.y1) / 2 + 20; if (room.partida) Object.assign(h, room.partida); }
     if(room.forest&&D.blockedLocal(room,h.x,h.y,TUNING.hero.radius,false))Object.assign(h,root.AuroraForest.safePoint(room,h.x,h.y,TUNING.hero.radius));
     root.AuroraGardenTraversal?.enter(world,fromDir);
     world.enemies = room.cleared ? [] : room.spawns.map(spawnEnemy);
@@ -763,6 +763,11 @@
     const h = world.hero, p = TUNING.weapons[step.arma];
     if (!p) return;
     if (p.echo && e.dying < 0) (world.echoes ||= []).push({ e, room: world.room, damage: Math.max(1, Math.round(damage * p.echo)), arma: step.arma, dir: { ...h.attackDir }, t: .2 });
+    if (p.pavio && e.dying < 0 && acendePavio(world, e, p.pavio.n)) for (const o of world.enemies) {
+      const dx = o.x - e.x, dy = o.y - e.y, d = Math.hypot(dx, dy);
+      if (o.dying >= 0 || o.hide || d > p.pavio.raio + o.radius || o !== e && !D.lineFree(world.room, { x: e.x, y: e.y - 8 }, { x: o.x, y: o.y - 8 })) continue;
+      damageEnemy(world, o, Math.max(1, Math.round(damage * (o === e ? p.pavio.mult : p.pavio.perto))), 70, d ? { x: dx / d, y: dy / d } : { x: 0, y: 0 }, { hitstop: 0, ambient: true });
+    }
     if (!step.heavy || h.hits.size > 1) return;
     if (p.burn && e.dying < 0) { if (!(e.burn > 0)) e.burnTick = .5; e.burn = p.burn.time; e.burnPower = p.burn.power; }
     if (p.toll && e.dying < 0) p.toll.forEach((mult, i) => (world.echoes ||= []).push({ e, room: world.room, damage: Math.max(1, Math.round(damage * mult)), arma: step.arma, dir: { ...h.attackDir }, t: .32 * (i + 1), toll: i + 1 }));
@@ -782,6 +787,19 @@
       if (o === e || o.dying >= 0 || d > p.wave.radius + o.radius || !D.lineFree(world.room, { x: e.x, y: e.y - 8 }, { x: o.x, y: o.y - 8 })) continue;
       if (damageEnemy(world, o, Math.max(1, Math.round(damage * p.wave.mult)), 90, { x: dx / d, y: dy / d }, { hitstop: 0, ambient: true }) !== false) hitFx(world, step.arma, o, 10);
     }
+  }
+  // Tesoura da Tecelã: com o alvo por um fio, o corte pesa mais.
+  function arremate(world, e, a) {
+    if (!a || e.hp > e.maxHp * a.abaixo || e.dying >= 0) return 1;
+    world.fx.push({ kind: 'arremate', x: e.x, y: e.y, seed: world.fxSeed = ((world.fxSeed || 0) + 1) % 97, t: 0 }); world.events.push({ type: 'arremate' });
+    return a.mult;
+  }
+  // Vara do Acendedor: cada acerto deixa um pavio aceso no alvo; o de número n estoura todos.
+  function acendePavio(world, e, n) {
+    e.pavio = (e.pavio || 0) + 1; e.pavioAt = world.time;
+    if (e.pavio < n) { world.events.push({ type: 'pavioAcende', n: e.pavio }); return false; }
+    e.pavio = 0; world.fx.push({ kind: 'pavioEstoura', x: e.x, y: e.y, seed: world.fxSeed = ((world.fxSeed || 0) + 1) % 97, t: 0 }); world.events.push({ type: 'pavioEstoura' });
+    return true;
   }
   // Bordão do Silêncio: os golpes finais ficam guardados em volta da Aurora; o de número n solta todos.
   function guardaSom(world, n) {
@@ -833,7 +851,7 @@
     const stats = heroStats(world);
     const crit = (world.floor?.chapter || world.critEnabled) && stats.critChance > 0 && Math.random() * 100 < stats.critChance;
     const power = TUNING.weapons[step.arma] || {}, tip = power.tip && dist > step.reach * .6;
-    const baseDmg = Math.round((step.attack ?? stats.attack) * step.mult * (tip ? power.tip : 1));
+    const baseDmg = Math.round((step.attack ?? stats.attack) * step.mult * (tip ? power.tip : 1) * arremate(world, e, power.arremata));
     const elo = vantagem(world, e.type);
     const finalDmg = Math.max(1, Math.round((crit ? Math.round(baseDmg * (power.crit || 1.75)) : baseDmg) * elo));
     const landed = damageEnemy(world, e, finalDmg, step.knock, h.attackDir, { crit, arma: step.arma, elo, elemento: elementOf(world), peso: Desafio().PESO[step.heavy ? 'pesado' : step.dash ? 'arranque' : 'leve'], weight: step.heavy ? 1.4 : h.combo === 1 ? 1.05 : .85,
@@ -1056,7 +1074,7 @@
     const cfg = enemyTuning(e);
     const ai = AI[e.type];
     if (opts?.element) amount = Math.max(1, Math.round(amount * vantagem(world, e.type, { ember: 'fire', frost: 'water' }[opts.element])));
-    amount = Desafio().dano(world, e, amount);
+    amount = Desafio().dano(world, e, amount) * (world.forca || 1);
     if (ai?.hit && !(e.aberto > 0)) {
       // A criatura pode reduzir (casco) ou anular o golpe; devolve o dano final ou null.
       const final = ai.hit(world, e, amount, knock, dir);
@@ -1099,6 +1117,7 @@
         e.state = 'stagger'; e.t = -0.2; // atordoamento um pouco maior que o normal
       } else if (e.state !== 'stagger') { e.state = 'stagger'; e.t = 0; }
     }
+    if (world.equipe) root.AuroraLab?.golpe(world, e, opts); // marcas e reações dos elementos (lab-rules.js)
   }
 
   // ---------- Inimigos ----------
@@ -1135,6 +1154,7 @@
         if (Math.hypot(h.x - e.x, h.y - e.y) > e.wake && e.hp >= e.maxHp) continue;
         for (const o of world.enemies) if (o === e || (e.group && o.group === e.group)) o.awake = true;
       }
+      if (world.equipe && root.AuroraLab?.preso(world, e, dt)) continue;
       const passo = edt * Desafio().ritmo(world, e, dt);
       if (!passo) continue; // de guarda aberta
       e.t += passo;
@@ -1368,7 +1388,7 @@
       f.cast===world.hero.skillSerial && world.hero.state==='skill' && world.hero.skill==='whirlwind') {
       f.x=world.hero.x;f.y=world.hero.y-8;
     }
-    world.fx = world.fx.filter((f) => f.t < ({ emberTrail: .5, somSolta: .9, crostaParte: .6, skillBurst: .78, number: TUNING.numbers.life, heal: 0.9, impact: 0.18, puff: TUNING.death.puff + TUNING.death.dust, dust: 0.4, pop: 0.25, shards: 0.7, shock: 0.4, splash: 0.5, step: 0.35, nova: 0.55, dawn: TUNING.special.fxLife, cross: 0.5, chestOpen: 0.7, chestAppear: 0.8, parry: 0.45, block: 0.25, label: 0.9, postura: .74, estopim: .9, arma: 1.45, armaCorte: 1.3 }[f.kind] || 1));
+    world.fx = world.fx.filter((f) => f.t < ({ emberTrail: .5, somSolta: .9, crostaParte: .6, skillBurst: .78, number: TUNING.numbers.life, heal: 0.9, impact: 0.18, puff: TUNING.death.puff + TUNING.death.dust, dust: 0.4, pop: 0.25, shards: 0.7, shock: 0.4, splash: 0.5, step: 0.35, nova: 0.55, dawn: TUNING.special.fxLife, cross: 0.5, chestOpen: 0.7, chestAppear: 0.8, parry: 0.45, block: 0.25, label: 0.9, postura: .74, estopim: .9, petTroca: .6, labToque: .55, labNada: .5, labReage: .8, labExplode: .8, arma: 1.45, armaCorte: 1.3 }[f.kind] || 1));
   }
 
   // Retorna a direção de saída quando o herói atravessa uma porta aberta.
@@ -1433,7 +1453,7 @@
     return world.doorsOpen && h.state!=='jump' && h.state!=='sinking' && h.state!=='dead' && !world.finishBeat ? D.exitDirection(world.room,h.x,h.y) : null;
   }
 
-  const api = { elementOf, ressonancia, vantagem, forro, freeHero, registerEnemy, AI, updateFx, updateEco, spawnEnemy, updateSentinela, splatter, swingFx, hitFx, amortece, poeCrosta, guardaSom, spawnLoot, dropLoot, openChest, spawnRewardChest, heroLantern, timeScale, dashEnvelope, skillEnvelope, spinProgress, gainEnergy, knowsSkill, knownSkills, selectedSkill, swapSkill, canAfford, enemyTuning, sentinelVolley, createWorld, createHero, createBag, heroStats, enterRoom, step, hurtHero, damageEnemy, faceOf, FACE_VEC, rollSpeed };
+  const api = { elementOf, ressonancia, vantagem, forro, freeHero, registerEnemy, AI, updateFx, updateEco, spawnEnemy, updateSentinela, splatter, swingFx, hitFx, amortece, poeCrosta, guardaSom, acendePavio, arremate, spawnLoot, dropLoot, openChest, spawnRewardChest, heroLantern, timeScale, dashEnvelope, skillEnvelope, spinProgress, gainEnergy, knowsSkill, knownSkills, selectedSkill, swapSkill, canAfford, enemyTuning, sentinelVolley, createWorld, createHero, createBag, heroStats, enterRoom, step, hurtHero, damageEnemy, faceOf, FACE_VEC, rollSpeed };
   root.AuroraCombat = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window === 'undefined' ? globalThis : window);

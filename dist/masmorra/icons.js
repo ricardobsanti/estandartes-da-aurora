@@ -639,6 +639,16 @@
       map: ['.......kkkk.', '......kwlldk', '.....kwlllmk', '.....kllldmk', '.....kdlddk.', '....kgkmmk..',
         '...kgbkkk...', '..krrk......', '..kgbk......', '.kgbk.......', 'kgbk........', '.kk.........'],
     },
+    varaVigilia: {
+      pal: { k: INK, w: '#fff4c0', l: '#ffc85c', d: '#c88c40', m: '#7c4420', b: '#6a4630', g: '#a87c50', r: '#ee6b2c' },
+      map: ['.......kkk..', '......kwrlk.', '.....kkrwrk.', '....klkkkkk.', '...kldmkkk..', '...kkdkgk...',
+        '....kkgbk...', '....kgbk....', '...kgbk.....', '..kgbk......', '.kgbk.......', '.kkk........'],
+    },
+    tesouraNomes: {
+      pal: { k: INK, w: '#ffffff', l: '#c8d4e4', d: '#7c88a8', m: '#46506e', p: '#9c84bc', q: '#5a3d80', g: '#f4dc98', h: '#b08444' },
+      map: ['.........kkk', '........kwlk', '.......kwldk', '......kwldk.', '.....kwldk..', '....kwldk...',
+        '...kkldk....', '..kghkk.....', '.kgkkhkpk...', 'kgk..kgkqpk.', 'khgkkghk.kqk', '.kkkkkk...k.'],
+    },
     agulhaVidro: {
       pal: { k: INK, w: '#ffffff', l: '#e4dcff', d: '#b49cf4', m: '#7c5cd0', b: '#4a3890', g: '#f0b45c', o: '#a8641c' },
       map: ['..........kk', '.........kwk', '........kwlk', '.......kwlk.', '......kwldk.', '.....kwldk..',

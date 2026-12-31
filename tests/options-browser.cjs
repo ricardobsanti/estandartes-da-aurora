@@ -52,7 +52,7 @@ const server=fork(path.resolve(__dirname,'../tools/serve.cjs'),[],{env:{...proce
   await page.waitForFunction(()=>window.auroraDungeon?.running,null,{timeout:30000});await page.waitForTimeout(600);
   assert.equal(await page.evaluate(()=>AuroraIso.reduced),true);
   await page.keyboard.press('Escape');await page.locator('#pausePanel').waitFor({state:'visible'});
-  assert.deepEqual(await page.locator('#pausePanel .game-menu :is(button,a)').allInnerTexts(),['Continuar','Mapa','Opções','Recomeçar capítulo','Voltar a Kalandra']);
+  assert.deepEqual(await page.locator('#pausePanel .game-menu :is(button,a):visible').allInnerTexts(),['Continuar','Mapa','Opções','Recomeçar capítulo','Voltar a Kalandra']);
   await page.locator('#pausePanel [data-sheet="options"]').click();await sheet.waitFor({state:'visible'});
   const press=async(i)=>{await page.evaluate(i=>{mockPad.buttons[i]={pressed:true,value:1}},i);await page.waitForTimeout(90);await page.evaluate(i=>{mockPad.buttons[i]={pressed:false,value:0}},i);await page.waitForTimeout(90);};
   await press(5);await press(5);assert.equal(await sheet.locator('[data-otab].on').innerText(),'Jogo');   // RB, RB

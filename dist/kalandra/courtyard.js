@@ -139,7 +139,7 @@
   function create(canvas, opts = {}) {
     const g = canvas.getContext('2d');
     const stage = bakeStage(), h = { x: 196, y: 154, walking: 0, face: 'up' };
-    const hooded = new Image(), Sheet = root.AuroraHeroAtlas; hooded.src = 'santuario/assets/aurora.png?v=0.64.1';
+    const hooded = new Image(), Sheet = root.AuroraHeroAtlas; hooded.src = 'santuario/assets/aurora.png?v=0.65.0';
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     const keys = new Set(), vectors = { KeyW: [0, -1], KeyS: [0, 1], KeyA: [-1, 0], KeyD: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
     let wearingMantle = false, conversation = null;
@@ -334,7 +334,7 @@
     }
 
     /* ---------- Companheiro: a fada de luz que voa junto da Aurora (companion.js) ---------- */
-    let fairy = null, family = [];
+    let fairy = null, family = [], healed = false;
     const Companion = root.AuroraCompanion, CompanionArt = root.AuroraCompanionArt;
     function drawFamily(front) {
       if (!wearingMantle || fall < 1 || !(time > 0)) return;
@@ -416,6 +416,7 @@
       aurora(bx, by); skyDetails(bx, by, dt);
       g.setTransform(1, 0, 0, 1, Math.round(cam.x * .6), Math.round(cam.y * .6)); wisps(W / 2 - FOCUS.x, H / 2 - FOCUS.y, false);
       g.setTransform(1, 0, 0, 1, ox, oy);
+      if (healed) root.KalandraHealed.draw(g, time, motion.matches);
       g.drawImage(stage, 0, 0);
       if (time < 3.2 && !motion.matches) { const q = point(196, 151); L.glow(g, q[0], q[1], 70, '#9ff3ff', .55 * (1 - time / 3.2)); }
       if (near && !conversation) isoRing(stations[near].x, stations[near].y, stations[near].radius + 7, '#ffd98a', .75 + Math.sin(time * 4) * .2, time * .8, true);
@@ -539,6 +540,8 @@
       },
       // Quem não vai na expedição fica solto pelo Pátio, cada um na sua volta em torno do Ninho.
       setFamily(ids) { if (ids.join() === family.map(p => p.id).join()) return; family = Companion ? ids.map((id, i) => Object.assign(Companion.create(id, stations.nest.x, stations.nest.y), { volta: i * 2.4, passo: .22 + i % 3 * .06, raio: 26 + i % 4 * 13 })) : []; },
+      // Depois do filme final, os guardiões curados moram em volta do Pátio.
+      setHealed(on) { healed = !!on && !!root.KalandraHealed; if (healed) root.KalandraHealed.pronto(); },
       setCompanion(id) { if ((fairy?.id || null) !== (id || null)) fairy = id && Companion ? Companion.create(id, h.x, h.y) : null; },
       burst,
       // Posição de uma estação em pixels CSS (para efeitos de tela, como o vórtice do portal).

@@ -102,6 +102,7 @@
     if (!w?.floor?.chapter) return;
     minimap(g, w, hud);
     banner(g, w, hud);
+    root.AuroraLabArt?.hud(g, w, hud);
   }
 
   root.AuroraChapterHud = { draw };

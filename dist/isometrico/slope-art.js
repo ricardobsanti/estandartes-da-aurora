@@ -4,7 +4,7 @@
   'use strict';
   const Hall=root.AuroraHall,S=root.AuroraSlopeRooms,Regras=root.AuroraSlopeRules,Atlas=root.AuroraSlopeAtlas,Neve=root.AuroraSnowbound,M=root.AuroraRoomModel,Px=root.AuroraPixels,{P,R,F,TAU,h,dot}=root.AuroraDressing.kit;
   const {smooth}=Px,{NEVE,PEDRA,GELO,css,neve,gelo,geada,laje,parede,paredao,pingente,nevoa,vapor,ALTO}=Neve,clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,src=document.currentScript?.src||location.href;
-  const sheet=new Image();let ready=false;sheet.onload=()=>{ready=true;};sheet.src=new URL('assets/encosta.png?v=0.64.1',src).href;
+  const sheet=new Image();let ready=false;sheet.onload=()=>{ready=true;};sheet.src=new URL('assets/encosta.png?v=0.65.0',src).href;
   function put(g,name,i,x,y){if(!ready)return;const q=Atlas[name][i];if(!q)return;g.drawImage(sheet,q[0],q[1],q[2],q[3],R(x)+q[4],R(y)+q[5],q[2],q[3]);}
   const glow=(g,x,y,r,c,a)=>root.AuroraLumen?.glow(g,x,y,r,c,a),seen=(q,v,m)=>q.x>-m&&q.y>-m&&q.x<v.w+m&&q.y<v.h+m;
   const TOM={sope:[1,1,1.02],escada:[1.03,.97,1.08],lago:[.84,1.04,1.06],pinhal:[.84,.99,.96],rodas:[1.08,.97,.93]};

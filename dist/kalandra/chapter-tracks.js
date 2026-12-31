@@ -84,7 +84,30 @@
    [row(.7,6,'Volte. Aqui, você sempre pode escolher de novo.','Iara')],[],
    [row(1.4,6.6,'Desde aquela noite, o Pátio nunca mais ficou em silêncio.')]
   ],
+  // Abertura do Labirinto sem Luz (filme.js)
+  labirinto_video:[
+   [row(1.1,6.9,'E, naquela noite, a escuridão chegou até o Pátio.')],
+   [row(.65,5.9,'Orven levou a noite para o Labirinto.','Iara')],
+   [row(.7,6.2,'Lá, uma luz sozinha não sobrevive.','Iara')],
+   [row(.65,7,'A Fagulha vem comigo. Só um pode ir… é a regra.','Aurora')],[],
+   [row(.8,4.7,'Vocês… vêm todos?','Aurora')],
+   [row(.7,3.9,'Eu disse que só um poderia ir.','Iara'),row(4,8.6,'Mas, desta vez, foram eles que escolheram.','Iara')],
+   [row(1,5.5,'Então… vamos todos juntos.','Aurora')],[],
+   [row(2.1,5.2,'Fiquem perto de mim.','Aurora')],
+   [row(3.45,7.9,'Quem ousa trazer luz até aqui?','Orven')],[]
+  ],
   // Montanha do Silêncio, no meio do capítulo (filme.js)
+  final_video:[
+   [],[row(2.95,7.1,'Ela esperou por você.','Aurora')],[row(1.85,6.1,'Clara… O nome dela é Clara.','Orven')],[],
+   [],[row(0.95,4.0,'E, uma a uma, as luzes do mundo se lembraram de brilhar.')],[row(0,3.7,'E, uma a uma, as luzes do mundo se lembraram de brilhar.')],[],
+   [],[row(3.95,6.3,'Você demorou.','Clara')],[row(0.95,6.2,'Eu me perdi. Mas a vela ficou acesa.','Orven')],[],
+   [],[row(0.85,7.6,'Você me deixou descansar. Agora, eu guardo por gosto.','Vigia')],[row(0.95,5.9,'Onde você pisou, nasceu um jardim.','Regente')],[row(0.85,7.4,'Quando chover na sua casa, seremos nós.','Cerval')],
+   [row(0.95,6.3,'Eu queria um mundo sem saudade. Perdoe-me.','Orven')],[row(0.95,6.2,'A saudade é o que fica quando a gente ama alguém.','Aurora')],[row(0.95,8.6,'Eu ensinei o caminho. Mas foi você que me mostrou aonde ele ia.','Iara')],[],
+   [],[],[],[row(2.55,5.9,'Eu também não quero ir.','Aurora')],
+   [],[row(1.45,7.2,'Eu prometo… que nunca vou esquecer vocês.','Aurora')],[],[],
+   [],[],[row(0.9,5.76,'Caramba! Hoje é o dia da prova final! Preciso correr!','Aurora')],[],
+   [row(1.05,3.6,'Aurora, o café!','Mãe')],[]
+  ],
   queda_video:[
    [],[],[row(.65,3.3,'Por favor… não quebre.','Aurora')],[],[],[],[],
    [row(1.25,4.7,'Uma vela… aqui embaixo?','Aurora')]

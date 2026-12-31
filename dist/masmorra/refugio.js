@@ -19,9 +19,10 @@
     return out;
   }
 
-  /* Chamada por combat.js quando a Aurora sai de uma sala; só o acampamento guarda. */
+  /* Chamada por combat.js quando a Aurora sai de uma sala. Guardam o acampamento e a última vela da Escadaria (Capítulo V), que fica acesa. */
+  const vela = r => r?.lab?.lugar === 'escadaria' && r.lab.feito;
   function guarda(w) {
-    if (!w.room?.ilha || w.hero.hp <= 0 || w.battle) return false;
+    if (!w.room?.ilha && !vela(w.room) || w.hero.hp <= 0 || w.battle) return false;
     const { refugio, ...resto } = w; // o retorno anterior não entra na cópia
     w.refugio = clone(resto);
     return true;
@@ -31,7 +32,7 @@
   /* A expedição guardada, com a Aurora descansada ao lado do fogo. */
   function volta(caida) {
     if (!tem(caida)) return null;
-    const w = clone(caida.refugio), fogo = w.room.props.find(p => p.kind === 'hallFogueira'), h = w.hero;
+    const w = clone(caida.refugio), fogo = w.room.props.find(p => p.kind === 'hallFogueira' || vela(w.room) && p.kind === 'hallLabCirio' && p.i === 9), h = w.hero;
     Object.assign(w, { events: [], pending: [], projectiles: [], fx: [], enemies: [], refugio: caida.refugio });
     root.AuroraCampaign?.wake?.(caida, w);
     C().enterRoom(w, w.room, null);

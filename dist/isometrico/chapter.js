@@ -119,6 +119,7 @@
     glasshouse: { hp: 1.45, damage: 1.8, turn: 2.15, boss: 1.7, pace: 1.16, marks: .55, wave: .55 },
     forest: { hp: 1.6, damage: 2, turn: 2.1, boss: 1.85, pace: 1.2, marks: .7, wave: .6 },
     mountain: { hp: 1.75, damage: 2.15, turn: 2.2, boss: 1.95, pace: 1.24, marks: .75, wave: .6 },
+    lab: { hp: 1.85, damage: 2.2, turn: 2.3, boss: 2, pace: 1.24, marks: 0, wave: 0 },
   };
   function toughen(w) {
     const tier = w.floor?.difficulty;
@@ -152,10 +153,12 @@
       pools: def.pools || null, gutters: def.gutters || null, traps: def.traps ? def.traps.map(t => ({ ...t, hit: -1, hitEnemies: new Set() })) : null, boss: !!def.boss,
     };
     if (def.secret) room.secret=true;
+    if (def.partida) room.partida = { x: def.partida[0], y: def.partida[1] }; // onde a Aurora começa quando não vem de uma porta
     // Sala grande: limites e portas próprios; em sala de exploração (roam) as portas não trancam.
     if (def.bounds) Object.assign(room, { bounds: { ...def.bounds }, wallTop: def.wallTop, doorAt: { ...def.doorAt }, roam: !!def.roam });
     if (def.mata) room.mata = def.mata;
     if (def.neve) room.neve = { ...def.neve };
+    if (def.lab) room.lab = { ...def.lab };
     if (def.ilha) Object.assign(room, { ilha: def.ilha, boundary: (root.AuroraCampRoom || require('./camp-room.js')).contorno(room.doors) }); // planetinha do acampamento
     // Mini-chefe por turnos (turn-battle.js): arena, posições da batalha e quem chega para ajudar.
     if (def.miniboss) {
@@ -176,6 +179,7 @@
 
   /* Monta o andar do capítulo; a sala inicial (o Arquivo) vem do modelo da sala. */
   function build(w, archive, chapterId = 'archive') {
+    if (chapterId === 'lab') return (root.AuroraLab || require('./lab-rules.js')).build(w);
     if (chapterId === 'mountain') return (root.AuroraMountain || require('./chapter-mountain.js')).build(w); // caminho fixo: cada sala depende da anterior
     const second = chapterId==='forest'?(root.AuroraForest||require('./chapter-forest.js')):chapterId === 'glasshouse' ? gardens() : null;
     const rooms = new Map(),seed=w.expeditionSeed??w.floor.seed;
@@ -224,6 +228,7 @@
     w.roomBanner = { room, t: 0 };
     root.AuroraSombra?.entra(w, room);
     root.AuroraMountain?.enter(w);
+    root.AuroraLab?.enter(w);
     toughen(w);
     Desafio.entra(w, room);
     w.events.push({ type: 'roomEnter', room, first });
@@ -398,7 +403,9 @@
   /* ---------- Portal de retorno ---------- */
   function openPortal(w) {
     if (w.chapterPortal) return;
-    const at = w.room.neve ? root.AuroraPeakRooms.ARENA.portal : [262, 274];
+    // No último salão não há portal: a sala termina sozinha, com a vela acesa.
+    if (w.room.lab?.lugar === 'trono') { w.room.velaAt ??= w.time; return; }
+    const at = w.room.portal || (w.room.neve ? root.AuroraPeakRooms.ARENA.portal : [262, 274]);
     w.chapterPortal = { x: at[0], y: at[1], t: 0 };
     w.events.push({ type: 'portalOpen' });
   }
@@ -413,7 +420,7 @@
   /* ---------- Interação (F) ---------- */
   function target(w) {
     if (!w?.hazards || !['move', 'guard'].includes(w.hero.state)) return null;
-    const forest=root.AuroraForest?.target(w)||root.AuroraMountain?.target(w);if(forest)return forest;
+    const forest=root.AuroraForest?.target(w)||root.AuroraMountain?.target(w)||root.AuroraLab?.target(w);if(forest)return forest;
     const light = Light.target(w); if (light) return light;
     const camp = (root.AuroraCamp || (typeof require === 'function' ? require('../masmorra/acampamento.js') : null))?.target(w); if (camp) return camp;
     const h = w.hero, guard = w.room.miniboss;
@@ -465,9 +472,10 @@
     Trials.update(w, sdt);
     if(w.room.forest||w.room.mata)root.AuroraForest.update(w,sdt);
     root.AuroraMountain?.update(w,sdt);
+    root.AuroraLab?.update(w,sdt);
     updateHazards(w, sdt);
     updatePortal(w, sdt);
-    if (w.room.boss && w.room.cleared && w.progression?.phase === 'mastered' && !w.chapterPortal) { openPortal(w); w.events.push({ type: 'chapterDone' }); }
+    if (w.room.boss && w.room.cleared && w.progression?.phase === 'mastered' && !w.chapterPortal && w.room.lab?.lugar !== 'trono') { openPortal(w); w.events.push({ type: 'chapterDone' }); }
   }
 
   /* Luzes do quadro: as fixas da sala, os braseiros acesos e a lanterna de Aurora no escuro. */
@@ -480,7 +488,7 @@
     const lantern = C.heroLantern ? C.heroLantern(w.hero) : 1;
     if (room.dark && lantern > 0) list.push({ x: w.hero.x, y: w.hero.y, z: 22, radius: (room.breu ? 60 : 108) * lantern, color: room.breu ? [130, 156, 210] : [255, 214, 150], hero: true });
     if (w.chapterPortal && room.boss) list.push({ x: w.chapterPortal.x, y: w.chapterPortal.y, z: 14, radius: 120, color: [150, 210, 255] });
-    list.push(...Light.lights(w), ...(root.AuroraMountain?.lights(w) || []));
+    list.push(...Light.lights(w), ...(root.AuroraMountain?.lights(w) || []), ...(root.AuroraLab?.lights(w) || []));
     return list;
   }
 

@@ -7,7 +7,7 @@
   const {smooth}=Px,{NEVE,GELO,css,gelo,laje,pingente,nevoa,flocos}=Neve,clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,src=document.currentScript?.src||location.href,suave=k=>k*k*(3-2*k);
   const ramp=s=>s.split(' ').map(c=>{const n=parseInt(c,16);return[n>>16,n>>8&255,n&255];});
   const FUNDO=ramp('060b1e 0c1838 143060 20508c 3a80b8 70b8dc b8e8f4 f0fcff'),PEDRA=ramp('0c1022 171e34 242e4a 364260 4e5c7c 6e7e9c 94a4be'),NEV=ramp('121c38 1e3054 304e78 4e749a 7ea2be b0cedc e2f2f4');
-  const ALTO=150,sheet=new Image();let ready=false;sheet.onload=()=>{ready=true;};sheet.src=new URL('assets/cume.png?v=0.64.1',src).href;
+  const ALTO=150,sheet=new Image();let ready=false;sheet.onload=()=>{ready=true;};sheet.src=new URL('assets/cume.png?v=0.65.0',src).href;
   function put(g,name,i,x,y,vira){if(!ready)return;const q=Atlas[name][i];if(!q)return;if(vira){g.save();g.translate(R(x),R(y));g.scale(-1,1);g.drawImage(sheet,q[0],q[1],q[2],q[3],q[4],q[5],q[2],q[3]);g.restore();}else g.drawImage(sheet,q[0],q[1],q[2],q[3],R(x)+q[4],R(y)+q[5],q[2],q[3]);}
   const glow=(g,x,y,r,c,a)=>a>0&&root.AuroraLumen?.glow(g,x,y,r,c,a),seen=(q,v,m)=>q.x>-m&&q.y>-m&&q.x<v.w+m&&q.y<v.h+m,tela=(w,h0)=>{const c=document.createElement('canvas');c.width=w;c.height=h0;return c;};
   let sala=null,N=null;const da=room=>{root.AuroraSlope.da(room);sala=room;N=room.neve;return tone;},mundo=()=>root.auroraDungeon?.world,neve=()=>mundo()?.room?.neve||N,agora=t=>mundo()?.time??t;

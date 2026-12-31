@@ -332,7 +332,24 @@
     for(let n=0;n<34;n++){const v=.22+hash(n+3)*.3,y=(hash(n+7)*H+f*v)%H,x=(hash(n)*W+Math.sin(f*.05+n)*4+W+f*.12)%W;out.set(x,y,n%3?N.snow[3]:N.snow[4]);}
   }
 
-  const SCENES = { archive: [archiveBase, archiveFrame], glasshouse: [glassBase, glassFrame], forest: [forestBase, forestFrame], mountain: [mountainBase, mountainFrame] };
+  /* Labirinto: o portão no alto da escada, a névoa roxa que escorre dele e quatro luzes na frente do escuro. */
+  const L={sky:pal(['#030208','#080514','#100a24','#1a1238','#281c50']),rock:pal(['#0a0814','#191428','#2e2440','#4c3c58','#7a6272']),fog:pal(['#1c1038','#3a2068','#6238a0','#9a68cc']),ink:hex('#020106')},QUATRO=[['#b83a2c','#ff9a3c','#fff0c0'],['#2f6a9c','#8fdcf0','#ffffff'],['#2f7a6c','#7be0b4','#f0fff4'],['#6a4a30','#e0aa58','#fff4cc']].map(pal);
+  function labBase(){
+    const b=buffer();
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++)b.ramp(x,y,L.sky,.12+y/H*.5+noise(x,y,9)*.16);
+    for(let x=0;x<W;x++){const t=20+noise(x,3,7)*14-(Math.abs(x-64)<34?10:0)-(x%23<5?8:0);for(let y=Math.max(0,Math.round(t));y<H;y++)b.ramp(x,y,L.rock,.05+noise(x,y,3)*.16);}
+    for(let y=3;y<49;y++)for(let x=36;x<93;x++){const d=Math.abs(x-64),arco=y<24?Math.hypot((x-64)/20,(y-24)/18):d/20;if(arco<1){b.set(x,y,L.ink);}else if(arco<1.42&&d<28)b.ramp(x,y,L.rock,.42+(x<64?.24:0)+noise(x,y,2)*.22-((y%7===0||(x+(Math.floor(y/7)%2)*4)%9===0)?.3:0));}
+    for(let y=47;y<H;y++)for(let x=0;x<W;x++){const k=Math.abs(x-64)<22+(y-47)*2.4;b.ramp(x,y,L.rock,k?((y-47)%3===0?.72:.34)+noise(x,y,3)*.14:.12+noise(x,y,3)*.2);}
+    for(const x of[34,94])for(let y=10;y<48;y++)for(let i=-3;i<=3;i++)b.ramp(x+i,y,L.rock,.2+(i<0?.34:0)+noise(x+i,y,2)*.16);
+    return b;
+  }
+  function labFrame(base,out,f){
+    out.d.set(base.d);
+    for(let x=0;x<W;x++){const t=50+Math.sin(x*.09+f*.05)*2.2+Math.sin(x*.21-f*.07)*1.3-Math.max(0,6-Math.abs(x-64)*.2);for(let y=Math.round(t);y<H;y++){const k=.62-(y-t)*.04+Math.sin(x*.13+y*.5+f*.08)*.16;if(dith(x,y)<k)out.set(x,y,L.fog[Math.min(3,Math.max(0,Math.round(k*3.4)))]);}}
+    QUATRO.forEach((p,i)=>{const a=f*.045+i*Math.PI/2,x=64+Math.cos(a)*15,y=37+Math.sin(a)*5+Math.sin(f*.11+i*2)*1.2,r=3.4+Math.sin(f*.2+i)*.5;for(let q=-6;q<=6;q++)for(let s=-6;s<=6;s++){const d=Math.hypot(q,s);if(d<r+2.4&&dith(Math.round(x)+q,Math.round(y)+s)<1.15-d/(r+2.4))out.set(Math.round(x)+q,Math.round(y)+s,p[d<1.3?2:d<2.5?1:0]);}});
+  }
+
+  const SCENES = { archive: [archiveBase, archiveFrame], glasshouse: [glassBase, glassFrame], forest: [forestBase, forestFrame], mountain: [mountainBase, mountainFrame], lab: [labBase, labFrame] };
   const bases = {}, live = new Set();
   let raf = 0, last = 0, frameNo = 0;
   const reduced = () => root.matchMedia?.('(prefers-reduced-motion: reduce)').matches;

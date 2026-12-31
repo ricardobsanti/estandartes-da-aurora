@@ -174,7 +174,7 @@
 .memories header>span,.memories small { color:#7a5a3c;letter-spacing:.2em; }
 .memories h1 { color:#5e374c;font-size:clamp(24px,4vw,40px);margin:8px 0 12px; }
 .memories p { color:#7a5a3c;line-height:1.5;margin:0; }
-.memories-cards { display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:24px;margin:26px 0; }
+.memories-cards { display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:20px;margin:26px 0; }
 .memories-cards button { position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-width:0;padding:10px 10px 16px;
   background:#f9e9c4;border:1px solid #a37b51;color:#4a2c1e;font:inherit;cursor:pointer;box-shadow:3px 4px 0 #4a2c1e38;transform:rotate(-.7deg);transition:transform .16s,box-shadow .16s; }
 .memories-cards button:nth-child(2) { transform:rotate(.7deg); }
@@ -187,9 +187,22 @@
 .memory-glasshouse { background-image:url('kalandra/assets/capitulo-glasshouse.png'); }
 .memory-forest { background-image:url('kalandra/assets/capitulo-forest.png'); }
 .memory-mountain { background-image:url('kalandra/assets/capitulo-mountain.png'); }
+.memory-labirinto { background-image:url('kalandra/assets/labirinto-capa.png');background-size:cover; }
+.memories-cards button:nth-child(6) { transform:rotate(.5deg); }
 .memory-companheiros { background-image:url('kalandra/assets/companheiros-capa.png');background-size:cover; }
 .memories-cards button:nth-child(5) { transform:rotate(-.6deg); }
 .memories-cards button:nth-child(4) { transform:rotate(.6deg); }
+.memories-cards.completo { grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 20px;margin:20px 0 16px; }
+.memories-cards.completo button { gap:5px;padding-bottom:10px; }
+.memories-cards.completo .memory-art { aspect-ratio:2/1; }
+.memories-cards.completo :is(.memory-archive,.memory-glasshouse,.memory-forest,.memory-mountain) { background-size:200% auto;background-position:0 -8px; }
+.memories-cards.completo :is(.memory-companheiros,.memory-labirinto,.memory-final,.memory-creditos) { background-position-y:30%; }
+.memories-cards.completo strong { font-size:clamp(16px,1.6vw,21px); }
+.memories-book:has(.completo) { width:min(1120px,100%)!important;padding-block:22px 18px!important; }
+.memories-book:has(.completo) h1 { font-size:clamp(22px,3vw,32px);margin:2px 0 4px; }
+.memories-cards button[hidden] { display:none; }
+.memory-final { background-image:url('kalandra/assets/final-capa.png');background-size:cover; }
+.memory-creditos { background-image:url('kalandra/assets/creditos-capa.png');background-size:cover; }
 .memories-cards button:nth-child(3) { transform:rotate(-.5deg); }
 .memories strong { color:#2c1810;text-align:left;font-size:clamp(18px,1.9vw,25px);font-weight:400; }
 .memories-cards button>span { align-self:flex-end;margin:auto 2px 0;padding:5px 9px;color:#a8443a;border:2px solid #a8443a;box-shadow:0 0 0 2px #f9e9c4,0 0 0 3px #a8443a;transform:rotate(-3deg);font-size:15px; }

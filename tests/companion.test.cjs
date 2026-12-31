@@ -136,6 +136,6 @@ test('golpe forte dos mini-chefes: cada um tem o seu filme, com o arquivo no lug
   for(const [id,f] of Object.entries(CHEFES)){
     assert.ok(fs.statSync(path.join(__dirname,'../dist/isometrico',f.src.split('?')[0])).size>500000,id);assert.ok(f.end>3&&f.end<4,id);
     for(const m of f.moves)assert.ok(Turn.MOVES[m]?.cast>=2,`${id}: ${m}`);
-    assert.ok(f.moves.some(m=>Turn.FOES[id].pattern.includes(m)),`${id}: aparece desde o começo da luta`);
+    const F=Turn.FOES[id];assert.ok(f.moves.some(m=>(F.final?F.fury:F.pattern).includes(m)),`${id}: aparece na luta`); // o do Orven é o da segunda parte
   }
 });
