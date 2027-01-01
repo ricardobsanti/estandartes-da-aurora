@@ -20,9 +20,9 @@ const PORT='4241',server=fork(path.resolve(__dirname,'../tools/serve.cjs'),[],{e
   const vai=async(s,n)=>{await p.evaluate(s=>{document.querySelector('.filme video').currentTime=s},s);await p.waitForTimeout(2600);await foto(n);};
   const acesos=()=>p.evaluate(()=>[...document.querySelectorAll('.filme .cine-title.is-on')].map(e=>e.textContent)),legenda=()=>p.locator('.filme .cine-subtitle').textContent();
   await vai(158.4,'promessa');assert.equal(await legenda(),'Aurora: Eu prometo… que nunca vou esquecer vocês.');assert.deepEqual(await acesos(),[]);
-  await vai(187,'caramba');assert.match(await legenda(),/prova final/);
-  await vai(211,'frase');assert.deepEqual(await acesos(),['Isto tudo realmente foi apenas um sonho?']);
-  await vai(221.2,'fim');assert.deepEqual(await acesos(),['Fim']);
+  await vai(184.5,'caramba');assert.match(await legenda(),/prova final/);
+  await vai(207,'frase');assert.deepEqual(await acesos(),['Isto tudo realmente foi apenas um sonho?']);
+  await vai(217.3,'fim');assert.deepEqual(await acesos(),['Fim']);
   await p.waitForURL(/#creditos/,{timeout:20000});await p.waitForSelector('.creditos',{timeout:15000});await p.waitForTimeout(2500);await foto('creditos');
   await p.keyboard.down('Escape');await p.waitForTimeout(1600);await p.keyboard.up('Escape');await p.waitForFunction(()=>!document.querySelector('.creditos'),null,{timeout:8000});await p.waitForTimeout(700);await foto('patio');
   await p.goto(U+'/?abertura=0');await p.waitForTimeout(500);await p.locator('#open-options').click();await p.locator('[data-otab=cenas]').click();await p.locator('#replay-chapters').click();

@@ -8,7 +8,7 @@
   const clamp=(v,a,b)=>v<a?a:v>b?b:v,css=c=>'rgb('+c.map(R).join(',')+')';
   const LAMA=ramp('10171a 19231f 232f29 2f3c32 3e4b3c 525f49'),PEDRA=ramp('10181c 1b2628 273434 35443f 485850 647466'),LIMO=ramp('14231c 1f3626 2f4c30 466638 688448'),TERRAL=ramp('0c1214 151d1c 212a25 303a30 46503c'),MADEIRA=ramp('0f0e10 211b19 352c26 4b3f34 645443 81705a');
   const CERA=['#8a4a1c','#e8902c','#ffc860','#fff4c4'];
-  const sheet=new Image();let ready=false;sheet.onload=()=>{ready=true;};sheet.src=new URL('assets/aldeia.png?v=0.65.1',src).href;
+  const sheet=new Image();let ready=false;sheet.onload=()=>{ready=true;};sheet.src=new URL('assets/aldeia.png?v=0.66.0',src).href;
   function put(g,name,i,x,y){if(!ready)return;const q=Atlas[name][i];if(!q)return;const [sx,sy,w,hh,dx,dy]=q;g.drawImage(sheet,sx,sy,w,hh,R(x)+dx,R(y)+dy,w,hh);}
   const glow=(g,x,y,r,c,a)=>root.AuroraLumen?.glow(g,x,y,r,c,a),chao=(x,y)=>Room.terra(x,y)||Room.tabua(x,y);
 

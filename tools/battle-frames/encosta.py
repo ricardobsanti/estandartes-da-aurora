@@ -63,29 +63,34 @@ def bloco():
     return kit.menor(t.image(), EK)
 
 
-def lampiao(k):
-    """Mastro com lampião de papel; a corda passa pela argola do alto."""
+INCLINA = (-26, -18, -10, 0, 10, 18, 26)                       # graus do balanço, quadro a quadro
+
+
+def lampiao(k, n=3):
+    """Mastro com lampião de papel; a corda passa pela argola do alto. n: posição do balanço (3 é parado)."""
     t = Tela(130, 290, 56, 250)
+    G = lambda pts: place([(x - 25, y + 182) for x, y in pts], 25, -182, INCLINA[n])   # o lampião gira preso ao gancho
     monte(t, 0, 6, 30, 11, 5)
     t.blob([(-13, 5), (-11, -12), (11, -12), (13, 5), (0, 12)], PEDRA[1:6], 8)
     t.tube([(0, 0), (1, -90), (0, -196)], 5, 3.8, MADEIRA[1:6], smooth=False)
     for y in (-60, -118):
         t.tube([(-5, y), (5, y + 1)], 2.4, 2.4, PANO[1:4], smooth=False)
     t.tube([(-2, -176), (14, -188), (26, -183)], 3, 2.2, MADEIRA[2:], smooth=False)
-    t.line([(25, -182), (25, -172)], FERRO[4])
+    t.line(G([(25, -182), (25, -172)]), FERRO[4])
     T = LUZ if k else ramp('16203a 24345a 3a5078 58749a 7c98b4')
-    t.blob(spline([(12, -168), (25, -173), (38, -168), (43, -148), (38, -126), (25, -121), (12, -126), (7, -148)], 5), T[1:] if k else T, 15, bias=.06)
+    t.blob(G(spline([(12, -168), (25, -173), (38, -168), (43, -148), (38, -126), (25, -121), (12, -126), (7, -148)], 5)), T[1:] if k else T, 15, bias=.06)
     for y in (-160, -148, -136):
         r = 17 - abs(y + 148) * .28
-        t.line([(25 - r, y - 1), (25, y + 2), (25 + r, y - 1)], T[1])
+        t.line(G([(25 - r, y - 1), (25, y + 2), (25 + r, y - 1)]), T[1])
     if k:
-        t.flat(place(ell(5, 8, 14), 25, -146), LUZ[4])
+        t.flat(G(ell(5, 8, 14) + np.array([25, -146])), LUZ[4])
     for y in (-172, -121):
-        t.blob([(15, y - 3), (35, y - 3), (33, y + 3), (17, y + 3)], FERRO[1:5], 3)
-    for i in range(3):
-        t.line([(23 + i * 2, -118), (22 + i * 3, -106)], PANO[2 + i % 2])
+        t.blob(G([(15, y - 3), (35, y - 3), (33, y + 3), (17, y + 3)]), FERRO[1:5], 3)
+    for i in range(3):                                        # a franja atrasa em relação ao papel
+        t.line(G([(23 + i * 2, -118), (22 + i * 3 - INCLINA[n] * .16, -106)]), PANO[2 + i % 2])
     neve(t, [(-7, -196), (0, -202), (8, -196)], 5, desce=3, seed=1)
-    neve(t, [(10, -176), (25, -181), (39, -175)], 5, desce=4, seed=k + 3)
+    if n == 3:
+        neve(t, [(10, -176), (25, -181), (39, -175)], 5, desce=4, seed=k + 3)
     t.blob(place(ell(4, 4, 12), 0, -184), BRONZE[2:], 3)
     return kit.menor(t.image(), EK)
 
@@ -187,7 +192,7 @@ def trabalho(j):
 def lista():
     n = lambda f, k, ax, ay: [(f, (i,), ax, ay) for i in range(k)]
     um = lambda f, ax, ay: [(f, (), ax, ay)]
-    return dict(cortina=n('cortina', 2, 120, 190), bloco=um('bloco', 85, 122), lampiao=n('lampiao', 2, 56, 250), alavanca=n('alavanca', 2, 75, 112),
+    return dict(cortina=n('cortina', 2, 120, 190), bloco=um('bloco', 85, 122), lampiao=[('lampiao', (k, i), 56, 250) for k in range(2) for i in range(7)], alavanca=n('alavanca', 2, 75, 112),
                 roda=[('roda', (k, i), 105, 130) for k in range(2) for i in range(8)], vagonete=um('vagonete', 100, 122), biruta=um('biruta', 45, 196))
 
 

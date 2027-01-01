@@ -647,7 +647,7 @@
     if(!cache.has(w.room))cache.set(w.room,ilha?root.AuroraCampArt.bake(w.room):forest?root.AuroraForestArt.bake(w.room):archive?bakeArchive(w.room):CA.bake(w.room));const b=cache.get(w.room);g.drawImage(b.canvas,o.x-b.origin.x,o.y-b.origin.y);
     if(forest)root.AuroraForestScenery.live(g,o,w.room,t);
     if(!forest)shadows(g,w,o);
-    if(w.room.theme==='hall'||root.AuroraHall?.big(w.room))root.AuroraHall?.floorLive(g,w,o,t,view);
+    if(w.room.theme==='hall'||root.AuroraHall?.big(w.room))root.AuroraHall?.floorLive(g,w,o,t,view);root.AuroraMec?.chao(g,w,o,t,view);
     root.AuroraGardenTraversalArt.floor(g,o,w,time,I.reduced);
     if(forest)root.AuroraForestArt.floorFx(g,w,o,time,I.reduced);else CA.floorFx(g,w,o,time,I.reduced);
 
@@ -726,7 +726,7 @@
       g.save();
       if(dashStep&&w.hero.t<dashStep.windup)g.globalAlpha=1-.65*w.hero.t/dashStep.windup;
       if(w.hero.state==='sinking')g.globalAlpha=Math.max(0,1-w.hero.t/.33);
-      const h={...w.hero,x:hero.screen.x,y:hero.screen.y,attackDir:M.worldToScreen(w.hero.attackDir),aimDir:w.hero.aimDir?M.worldToScreen(w.hero.aimDir):null,groundProjection:true,archivePose:V.heroPose(w,w.hero,I.reduced)};
+      const h={...w.hero,x:hero.screen.x,y:hero.screen.y,attackDir:M.worldToScreen(w.hero.attackDir),aimDir:w.hero.aimDir?M.worldToScreen(w.hero.aimDir):null,groundProjection:true,archivePose:V.heroPose(w,w.hero,I.reduced),corpoDoAr:root.AuroraMec?.pose(w)};
       if(w.battle&&w.hero.hop){h.archivePose.lift+=Math.round(w.hero.hop);h.archivePose.moving=false;}
       const dawn=w.fx.find(f=>f.kind==='dawn');
       if(dawn && dawn.t<.44 && !I.reduced)root.AuroraDawnArt.echoes(g,h,dawn.t,time);
@@ -735,6 +735,7 @@
       if(!['dead','sinking'].includes(w.hero.state)){lit=h;if(w.battle||['skill','attack'].includes(w.hero.state)||w.fx.some(f=>f.kind==='armaCorte'||f.kind==='arma'))corpos.set(w.hero,g=>R.drawHero(g,{...h,echo:true},I.reduced?w.time:time,R.runeOf(w)));}
     }});
     let lit=null;
+    root.AuroraMec?.lista(w,list,g,o);
     list.sort((a,b)=>a.depth-b.depth);for(const it of list)it.draw();
     if(!forest){if(!mata&&!ilha&&!w.room.neve&&!w.room.lab)A.rim(g,w,o);CA.doorSeals(g,w,o,t,'front');lighting(g,w,o,view,time);root.AuroraBossSheets.relight(g,w);root.AuroraLightPuzzleArt?.bloom(g,o,w,t);atmosphere(g,w,o,time);}else root.AuroraForestArt.lighting(g,w,o,view,t);
     // Como os chefes, a Aurora recebe de volta um pouco da própria cor depois da sombra do salão.
@@ -750,7 +751,7 @@
     V.effects(g,w,o,I.reduced,'air');
     root.AuroraDesafioArt?.cima(g,w,o,t,I.reduced);
     root.AuroraGardenTraversalArt.life(g,o,w,time,I.reduced);
-    root.AuroraDressing?.live(g,w,o,view,time,I.reduced);
+    root.AuroraDressing?.live(g,w,o,view,time,I.reduced);if(!I.reduced)root.AuroraMec?.ar(g,w,o,view,t);
     for(const p of w.projectiles)if(!(forest||mata)||!root.AuroraForestArt.projectile(g,o,p))V.projectile(g,o,p,I.reduced);
     for(const e of w.enemies){
       if(e.boss||w.battle||e.tres||e.lift>40||root.AuroraTurnBattle?.isBoss(e.type))continue; // a barra não pode dizer qual das três é a verdadeira

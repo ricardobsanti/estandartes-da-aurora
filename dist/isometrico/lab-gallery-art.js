@@ -2,7 +2,7 @@
  * inclinação da parede. Cada quadro é pintado em três estados (cinza, meia cor e inteiro), com o guardião tirado da folha dele no jogo. */
 (function(root){
   'use strict';
-  const Lab=root.AuroraLabArt,A=root.AuroraLabGallery,Hall=root.AuroraHall,Art=root.AuroraTurnBattleArt,Sheets=root.AuroraBossSheets,M=root.AuroraRoomModel,K=Lab.kit,{cubo,LATAO}=root.AuroraLabArenaArt,{clamp,ramp,ease,css,tela,glow,mundo,elipse,torno,peca,smooth,P,R,F,TAU,h,dot,D,EL,FUNDO,PAU,Neve}=K;
+  const Lab=root.AuroraLabArt,A=root.AuroraLabGallery,Hall=root.AuroraHall,Art=root.AuroraTurnBattleArt,Sheets=root.AuroraBossSheets,M=root.AuroraRoomModel,K=Lab.kit,{Mec,EP}=K,{cubo,LATAO}=root.AuroraLabArenaArt,{clamp,ramp,ease,css,tela,glow,mundo,elipse,torno,peca,smooth,P,R,F,TAU,h,dot,D,EL,FUNDO,PAU,Neve}=K;
   const AMEIXA=ramp('0e0a14 1c1426 2f213b 483452 6c5072 a484a0'),VINHO=ramp('16070e 2e0e1a 4c1826 702a34 98484a c88a74'),OURO=ramp('1c120c 4a301a 7c5628 b0843c dcb45c fbe6a4'),LINHO=ramp('2a2430 544a56 857a80 b0a49e d4c8b8 f2eada');
   const AZUL=ramp('0a1216 14242c 1f3a44 30545e 4c7c80 84b4ac'),VERDE=ramp('08120f 12241c 1e4030 306248 54906a 98c890'),ROCHA=ramp('12141c 262a34 40464e 60686a 8a9088 bcc0ac'),NOITE=ramp('0a0e20 141c38 223056 38507c 6084ac b4d4e8'),FLOR=ramp('4a1a34 8c3458 cc6488 f0a8b8'),MARROM=ramp('140c0a 2c1c14 4a3020 6c4a30 947048 c0a070');
 
@@ -73,7 +73,7 @@
     for(let i=0;i<13;i++)dot(g,q.x-6+i,y0-7+(lado==='n'?1:-1)*F((i-6)/2),css(OURO[i<4?4:2]),1,3);for(let v=0;v<6;v++)dot(g,q.x,y0-5+v,css(OURO[1]),2,1);
     glow(g,q.x,y0+34,a.etapa===2?66:46,a.etapa===2?'#f4cc88':a.etapa?EL[A.QUADROS[a.id][0]][4]:'#b8a0c8',a.etapa===2?.2+.03*Math.sin(t*2+p.i):.12);
     const e=a.fim==='erra'?clamp(1-(w.time-a.at)/.5):0;if(e)glow(g,q.x,y0+40,70,'#d84060',.5*e);
-    if(a.etapa===2&&k<1)for(let i=0;i<24;i++){const u=clamp(k*1.3-h(i)*.3);g.globalAlpha=1-u;dot(g,q.x+(h(i,2)-.5)*W,y0+H*h(i,3)-u*26,css(OURO[i%2?5:4]),i%3?1:2);}g.globalAlpha=1;
+    if(a.etapa===2&&k<1){for(let i=0;i<12;i++)Mec.em(g,'faisca',k*1.5-h(i)*.5,q.x+(h(i,2)-.5)*W,y0+H*h(i,3)-k*14,{pal:'ouro'});for(const s of[-1,1])Mec.fita(g,v=>[q.x+s*W*.5*Math.cos(v*3.1-1.5),y0+H-v*H*1.15],k,{larg:4,pal:'ouro',comp:.5,passos:34});}
   };
   // O quinto quadro: pequeno, coberto. Só uma luva vermelha aparece por baixo do pano.
   let menina=null;D.hallLabCoberto=(g,q)=>{
@@ -136,9 +136,9 @@
     const N=w.room.lab,t=reduced?0:w.time,x=R(q.x),y=R(q.y),sai=e.state==='sai'?clamp(e.t/A.TEMPO.sai):1,k=e.dying>=0?clamp(e.dying/.6):0,T=EL[e.el||'fire'];g.save();
     if(e.state==='sai'){const p=A.LUGAR[e.moldura];g.globalAlpha=sai;g.beginPath();g.rect(x-50,y-90,100,94*sai);g.clip();for(let i=0;i<14;i++)dot(g,x+(h(i)-.5)*30,y-80+h(i,2)*90*sai,T[4],2,5);if(p)y;}
     if(k)g.globalAlpha=1-k;if(!k||k<.7)semrosto(g,x,y+(k?k*14:0),e,t,{time:w.time});g.restore();
-    if(e.state==='veste'&&e.quer!==undefined){const p=A.LUGAR[e.quer],o={x:x,y:y},m=M.worldToScreen({x:p.x-e.x,y:p.y-e.y}),X=o.x+m.x,Z=o.y+m.y-54;for(let i=0;i<34;i++){const u=(t*1.1+h(i))%1,c=Math.sin(u*Math.PI)*(h(i,2)-.5)*30;dot(g,X+(x-X)*u+c,Z+(y-52-Z)*u+c*.4,css(OURO[i%3?4:5]),u<.5?3:2);}glow(g,x,y-50,30,'#f4cc88',.3+.4*clamp(e.t/A.TEMPO.veste));}
-    const forte=w.time-(e.forteAt??-9),mu=w.time-(e.mudaAt??-9);if(forte<.6){const u=forte/.6;glow(g,x,y-30,46,T[4],.6*(1-u));for(let i=0;i<20;i++){const a=i/20*TAU,r=44*(1-u);dot(g,x+Math.cos(a)*r,y-28+Math.sin(a)*r*.7,T[5],2,3);}}else if(mu<.35)for(let i=0;i<18;i++){const a=h(i)*TAU,r=8+mu*90*h(i,2);g.globalAlpha=1-mu/.35;dot(g,x+Math.cos(a)*r,y-34+Math.sin(a)*r*.7+mu*30,EL[e.antes||e.el][4],3,3);}g.globalAlpha=1;
-    if(w.time-(e.hitAt??-9)<.07)glow(g,x,y-30,34,'#ffffff',.45);if(k)for(let i=0;i<30;i++){const X=x+(h(i)-.5)*(26+k*30),f=k*k*44;dot(g,X,Math.min(y+3,y-50*h(i,2)+f),i%4?T[2+i%3]:css(OURO[3]),3+(i&1),3);}}});
+    if(e.state==='veste'&&e.quer!==undefined){const p=A.LUGAR[e.quer],o={x:x,y:y},m=M.worldToScreen({x:p.x-e.x,y:p.y-e.y}),X=o.x+m.x,Z=o.y+m.y-54;for(let i=0;i<5;i++)Mec.fita(g,u=>{const c=Math.sin(u*Math.PI)*(i-2)*13;return[X+(x-X)*u+c,Z+(y-52-Z)*u+c*.4];},(t*.95+i/5)%1,{larg:i%2?3:4.6,pal:'ouro',comp:.5,passos:34});glow(g,x,y-50,30,'#f4cc88',.3+.4*clamp(e.t/A.TEMPO.veste));}
+    const forte=w.time-(e.forteAt??-9),mu=w.time-(e.mudaAt??-9);if(forte<.6){const u=forte/.6;glow(g,x,y-30,46,T[4],.6*(1-u));Mec.anel(g,x,y-28,46*(1-u)+4,T[4],1-u*.3,{larg:5,sq:.7});for(let i=0;i<5;i++)Mec.fita(g,v=>{const a=i*TAU/5+v*3,r=50*(1-v);return[x+Math.cos(a)*r,y-28+Math.sin(a)*r*.7];},u,{larg:4,pal:EP[e.el],comp:.5,passos:24});}else if(mu<.35)for(const s of[-1,1]){Mec.em(g,'leque'+(s>0?1:0),mu/.35,x+s*6,y-24,{pal:EP[e.antes||e.el],flip:s<0});Mec.em(g,'respingo',mu/.35,x+s*10,y-30,{pal:EP[e.antes||e.el]});}
+    if(w.time-(e.hitAt??-9)<.07)glow(g,x,y-30,34,'#ffffff',.45);if(k){const pal=EP[e.el||'fire'];Mec.em(g,'mergulho',k,x,y+2,{pal});Mec.em(g,'estilhaco'+e.id%2,k*1.1-.1,x,y-10,{pal:'bronze'});}}});
 
   /* ---------- Vida ---------- */
   function live(g,w,o,view,t){for(let i=0;i<34;i++){const u=(t*(.03+.03*h(i,2))+h(i))%1,q=P(o,60+h(i,3)*720,90+h(i,4)*490,100-u*96);g.globalAlpha=Math.sin(u*Math.PI)*.5;dot(g,q.x+Math.sin(t*.5+i)*9,q.y,css(LINHO[3]),1);}g.globalAlpha=1;}

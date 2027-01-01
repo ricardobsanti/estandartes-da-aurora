@@ -73,7 +73,7 @@
     if(w.battle||!(dt>0))return;
     const move=(e,r,pega,solto)=>{
       const v=e.gelo;if(!v||v.room!==w.room||Math.hypot(e.x-v.x,e.y-v.y)>30){e.gelo={room:w.room,x:e.x,y:e.y,vx:0,vy:0};return;}
-      const ax=(e.x-v.x)/dt,ay=(e.y-v.y)/dt,sobre=!solto&&gelo(w.room,e.x,e.y);
+      const ax=(e.x-v.x)/dt,ay=(e.y-v.y)/dt,sobre=!solto&&gelo(w.room,e.x,e.y);v.qx=ax;v.qy=ay;
       if(!sobre){v.vx=ax;v.vy=ay;}
       else{const k=1-Math.exp(-pega*dt);v.vx+=(ax-v.vx)*k;v.vy+=(ay-v.vy)*k;const m=Math.hypot(v.vx,v.vy);if(m>330){v.vx*=330/m;v.vy*=330/m;}if(m<2&&Math.hypot(ax,ay)<1)v.vx=v.vy=0;
         const p=D.sweep(w.room,e.x,e.y,v.vx*dt-(e.x-v.x),v.vy*dt-(e.y-v.y),r,true);if(p.hit){v.vx*=.4;v.vy*=.4;}e.x=p.x;e.y=p.y;}

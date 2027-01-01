@@ -7,7 +7,7 @@
   const {LEIRA,RODA,FORNOS,LIM,PILHA,beira}=Room,{smooth}=Px,src=document.currentScript?.src||location.href,ramp=s=>s.split(' ').map(c=>{const n=parseInt(c,16);return[n>>16,n>>8&255,n&255];});
   const clamp=(v,a,b)=>v<a?a:v>b?b:v,css=c=>'rgb('+c.map(R).join(',')+')';
   const TERRA=ramp('141218 221e24 332c30 463c3e 5a4e4c 72645c'),CINZA=ramp('38343a 4e494e 67615f 837b74 a09689'),CARVAO=ramp('0c0a10 17151b 25222a 3a3539'),BRASA=['#3a0e12','#74200f','#c04a1a','#f08a30','#ffc85c','#fff0b0'],TERRAL=ramp('0e0b10 1e1518 32211f 4a2f28 684234');
-  const sheet=new Image();let ready=false;sheet.onload=()=>{ready=true;};sheet.src=new URL('assets/carvoaria.png?v=0.65.1',src).href;
+  const sheet=new Image();let ready=false;sheet.onload=()=>{ready=true;};sheet.src=new URL('assets/carvoaria.png?v=0.66.0',src).href;
   function put(g,name,i,x,y){if(!ready)return;const q=Atlas[name][i];if(!q)return;const [sx,sy,w,hh,dx,dy]=q;g.drawImage(sheet,sx,sy,w,hh,R(x)+dx,R(y)+dy,w,hh);}
   const glow=(g,x,y,r,c,a)=>root.AuroraLumen?.glow(g,x,y,r,c,a);
 

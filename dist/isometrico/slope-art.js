@@ -4,7 +4,7 @@
   'use strict';
   const Hall=root.AuroraHall,S=root.AuroraSlopeRooms,Regras=root.AuroraSlopeRules,Atlas=root.AuroraSlopeAtlas,Neve=root.AuroraSnowbound,M=root.AuroraRoomModel,Px=root.AuroraPixels,{P,R,F,TAU,h,dot}=root.AuroraDressing.kit;
   const {smooth}=Px,{NEVE,PEDRA,GELO,css,neve,gelo,geada,laje,parede,paredao,pingente,nevoa,vapor,ALTO}=Neve,clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,src=document.currentScript?.src||location.href;
-  const sheet=new Image();let ready=false;sheet.onload=()=>{ready=true;};sheet.src=new URL('assets/encosta.png?v=0.65.1',src).href;
+  const sheet=new Image();let ready=false;sheet.onload=()=>{ready=true;};sheet.src=new URL('assets/encosta.png?v=0.66.0',src).href;
   function put(g,name,i,x,y){if(!ready)return;const q=Atlas[name][i];if(!q)return;g.drawImage(sheet,q[0],q[1],q[2],q[3],R(x)+q[4],R(y)+q[5],q[2],q[3]);}
   const glow=(g,x,y,r,c,a)=>root.AuroraLumen?.glow(g,x,y,r,c,a),seen=(q,v,m)=>q.x>-m&&q.y>-m&&q.x<v.w+m&&q.y<v.h+m;
   const TOM={sope:[1,1,1.02],escada:[1.03,.97,1.08],lago:[.84,1.04,1.06],pinhal:[.84,.99,.96],rodas:[1.08,.97,.93]};
@@ -75,19 +75,23 @@
 
   /* ---------- Peças ---------- */
   const D=Hall.DRAW;D.hallMargem=()=>{};
-  D.hallCortina=(g,q,p,t)=>{const k=p.derrete||0,i=p.tranca==='n'||p.tranca==='s'?0:1;if(k>=1)return;if(k){g.save();g.beginPath();g.rect(q.x-60,q.y-90+k*92,120,130);g.clip();}put(g,'cortina',i,q.x,q.y);if(k)g.restore();
-    glow(g,q.x,q.y-24,44,'#7cc4e4',.12+.04*Math.sin(t*.9));for(let n=0;n<5;n++){const u=(t*.3+h(n))%1;g.globalAlpha=Math.sin(u*Math.PI)*(1-k);const x=q.x+(h(n,3)-.5)*56,y=q.y+(i?-1:1)*(x-q.x)*.5-12-h(n,5)*34;dot(g,x-1,y,'#e8fbff',3);dot(g,x,y-1,'#e8fbff',1,3);}g.globalAlpha=1;
-    if(k)for(let n=0;n<18;n++){const v=(t*1.7+h(n))%1,x=q.x+(h(n,3)-.5)*72,y=q.y+(i?-1:1)*(x-q.x)*.5;g.globalAlpha=1-v;dot(g,x,y-62*(1-k)-v*16,'#c8dce8',2,1);dot(g,x,y-10+v*14,'#8fd8ea',1,3);}g.globalAlpha=1;};
-  D.hallBloco=(g,q,p,t)=>{const s=p.treme!==undefined&&t-p.treme<.25?Math.sin(t*70)*1.6:0;put(g,'bloco',0,q.x+s,q.y);const on=!p.vai&&sala?.neve?.selos&&Regras.cheio(root.auroraDungeon?.world?.room||sala,p.casa)&&(root.auroraDungeon?.world?.room.neve.selos||[]).some(z=>z[0]===p.casa[0]&&z[1]===p.casa[1]);
-    glow(g,q.x,q.y-16,on?42:26,on?'#ffd890':'#7cc4e4',on?.34+.05*Math.sin(t*3):.14);if(on)for(let i=0;i<6;i++){const k=(t*.5+i/6)%1;g.globalAlpha=1-k;dot(g,q.x+Math.sin(i*2.1+t)*15,q.y-18-k*30,'#ffe6b0',k<.5?2:1);}g.globalAlpha=1;
-    if(p.vai){const [dx,dy]=p.vai.d,v=P({x:0,y:0},dx,dy);for(let i=0;i<14;i++){const k=(t*3+h(i))%1,z=(h(i,2)-.5)*30;g.globalAlpha=(1-k)*.9;dot(g,q.x-v.x*(20+k*34)+z*.6*(dy?1:-1)*.8,q.y-v.y*(20+k*34)+z*.35-k*5,i%2?'#e8fbff':'#9cd8ea',k<.4?2:1);}g.globalAlpha=1;}};
-  D.hallLampiaoNeve=(g,q,p,t)=>{const d=p.balanco!==undefined?Math.max(0,1-(t-p.balanco)/1.1):0,s=Math.sin(t*13)*3*d;put(g,'lampiao',p.lit?1:0,q.x+s*.4,q.y);const x=q.x+14+s,y=q.y-83;
-    if(p.lit){const f=.5+.5*Math.sin(t*5+p.x);glow(g,x,y,56,'#ffb45c',.32+.05*f);glow(g,x,y,18,'#ffe2a0',.36);}else if(d)for(let i=0;i<8;i++){const k=1-d;g.globalAlpha=d*.7;dot(g,x+Math.sin(i*2+k*5)*6,y-10-k*24-i*2,'#8a96b0',2);g.globalAlpha=1;}
-    if(d>.1)for(let i=0;i<10;i++){const k=clamp((1-d)*1.4-h(i)*.3);if(!k||k===1)continue;g.globalAlpha=1-k;dot(g,q.x+(h(i,2)-.3)*34,q.y-96+k*k*84,'#dcebf4',2,1);}g.globalAlpha=1;};
+  // A cortina derrete em trinta quadros pintados (degelo.py); se o fogo morre, eles voltam de trás para a frente.
+  D.hallCortina=(g,q,p,t)=>{const k=p.derrete||0,i=p.tranca==='n'||p.tranca==='s'?0:1,inc=i?-.5:.5;if(k>=1)return;if(k>0)Mec.em(g,i?'cortinaO':'cortinaN',k,q.x,q.y);else put(g,'cortina',i,q.x,q.y);
+    glow(g,q.x,q.y-24,44,k?'#ffc890':'#7cc4e4',k?.16:.12+.04*Math.sin(t*.9));Mec.brilhos(g,q.x,q.y-12,t,3,58,34*(1-k),{inclina:inc,al:.95*(1-k)});
+    if(k>0)for(const s of[-26,2,27])Mec.vapor(g,q.x+s,q.y+s*inc-8-34*(1-k),t+s,1,7,.42*Math.min(1,k*6));};
+  D.hallBloco=(g,q,p,t)=>{const s=p.treme!==undefined&&t-p.treme<.25?Math.sin(t*70)*1.6:0,w=root.auroraDungeon?.world;put(g,'bloco',0,q.x+s,q.y);const on=!p.vai&&sala?.neve?.selos&&Regras.cheio(w?.room||sala,p.casa)&&(w?.room.neve.selos||[]).some(z=>z[0]===p.casa[0]&&z[1]===p.casa[1]);
+    glow(g,q.x,q.y-16,on?42:26,on?'#ffd890':'#7cc4e4',on?.34+.05*Math.sin(t*3):.14);if(on)Mec.brilhos(g,q.x,q.y-10,t,4,34,30,{pal:'ouro'});if(!w)return;
+    // Correndo, levanta duas asas de gelo moído; quando bate, a neve estoura para os lados.
+    if(p.vai){const [dx,dy]=p.vai.d;if(t-(p.rastro||0)>.055){p.rastro=t;const e=(dx-dy)<0,n=p.passos=(p.passos||0)+1;for(const l of[-1,1])Mec.solta(w,{nome:'leque'+(n+(l>0?1:0))%2,x:p.x-dx*17-dy*l*15,y:p.y-dy*17-dx*l*15,flip:!e,dur:.44,alpha:.95,frente:l>0?1.5:-4});}}
+    const d=Mec.muda(p,'corre',!!p.vai,t);if(!p.vai&&d<.1&&p.bateu!==p.parou){p.bateu=p.parou;for(const f of[false,true])Mec.solta(w,{nome:'leque'+(f?1:0),x:p.x,y:p.y,dx:f?-12:12,dy:4,flip:f,dur:.5,frente:3});Mec.solta(w,{nome:'estilhaco'+F(t*5)%2,x:p.x,y:p.y,dy:4,dur:.6,alpha:.8,frente:2});}};
+  // O lampião balança preso ao gancho, com a força morrendo aos poucos; a chama pega ou apaga dentro do papel.
+  D.hallLampiaoNeve=(g,q,p,t)=>{const a=p.balanco!==undefined?t-p.balanco:9,f=a<2.6?Math.exp(-a*1.25):0,s=Math.sin(a*8.2)*f,n=clamp(R(3+s*3.4),0,6),x=q.x+14-(n-3)*3.2,y=q.y-83,d=Mec.muda(p,'luz',!!p.lit,t);put(g,'lampiao',(p.lit&&d>.1?7:0)+n,q.x,q.y);
+    if(p.lit){const k=clamp(d/.5),f=.5+.5*Math.sin(t*5+p.x);glow(g,x,y,56+30*(1-k),'#ffb45c',(.32+.05*f)*k+.3*(1-k));glow(g,x,y,18,'#ffe2a0',.36);}else if(d<1.3)Mec.em(g,'apaga',.25+.75*d/1.3,x,y-12);
+    if(a<1.2&&a>=0)Mec.em(g,'desaba'+(p.n%2),clamp(a/1.2)*.999,q.x+12,q.y-4,{alpha:.9});};
   D.hallAlavanca=(g,q,p)=>p.broken||put(g,'alavanca',p.k>.3?1:0,q.x,q.y);
   D.hallVagonete=(g,q,p,t)=>{put(g,'vagonete',0,q.x,q.y);glow(g,q.x,q.y-34,24,'#7cc4e4',.16+.04*Math.sin(t));};
   D.hallRoda=(g,q,p,t)=>{const r=root.auroraDungeon?.world?.room.neve.rodas?.[p.n]||{a:0,v:0},i=((F(-r.a/(TAU/64))%8)+8)%8;put(g,'roda',p.n*8+i,q.x,q.y);
-    if(r.v>.1)for(let j=0;j<14;j++){const k=(t*1.6+h(j,p.n))%1,x=q.x-20+k*-16+(h(j,2)-.5)*18,y=q.y-4-Math.sin(k*Math.PI)*(12+10*h(j,4));g.globalAlpha=(1-k)*r.v;dot(g,x,y,j%2?'#aee8e4':'#ffffff',k<.5?2:1);}g.globalAlpha=1;};
+    if(r.v>.1){const Ag=root.AuroraAgua;Ag.espirro(g,q.x-22,q.y-6,20,t,{pal:'fonte',alto:15*Math.min(1.2,r.v),n:16,aneis:2});Ag.fio(g,q.x-25,q.y-34,24,t,{pal:'fonte',w:2,seed:p.n+1});Ag.fio(g,q.x-19,q.y-31,24,t+.4,{pal:'fonte',w:2,seed:p.n+4});for(let i=0;i<3;i++){const u=t*1.9+i/3,c=F(u);Mec.em(g,'respingo',u-c,q.x-22+(h(i,c)-.5)*36,q.y-3+(h(i,c,2)-.5)*12);}Mec.vapor(g,q.x-20,q.y-12,t,2,14,.3*Math.min(1,r.v));}};
   D.hallBiruta=(g,q,p,t)=>{put(g,'biruta',0,q.x,q.y);const V=root.auroraDungeon?.world?.room.neve.vento||{f:0},av=V.fase==='aviso'?.34+.2*Math.sin(t*22):0,k=Math.max(V.f||0,av,.05);
     let x=q.x,y=q.y-84,w=5;const X=-.9,Y=.42;for(let i=0;i<17;i++){const on=Math.sin(t*(4+k*14)-i*.7)*k*1.7,a=k**.5;x+=X*2*a+Math.sin(t*1.3+i*.3)*.2;y+=Y*2*a+(1-a)*2.1+on*.5;const c=F(i/4)%2?['#c4dde0','#94b6c4']:['#b0524a','#84303a'];dot(g,x,y-w,'#130c18',3,w*2+1);dot(g,x,y-w+1,c[0],3,w);dot(g,x,y+1,c[1],3,w-2);w=5-i*.17;}};
   // Grade: barras de ferro (e, na mina, outras de bronze) que sobem dentro do portal. p.h diz quanto cada uma já subiu.
@@ -99,7 +103,7 @@
   Object.assign(Hall.COVER,{hallLampiaoNeve:[26,112],hallRoda:[14,34],hallBloco:[24,46],hallCortina:[40,70],hallVagonete:[28,46]});
 
   /* ---------- Vida ---------- */
-  const O={x:0,y:0},leitos=new Map();
+  const O={x:0,y:0},leitos=new Map(),Mec=root.AuroraMec;
   function leito(room){
     let out=leitos.get(room.id);if(out)return out;out={};leitos.set(room.id,out);const Ag=root.AuroraAgua,c=(x,y)=>{const q=P(O,x,y);return[q.x,q.y];};
     for(const r of room.neve.rios||[]){const L=r.L,lista=[],m=r.larg/2-1;let tot=0,s=0;for(let i=1;i<L.length;i++)tot+=Math.hypot(L[i][0]-L[i-1][0],L[i][1]-L[i-1][1]);
@@ -116,22 +120,17 @@
   }
   function floorLive(g,w,o,t,view){
     const Ag=root.AuroraAgua,z=P(o,0,0),n=w.room.neve;sala=w.room;pegadas(g,w,o,t,view);
-    if(n.rios){const L=leito(w.room);for(const id in L){const s=n.agua[id];if(!s||s.q<=0)continue;for(const p of L[id]){if(p.de>=s.f)continue;const q=P(o,p.x,p.y);if(!seen(q,view,40))continue;g.globalAlpha=s.q;Ag.pinta(g,p.s,z.x,z.y,t,{pal:'fonte',nitida:true,corre:p.corre,rede:.5,espuma:.7});g.globalAlpha=1;if(h(p.x)>.4)vapor(g,q.x,q.y-2,t+p.x,3,10,.2*s.q);}}}
+    if(n.rios){const L=leito(w.room);for(const id in L){const r=n.rios.find(r=>r.id===id),on=Mec.rio(g,z,t,w.room.id+id,r.L,r.larg/2-1,n.agua[id],(c,x,y)=>{for(const p of L[id])Ag.pinta(c,p.s,x,y,t,{pal:'fonte',nitida:true,corre:p.corre,rede:.5,espuma:.7});},w.room);
+      if(on>.15)for(const p of L[id])if(h(p.x)>.4&&p.de<on){const q=P(o,p.x,p.y);if(seen(q,view,40))Mec.vapor(g,q.x,q.y-2,t+p.x,1,12,.32*on);}}}
     if(n.selos)for(const q of n.selos){const c=P(o,...S.casa(q));glow(g,c.x,c.y,26,n.resolvido?'#ffd890':'#9ce0f0',n.resolvido?.3:.15+.06*Math.sin(t*1.6));}
-    // Neve que corre rente ao chão durante a rajada.
-    const V=n.vento;if(V&&V.f>0)for(let i=0;i<60;i++){const B=M.B,k=(t*(1.1+h(i)*.7)+h(i,3))%1,x=B.x0+h(i,F(t*(1.1+h(i)*.7)+h(i,3)))*(B.x1-B.x0),y=w.hero.y-190+k*380;if(y<B.y0||y>B.y1)continue;const q=P(o,x,y);g.globalAlpha=V.f*Math.sin(k*Math.PI)*.6;for(let j=0;j<4;j++)dot(g,q.x+j*4,q.y-j*2,'#b0cbe2',4,1);}g.globalAlpha=1;
+    Mec.neveRasteira(g,w,o,t,view);
   }
   function cordas(g,w,o,t){
     const n=w.room.neve;if(!n.cordas)return;const L=S.LAMPIOES,c=n.corda;
-    for(const [a,b]of n.cordas){const p=P(o,...L[a]),q=P(o,...L[b]),puxa=c&&(c.n===a||c.n===b)?Math.max(0,1-(t-c.at)/1.3):0,l=Math.abs(q.x-p.x)+Math.abs(q.y-p.y),m=F(Math.max(24,l/2));let ax=null;
-      for(let i=0;i<=m;i++){const u=i/m,on=puxa*Math.sin(u*Math.PI*5-t*26)*Math.sin(u*Math.PI)*4,x=p.x+(q.x-p.x)*u,y=p.y-103+(q.y-p.y)*u+Math.sin(u*Math.PI)*(12+l*.045)+on;g.globalAlpha=.92;if(ax!==null)dot(g,Math.min(x,ax),y,'#0e0d16',Math.abs(x-ax)+1,2),dot(g,Math.min(x,ax),y,puxa>.1?'#e8d8a8':'#8c7670',Math.abs(x-ax)+1,1);ax=x;
+    for(const [a,b]of n.cordas){const p=P(o,...L[a]),q=P(o,...L[b]),idade=c&&(c.n===a||c.n===b)?t-c.at:9,puxa=idade<1.9?Math.exp(-idade*1.6):0,frente=idade*2.6,l=Math.abs(q.x-p.x)+Math.abs(q.y-p.y),m=F(Math.max(24,l/2));let ax=null;
+      for(let i=0;i<=m;i++){const u=i/m,v=c?.n===a?u:1-u,on=puxa*(v<frente?1:0)*Math.sin((v-frente)*Math.PI*6)*Math.sin(u*Math.PI)*6*clamp((frente-v)*5),claro=Math.abs(v-frente)<.09,x=p.x+(q.x-p.x)*u,y=p.y-103+(q.y-p.y)*u+Math.sin(u*Math.PI)*(12+l*.045)+on;g.globalAlpha=.92;if(ax!==null)dot(g,Math.min(x,ax),y,'#0e0d16',Math.abs(x-ax)+1,2),dot(g,Math.min(x,ax),y,claro?'#ffe6b0':'#8c7670',Math.abs(x-ax)+1,1);ax=x;
         if(i%9===5){const s=Math.sin(t*2+i)*1.2;dot(g,x-1,y+1,'#84303a',4,2);dot(g,x+s*.5,y+3,'#b0524a',3,2);dot(g,x+s,y+5,'#84303a',1,2);}}}
     g.globalAlpha=1;
-  }
-  function rajada(g,w,o,t,view){
-    const V=w.room.neve.vento;if(!V)return;const av=V.fase==='aviso'?V.t/V.aviso:0,k=Math.max(V.f,av*.28);if(k<=0)return;
-    const W=view.w+160,H=view.h+120,n=R(70*k);for(let i=0;i<n;i++){const v=1.3+h(i)*1.2,u=(t*v+h(i,2))%1,x=((h(i,3)*W*1.4+o.x*.9)%W+W)%W-u*W*.8+W*.35,y=((h(i,5)*H*1.4+o.y*.9)%H+H)%H+u*H*.42-H*.3,l=8+F(h(i,7)*26*k);g.globalAlpha=(.25+.5*h(i,9))*k;
-      for(let j=0;j<l;j+=4)dot(g,x+j,y-j*.47,i%4?'#b4c8dc':'#eef7ff',4,i%7===0?2:1);}g.globalAlpha=1;
   }
   let geadaTela=null;
   function congela(g,w,view){ // o frio toma a tela pelos cantos, em agulhas
@@ -141,6 +140,6 @@
       q.putImageData(im,0,0);geadaTela={key,c};}
     if(k<.12)return;g.globalAlpha=clamp((k-.12)/.7);g.drawImage(geadaTela.c,0,0);g.globalAlpha=1;
   }
-  function live(g,w,o,view,t){nevoa(g,o,t,view);cordas(g,w,o,t);root.AuroraMountainArt?.live(g,w,o,view,t);Neve.flocos(g,o,t,view);rajada(g,w,o,t,view);congela(g,w,view);}
+  function live(g,w,o,view,t){nevoa(g,o,t,view);cordas(g,w,o,t);root.AuroraMountainArt?.live(g,w,o,view,t);Neve.flocos(g,o,t,view);congela(g,w,view);}
   root.AuroraSlope={da,tone,floor,light,walls,borda,dress(){},floorLive,live,put,pegadas,sheetReady:()=>ready};
 })(window);

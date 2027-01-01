@@ -73,8 +73,8 @@
       Promise.all(Array.from({ length: 16 }, (_, i) => img('tile-' + i + '.png'))).then((a) => (assets.tiles = a)),
       img('idle.png').then((a) => (assets.idle = a)),
       // 0.53: corpo e rastros num par de folhas (tools/hero-frames/aurora.py); medidas em hero-atlas.js
-      img('aurora.png?v=0.65.1').then((a) => (assets.aurora = a)),
-      img('aurora-fx.png?v=0.65.1').then((a) => (assets.auroraFx = a)),
+      img('aurora.png?v=0.66.0').then((a) => (assets.aurora = a)),
+      img('aurora-fx.png?v=0.66.0').then((a) => (assets.auroraFx = a)),
       img('echo.png').then((a) => (assets.echo = a)),
       img('fire.png').then((a) => (assets.fire = a)),
     ]);
@@ -463,6 +463,8 @@
     if (h.state === 'roll') return frame('rola', view, pick(ROLL, t), flip);
     if (h.state === 'hurt') return frame('dano', view, t < .18 ? 0 : 1, flip);
     if (h.state === 'potion') return frame('bebe', 0, pick([.1, .26, .44], t), false);
+    // Vento, gelo e frio dão a pose deles (isometrico/mecanicas-fx.js).
+    if (h.corpoDoAr && h.state === 'move') { const c = h.corpoDoAr; return frame(c.clip, view, c.i % ATLAS.clips[c.clip + SIDES[view]][1], c.flip); }
     if ((h.state === 'move' && !(h.archivePose?.moving ?? h.moving)) || h.state === 'dead') {
       return frame((time * 1.0 + .7) % 3.7 < .13 ? 'pisca' : 'idle', view, Math.floor(time * 6.4) % 8, flip);
     }

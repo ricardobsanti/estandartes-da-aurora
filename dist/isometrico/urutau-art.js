@@ -10,7 +10,7 @@
 
   /* ---------- Corpo ---------- */
   const W=174,H=157,COLS=12,AX=86,AY=116,CLIPS={sleep:[0,8],wake:[8,12],idle:[20,10],fury:[30,8],fly:[38,8],glide:[46,4],crouch:[50,4],claw:[54,4],slap:[58,4],hover:[62,4],land:[66,6],sing0:[72,5],sing1:[77,6],back:[83,4],cast:[87,5],casting:[92,8],release:[100,6],freeze:[106,5],frozen:[111,6],echo:[117,6],stagger:[123,6],hurt:[129,1],dying:[130,9]};
-  Art.register('urutau',{sheet:{w:W,h:H,cols:COLS,ax:AX,ay:AY,clips:CLIPS,src:'assets/urutau.png?v=0.65.1',head:[-6,-122],face:[64,51]},draw,light});
+  Art.register('urutau',{sheet:{w:W,h:H,cols:COLS,ax:AX,ay:AY,clips:CLIPS,src:'assets/urutau.png?v=0.66.0',head:[-6,-122],face:[64,51]},draw,light});
   function pick(e,f,time,reduced){
     const t=e.t||0,at=(id,k)=>CLIPS[id][0]+Math.min(CLIPS[id][1]-1,Math.floor(clamp(k)*CLIPS[id][1])),loop=(id,fps)=>CLIPS[id][0]+(reduced?0:Math.floor(time*fps)%CLIPS[id][1]),st=e.state;
     if(e.dying>=0)return at('dying',e.dying/1.05);

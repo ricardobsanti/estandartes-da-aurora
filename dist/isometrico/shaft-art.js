@@ -6,7 +6,7 @@
   const clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,ramp=s=>s.split(' ').map(c=>{const n=parseInt(c,16);return[n>>16,n>>8&255,n&255];}),css=c=>'rgb('+c+')';
   const ROCHA=ramp('0a0d1a 141a2e 212a44 34405e 4e5e7c 7482a0'),FERRO=ramp('0e0f1c 1f2236 363c56 565f7c 8890aa c4cce0'),TABUA=ramp('130f18 2a2028 443138 5e4644 7a5e52 987a64'),FUNDO=ramp('02030a 050713 0a0e1f 121a34'),VEIA=ramp('0b1a30 14385c 1f6a94 45aacc 9ae4f0 effcff'),GELO=ramp('16284a 254a74 3a769e 68a8c8 a8d8e8 eafaff');
   const glow=(g,x,y,r,c,a)=>root.AuroraLumen?.glow(g,x,y,r,c,a),mundo=()=>root.auroraDungeon?.world,tela=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
-  const D=Hall.DRAW,C=S.DISCO,ALTO=168,LADO=13;
+  const Mec=root.AuroraMec,D=Hall.DRAW,C=S.DISCO,ALTO=168,LADO=13;
 
   /* ---------- Plataforma ---------- */
   const PONTOS=Object.values(S.FOGOS);
@@ -92,9 +92,7 @@
   function choque(g,o,N,time){
     const c=N.choque,v=c?time-c.at:9;if(v<0||v>1.1)return;
     if(v<.12){const q=P(o,C.x,C.y);glow(g,q.x,q.y,190,'#dff6ff',.5*(1-v/.12));}
-    for(let i=0;i<150;i++){const r=C.r*Math.sqrt(h(i,2)),u=h(i,3)*TAU,x=C.x+Math.cos(u)*r,y=C.y+Math.sin(u)*r;if(c.furos.some(([a,b,s])=>Math.hypot(x-a,y-b)<s))continue;const l=.5+.6*h(i,5),k=v/l;if(k>=1)continue;
-      const p=P(o,x+Math.cos(u)*v*70*h(i,6),y+Math.sin(u)*v*70*h(i,6)),z=Math.sin(Math.min(1,k*1.15)*Math.PI)*(10+26*h(i,7)),s=1+F(5*h(i,8)*(1-k*.6));g.globalAlpha=clamp((1-k)*2);const X=p.x,Y=p.y-z,f=F(v*22+i)%4;
-      dot(g,X-s/2,Y-s,css(GELO[3]),f<2?s:Math.max(1,s>>1),s);dot(g,X-s/2,Y-s,css(GELO[5]),1,Math.max(1,s-1));if(s>3)dot(g,X+s/2-1,Y-2,css(GELO[1]),1,2);}g.globalAlpha=1;
+    for(let i=0;i<30;i++){const r=C.r*Math.sqrt(h(i,2)),u=h(i,3)*TAU,x=C.x+Math.cos(u)*r,y=C.y+Math.sin(u)*r;if(c.furos.some(([a,b,s])=>Math.hypot(x-a,y-b)<s))continue;const p=P(o,x,y),at=.16*h(i,5);Mec.em(g,i%3?'estilhaco'+i%2:'leque'+i%2,(v-at)/(.62+.3*h(i,6)),p.x,p.y,{flip:h(i,8)>.5});}Mec.onda(g,P(o,C.x,C.y).x,P(o,C.x,C.y).y,60+150*clamp(v/.7),clamp(v/.7)*.99,{pal:'gelo',larg:16});g.globalAlpha=1;
   }
 
   /* ---------- Quadro do poço ---------- */
@@ -106,7 +104,7 @@
       const a=1-Math.abs(z)/35;g.globalAlpha=a*.7;dot(g,p.x,Y,i%5?'#34405e':'#68a8c8',1,N.anda?4:1);}g.globalAlpha=1;
     laje(g,o,'baixo',desce,1-alt*7);laje(g,o,'alto',-falta,1-(S.TOPO-alt)*2.4);
     sombraDoTeto(g,o,N,t);
-    const f=root.AuroraShaftRules.aceso(w.room);if(f){const p=P(o,f.x,f.y);for(let i=0;i<10;i++){const k=(t*.6+i/10)%1,x=p.x+(c.x-p.x)*k,y=p.y-28+(c.y-44-p.y+28)*k-Math.sin(k*Math.PI)*16;g.globalAlpha=Math.sin(k*Math.PI);dot(g,x,y,i%2?'#ffb45c':'#ffe2a0',2,2);}g.globalAlpha=1;} // o calor vai para o guincho
+    const f=root.AuroraShaftRules.aceso(w.room);if(f){const p=P(o,f.x,f.y);for(let i=0;i<9;i++){const k=(t*.5+i/9)%1,x=p.x+(c.x-p.x)*k,y=p.y-30+(c.y-44-p.y+30)*k-Math.sin(k*Math.PI)*18,a=Math.sin(k*Math.PI);Mec.ciclo(g,'faisca',t*1.3+i*.37,11,x,y,{pal:'fogo',alpha:a});g.globalAlpha=a*.5;dot(g,x-(c.x-p.x)*.02,y+1,'#e8701c',3,1);g.globalAlpha=1;}} // o calor vai para o guincho
   }
   D.hallCabo=(g,q,p,t)=>{ // guincho: tambor de ferro, roda dentada e a corrente que some no escuro
     const w=mundo(),N=w?.room.neve||{},gira=(N.alt||0)*26,quente=!!w&&!!root.AuroraShaftRules.aceso(w.room),x=R(q.x),y=R(q.y);
@@ -133,14 +131,14 @@
   function veio(g,w,o,t,view){
     const N=w.room.neve,k=vigia(N),des=N.fase==='desperta',cor=N.sonha?'#ffd890':des?'#d85c9c':'#7ce4f8';
     pontos.forEach(([x,y,s],i)=>{const q=P(o,x+Math.sin(i)*6,y+Math.cos(i*1.3)*5);if(q.x<-50||q.x>view.w+50)return;const sopro=.5+.5*Math.sin(s*.02-t*(N.sonha?1.2:.9)),a=N.sonha?.16+.16*sopro:des?.2+.16*Math.sin(t*11+i):.05+.07*sopro+.42*k;glow(g,q.x,q.y,26+16*k,cor,a);
-      const v=(t*.5+h(i))%1;if(i%2===0){g.globalAlpha=(1-v)*(.25+.75*k);dot(g,q.x+(h(i,2)-.5)*22,q.y-v*(N.fase==='enche'?-14:16),cor,1+(k>.6&&v<.4?1:0));}});g.globalAlpha=1;
-    if(N.pegou!==undefined&&w.time-N.pegou<.9){const v=(w.time-N.pegou)/.9;g.globalAlpha=1-v;for(let i=0;i<70;i++){const u=i/70*TAU,q=P(o,w.hero.x+Math.cos(u)*(20+v*210),w.hero.y+Math.sin(u)*(20+v*210));dot(g,q.x,q.y,i%3?'#d85c9c':'#ffd0e8',3,1);}g.globalAlpha=1;}
+      const v=(t*.5+h(i))%1;if(i%3===0)Mec.em(g,'faisca',v*1.1,q.x+(h(i,F(t*.5+h(i)))-.5)*22,q.y-v*(N.fase==='enche'?-14:16),{pal:N.sonha?'ouro':des?'sangue':'eco',alpha:.35+.65*k});});
+    if(N.pegou!==undefined&&w.time-N.pegou<.9){const v=w.time-N.pegou,q=P(o,w.hero.x,w.hero.y);Mec.ondas(g,q.x,q.y,v,.85,205,3,{pal:'sangue',larg:18});}
     S.NOS.forEach(([x,y],n)=>{if(!N.acesos?.[n]&&k>.5&&Math.hypot(w.hero.x-x,w.hero.y-y)<root.AuroraShaftRules.PERTO){const u=N.fase==='ouve'?clamp(N.ft/1.6):0,m=F(60*u);for(let i=0;i<m;i++){const a=-Math.PI/2+i/60*TAU,q=P(o,x+Math.cos(a)*48,y+Math.sin(a)*48);dot(g,q.x-1,q.y-1,'#ffe6b0',3,2);}}});
   }
   D.hallNo=(g,q,p,t)=>{ // broto de cristal: fechado enquanto ninguém fica quieto por ele, dourado depois
     const N=mundo()?.room.neve||{},on=N.acesos?.[p.n],k=vigia(N),a=.5+.5*Math.sin(t*1.4+p.n*2);root.AuroraMine.put(g,'cristais',0,q.x+2,q.y+1);
-    glow(g,q.x,q.y-24,46,on?'#ffd890':'#7ce4f8',on?.45+.1*a:.14+.06*a+.4*k);if(on){glow(g,q.x,q.y-26,20,'#fff2c8',.4);for(let i=0;i<6;i++){const v=(t*.4+i/6)%1;g.globalAlpha=1-v;dot(g,q.x+Math.sin(v*5+i*2)*12,q.y-14-v*44,i%2?'#ffd890':'#fff2c8',v<.5?2:1);}g.globalAlpha=1;}
-    if(k>.2&&!on){g.globalAlpha=k;for(let i=0;i<9;i++){const u=i/9*TAU+t*.6;dot(g,q.x+Math.cos(u)*17,q.y-24+Math.sin(u)*13,'#effcff',1+(i%3?0:1));}g.globalAlpha=1;} // a pedra abre os olhos
+    glow(g,q.x,q.y-24,46,on?'#ffd890':'#7ce4f8',on?.45+.1*a:.14+.06*a+.4*k);if(on)glow(g,q.x,q.y-26,20,'#fff2c8',.4);const d=Mec.muda(p,'aceso',!!on,t);if(on){Mec.em(g,'brota0',d/.7,q.x,q.y+2,{pal:'ouro'});if(d<1)Mec.onda(g,q.x,q.y,58*(1-(1-d)**2),d,{pal:'ouro',larg:9});Mec.brilhos(g,q.x,q.y-12,t,4,30,40,{pal:'ouro'});}
+    if(k>.2&&!on){for(let i=0;i<6;i++){const u=i/6*TAU+t*.6;Mec.ciclo(g,'faisca',t+i*.31,9,q.x+Math.cos(u)*17,q.y-24+Math.sin(u)*13,{alpha:k*.9});}} // a pedra abre os olhos
   };
 
   const eu=N=>N.poco||N.nos;

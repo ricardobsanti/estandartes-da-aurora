@@ -30,7 +30,7 @@
 
   /* ---------- Acendedor sem Chama ---------- */
   const W=189,H=161,COLS=12,AX=129,AY=142,CLIPS={sleep:[0,10],wake:[10,14],idle:[24,14],fury:[38,12],walk:[50,12],arma:[62,7],estica:[69,12],roda:[81,10],crava:[91,10],ergue:[101,8],desce:[109,11],abre:[120,8],suga:[128,12],cheio:[140,12],junta:[152,7],estoura:[159,10],stagger:[169,10],hurt:[179,1],dying:[180,16]};
-  Art.register('acendedor',{sheet:{w:W,h:H,cols:COLS,ax:AX,ay:AY,clips:CLIPS,src:'assets/acendedor.png?v=0.65.1',head:[-3,-112],face:[113,50]},draw,light});
+  Art.register('acendedor',{sheet:{w:W,h:H,cols:COLS,ax:AX,ay:AY,clips:CLIPS,src:'assets/acendedor.png?v=0.66.0',head:[-3,-112],face:[113,50]},draw,light});
   function pick(e,f,time,reduced){
     const t=e.t||0,at=(id,k)=>CLIPS[id][0]+Math.min(CLIPS[id][1]-1,F(clamp(k)*CLIPS[id][1])),loop=(id,fps)=>CLIPS[id][0]+(reduced?0:F(time*fps)%CLIPS[id][1]),st=e.state;
     if(e.dying>=0)return at('dying',e.dying/1.7);
@@ -79,7 +79,7 @@
   }
   const cabeca=(o,d)=>({x:o.x+d*7,y:o.y-79}),BATE=(g,p,v,{c=FOGO,big=1,n=16,seed=1,up=50}={})=>{estrela(g,p.x,p.y,v,c,big);sparks(g,p.x,p.y,v,{n:R(n*big),c,v:90+60*big,seed,up});};
   // Fuligem que sobe em novelos.
-  function fumaca(g,x,y,t,{n=16,r=22,alto=34,life=.8,seed=1,c=CINZA}={}){if(t<0||t>life*1.3)return;for(let i=0;i<n;i++){const k=t/(life*(.7+.5*h(i+seed)));if(k>=1)continue;const a=h(i*3+seed)*TAU,q=r*sai(k)*(.4+.8*h(i*5+seed)),s=R(2+5*k*(.5+h(i*7)));g.globalAlpha=(1-k)*.8;dot(g,x+Math.cos(a)*q-s/2,y+Math.sin(a)*q*.45-alto*k*h(i*2+seed)-s/2,c[1+i%3],s,R(s*.8));}g.globalAlpha=1;}
+  function fumaca(g,x,y,t,{n=16,r=22,alto=34,life=.8,seed=1,c=CINZA}={}){if(t<0||t>life*1.3)return;const pal=c===CINZA?'cinza':'noite',N=Math.max(3,Math.round(n/3.2));for(let i=0;i<N;i++){const k=t/(life*(1+.3*h(i+seed))),a=(i+h(i*3+seed)*.7)/N*TAU,q=r*sai(k)*(.35+.6*h(i*5+seed));root.AuroraMec.em(g,i%3?'vapor'+(i+seed)%3:'leque'+(i>>1)%2,k,x+Math.cos(a)*q,y+Math.sin(a)*q*.45+10,{pal,flip:Math.cos(a)<0,alpha:.9});}}
 
   /* ---------- Apagador ---------- */
   under.acende_apagador=(g,f,t,E)=>{const X=f.T,q=E.p(f.c),v=t-X.hit[1];

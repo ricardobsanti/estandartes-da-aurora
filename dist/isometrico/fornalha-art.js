@@ -10,7 +10,7 @@
 
   /* ---------- Corpo ---------- */
   const W=168,H=171,COLS=12,AX=82,AY=138,CLIPS={sleep:[0,8],wake:[8,12],idle:[20,12],fury:[32,10],sink:[42,6],raise:[48,5],strike:[53,7],tail:[60,10],open:[70,5],gaze:[75,8],cast:[83,5],casting:[88,8],release:[96,8],inhale:[104,5],maw:[109,8],gulp:[117,9],stagger:[126,8],hurt:[134,1],dying:[135,10]};
-  Art.register('fornalha',{sheet:{w:W,h:H,cols:COLS,ax:AX,ay:AY,clips:CLIPS,src:'assets/fornalha.png?v=0.65.1',head:[-14,-62],face:[49,64]},draw,light});
+  Art.register('fornalha',{sheet:{w:W,h:H,cols:COLS,ax:AX,ay:AY,clips:CLIPS,src:'assets/fornalha.png?v=0.66.0',head:[-14,-62],face:[49,64]},draw,light});
   function pick(e,f,time,reduced){
     const t=e.t||0,at=(id,k)=>CLIPS[id][0]+Math.min(CLIPS[id][1]-1,Math.floor(clamp(k)*CLIPS[id][1])),loop=(id,fps)=>CLIPS[id][0]+(reduced?0:Math.floor(time*fps)%CLIPS[id][1]),st=e.state;
     if(e.dying>=0)return at('dying',e.dying/1.05);

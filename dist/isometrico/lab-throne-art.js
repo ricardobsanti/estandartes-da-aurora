@@ -2,7 +2,7 @@
  * lembra mais de quem são: o assoalho, o ladrilho da cozinha, a lareira apagada, a mesa posta para três, uma porta sem parede. */
 (function(root){
   'use strict';
-  const Lab=root.AuroraLabArt,A=root.AuroraLabThrone,Hall=root.AuroraHall,Art=root.AuroraTurnBattleArt,K=Lab.kit,{cubo,ripa,LATAO}=root.AuroraLabArenaArt,{clamp,ramp,css,glow,mundo,elipse,torno,peca,smooth,P,R,F,TAU,h,dot,D,EL,FUNDO,FERRO,PAU,GELO,Neve}=K;
+  const Lab=root.AuroraLabArt,A=root.AuroraLabThrone,Hall=root.AuroraHall,Art=root.AuroraTurnBattleArt,K=Lab.kit,{Mec,EP}=K,{cubo,ripa,LATAO}=root.AuroraLabArenaArt,{clamp,ramp,css,glow,mundo,elipse,torno,peca,smooth,P,R,F,TAU,h,dot,D,EL,FUNDO,FERRO,PAU,GELO,Neve}=K;
   const NOITE=ramp('0a0816 171230 281f4c 40346c 645694 9c8ec4'),TABUA=ramp('0e0a14 221a2a 382c40 54445a 786478 a8949c'),PAPEL=ramp('100c1c 1e1834 2f2649 453a62 665882 9084a8'),LINHO=ramp('201c2c 443c50 746a7c a69ca4 d0c8c4 f4eee0'),VINHO=ramp('12081a 2a1230 481f48 6c3460 945484 c890b0'),TIJ=ramp('100a12 24161e 3e2630 5c3a42 825660 ac8084'),VIDRO=ramp('0c0a1a 1c1a38 343060 5c5890 a098d0 ece8ff');
   const FRACO={};for(const e of A.EL)FRACO[e]=ramp(EL[e][2].slice(1))[0].map((c,i)=>R(c*.55+NOITE[2][i]*.45));
   const [CX,CY]=A.FOCO,RT=92,tom=(r,v)=>r[clamp(F(v),0,5)],acende=()=>{const w=mundo();if(!w)return 0;const a=A.acesa(w);return a==null?0:clamp((w.time-a)/1.8);};
@@ -47,7 +47,7 @@
     if(v===2){for(const s of[-1,1])for(const [a0,L,b]of[[.35,30,0],[.9,14,8],[1.15,12,15],[.05,11,20]]){const X0=x+s*(2+b*.36),Y0=Y-4-b*.94;for(let j=0;j<L;j++)dot(z,X0+s*Math.sin(a0+j*.012)*j,Y0-Math.cos(a0+j*.012)*j,css(PAU[j>L*.7?5:s<0?4:3]),j<L*.5?3:2,2);}elipse(z,x,Y-3,6,4,css(PAU[2]));}
     if(v===3){for(const [a,H,w,l]of[[-7,20,5,-.12],[7,24,5,.1],[0,34,8,0]])for(let j=0;j<H;j++){const r=w*(j<H*.62?1:(1-(j-H*.62)/(H*.38)));for(let i=-R(r);i<=r;i++)dot(z,x+a+l*j+i,Y-j,css(tom(GELO,(i<-r*.3?4.2:i<r*.3?3:1.6)+(h(j>>2,i>>1)-.5)*.8)));}}
     for(let j=0;j<46;j++){const u=j/46,w=u<.6?15:15*Math.sqrt(Math.max(0,1-((u-.6)/.4)**2));z.globalAlpha=.5;dot(z,x-w,Y-j,css(VIDRO[4]),1);dot(z,x+w,Y-j,css(VIDRO[3]),1);z.globalAlpha=.16;dot(z,x-w+1,Y-j,css(VIDRO[4]),R(w*2)-1);z.globalAlpha=.6;if(j>10&&j<36)dot(z,x-w+3,Y-j,css(VIDRO[5]),j%9<6?2:1);z.globalAlpha=1;}elipse(z,x,Y-47,2,1.6,css(LATAO[4]));});
-  D.hallLabReliquia=(g,q,p,t)=>{relo(g,q,String(p.v));const T=COR[p.v],k=acende(),f=.5+.5*Math.sin(t*1.8+p.v*2);glow(g,q.x,q.y-42,36+22*k,T[3],.22+.08*f+.3*k);for(let i=0;i<5;i++){const u=(t*.3+h(i,p.v))%1;g.globalAlpha=Math.sin(u*Math.PI)*.8;dot(g,q.x+Math.sin(u*6+i*2)*9,q.y-28-u*28,T[4],1,k&&i%2?2:1);}g.globalAlpha=1;};
+  D.hallLabReliquia=(g,q,p,t)=>{relo(g,q,String(p.v));const T=COR[p.v],k=acende(),f=.5+.5*Math.sin(t*1.8+p.v*2);glow(g,q.x,q.y-42,36+22*k,T[3],.22+.08*f+.3*k);Mec.brilhos(g,q.x,q.y-26,t+p.v*1.7,2,20,32,{pal:EP[A.EL[p.v]]});};
 
   /* ---------- A casa ---------- */
   const trono=peca('ttrono',110,160,55,138,(z,x,y)=>{elipse(z,x,y+4,40,17,'rgba(3,2,10,.5)');cubo(z,x,y,24,26,7,NOITE,ripa(9,2));cubo(z,x-1,y-8,18,20,22,TABUA,ripa(6,4));
@@ -74,7 +74,7 @@
   Object.assign(Hall.COVER,{hallLabReliquia:[17,70],hallLabTrono:[34,120],hallLabLareira:[58,86],hallLabMesa:[46,36],hallLabCadeirinha:[11,34],hallLabPortaSo:[24,86],hallLabRelogioCorda:[15,84],hallLabCasaco:[14,72]});
 
   /* ---------- Vida ---------- */
-  function floorLive(g,w,o,t){const O=w.battle?.orven,k=1-acende();if(k<=0)return;const q=P(o,CX,CY);if(!O||O.parte<3)for(let i=0;i<3;i++){const u=(t*.08+i/3)%1;g.globalAlpha=k*Math.sin(u*Math.PI)*.4;root.AuroraBattleFx.ring(g,q.x,q.y,(1-u)*120+10,((1-u)*120+10)*.47,'#7c5cc8',.35,i*5,2);}g.globalAlpha=1;}
+  function floorLive(g,w,o,t){const O=w.battle?.orven,k=1-acende();if(k<=0)return;const q=P(o,CX,CY);if(!O||O.parte<3)for(let i=0;i<3;i++){const u=(t*.08+i/3)%1;Mec.anel(g,q.x,q.y,(1-u)*120+10,'#7c5cc8',k*Math.sin(u*Math.PI)*.5,{larg:4,sq:.47,brilho:false});}g.globalAlpha=1;}
   function live(g,w,o,view,t){const k=acende(),sobe=1-k;
     for(let i=0;i<26;i++){const u=(t*(.03+.02*h(i))+h(i,8))%1,x=((h(i,9)*view.w-o.x*-.2+Math.sin(t*.5+i)*14)%(view.w+40)+view.w+40)%(view.w+40)-20,y=(sobe>.5?1-u:u)*view.h;g.globalAlpha=.42*Math.sin(u*Math.PI);if(k>.3)dot(g,x,y,['#ffe0a0','#ffc4d8','#fff4d0'][i%3],2,Math.sin(t*3+i)>0?2:1);else if(i%3)dot(g,x,y,css(LINHO[3]),1);else{const f=Math.sin(t*1.6+i)*2;for(let j=0;j<4;j++)dot(g,x+j+f*.4*j,y+j*.5,css(LINHO[j%2?2:3]),5,1);}}g.globalAlpha=1;} // cartas e poeira que caem para cima
   Lab.registra('trono',{pal:NOITE,alto:124,vao:92,tone,floor,muro,floorLive,live});

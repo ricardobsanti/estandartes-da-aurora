@@ -31,7 +31,7 @@
 
   /* ---------- Corpo ---------- */
   const W=128,H=111,COLS=12,AX=66,AY=89,CLIPS={sleep:[0,8],wake:[8,12],idle:[20,12],fury:[32,10],run:[42,8],raise:[50,5],stab:[55,6],both:[61,6],spin:[67,7],weave:[74,8],curl:[82,4],hang:[86,6],shut:[92,10],stagger:[102,8],hurt:[110,1],dying:[111,10]};
-  Art.register('aranha',{sheet:{w:W,h:H,cols:COLS,ax:AX,ay:AY,clips:CLIPS,src:'assets/aranha.png?v=0.65.1',head:[-22,-60],face:[28,43]},draw,light});
+  Art.register('aranha',{sheet:{w:W,h:H,cols:COLS,ax:AX,ay:AY,clips:CLIPS,src:'assets/aranha.png?v=0.66.0',head:[-22,-60],face:[28,43]},draw,light});
   const TETO=360; // altura de onde desce o fio
   function pick(e,f,time,reduced){
     const t=e.t||0,at=(id,k)=>CLIPS[id][0]+Math.min(CLIPS[id][1]-1,F(clamp(k)*CLIPS[id][1])),loop=(id,fps)=>CLIPS[id][0]+(reduced?0:F(time*fps)%CLIPS[id][1]),st=e.state;

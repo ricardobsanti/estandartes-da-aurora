@@ -98,11 +98,11 @@
   ],
   // Montanha do Silêncio, no meio do capítulo (filme.js)
   final_video:[
-   [],[row(2.95,7.1,'Ela esperou por você.','Aurora')],[row(1.85,6.1,'Clara… O nome dela é Clara.','Orven')],[],
-   [],[row(0.95,4.0,'E, uma a uma, as luzes do mundo se lembraram de brilhar.')],[row(0,3.7,'E, uma a uma, as luzes do mundo se lembraram de brilhar.')],[],
-   [],[row(3.95,6.3,'Você demorou.','Clara')],[row(0.95,6.2,'Eu me perdi. Mas a vela ficou acesa.','Orven')],[],
-   [],[row(0.85,7.6,'Você me deixou descansar. Agora, eu guardo por gosto.','Vigia')],[row(0.95,5.9,'Onde você pisou, nasceu um jardim.','Regente')],[row(0.85,7.4,'Quando chover na sua casa, seremos nós.','Cerval')],
-   [row(0.95,6.3,'Eu queria um mundo sem saudade. Perdoe-me.','Orven')],[row(0.95,6.2,'A saudade é o que fica quando a gente ama alguém.','Aurora')],[row(0.95,8.6,'Eu ensinei o caminho. Mas foi você que me mostrou aonde ele ia.','Iara')],[],
+   [],[row(2.95,7.1,'Ela esperou por você.','Aurora')],[row(0.55,4.4,'Clara… O nome dela é Clara.','Orven')],[],
+   [],[row(0.95,4,'E, uma a uma, as luzes do mundo se lembraram de brilhar.')],[row(0,3.7,'E, uma a uma, as luzes do mundo se lembraram de brilhar.')],[],
+   [],[row(4.1,6.3,'Você demorou.','Clara')],[row(0.15,6.1,'Eu me perdi. Mas a vela ficou acesa.','Orven')],[],
+   [],[row(1.1,7.8,'Você me deixou descansar. Agora, eu guardo por gosto.','Vigia')],[row(0.95,5.9,'Onde você pisou, nasceu um jardim.','Regente')],[row(0.85,7.4,'Quando chover na sua casa, seremos nós.','Cerval')],
+   [row(0.35,5.7,'Eu queria um mundo sem saudade. Perdoe-me.','Orven')],[row(0.2,5.5,'A saudade é o que fica quando a gente ama alguém.','Aurora')],[row(0.95,8.6,'Eu ensinei o caminho. Mas foi você que me mostrou aonde ele ia.','Iara')],[],
    [],[],[],[row(2.55,5.9,'Eu também não quero ir.','Aurora')],
    [],[row(1.45,7.2,'Eu prometo… que nunca vou esquecer vocês.','Aurora')],[],[],
    [],[],[row(0.9,5.76,'Caramba! Hoje é o dia da prova final! Preciso correr!','Aurora')],[],

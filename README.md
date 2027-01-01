@@ -2,13 +2,14 @@
 
 RPG indie de fantasia em pixel art para navegador, com suporte a **PC (teclado/mouse e controles Xbox e PlayStation)** e **celular em paisagem**.
 
-- **Versão atual:** `0.65.1`
+- **Versão atual:** `0.66.0`
 - **Execução local:** `npm run dev` → http://127.0.0.1:4173/
 - **Publicação:** GitHub Actions testa e publica `dist/` no GitHub Pages (`.github/workflows/pages.yml`).
 
 ---
 
 ## Atualizações recentes
+- **0.66.0** — As mecânicas dos Capítulos IV e V foram redesenhadas: gelo que derrete e racha, chamas que nascem, vento, água, raízes, sinos e vapor agora são animações pintadas quadro a quadro, e a Aurora reage ao vento e ao frio. O filme final foi refeito do começo ao fim.
 - **0.65.1** — Com a vida cheia, todos os corações ficam cheios. O traje no nível máximo da forja agora leva a vida a 140 (sete corações).
 - **0.65.0** — Capítulo V, o Labirinto sem Luz: a jornada da Aurora chega ao fim. Quatro companheiros vão juntos, um de cada elemento, e ela troca entre eles a qualquer momento. São nove salas de enigmas com os elementos, dois mini-chefes e o confronto final, com filme de abertura, filme de encerramento e créditos.
 - **0.64.1** — O filme dos oito companheiros agora toca sempre: abrir o Ninho antes da hora inicia o filme, e o que estiver aberto no Pátio só adia a cena. A Iara foi redesenhada nesse filme, com o rosto e os olhos no lugar, e no encerramento do Capítulo I a cachoeira não deforma mais a ponte.

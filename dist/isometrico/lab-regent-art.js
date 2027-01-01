@@ -38,8 +38,8 @@
 
   /* ---------- Corpo ---------- */
   const W=120,H=127,COLS=14,AX=64,AY=123,CLIPS={sleep:[0,12],wake:[12,15],idle:[27,14],fury:[41,14],chama:[55,7],comanda:[62,12],ordena:[74,6],recolhe:[80,6],estende:[86,8],aperta:[94,7],arma:[101,6],lanca:[107,6],pega:[113,6],abre:[119,8],mostra:[127,12],solta:[139,9],stagger:[148,10],hurt:[158,1],ordenaV:[159,6],recolheV:[165,6],estendeV:[171,8],apertaV:[179,7],armaV:[186,6],lancaV:[192,6],pegaV:[198,6],abreV:[204,8],mostraV:[212,12],soltaV:[224,9],staggerV:[233,10],hurtV:[243,1],racha:[244,11],cai:[255,22],joelho:[277,14],treme:[291,16],grita:[307,11],encolhe:[318,1],olha:[319,12]};
-  Art.register('orven',{sheet:{w:W,h:H,cols:COLS,ax:AX,ay:AY,clips:CLIPS,src:'assets/orven.png?v=0.65.1',head:[-4,-116],face:[45,21]},draw,light});
-  Art.register('orvenVela',{sheet:{w:W,h:H,cols:COLS,ax:AX,ay:AY,clips:{idle:CLIPS.joelho},src:'assets/orven.png?v=0.65.1',face:[35,58]},draw,light}); // só o retrato da fila, depois da queda
+  Art.register('orven',{sheet:{w:W,h:H,cols:COLS,ax:AX,ay:AY,clips:CLIPS,src:'assets/orven.png?v=0.66.0',head:[-4,-116],face:[45,21]},draw,light});
+  Art.register('orvenVela',{sheet:{w:W,h:H,cols:COLS,ax:AX,ay:AY,clips:{idle:CLIPS.joelho},src:'assets/orven.png?v=0.66.0',face:[35,58]},draw,light}); // só o retrato da fila, depois da queda
   function pick(e,b,f,time,reduced){
     const parte=b?.orven?.parte||(e.vela?3:1),nome=id=>parte===2&&CLIPS[id+'V']?id+'V':id,at=(id,k)=>{const C=CLIPS[nome(id)];return C[0]+Math.min(C[1]-1,F(clamp(k)*C[1]));},loop=(id,fps)=>{const C=CLIPS[nome(id)];return C[0]+(reduced?0:F(time*fps)%C[1]);},st=e.state;
     if(st==='cena')return at(...e.clip);if(parte===3){const O=b?.orven,a=O?.acesa??e.vela;if(a!=null)return at('olha',(time-a)/1.8);return f?.recoil>0?CLIPS.encolhe[0]:loop('joelho',6);}

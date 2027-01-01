@@ -399,7 +399,7 @@ def corpo(o):
 
     def capa_tras(tons, dentes, luz):
         """Capa vista de costas (ou por trás do corpo, de frente)."""
-        comp = (10.5 if v == FRENTE else 9.5) - lift * .2
+        comp = (10.5 if v == FRENTE else 9.5) - lift * .2 + o.get('longa', 0.)
         w = 6.5 if v == FRENTE else 5.5
         a, b = Q(-w, -16), Q(w, -16)
         pano(t, a, b, 90 - flow * 4, comp, 4. + spread, o['wave'], .3 + .05 * abs(flow) + .03 * lift, 0, tons, 2.2, dentes, 3., True, luz)
@@ -435,6 +435,8 @@ def corpo(o):
         if o['back'] == 2:
             espada(); arm_r()
     else:
+        if o.get('aba'):                                       # vento pelas costas: a aba da capa passa à frente do peito
+            pano(t, Q(1.6, -11.4), Q(2.2, -16.8), o['aba'], 12.5, 2.2, o['wave'], .5, 0, TEAL, 1.2, 2, 2., True, .1)
         if not o['offb']:
             arm_l(True)
         if o['back']:
@@ -780,6 +782,33 @@ def golpes(v):
     return c
 
 
+def elementos(v):
+    """O corpo quando a montanha manda nele: vento que empurra (sempre para a esquerda da folha), gelo que escorrega e frio."""
+    c = {}
+    if v == LADO:
+        # De cara para o vento: inclinada, braço na frente do rosto, pés que arrastam; capa e cabelo esticados para trás.
+        c['venta'] = [p(v, lean=5.6 + .8 * S(a), cr=2.2 + .6 * S(a + .6), legs=((-7.2 + .9 * C(a), 0., 0., 12.), (5.4 + 1.1 * C(a + .5), .7 * max(0., S(a)), 0., -6.)), hand=(-4.6, -10.4 + .7 * S(a)), ang=158 + 5 * S(a * 2), back=1,
+                          off=(8.6 + .5 * S(a * 2), -20.4 + .6 * C(a)), offb=True, cape=(-10.6 - 1.3 * S(2 * a), 0., 1.4 + .6 * C(a)), wave=a * 3, flu=2.5 + .3 * S(3 * a), eye=1 if S(a) > .1 else 3, sw=-26 + 9 * S(2 * a), head=(.6, .5 if S(a) > 0 else 0.)) for a in ciclo(8)]
+        # Vento pelas costas: freia com os calcanhares, o corpo para trás e a capa passando à frente.
+        c['freia'] = [p(v, lean=-4.6 + .8 * S(a), cr=2.6 + .5 * C(a), legs=((-2.6 + .8 * C(a), 0., 0., -4.), (7.6 + .9 * C(a + .7), .5 * max(0., C(a)), 0., -22.)), hand=(-9.4, -17.6 + S(a)), ang=196 + 6 * S(2 * a), back=1,
+                          off=(9.4, -16.8 + 1.1 * C(a)), offb=True, cape=(.6 + .5 * S(2 * a), 0., .8), aba=14. + 9 * S(2 * a), wave=a * 3, flu=-1.3 - .3 * S(3 * a), eye=3, mouth=2 if C(a) > .5 else 0, sw=24 + 9 * S(2 * a)) for a in ciclo(8)]
+        # Sem atrito: os braços procuram equilíbrio e um pé foge do outro.
+        c['patina'] = [p(v, lean=3.6 * S(a), cr=2.4 + 1.2 * abs(C(a)), legs=((-5.4 - 2.2 * S(a), 2.6 * max(0., S(a)), 0., 20 * S(a)), (5.2 + 2.6 * C(a), 2.8 * max(0., -S(a)), 0., -16 * C(a))), hand=(-8.4 - 2. * C(a), -19.5 + 4.6 * S(a)), ang=200 + 26 * S(a + .6), back=1,
+                           off=(10.4, -19.5 - 4.6 * S(a)), offb=True, cape=(-3.6 - 3. * S(a - .8), 1.5, 1.4), wave=a * 2, flu=1. + .8 * S(a - .8), eye=0, mouth=2 if S(a) > 0 else 1, sw=24 * S(a - .6), head=(.7 * S(a), 0.)) for a in ciclo(8)]
+        c['treme'] = [p(v, lean=2.4, cr=2.4 + .5 * (i % 2), head=(1. + .5 * (i % 2), 1.), hand=(-3.4, -10.6), ang=150. + 2 * (i % 2), back=1, off=(4.6, -14.6 + .5 * (i % 2)), offb=True, legs=((-2.2, 0.), (1.8, 0.)), cape=(1.6 + .3 * (i % 2), 0., -.6), wave=i * .8, flu=.1, eye=1 if i % 4 < 2 else 2) for i in range(8)]
+        return c
+    f = v == FRENTE
+    m = 1 if f else -1
+    X = lambda x: x * m
+    G = lambda a: a if f else 180 - a
+    c['venta'] = [p(v, lean=3.4 + .8 * S(a), cr=1.8 + .6 * S(a + .6), legs=((-6. + .6 * C(a), .5 * max(0., S(a)), .8 * m), (5.4 + .5 * C(a), 0., -.4 * m)), cape=(-11.5 - 1.6 * S(2 * a), 3. + S(a), 3. + .9 * C(2 * a)), longa=5.5 if f else 2., wave=a * 3, flu=2.1 + .4 * S(3 * a), eye=1 if S(a) > .1 else 3, sw=34 + 9 * S(2 * a),
+                      head=(.6, .5 if S(a) > 0 else 0.), **(dict(hand=(-11.2, -10.4 + .7 * S(a)), ang=196 + 6 * S(2 * a), off=(7.2, -20.6 + .6 * C(a))) if f else dict(hand=(8.8, -19.4 + .7 * S(a)), ang=-60 + 6 * S(2 * a), off=(-8.6, -12.4)))) for a in ciclo(8)]
+    c['patina'] = [p(v, lean=3.2 * S(a), cr=2.2 + 1.2 * abs(C(a)), legs=((-4.8 - 1.8 * max(0., S(a)), 2.6 * max(0., S(a)), 1.2 * C(a)), (4.8 + 1.8 * max(0., -S(a)), 2.6 * max(0., -S(a)), -1.2 * C(a))), hand=(X(-13.), -18.5 + 4.6 * S(a) * m), ang=G(186 + 22 * S(a + .6)),
+                       off=(X(11.4), -18.5 - 4.6 * S(a) * m), cape=(-3. * S(a - .8), 2., 2.2), wave=a * 2, flu=-1.2 * S(a - .8), eye=0, mouth=2 if S(a) > 0 else 1, sw=26 * S(a - .6), head=(.7 * S(a), 0.)) for a in ciclo(8)]
+    c['treme'] = [p(v, cr=2. + .5 * (i % 2), head=(.5 * (i % 2), 1.), hand=(X(-7.4), -9.8), ang=G(104. + 2 * (i % 2)), off=(X(3.2), -14.4 + .5 * (i % 2)), legs=((-2., 0.), (2., 0.)), cape=(0., -.6, -1.2), wave=i * .8, flu=0., eye=1 if i % 4 < 2 else 2) for i in range(8)]
+    return c
+
+
 def clips():
     c = {}
     for v, n in ((0, 'f'), (1, 'c'), (2, 'l')):
@@ -788,6 +817,9 @@ def clips():
             c[k + n] = x
     b = p(0, off=(10.4, -28.), sword=False, lant=True, head=(0., -.6))
     c['bebef'] = [mix(REPOUSO[0], b, .5), {**b, 'eye': 2}, {**b, 'eye': 2, 'head': (0., -1.2)}, {**b, 'mouth': 1}]
+    for v, n in ((0, 'f'), (1, 'c'), (2, 'l')):               # no fim da folha, para não mudar o número dos outros quadros
+        for k, x in elementos(v).items():
+            c[k + n] = x
     return c
 
 

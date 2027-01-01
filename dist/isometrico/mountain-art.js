@@ -25,15 +25,14 @@
   }
   function cabecas(g,w,o,t){for(const e of w.enemies){const k=e.cabeca;if(!k||e.dying>=0)continue;const q=P(o,k.x,k.y),z=20+Math.sin(clamp(k.s/190)*Math.PI)*9,s=k.dx-k.dy<0?-1:1;
       g.fillStyle='rgba(4,8,18,.45)';g.beginPath();g.ellipse(q.x,q.y,8,3,0,0,TAU);g.fill();
-      for(let i=1;i<9;i++){const b=k.volta?-1:1,p=P(o,k.x-k.dx*b*i*5,k.y-k.dy*b*i*5);g.globalAlpha=(1-i/9)*.8;dot(g,p.x+(h(i,F(t*20))-.5)*8,p.y-z+(h(i,F(t*20),3)-.5)*8,i%2?'#e4f0f8':'#a8c0d4',i<4?2:1);}g.globalAlpha=1;
+      {const b=k.volta?-1:1;for(let j=0;j<3;j++)for(let i=14;i>0;i--){const p=P(o,k.x-k.dx*b*i*3.4,k.y-k.dy*b*i*3.4),s=Math.sin(i*.7-t*20+j*2.1)*5;g.globalAlpha=(1-i/15)*.85;dot(g,p.x-1,p.y-z+s+(j-1)*3,i<5?'#ffffff':i<9?'#d4e6f2':'#8cb0cc',3,Math.max(1,3-i/5));}g.globalAlpha=1;}
       g.drawImage(cabeca((t*15*s)%TAU+TAU),R(q.x)-17,R(q.y-z)-17);}}
   function sopros(g,w,o,t){for(const e of w.enemies){if(e.type!=='apagavelas'||e.state!=='sopra'||e.dying>=0||w.battle)continue;const a=Math.atan2(e.dir.y,e.dir.x),q0=P(o,e.x,e.y),frente=clamp(e.t/.22),fim=clamp((e.t-.42)/.2);
-      for(let i=0;i<90;i++){const v=(t*(2.1+h(i)*.9)+h(i,2))%1,r=(10+v*92),b=a+(h(i,4)-.5)*1.15*(.35+.65*v)+Math.sin(v*9+i)*.05;if(r>14+92*frente||v<fim*.8)continue;const q=P(o,e.x+Math.cos(b)*r,e.y+Math.sin(b)*r),y=q.y-34*(1-v)-6-h(i,5)*10*v;
-        g.globalAlpha=(1-v*.75)*(1-fim*.6);dot(g,q.x,y,['#e8fbff','#8fd0f0','#5a8cd0','#3a4a8c'][F(v*3.6)],v<.35?2:h(i,6)>.6?3:2,v<.35?2:1);}
+      for(let i=0;i<9;i++){const u=t*(2+h(i)*.7)+h(i,2),c=Math.floor(u),b0=a+(h(i,c,4)-.5)*1.15;root.AuroraMec.fita(g,v=>{const r=8+v*96*frente,b=a+(b0-a)*(.35+.65*v)+Math.sin(v*8+i)*.06,q=P(o,e.x+Math.cos(b)*r,e.y+Math.sin(b)*r);return[q.x,q.y-34*(1-v)-6-h(i,5)*9*v];},u-c,{larg:i%3?3.4:5.4,pal:'eco',comp:.5,passos:26,alpha:1-fim});}
       g.globalAlpha=1;glow(g,q0.x+M.worldToScreen(e.dir).x*30,q0.y-24,44,'#7cc4f0',.26*frente*(1-fim));}}
   // Boneco no chão: a neve se junta de novo, em espiral.
-  function montes(g,w,o,t){for(const e of w.enemies){if(e.type!=='boneco'||e.dying>=0||!['monte','refaz'].includes(e.state))continue;const q=P(o,e.x,e.y),k=e.state==='refaz'?1:clamp((e.t-1.4)/1.2);if(!k)continue;for(let i=0;i<16;i++){const v=(t*.9+h(i))%1,a=i*2.4+v*4,r=(1-v)*34;g.globalAlpha=v*k;dot(g,q.x+Math.cos(a)*r,q.y-4+Math.sin(a)*r*.5-v*8,'#dcebf4',i%3?1:2);}g.globalAlpha=1;}}
+  function montes(g,w,o,t){for(const e of w.enemies){if(e.type!=='boneco'||e.dying>=0||!['monte','refaz'].includes(e.state))continue;const q=P(o,e.x,e.y),k=e.state==='refaz'?1:clamp((e.t-1.4)/1.2);if(!k)continue;for(let i=0;i<5;i++)root.AuroraMec.fita(g,v=>{const a=i*1.26+v*4,r=(1-v)*36+3;return[q.x+Math.cos(a)*r,q.y-3+Math.sin(a)*r*.5-v*10];},(t*.9+i/5)%1,{larg:3.6,comp:.45,passos:24,alpha:k});}}
   function live(g,w,o,view,t){montes(g,w,o,t);cabecas(g,w,o,t);sopros(g,w,o,t);if(!w.battle)chama(g,w,o,t);
-    if(w.hero.frio>0&&!w.battle){const q=P(o,w.hero.x,w.hero.y);for(let i=0;i<9;i++){const a=i/9*TAU+t*.8;g.globalAlpha=Math.min(1,w.hero.frio);dot(g,q.x+Math.cos(a)*11,q.y+Math.sin(a)*5-(h(i)*16),'#c0ecf2',i%3?1:2);}g.globalAlpha=1;}}
+    if(w.hero.frio>0&&!w.battle){const q=P(o,w.hero.x,w.hero.y);const k=Math.min(1,w.hero.frio);root.AuroraMec.brilhos(g,q.x,q.y,t,3,26,30,{al:k});root.AuroraMec.vapor(g,q.x,q.y+3,t,1,8,.4*k);}}
   root.AuroraMountainArt={live,cabeca};
 })(window);

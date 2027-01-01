@@ -13,7 +13,7 @@
     {id:'casa',x:46,y:196,w:124,topo:NEVE,luz:'#ffc878',fase:5},
   ];
   function folha(id){
-    if(sheets[id])return sheets[id];const a=id==='orven'?ORVEN:A()?.[id];if(!a)return null;const s=sheets[id]={a,img:new Image()};s.img.src=new URL('../isometrico/'+a.src+'?v=0.65.1',base).href;return s;
+    if(sheets[id])return sheets[id];const a=id==='orven'?ORVEN:A()?.[id];if(!a)return null;const s=sheets[id]={a,img:new Image()};s.img.src=new URL('../isometrico/'+a.src+'?v=0.66.0',base).href;return s;
   }
   function ator(g,id,n,x,y,vira){const s=folha(id);if(!s?.img.naturalWidth)return;const a=s.a;g.save();g.translate(R(x),R(y));if(vira)g.scale(-1,1);g.drawImage(s.img,n%a.cols*a.w,F(n/a.cols)*a.h,a.w,a.h,-a.ax,-a.ay,a.w,a.h);g.restore();}
   function rocha(I){ // tampo em losango suave, borda de terra e a pedra que pende, mais funda no meio

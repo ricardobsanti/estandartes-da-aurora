@@ -2,7 +2,7 @@
  *  - Largo dos Lampiões: praça de uma cidade que apagaram. Calçada em leque, um sol de mosaico no meio, vitrines fechadas e quatro lampiões. */
 (function(root){
   'use strict';
-  const Lab=root.AuroraLabArt,A=root.AuroraLabArena,Hall=root.AuroraHall,K=Lab.kit,{clamp,ramp,ease,css,glow,mundo,elipse,torno,peca,smooth,P,R,F,TAU,h,dot,D,EL,FUNDO,FERRO,PAU,Neve}=K;
+  const Lab=root.AuroraLabArt,A=root.AuroraLabArena,Hall=root.AuroraHall,K=Lab.kit,{Mec,EP}=K,{clamp,ramp,ease,css,glow,mundo,elipse,torno,peca,smooth,P,R,F,TAU,h,dot,D,EL,FUNDO,FERRO,PAU,Neve}=K;
   const SEPIA=ramp('0d0a0c 1d1716 332723 4e3b30 705541 a07e5c'),LATAO=ramp('1c1010 3c2418 6c4424 a47034 d8a852 ffe8a0'),CERA=ramp('2a2024 57463f 8c7660 c0a884 e6d4ac fff4d4'),VINHO=ramp('14080e 2c101a 4c1c28 702e36 98484a c07468'),VIDRO=ramp('07080e 10131c 1a202c 28323e 3e4c56 687c80');
 
   /* ---------- Chão ---------- */
@@ -94,7 +94,7 @@
       glow(g,x,y-80,58,'#ff9c40',(.34+.05*f)*k);glow(g,x,y-80,22,'#ffe2a0',.42*k);if(v<.5)glow(g,x,y-80,90,'#ffd890',.8*(1-v/.5));
       for(let i=0;i<3;i++){const u=(t*.4+i/3)%1,a=t*1.1+i*2.1;dot(g,x+Math.cos(a)*(10+7*u),y-82+Math.sin(a*1.3)*7,i?'#c8a878':'#f0d8a8',i?1:2,1);} // bichinhos em volta da luz
     }else{dot(g,x-1,y-75,'#2a1810',2,4);if(v<3){g.globalAlpha=clamp(1-v/3);dot(g,x-1,y-76,v<1.2?'#ff7a34':'#8a3a20',2,2);g.globalAlpha=1;}
-      for(let i=0;i<9;i++){const u=(t*.32+i/9)%1;g.globalAlpha=(1-u)*(v<2.5?.6:.2);dot(g,x+Math.sin(u*6+i+t)*4*u,y-94-u*30,i%2?'#6a6270':'#4a4454',u<.5?2:3,2);}g.globalAlpha=1;}};
+      if(v<1.5)Mec.em(g,'apaga',.14+.86*v/1.5,x,y-73);else Mec.vapor(g,x,y-84,t+p.i*1.7,1,3,.26,'fumo');}};
   D.hallLabPosteMorto=peca('postemorto',60,100,28,88,(z,x,y,v)=>{
     haste(z,x,y,v==='0'?46:30);if(v==='0'){let X=x,Y=y-46;for(let i=0;i<26;i++){X+=Math.min(1,i*.06);Y-=Math.max(-.7,1-i*.07);dot(z,X-2,Y,css(FERRO[0]),5,2);dot(z,X-1,Y,css(FERRO[i%7<1?5:3]),2,2);}for(let j=0;j<17;j++){const w=5+j*.2;dot(z,X-w,Y+2+j,css(VIDRO[1]),R(w*2),1);dot(z,X-w,Y+2+j,css(FERRO[4]),1);dot(z,X+w-1,Y+2+j,css(FERRO[1]),1);if(h(j,3)>.6)dot(z,X-2,Y+2+j,css(VIDRO[4]),3,1);}dot(z,X-7,Y+1,css(FERRO[4]),14,2);dot(z,X-9,Y+19,css(FERRO[2]),18,2);}
     else{for(let u=-3;u<4;u++)dot(z,x+u,y-30-h(u+5)*6,css(FERRO[u<0?5:2]),1,5);for(let i=0;i<20;i++)dot(z,x-22+i,y-1+i*.35,css(FERRO[i%8<1?5:3]),2,2);for(let j=0;j<10;j++)dot(z,x-27+j*.4,y-7+j,css(j%3?VIDRO[2]:FERRO[3]),9-(j>7?3:0),1);}});

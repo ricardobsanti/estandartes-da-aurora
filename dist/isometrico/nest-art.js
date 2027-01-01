@@ -70,7 +70,7 @@
     const N=w.room.neve,q=P(o,...meio),z=N.ponte?0:(1-N.laje)*104,s=N.ponte?0:Math.sin(t*.9)*1.4*(1-N.laje),x=R(q.x+s),y=R(q.y-z);
     if(!N.ponte){const vivos=N.fios.flatMap((f,i)=>f.v?[i]:[]);for(const i of vivos){const a={x:x-44+(i%4)*29,y:y-(i<4?14:-8)+(i%4)*3},b={x:x+(i-3.5)*5,y:y-230-i*7};Ar()?.fio(g,b,a,{t,seed:i+20,grosso:i%2?1:2});}} // um cabo para cada fio que ainda resta
     g.drawImage(lajeTela(),x-LX,y-LY);
-    if(N.ponte&&w.time-N.ponteAt<1.1){const v=w.time-N.ponteAt;for(let i=0;i<34;i++){const k=v/(.5+.6*h(i));if(k>=1)continue;const a=h(i,2)*TAU;g.globalAlpha=1-k;dot(g,q.x+Math.cos(a)*(40+34*k),q.y+4+Math.sin(a)*(20+16*k)-Math.sin(k*3.1)*20*h(i,4),i%3?'#6c7a9c':'#b8aee4',k<.4?3:2);}g.globalAlpha=1;}
+    if(N.ponte&&w.time-N.ponteAt<1.1){const v=w.time-N.ponteAt;root.AuroraMec.onda(g,q.x,q.y+4,86*(1-(1-v/1.1)**2),v/1.1,{pal:'roxo',larg:20});for(let i=0;i<8;i++){const a=i/8*TAU;root.AuroraMec.em(g,'leque'+i%2,v/.8-h(i)*.15,q.x+Math.cos(a)*48,q.y+6+Math.sin(a)*24,{pal:'pedra',flip:Math.cos(a)<0});}for(const s of[-30,28])root.AuroraMec.em(g,'estilhaco'+(s>0?1:0),v,q.x+s,q.y+6,{pal:'pedra'});}
   }
 
   function floorLive(g,w,o,t,view){
